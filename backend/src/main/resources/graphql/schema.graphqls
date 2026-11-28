@@ -72,6 +72,9 @@ type Query {
     myGlowPassStats: MyGlowPassStats!
     openReservationSlots(productId: ID!): [OpenReservationSlot!]!
     mySurveyAutoPick: SurveyAutoPick!
+    myDashboard: MyDashboard!
+    adminDashboard: AdminDashboard!
+    adminSurveyParticipants(formId: ID!, page: Int = 0, size: Int = 20): SurveyParticipantPage!
     eventContent(globalId: ID!): EventContent
 }
 
@@ -942,4 +945,142 @@ type SurveyAutoPickCandidate {
     scheduledChargeAt: String!
     failReason: String
     reservationId: ID
+}
+
+type MyDashboard {
+    unreadNotificationCount: Int!
+    reportCount: Int!
+    visitDays: Int!
+    postCount: Int!
+    reviewCount: Int!
+    subscription: MyDashboardSubscription
+    payments(size: Int = 100): [MyPaymentSummary!]!
+    recentNotifications(size: Int = 3): [DashboardNotification!]!
+}
+
+type MyDashboardSubscription {
+    status: String!
+    orderName: String!
+    amount: String!
+    nextBillingAt: String
+}
+
+type DashboardNotification {
+    id: ID!
+    type: String!
+    title: String!
+    message: String!
+    link: String
+    readAt: String
+    createdAt: String
+}
+
+type SurveyParticipantPage {
+    items: [SurveyParticipant!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+    hasNext: Boolean!
+}
+
+type SurveyParticipant {
+    submissionId: ID!
+    userId: ID!
+    name: String!
+    accessLabel: String!
+    loginId: String!
+    submittedAt: String
+}
+
+type AdminDashboard {
+    summary: AdminDashboardSummary!
+    serverMetrics(hours: Int = 24): AdminDashboardServerMetrics!
+    paymentOverview: AdminPaymentOverview!
+    paymentCharts: AdminPaymentCharts!
+    subscriptions: AdminDashboardSubscriptions!
+    recentMembers(limit: Int = 8): [AdminDashboardRecentMember!]!
+    surveyForms(size: Int = 3): [AdminDashboardSurveyForm!]!
+    reportedPosts(size: Int = 20): [AdminDashboardReportedPost!]!
+}
+
+type AdminDashboardSummary {
+    members: AdminDashboardMembers!
+    visitors: AdminDashboardVisitors!
+    revenue: AdminDashboardRevenue!
+}
+
+type AdminDashboardMembers {
+    total: Int!
+    joinedToday: Int!
+    joinedLast7Days: Int!
+}
+
+type AdminDashboardVisitors {
+    today: Int!
+    newToday: Int!
+    daily: [AdminDashboardDailyVisitors!]!
+}
+
+type AdminDashboardDailyVisitors {
+    date: String!
+    visitors: Int!
+    newVisitors: Int!
+}
+
+type AdminDashboardRevenue {
+    thisMonthNetAmount: String!
+    billingMonthlyAmount: String!
+    expectedMonthlyAmount: String!
+    activeBillingCount: Int!
+}
+
+type AdminDashboardServerMetrics {
+    hours: Int!
+    availabilityPercent: Float
+    successRatePercent: Float
+    averageResponseMs: Int
+    points: [AdminDashboardServerPoint!]!
+}
+
+type AdminDashboardServerPoint {
+    measuredAt: String!
+    overallStatus: String!
+    dbResponseMs: Int
+}
+
+type AdminDashboardSubscriptions {
+    totalSubscribers: Int!
+    totalActive: Int!
+    totalDispatches: Int!
+    activeScheduleCount: Int!
+    newsletterSubscriberCount: Int!
+    issueSubscriberCount: Int!
+}
+
+type AdminDashboardRecentMember {
+    userId: ID!
+    nickname: String!
+    profileImageUrl: String
+    joinedAt: String!
+}
+
+type AdminDashboardSurveyForm {
+    id: ID!
+    title: String!
+    status: String!
+    primaryCategory: String!
+    primaryCategoryLabel: String!
+    questionCount: Int!
+    createdAt: String
+    updatedAt: String
+}
+
+type AdminDashboardReportedPost {
+    postId: ID!
+    title: String!
+    authorName: String!
+    reportCount: Int!
+    blinded: Boolean!
+    lastReportedAt: String
 }

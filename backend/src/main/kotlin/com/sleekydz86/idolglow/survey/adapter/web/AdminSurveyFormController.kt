@@ -1,5 +1,7 @@
 package com.sleekydz86.idolglow.survey.adapter.web
 
+import com.sleekydz86.idolglow.global.support.OffsetPageRequest
+import com.sleekydz86.idolglow.global.support.OffsetPageResult
 import com.sleekydz86.idolglow.survey.adapter.web.request.AdminUpsertSurveyFormRequest
 import com.sleekydz86.idolglow.survey.adapter.web.request.toCommand
 import com.sleekydz86.idolglow.survey.application.AdminSurveyFormService
@@ -11,6 +13,7 @@ import com.sleekydz86.idolglow.survey.domain.dto.SurveyFormPageResponse
 import com.sleekydz86.idolglow.survey.domain.dto.SurveyFormResponse
 import com.sleekydz86.idolglow.survey.domain.dto.SurveyFormStatisticsResponse
 import com.sleekydz86.idolglow.survey.domain.dto.SurveyFormSummaryResponse
+import com.sleekydz86.idolglow.survey.domain.dto.SurveyParticipantResponse
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -77,6 +80,15 @@ class AdminSurveyFormController(
     fun statistics(
         @PathVariable id: Long,
     ): SurveyFormStatisticsResponse = surveyFormStatisticsService.statistics(id)
+
+    @Operation(summary = "설문 참여자 목록", description = "제출 한 건마다 한 줄, 최신 제출부터. page 는 0부터, size 는 1~50.")
+    @GetMapping("/{id}/participants")
+    fun participants(
+        @PathVariable id: Long,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int,
+    ): OffsetPageResult<SurveyParticipantResponse> =
+        surveyFormStatisticsService.participants(id, OffsetPageRequest.of(page, size))
 
     @Operation(summary = "설문 통계 엑셀 다운로드")
     @GetMapping("/{id}/statistics.xlsx")
