@@ -18,4 +18,6 @@ interface TossBillingPlanChangeJpaRepository : JpaRepository<TossBillingPlanChan
         subscriptionId: Long,
         status: TossBillingPlanChangeStatus,
     ): Boolean
+
+    fun findAllBySubscriptionIdOrderByIdDesc(subscriptionId: Long): List<TossBillingPlanChange>
 }

@@ -1461,3 +1461,8 @@ ALTER TABLE notification_preferences ADD CONSTRAINT chk_np_type CHECK (
         'AUTO_PICK_SCHEDULED'
     )
 );
+
+-- 빌링 회차 취소 거래 키
+-- 토스 취소 응답의 거래 키를 남겨 토스 내역과 맞춰 볼 근거로 쓴다
+ALTER TABLE toss_billing_charges
+    ADD COLUMN IF NOT EXISTS cancel_transaction_key VARCHAR(200) NULL;

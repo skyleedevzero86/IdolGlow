@@ -80,7 +80,7 @@ class TossBillingSubscription(
     }
 
     fun scheduleCancel(now: LocalDateTime = LocalDateTime.now()) {
-        require(status == TossBillingSubscriptionStatus.ACTIVE || status == TossBillingSubscriptionStatus.PAUSED) {
+        require(canScheduleCancel()) {
             "해지 예약은 ACTIVE/PAUSED 상태에서만 가능합니다. status=$status"
         }
         status = TossBillingSubscriptionStatus.CANCEL_SCHEDULED
@@ -174,5 +174,6 @@ class TossBillingSubscription(
         nextBillingAt = null
         retryAt = null
         endsAt = null
+        autoRenew = false
     }
 }

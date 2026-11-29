@@ -44,6 +44,7 @@ class TossBillingChargeCancelTest {
         val canceledAt = approvedAt.plusDays(1)
 
         // when
+        charge.markCanceling(canceledAt)
         charge.markCanceled(canceledAt)
 
         // then
@@ -51,6 +52,86 @@ class TossBillingChargeCancelTest {
         assertEquals(canceledAt, charge.canceledAt)
         assertThrows<IllegalArgumentException> { charge.assertCancelable(canceledAt) }
     }
+
+    @DisplayName("결제 완료 회차만 취소 중이 되고, 취소 중에서 완료나 되돌림으로만 간다")
+    @Test
+    fun cancelingTransitions() {
+        // given
+        val completed = doneCharge()
+        val reverted = doneCharge()
+        val at = approvedAt.plusDays(1)
+
+        // when
+        completed.markCanceling(at)
+        reverted.markCanceling(at)
+        val cancelableWhileCanceling = completed.isCancelable(at)
+        completed.markCanceled(at)
+        reverted.revertCanceling()
+
+        // then
+        assertEquals(false, cancelableWhileCanceling)
+        assertEquals(TossBillingChargeStatus.CANCELED, completed.status)
+        assertEquals(TossBillingChargeStatus.DONE, reverted.status)
+        assertEquals(true, reverted.isCancelable(at))
+    }
+
+    @DisplayName("취소 중이 아닌 회차는 취소 완료도 되돌림도 할 수 없다")
+    @Test
+    fun finishRequiresCanceling() {
+        // given
+        val charge = doneCharge()
+        val at = approvedAt.plusDays(1)
+
+        // when, then
+        assertThrows<IllegalArgumentException> { charge.markCanceled(at) }
+        assertThrows<IllegalArgumentException> { charge.revertCanceling() }
+        assertEquals(TossBillingChargeStatus.DONE, charge.status)
+    }
+
+    @DisplayName("대기·실패·취소 완료·취소 중 회차는 취소 중으로 바꿀 수 없다")
+    @Test
+    fun cancelingRejectedOutsideDone() {
+        // given
+        val at = approvedAt.plusDays(1)
+        val pending = pendingCharge()
+        val failed = pendingCharge().also { it.markFailed("카드 거절", null) }
+        val canceled = doneCharge().also {
+            it.markCanceling(at)
+            it.markCanceled(at)
+        }
+        val canceling = doneCharge().also { it.markCanceling(at) }
+
+        // when
+        val results = listOf(pending, failed, canceled, canceling).map { runCatching { it.markCanceling(at) } }
+
+        // then
+        assertEquals(true, results.all { it.exceptionOrNull() is IllegalArgumentException })
+        assertEquals(TossBillingChargeStatus.PENDING, pending.status)
+        assertEquals(TossBillingChargeStatus.FAILED, failed.status)
+        assertEquals(TossBillingChargeStatus.CANCELED, canceled.status)
+        assertEquals(TossBillingChargeStatus.CANCELING, canceling.status)
+    }
+
+    @DisplayName("14일이 지난 회차는 취소 중으로 바꿀 수 없다")
+    @Test
+    fun cancelingRejectedAfterWindow() {
+        // given
+        val charge = doneCharge()
+
+        // when, then
+        assertThrows<IllegalArgumentException> { charge.markCanceling(approvedAt.plusDays(14).plusSeconds(1)) }
+        assertEquals(TossBillingChargeStatus.DONE, charge.status)
+    }
+
+    private fun pendingCharge(): TossBillingCharge =
+        TossBillingCharge(
+            userId = 1L,
+            subscriptionId = 10L,
+            billingMethod = TossBillingMethod(userId = 1L, customerKey = "idolglow-user-1", billingKey = "billing-key"),
+            orderId = "sub-10-pending",
+            orderName = "IdolGlow Glow Pass 3개월",
+            amount = 13_900L,
+        )
 
     private fun doneCharge(): TossBillingCharge {
         val method =

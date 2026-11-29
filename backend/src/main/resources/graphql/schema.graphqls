@@ -69,6 +69,10 @@ type Query {
     myPayments(size: Int = 100): [MyPaymentSummary!]!
     myPaymentDetail(paymentId: ID!): MyPaymentSummary!
     adminBillingStats: AdminBillingStats!
+    adminBillingSubscriptions(status: AdminBillingSubscriptionStatus, keyword: String, page: Int = 0, size: Int = 20): AdminBillingSubscriptionPage!
+    adminBillingSubscription(id: ID!): AdminBillingSubscriptionDetail!
+    adminBillingPlanChangePreview(subscriptionId: ID!, cycleMonths: Int!): AdminBillingPlanChangePreview!
+    adminBillingChargeReceipt(subscriptionId: ID!, chargeId: ID!): AdminBillingReceipt!
     myGlowPassStats: MyGlowPassStats!
     openReservationSlots(productId: ID!): [OpenReservationSlot!]!
     mySurveyAutoPick: SurveyAutoPick!
@@ -121,6 +125,11 @@ type Mutation {
     mockPaymentWebhook(secret: String!, input: MockPaymentWebhookInput!): Payment!
     upsertAdminCurrentSurveyForm(input: UpsertAdminSurveyFormInput!): SurveyForm!
     submitCurrentSurveyForm(input: SubmitSurveyFormInput!): SurveySubmission!
+    adminCancelBillingCharge(subscriptionId: ID!, chargeId: ID!, reason: String!): AdminBillingAction!
+    adminScheduleBillingCancel(subscriptionId: ID!, reason: String!): AdminBillingAction!
+    adminWithdrawBillingCancel(subscriptionId: ID!, reason: String!): AdminBillingAction!
+    adminChangeBillingPlan(subscriptionId: ID!, input: AdminBillingPlanChangeInput!): AdminBillingAction!
+    adminRetryBillingCharge(subscriptionId: ID!, chargeId: ID!, methodId: ID!, reason: String!): AdminBillingAction!
 }
 
 type ProductSlice {
@@ -905,6 +914,111 @@ type RenewalNoticeStats {
     continued: Int!
     stopped: Int!
     noAnswer: Int!
+}
+
+enum AdminBillingSubscriptionStatus {
+    ACTIVE
+    PAUSED
+    CANCEL_SCHEDULED
+    CANCELED
+}
+
+type AdminBillingSubscriptionPage {
+    items: [AdminBillingSubscriptionRow!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+    hasNext: Boolean!
+}
+
+type AdminBillingSubscriptionRow {
+    subscriptionId: ID!
+    userId: ID!
+    nickname: String
+    email: String
+    cycleMonths: Int!
+    amount: String!
+    status: AdminBillingSubscriptionStatus!
+    failCount: Int!
+    startedAt: String
+    lastChargedAt: String
+    nextBillingAt: String
+    endsAt: String
+    creditAmount: String!
+}
+
+type AdminBillingSubscriptionDetail {
+    subscription: AdminBillingSubscriptionRow!
+    canScheduleCancel: Boolean!
+    canWithdrawCancel: Boolean!
+    charges: [AdminBillingCharge!]!
+    planChanges: [AdminBillingPlanChange!]!
+    cards: [AdminBillingCard!]!
+}
+
+type AdminBillingCharge {
+    chargeId: ID!
+    orderId: String!
+    amount: String!
+    creditUsed: String!
+    status: String!
+    approvedAt: String
+    canceledAt: String
+    failMessage: String
+    cancelable: Boolean!
+    retryable: Boolean!
+}
+
+type AdminBillingPlanChange {
+    changeId: ID!
+    fromCycleMonths: Int!
+    toCycleMonths: Int!
+    newAmount: String!
+    creditUsed: String!
+    creditAdded: String!
+    cardAmount: String!
+    status: String!
+    requestedAt: String
+}
+
+type AdminBillingCard {
+    methodId: ID!
+    cardCompany: String
+    cardLast4: String
+    isDefault: Boolean!
+    active: Boolean!
+}
+
+type AdminBillingReceipt {
+    url: String!
+}
+
+type AdminBillingPlanChangePreview {
+    currentCycleMonths: Int!
+    newCycleMonths: Int!
+    remainingDays: Int!
+    remainingValue: String!
+    newAmount: String!
+    creditUsed: String!
+    cardAmount: String!
+    creditAdded: String!
+    nextBillingAt: String
+}
+
+input AdminBillingPlanChangeInput {
+    cycleMonths: Int!
+    expectedCardAmount: String!
+    expectedCreditAdded: String!
+    reason: String!
+}
+
+type AdminBillingAction {
+    action: String!
+    resultStatus: String!
+    cardAmount: String
+    creditAdded: String
+    detail: AdminBillingSubscriptionDetail!
 }
 
 type MyGlowPassStats {

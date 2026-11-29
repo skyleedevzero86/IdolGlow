@@ -1,7 +1,10 @@
 package com.sleekydz86.idolglow.payment.infrastructure
 
+import com.sleekydz86.idolglow.payment.application.dto.AdminBillingSubscriptionSource
 import com.sleekydz86.idolglow.payment.domain.TossBillingSubscription
 import com.sleekydz86.idolglow.payment.domain.TossBillingSubscriptionStatus
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.EntityGraph
 import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
@@ -68,4 +71,51 @@ interface TossBillingSubscriptionJpaRepository : JpaRepository<TossBillingSubscr
         @Param("now") now: LocalDateTime,
         @Param("until") until: LocalDateTime,
     ): List<Long>
+
+    @Query(
+        value = """
+        select new com.sleekydz86.idolglow.payment.application.dto.AdminBillingSubscriptionSource(
+            s, u.email, u.nickname.value
+        )
+        from TossBillingSubscription s
+        left join User u on u.id = s.userId
+        where (
+            :pattern = '%'
+            or lower(u.email) like :pattern escape '!'
+            or lower(u.nickname.value) like :pattern escape '!'
+        )
+          and s.status in :statuses
+        order by s.id desc
+        """,
+        countQuery = """
+        select count(s)
+        from TossBillingSubscription s
+        left join User u on u.id = s.userId
+        where (
+            :pattern = '%'
+            or lower(u.email) like :pattern escape '!'
+            or lower(u.nickname.value) like :pattern escape '!'
+        )
+          and s.status in :statuses
+        """,
+    )
+    fun searchForAdmin(
+        @Param("pattern") pattern: String,
+        @Param("statuses") statuses: Collection<TossBillingSubscriptionStatus>,
+        pageable: Pageable,
+    ): Page<AdminBillingSubscriptionSource>
+
+    @Query(
+        """
+        select new com.sleekydz86.idolglow.payment.application.dto.AdminBillingSubscriptionSource(
+            s, u.email, u.nickname.value
+        )
+        from TossBillingSubscription s
+        left join User u on u.id = s.userId
+        where s.id = :id
+        """,
+    )
+    fun findSourceById(
+        @Param("id") id: Long,
+    ): AdminBillingSubscriptionSource?
 }

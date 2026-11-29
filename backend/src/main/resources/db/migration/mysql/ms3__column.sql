@@ -1980,3 +1980,13 @@ ALTER TABLE notification_preferences ADD CONSTRAINT chk_np_type CHECK (
         'AUTO_PICK_SCHEDULED'
     )
 );
+
+-- 빌링 회차 취소 중 상태 설명
+-- 토스 취소를 부르기 전에 취소 중으로 표시하고 결과에 따라 완료하거나 되돌린다
+ALTER TABLE toss_billing_charges
+    MODIFY COLUMN status VARCHAR(30) NOT NULL COMMENT '상태. PENDING 대기, DONE 성공, FAILED 실패, CANCELING 취소 중이라 토스 결과 확인 전, CANCELED 취소 완료';
+
+-- 빌링 회차 취소 거래 키
+-- 토스 취소 응답의 거래 키를 남겨 토스 내역과 맞춰 볼 근거로 쓴다
+ALTER TABLE toss_billing_charges
+    ADD COLUMN cancel_transaction_key VARCHAR(200) NULL COMMENT '토스 취소 거래 키. 취소를 마칠 때 토스 응답에서 채우고 이미 취소된 응답처럼 키가 없으면 비워 둠';

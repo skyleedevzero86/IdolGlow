@@ -112,7 +112,8 @@ class BillingPlanChangeTxService(
             throw CustomException(exceptionOf(block))
         }
         val pendingCharge =
-            chargeRepository.existsBySubscriptionIdAndStatus(subscription.id, TossBillingChargeStatus.PENDING)
+            chargeRepository.existsBySubscriptionIdAndStatus(subscription.id, TossBillingChargeStatus.PENDING) ||
+                chargeRepository.existsBySubscriptionIdAndStatus(subscription.id, TossBillingChargeStatus.CANCELING)
         val pendingChange =
             planChangeRepository.existsBySubscriptionIdAndStatus(subscription.id, TossBillingPlanChangeStatus.PENDING)
         if (pendingCharge || pendingChange) {

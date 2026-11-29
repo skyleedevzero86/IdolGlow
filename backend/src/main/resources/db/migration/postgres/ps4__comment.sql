@@ -2016,3 +2016,9 @@ COMMENT ON COLUMN survey_auto_pick_candidates.member_open_at IS '슬롯 회원 �
 COMMENT ON COLUMN survey_auto_pick_candidates.scheduled_charge_at IS '결제 예정 시각. 회원 오픈 시각 + 10분';
 COMMENT ON COLUMN survey_auto_pick_candidates.fail_reason IS '결제하지 않은 이유. DISABLED, NOT_MEMBER, NO_BILLING_METHOD, OVER_BUDGET, MONTHLY_LIMIT, SLOT_UNAVAILABLE, PAYMENT_FAILED';
 COMMENT ON COLUMN survey_auto_pick_candidates.reservation_id IS '자동 예약 아이디. 예약이 생기면 채움';
+
+-- 빌링 회차 취소 중 상태 설명
+COMMENT ON COLUMN toss_billing_charges.status IS '상태. PENDING 대기, DONE 성공, FAILED 실패, CANCELING 취소 중이라 토스 결과 확인 전, CANCELED 취소 완료';
+
+-- 빌링 회차 취소 거래 키 설명
+COMMENT ON COLUMN toss_billing_charges.cancel_transaction_key IS '토스 취소 거래 키. 취소를 마칠 때 토스 응답에서 채우고 이미 취소된 응답처럼 키가 없으면 비워 둠';
