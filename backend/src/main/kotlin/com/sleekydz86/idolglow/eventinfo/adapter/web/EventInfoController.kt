@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.eventinfo.adapter.web
 
+import com.sleekydz86.idolglow.eventinfo.adapter.FestivalFeed
 import com.sleekydz86.idolglow.eventinfo.adapter.web.dto.CodeEntryResponse
 import com.sleekydz86.idolglow.eventinfo.adapter.web.dto.FestivalCommonDetailResponse
 import com.sleekydz86.idolglow.eventinfo.adapter.web.dto.FestivalEventResponse
@@ -41,6 +42,7 @@ class EventInfoController(
     private val spcdeInfoApiClient: SpcdeInfoApiClient,
     private val cultureInfoApiClient: CultureInfoApiClient,
     private val eventLocalizedTextService: EventLocalizedTextService,
+    private val festivalFeed: FestivalFeed,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -54,73 +56,11 @@ class EventInfoController(
         @RequestParam(required = false) date: String?,
         @RequestParam(required = false, defaultValue = "1") pageNo: Int,
         @RequestParam(required = false, defaultValue = "20") numOfRows: Int,
-    ): List<FestivalEventResponse> {
-        val yyyyMMdd = normalizeDate(date)
-        val tourEvents =
-            festivalEventQueryUseCase.listByDate(
-                eventStartDate = yyyyMMdd,
-                eventEndDate = yyyyMMdd,
-                pageNo = pageNo,
-                numOfRows = numOfRows,
-            )
-        val sjwEvents =
-            seoulSjwPerformApiClient
-                .list(pageNo = pageNo, numOfRows = numOfRows)
-                .filter { seoulSjwPerformApiClient.isEventActiveOnDate(it, yyyyMMdd) }
-        val kopisEvents =
-            kopisPerformanceApiClient.listPerformances(
-                stDate = yyyyMMdd,
-                edDate = yyyyMMdd,
-                page = pageNo,
-                rows = numOfRows,
-                signguCode = "11",
-                prfState = "02",
-            )
-        val cultureCalendarEvents =
-            if (pageNo == 1) {
-                cultureCalendarEvents(yyyyMMdd, numOfRows)
-            } else {
-                emptyList()
-            }
-        return (tourEvents + sjwEvents + kopisEvents + cultureCalendarEvents).map { event ->
-            FestivalEventResponse(
-                contentId = event.contentId,
-                title = event.title,
-                address = event.address,
-                eventStartDate = event.eventStartDate,
-                eventEndDate = event.eventEndDate,
-                thumbnailImageUrl = event.thumbnailImageUrl,
-                imageUrl = event.imageUrl,
-                mapX = event.mapX,
-                mapY = event.mapY,
-                phone = event.phone,
-                detailUrl = event.detailUrl,
-                category = event.category,
-                synopsis = event.synopsis,
-                source = event.source,
-                cast = event.cast,
-                runningTime = event.runningTime,
-                age = event.age,
-                bookingPlaces = event.bookingPlaces,
-                introImageUrls = event.introImageUrls,
-            )
-        }.inRequestedLanguage()
-    }
+    ): List<FestivalEventResponse> = festivalFeed.festivals(date, pageNo, numOfRows, requestedLocale())
 
-    private fun cultureCalendarEvents(
-        yyyyMMdd: String,
-        numOfRows: Int,
-    ): List<FestivalEvent> {
-        val result =
-            cultureInfoApiClient.listEventsForCalendarDayWithCompleteness(yyyyMMdd, pageNo = 1, numOfRows = numOfRows)
-        if (!result.complete) {
-            log.warn(
-                "문화정보 캘린더 일부 호출이 실패해 화면 목록에서 빠졌습니다. date={} returned={}",
-                yyyyMMdd,
-                result.events.size,
-            )
-        }
-        return result.events
+    private fun requestedLocale(): String? {
+        val request = (RequestContextHolder.getRequestAttributes() as? ServletRequestAttributes)?.request
+        return request?.let { EventLocale.requested(it.getParameter("lang"), it.getHeader("Accept-Language")) }
     }
 
     @Operation(summary = "KOPIS 공연 목록 조회", description = "signgucode(기본 11=서울), prfstate(기본 02=공연중) 필터 지원.")

@@ -1,10 +1,15 @@
 package com.sleekydz86.idolglow.eventinfo.adapter.web
 
+import com.sleekydz86.idolglow.eventinfo.adapter.FestivalFeed
 import com.sleekydz86.idolglow.eventinfo.application.EventLocalizedTextService
+import com.sleekydz86.idolglow.eventinfo.application.port.incoming.FestivalEventQueryUseCase
 import com.sleekydz86.idolglow.eventinfo.domain.EventLocalizedText
 import com.sleekydz86.idolglow.eventinfo.domain.EventTranslationOrigin
 import com.sleekydz86.idolglow.eventinfo.domain.FestivalEvent
 import com.sleekydz86.idolglow.eventinfo.infrastructure.CalendarDayEvents
+import com.sleekydz86.idolglow.eventinfo.infrastructure.CultureInfoApiClient
+import com.sleekydz86.idolglow.eventinfo.infrastructure.KopisPerformanceApiClient
+import com.sleekydz86.idolglow.eventinfo.infrastructure.SeoulSjwPerformApiClient
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -19,24 +24,29 @@ import org.springframework.web.context.request.ServletRequestAttributes
 @DisplayName("통합 행사 목록의 번역 출처 표시")
 class EventInfoControllerTranslationOriginTest {
     private val eventLocalizedTextService: EventLocalizedTextService = mockk()
+    private val tour: FestivalEventQueryUseCase =
+        mockk {
+            every { listByDate(any(), any(), any(), any()) } returns
+                listOf(축제("tour-ai", "빛초롱축제"), 축제("tour-official", "불꽃축제"), 축제("tour-ko", "국악축제"))
+        }
+    private val sjw: SeoulSjwPerformApiClient = mockk { every { list(any(), any()) } returns emptyList() }
+    private val kopis: KopisPerformanceApiClient =
+        mockk { every { listPerformances(any(), any(), any(), any(), any(), any()) } returns emptyList() }
+    private val culture: CultureInfoApiClient =
+        mockk {
+            every { listEventsForCalendarDayWithCompleteness(any(), any(), any()) } returns
+                CalendarDayEvents(emptyList(), complete = true)
+        }
 
     private val controller =
         EventInfoController(
-            festivalEventQueryUseCase =
-                mockk {
-                    every { listByDate(any(), any(), any(), any()) } returns
-                        listOf(축제("tour-ai", "빛초롱축제"), 축제("tour-official", "불꽃축제"), 축제("tour-ko", "국악축제"))
-                },
-            seoulSjwPerformApiClient = mockk { every { list(any(), any()) } returns emptyList() },
-            kopisPerformanceApiClient =
-                mockk { every { listPerformances(any(), any(), any(), any(), any(), any()) } returns emptyList() },
+            festivalEventQueryUseCase = tour,
+            seoulSjwPerformApiClient = sjw,
+            kopisPerformanceApiClient = kopis,
             spcdeInfoApiClient = mockk(),
-            cultureInfoApiClient =
-                mockk {
-                    every { listEventsForCalendarDayWithCompleteness(any(), any(), any()) } returns
-                        CalendarDayEvents(emptyList(), complete = true)
-                },
+            cultureInfoApiClient = culture,
             eventLocalizedTextService = eventLocalizedTextService,
+            festivalFeed = FestivalFeed(tour, sjw, kopis, culture, eventLocalizedTextService),
         )
 
     @BeforeEach

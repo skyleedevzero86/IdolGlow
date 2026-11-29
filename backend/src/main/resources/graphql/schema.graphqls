@@ -26,6 +26,7 @@ type Query {
     ): ProductSlice!
     product(id: ID!): ProductDetail!
     popularProducts(size: Int = 10): [ProductRanking!]!
+    eventInfoFestivals(date: String, pageNo: Int = 1, numOfRows: Int = 20, lang: String): [FestivalEvent!]!
     recommendedProducts(size: Int = 10): [ProductRanking!]!
     productTourAttractions(
         productId: ID!
@@ -185,6 +186,30 @@ type ProductDetail {
     location: ProductLocationSummary
     thumbnailUrl: String
     imageUrls: [String!]!
+}
+
+type FestivalEvent {
+    contentId: String!
+    title: String!
+    address: String
+    eventStartDate: String
+    eventEndDate: String
+    thumbnailImageUrl: String
+    imageUrl: String
+    mapX: Float
+    mapY: Float
+    phone: String
+    detailUrl: String
+    category: String
+    synopsis: String
+    source: String!
+    cast: String
+    runningTime: String
+    age: String
+    bookingPlaces: String
+    introImageUrls: [String!]!
+    resolvedLocale: String!
+    translationOrigin: String
 }
 
 type ProductRanking {
