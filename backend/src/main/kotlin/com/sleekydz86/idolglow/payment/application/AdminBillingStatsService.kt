@@ -28,10 +28,16 @@ class AdminBillingStatsService(
             cancelScheduledCount = subscriptions.countOf { it.isThisPeriodOnly() },
             pausedCount = subscriptions.countOf { it.status == TossBillingSubscriptionStatus.PAUSED },
             retryingCount = subscriptions.countOf { it.status == ACTIVE && it.failCount > 0 },
+            canceledThisMonthCount = canceledThisMonth(now),
             byCycle = cycleCounts(subscribers),
             monthlyRevenue = subscribers.sumOf { it.amount / it.cycleMonths.coerceAtLeast(1) },
             renewalNotice = renewalStats(now),
         )
+    }
+
+    private fun canceledThisMonth(now: LocalDateTime): Long {
+        val monthStart = now.toLocalDate().withDayOfMonth(1).atStartOfDay()
+        return subscriptionRepository.countCancelRequestedBetween(monthStart, monthStart.plusMonths(1))
     }
 
     private fun cycleCounts(subscribers: List<TossBillingSubscription>): List<BillingCycleCount> =

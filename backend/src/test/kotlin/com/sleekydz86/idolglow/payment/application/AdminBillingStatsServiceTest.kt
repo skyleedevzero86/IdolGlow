@@ -137,6 +137,7 @@ class AdminBillingStatsServiceTest {
     private fun given(vararg subscriptions: TossBillingSubscription) {
         every { subscriptionRepository.findAllByStatusIn(any()) } returns subscriptions.toList()
         every { noticeRepository.findAllBySentAtBetween(any(), any()) } returns emptyList()
+        every { subscriptionRepository.countCancelRequestedBetween(any(), any()) } returns 0L
     }
 
     private fun sub(

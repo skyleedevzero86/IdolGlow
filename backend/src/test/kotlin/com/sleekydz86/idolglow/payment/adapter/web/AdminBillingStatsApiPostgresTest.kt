@@ -2,9 +2,15 @@ package com.sleekydz86.idolglow.payment.adapter.web
 
 import com.sleekydz86.idolglow.global.adapter.security.JwtProvider
 import com.sleekydz86.idolglow.payment.application.AdminBillingStatsService
+import com.sleekydz86.idolglow.payment.application.BillingDefaults
 import com.sleekydz86.idolglow.payment.domain.RenewalDecision
+import com.sleekydz86.idolglow.payment.domain.TossBillingMethod
 import com.sleekydz86.idolglow.payment.domain.TossBillingRenewalNotice
+import com.sleekydz86.idolglow.payment.domain.TossBillingSubscription
+import com.sleekydz86.idolglow.payment.domain.TossBillingSubscriptionStatus
+import com.sleekydz86.idolglow.payment.infrastructure.TossBillingMethodJpaRepository
 import com.sleekydz86.idolglow.payment.infrastructure.TossBillingRenewalNoticeJpaRepository
+import com.sleekydz86.idolglow.payment.infrastructure.TossBillingSubscriptionJpaRepository
 import com.sleekydz86.idolglow.support.PostgresIntegrationTest
 import com.sleekydz86.idolglow.support.PostgresReservationFixture
 import com.sleekydz86.idolglow.user.user.domain.vo.UserRole
@@ -36,6 +42,10 @@ class AdminBillingStatsApiPostgresTest : PostgresIntegrationTest() {
     @Autowired private lateinit var noticeRepository: TossBillingRenewalNoticeJpaRepository
 
     @Autowired private lateinit var service: AdminBillingStatsService
+
+    @Autowired private lateinit var methodRepository: TossBillingMethodJpaRepository
+
+    @Autowired private lateinit var subscriptionRepository: TossBillingSubscriptionJpaRepository
 
     private lateinit var mockMvc: MockMvc
 
@@ -79,6 +89,62 @@ class AdminBillingStatsApiPostgresTest : PostgresIntegrationTest() {
         assertThat(stats.renewalNotice.continued).isEqualTo(1)
         assertThat(stats.renewalNotice.stopped).isEqualTo(1)
         assertThat(stats.renewalNotice.noAnswer).isEqualTo(0)
+    }
+
+    @DisplayName("S10 이번 달 해지는 달 첫 시각부터 다음 달 첫 시각 전까지 요청을 상태와 상관없이 센다")
+    @Test
+    fun canceledThisMonthBoundaries() {
+        // given
+        val now = LocalDateTime.of(2033, 5, 17, 15, 0)
+        val monthStart = LocalDateTime.of(2033, 5, 1, 0, 0)
+        val nextMonthStart = LocalDateTime.of(2033, 6, 1, 0, 0)
+        saveSubscription(monthStart, TossBillingSubscriptionStatus.CANCELED)
+        saveSubscription(nextMonthStart.minusNanos(1_000), TossBillingSubscriptionStatus.CANCEL_SCHEDULED)
+        saveSubscription(now, TossBillingSubscriptionStatus.ACTIVE)
+        saveSubscription(monthStart.minusNanos(1_000), TossBillingSubscriptionStatus.CANCELED)
+        saveSubscription(nextMonthStart, TossBillingSubscriptionStatus.CANCELED)
+        saveSubscription(null, TossBillingSubscriptionStatus.ACTIVE)
+
+        // when
+        val stats = service.stats(now)
+
+        // then
+        assertThat(stats.canceledThisMonthCount).isEqualTo(3)
+    }
+
+    @DisplayName("S10 관리자 통계 응답에 이번 달 해지 수가 있다")
+    @Test
+    fun responseHasCanceledThisMonth() {
+        // when
+        val admin = mockMvc.perform(get(PATH).header(HttpHeaders.AUTHORIZATION, bearer(UserRole.ADMIN)))
+
+        // then
+        admin.andExpect(status().isOk).andExpect(jsonPath("$.canceledThisMonthCount").isNumber)
+    }
+
+    private fun saveSubscription(
+        cancelRequestedAt: LocalDateTime?,
+        status: TossBillingSubscriptionStatus,
+    ) {
+        val user = reservationFixture.persistUser()
+        val method =
+            methodRepository.save(
+                TossBillingMethod(
+                    userId = user.id,
+                    customerKey = "idolglow-user-${user.id}",
+                    billingKey = "bk-${user.id}",
+                ),
+            )
+        subscriptionRepository.save(
+            TossBillingSubscription(
+                userId = user.id,
+                billingMethod = method,
+                orderName = BillingDefaults.DEFAULT_ORDER_NAME,
+                amount = BillingDefaults.MONTHLY_AMOUNT,
+                status = status,
+                cancelRequestedAt = cancelRequestedAt,
+            ),
+        )
     }
 
     private fun saveNotice(

@@ -12,6 +12,8 @@ data class AdminBillingStatsResponse(
     val pausedCount: Long,
     @field:Schema(description = "결제 재시도 중인 구독 수")
     val retryingCount: Long,
+    @field:Schema(description = "이번 달 해지 요청 구독 수, 해지 예약과 바로 해지를 모두 세고 철회해도 남음")
+    val canceledThisMonthCount: Long,
     @field:Schema(description = "결제 주기별 구독자 수")
     val byCycle: List<BillingCycleCount>,
     @field:Schema(description = "환산 월 매출(원), 주기별 금액을 개월 수로 나눈 합")

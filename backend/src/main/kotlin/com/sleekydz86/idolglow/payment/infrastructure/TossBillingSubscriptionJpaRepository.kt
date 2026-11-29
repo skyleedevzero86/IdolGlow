@@ -43,6 +43,15 @@ interface TossBillingSubscriptionJpaRepository : JpaRepository<TossBillingSubscr
     fun findWithBillingMethodById(id: Long): TossBillingSubscription?
 
     @Query(
+        "select count(s) from TossBillingSubscription s " +
+            "where s.cancelRequestedAt >= :from and s.cancelRequestedAt < :until",
+    )
+    fun countCancelRequestedBetween(
+        @Param("from") from: LocalDateTime,
+        @Param("until") until: LocalDateTime,
+    ): Long
+
+    @Query(
         """
         SELECT s.id FROM TossBillingSubscription s
         WHERE s.status = :active

@@ -51,6 +51,8 @@ class TossBillingSubscription(
     var autoRenew: Boolean = true,
     @Column(name = "credit_amount", nullable = false)
     var creditAmount: Long = 0L,
+    @Column(name = "cancel_requested_at")
+    var cancelRequestedAt: LocalDateTime? = null,
 ) : BaseEntity() {
     fun markCharged(now: LocalDateTime = LocalDateTime.now()) {
         val billedPeriodStart = nextBillingAt ?: now
@@ -87,6 +89,7 @@ class TossBillingSubscription(
         endsAt = nextBillingAt ?: now
         retryAt = null
         autoRenew = false
+        cancelRequestedAt = now
     }
 
     fun withdrawCancel(now: LocalDateTime = LocalDateTime.now()) {
@@ -169,7 +172,10 @@ class TossBillingSubscription(
         }
     }
 
-    fun cancelImmediately() {
+    fun cancelImmediately(now: LocalDateTime) {
+        if (status != TossBillingSubscriptionStatus.CANCEL_SCHEDULED || cancelRequestedAt == null) {
+            cancelRequestedAt = now
+        }
         status = TossBillingSubscriptionStatus.CANCELED
         nextBillingAt = null
         retryAt = null

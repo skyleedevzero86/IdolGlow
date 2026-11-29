@@ -58,7 +58,7 @@ class BillingMainGraphQlQueryTest {
     @Test
     fun adminOnly() {
         // given
-        val query = "{ adminBillingStats { byCycle { cycleMonths count } monthlyRevenue } }"
+        val query = "{ adminBillingStats { byCycle { cycleMonths count } monthlyRevenue canceledThisMonthCount } }"
 
         // when
         val member = post(query, token(UserRole.USER))
@@ -74,6 +74,8 @@ class BillingMainGraphQlQueryTest {
             .doesNotExist()
             .jsonPath("$.data.adminBillingStats.byCycle.length()")
             .isEqualTo(4)
+            .jsonPath("$.data.adminBillingStats.canceledThisMonthCount")
+            .isNumber
     }
 
     @DisplayName("M1·A1 회원은 본인 이용 통계와 자동 담기 설정을 REST 와 같은 값으로 받는다")

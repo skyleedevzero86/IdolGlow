@@ -1990,3 +1990,17 @@ ALTER TABLE toss_billing_charges
 -- 토스 취소 응답의 거래 키를 남겨 토스 내역과 맞춰 볼 근거로 쓴다
 ALTER TABLE toss_billing_charges
     ADD COLUMN cancel_transaction_key VARCHAR(200) NULL COMMENT '토스 취소 거래 키. 취소를 마칠 때 토스 응답에서 채우고 이미 취소된 응답처럼 키가 없으면 비워 둠';
+
+-- 구독 해지 요청 시각
+-- 관리자 통계의 이번 달 해지 수를 센다. 해지 예약과 바로 해지 때 남기고 철회해도 지우지 않는다
+ALTER TABLE toss_billing_subscriptions
+    ADD COLUMN cancel_requested_at DATETIME(6) NULL COMMENT '해지 요청 시각. 해지 예약이나 회차 환불로 바로 해지할 때 남기고 철회해도 지우지 않음. 해지 예약 뒤 바로 해지되면 처음 시각 유지';
+
+-- 이 칸이 생기기 전에 해지 예약 또는 해지된 구독은 행 수정 시각으로 채운다
+UPDATE toss_billing_subscriptions
+SET cancel_requested_at = updated_at
+WHERE cancel_requested_at IS NULL
+  AND status IN ('CANCEL_SCHEDULED', 'CANCELED');
+
+CREATE INDEX idx_toss_billing_subscriptions_cancel_requested
+    ON toss_billing_subscriptions (cancel_requested_at);

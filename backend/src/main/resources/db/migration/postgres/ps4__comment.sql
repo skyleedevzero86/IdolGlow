@@ -2022,3 +2022,6 @@ COMMENT ON COLUMN toss_billing_charges.status IS '상태. PENDING 대기, DONE �
 
 -- 빌링 회차 취소 거래 키 설명
 COMMENT ON COLUMN toss_billing_charges.cancel_transaction_key IS '토스 취소 거래 키. 취소를 마칠 때 토스 응답에서 채우고 이미 취소된 응답처럼 키가 없으면 비워 둠';
+
+-- 구독 해지 요청 시각 설명
+COMMENT ON COLUMN toss_billing_subscriptions.cancel_requested_at IS '해지 요청 시각. 해지 예약이나 회차 환불로 바로 해지할 때 남기고 철회해도 지우지 않음. 해지 예약 뒤 바로 해지되면 처음 시각 유지';

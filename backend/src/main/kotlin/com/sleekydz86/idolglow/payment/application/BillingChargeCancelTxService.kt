@@ -42,7 +42,7 @@ class BillingChargeCancelTxService(
         }
         val subscription = charge.subscriptionId?.let(subscriptionRepository::findByIdForUpdate)
         charge.markCanceled(now, transactionKey)
-        subscription?.cancelImmediately()
+        subscription?.cancelImmediately(now)
     }
 
     @Transactional

@@ -899,6 +899,7 @@ type AdminBillingStats {
     cancelScheduledCount: Int!
     pausedCount: Int!
     retryingCount: Int!
+    canceledThisMonthCount: Int!
     byCycle: [BillingCycleCount!]!
     monthlyRevenue: String!
     renewalNotice: RenewalNoticeStats!

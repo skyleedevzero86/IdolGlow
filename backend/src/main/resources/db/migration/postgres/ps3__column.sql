@@ -1466,3 +1466,17 @@ ALTER TABLE notification_preferences ADD CONSTRAINT chk_np_type CHECK (
 -- 토스 취소 응답의 거래 키를 남겨 토스 내역과 맞춰 볼 근거로 쓴다
 ALTER TABLE toss_billing_charges
     ADD COLUMN IF NOT EXISTS cancel_transaction_key VARCHAR(200) NULL;
+
+-- 구독 해지 요청 시각
+-- 관리자 통계의 이번 달 해지 수를 센다. 해지 예약과 바로 해지 때 남기고 철회해도 지우지 않는다
+ALTER TABLE toss_billing_subscriptions
+    ADD COLUMN IF NOT EXISTS cancel_requested_at TIMESTAMP(6) NULL;
+
+-- 이 칸이 생기기 전에 해지 예약 또는 해지된 구독은 행 수정 시각으로 채운다
+UPDATE toss_billing_subscriptions
+SET cancel_requested_at = updated_at
+WHERE cancel_requested_at IS NULL
+  AND status IN ('CANCEL_SCHEDULED', 'CANCELED');
+
+CREATE INDEX IF NOT EXISTS idx_toss_billing_subscriptions_cancel_requested
+    ON toss_billing_subscriptions (cancel_requested_at);
