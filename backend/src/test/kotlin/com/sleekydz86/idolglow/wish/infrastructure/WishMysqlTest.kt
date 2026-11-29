@@ -98,7 +98,11 @@ class WishMysqlTest : MysqlIntegrationTest() {
         releaser.join(10_000)
 
         // then
-        assertEquals(WishExceptionType.CONFLICT_REQUEST, (error as? CustomException)?.getExceptionType(), "error=$error")
+        assertEquals(
+            WishExceptionType.CONFLICT_REQUEST,
+            (error as? CustomException)?.getExceptionType(),
+            "error=$error",
+        )
         assertEquals(1, count("select count(*) from wishes where user_id = ? and product_id = ?", user.id, product.id))
         assertEquals(0, count("select wish_count from products where id = ?", product.id))
     }
