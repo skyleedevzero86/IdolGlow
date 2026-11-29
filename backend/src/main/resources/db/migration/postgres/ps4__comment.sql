@@ -2025,3 +2025,10 @@ COMMENT ON COLUMN toss_billing_charges.cancel_transaction_key IS '토스 취소 
 
 -- 구독 해지 요청 시각 설명
 COMMENT ON COLUMN toss_billing_subscriptions.cancel_requested_at IS '해지 요청 시각. 해지 예약이나 회차 환불로 바로 해지할 때 남기고 철회해도 지우지 않음. 해지 예약 뒤 바로 해지되면 처음 시각 유지';
+
+-- 시간 칸 찜 설명
+COMMENT ON TABLE slot_wishes IS '회원의 예약 시간 칸 찜. 상품 찜과 섞어 나의 Glow 갤러리에 보임';
+COMMENT ON COLUMN slot_wishes.user_id IS 'users.id';
+COMMENT ON COLUMN slot_wishes.reservation_slot_id IS 'reservation_slots.id. 시간 칸을 지우면 함께 지움';
+COMMENT ON COLUMN slot_wishes.created_at IS '찜한 시각. 갤러리 최신순 기준';
+COMMENT ON COLUMN slot_wishes.updated_at IS '행 수정 시각';

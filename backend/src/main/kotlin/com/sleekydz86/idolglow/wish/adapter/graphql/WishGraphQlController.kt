@@ -2,6 +2,7 @@ package com.sleekydz86.idolglow.wish.adapter.graphql
 
 import com.sleekydz86.idolglow.global.adapter.graphql.toGraphQlIdLong
 import com.sleekydz86.idolglow.global.adapter.resolver.AuthenticatedUserIdResolver
+import com.sleekydz86.idolglow.wish.application.WishGalleryService
 import com.sleekydz86.idolglow.wish.application.WishQueryService
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.QueryMapping
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Controller
 @PreAuthorize("isAuthenticated()")
 class WishGraphQlController(
     private val wishQueryService: WishQueryService,
+    private val wishGalleryService: WishGalleryService,
     private val authenticatedUserIdResolver: AuthenticatedUserIdResolver,
 ) {
     @QueryMapping
@@ -25,4 +27,28 @@ class WishGraphQlController(
                 lastWishId = lastWishId?.takeIf { it.isNotBlank() }?.toGraphQlIdLong("lastWishId"),
                 size = (size ?: 20).coerceIn(1, 50),
             ).map(WishProductGraphQlResponse::from)
+
+    @QueryMapping
+    fun wishGallery(
+        @Argument page: Int?,
+        @Argument size: Int?,
+    ): WishGalleryPageGraphQlResponse =
+        WishGalleryPageGraphQlResponse.from(
+            wishGalleryService.page(authenticatedUserIdResolver.resolveRequired(), page ?: 0, size ?: DEFAULT_SIZE),
+        )
+
+    @QueryMapping
+    fun wishStatus(
+        @Argument productId: String,
+    ): WishStatusGraphQlResponse =
+        WishStatusGraphQlResponse.from(
+            wishGalleryService.status(
+                authenticatedUserIdResolver.resolveRequired(),
+                productId.toGraphQlIdLong("productId"),
+            ),
+        )
+
+    private companion object {
+        const val DEFAULT_SIZE = 12
+    }
 }

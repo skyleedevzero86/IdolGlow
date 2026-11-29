@@ -2004,3 +2004,23 @@ WHERE cancel_requested_at IS NULL
 
 CREATE INDEX idx_toss_billing_subscriptions_cancel_requested
     ON toss_billing_subscriptions (cancel_requested_at);
+
+-- 시간 칸 찜 색인
+-- 갤러리는 회원별 최신순으로 읽는다. 칸 번호 색인은 외래키가 만든다
+SET @add_slot_wishes_user_created_index := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_slot_wishes_user_created ON slot_wishes (user_id, created_at)',
+        'SELECT 1'
+    )
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'slot_wishes'
+      AND index_name = 'idx_slot_wishes_user_created'
+);
+
+PREPARE slot_wishes_user_created_index_stmt FROM @add_slot_wishes_user_created_index;
+
+EXECUTE slot_wishes_user_created_index_stmt;
+
+DEALLOCATE PREPARE slot_wishes_user_created_index_stmt;

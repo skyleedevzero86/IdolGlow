@@ -10,7 +10,7 @@ class WishCommandRepository(
 ) {
     fun findById(wishId: Long): Wish? = wishJpaRepository.findByIdOrNull(wishId)
 
-    fun save(wish: Wish): Wish = wishJpaRepository.save(wish)
+    fun save(wish: Wish): Wish = wishJpaRepository.saveAndFlush(wish)
 
     fun delete(wish: Wish) = wishJpaRepository.delete(wish)
 

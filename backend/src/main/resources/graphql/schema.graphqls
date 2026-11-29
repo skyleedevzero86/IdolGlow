@@ -42,6 +42,8 @@ type Query {
     reservation(id: ID!): ReservationSummary!
     mySlotWaitlist: [SlotWaitlistEntry!]!
     wishes(lastWishId: ID, size: Int = 20): [WishProduct!]!
+    wishGallery(page: Int = 0, size: Int = 12): WishGalleryPage!
+    wishStatus(productId: ID!): WishStatus!
     productReviews(productId: ID!): [ProductReview!]!
     myReviews: [ProductReview!]!
     notifications: [Notification!]!
@@ -99,6 +101,7 @@ type Mutation {
     registerSlotWaitlist(productId: ID!, reservationSlotId: ID!): SlotWaitlistEntry!
     unregisterSlotWaitlist(productId: ID!, reservationSlotId: ID!): Boolean!
     toggleWish(productId: ID!): WishToggle!
+    toggleSlotWish(slotId: ID!): WishToggle!
     createProductReview(productId: ID!, input: CreateProductReviewInput!): ProductReview!
     updateProductReview(productId: ID!, reviewId: ID!, input: UpdateProductReviewInput!): ProductReview!
     deleteProductReview(productId: ID!, reviewId: ID!): Boolean!
@@ -317,6 +320,36 @@ type Payment {
 type WishToggle {
     id: ID!
     wished: Boolean!
+}
+
+type WishGalleryItem {
+    kind: String!
+    wishId: ID!
+    wishedAt: String!
+    productId: ID!
+    productName: String!
+    thumbnailUrl: String
+    minPrice: String!
+    tagNames: [String!]!
+    ended: Boolean!
+    slotId: ID
+    reservationDate: String
+    startTime: String
+    endTime: String
+}
+
+type WishGalleryPage {
+    items: [WishGalleryItem!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+}
+
+type WishStatus {
+    productWished: Boolean!
+    wishedSlotIds: [ID!]!
+    productEnded: Boolean!
 }
 
 type WishProduct {

@@ -1893,3 +1893,18 @@ CREATE TABLE IF NOT EXISTS survey_auto_pick_candidates (
     CONSTRAINT fk_survey_auto_pick_candidates_reservation
         FOREIGN KEY (reservation_id) REFERENCES reservations (id)
 ) COMMENT='자동 담기 결제 예정 후보. 회원과 슬롯마다 한 줄';
+
+-- ---
+-- slot_wishes: 시간 칸 찜
+-- 같은 회원과 같은 시간 칸은 한 줄만 있고, 시간 칸이 지워지면 함께 지운다
+-- ---
+CREATE TABLE IF NOT EXISTS slot_wishes (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '시간 칸 찜 PK',
+    user_id BIGINT NOT NULL COMMENT 'users.id',
+    reservation_slot_id BIGINT NOT NULL COMMENT 'reservation_slots.id. 시간 칸을 지우면 함께 지움',
+    created_at DATETIME(6) NOT NULL COMMENT '찜한 시각. 갤러리 최신순 기준',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_slot_wishes_user_slot UNIQUE (user_id, reservation_slot_id),
+    CONSTRAINT fk_slot_wishes_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_slot_wishes_slot FOREIGN KEY (reservation_slot_id) REFERENCES reservation_slots (id) ON DELETE CASCADE
+) COMMENT='회원의 예약 시간 칸 찜. 상품 찜과 섞어 나의 Glow 갤러리에 보임';

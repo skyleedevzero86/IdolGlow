@@ -1480,3 +1480,8 @@ WHERE cancel_requested_at IS NULL
 
 CREATE INDEX IF NOT EXISTS idx_toss_billing_subscriptions_cancel_requested
     ON toss_billing_subscriptions (cancel_requested_at);
+
+-- 시간 칸 찜 색인
+-- 갤러리는 회원별 최신순으로 읽고 시간 칸을 지울 때 칸 번호로 찾는다
+CREATE INDEX IF NOT EXISTS idx_slot_wishes_user_created ON slot_wishes (user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_slot_wishes_slot ON slot_wishes (reservation_slot_id);

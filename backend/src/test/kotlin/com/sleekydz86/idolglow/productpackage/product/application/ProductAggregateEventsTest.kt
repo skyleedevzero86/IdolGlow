@@ -32,6 +32,7 @@ import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.TransactionDefinition
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -250,7 +251,16 @@ class ProductAggregateEventsTest {
     }
 
     private fun product(): Product =
-        productJpaRepository.saveAndFlush(Product(name = "집계 $token", description = "집계 사건 시험"))
+        productJpaRepository.saveAndFlush(
+            Product.createWithTimeSlots(
+                name = "집계 $token",
+                description = "집계 사건 시험",
+                options = emptyList(),
+                tagNames = emptyList(),
+                slotStartDate = LocalDate.now().plusDays(3),
+                slotEndDate = LocalDate.now().plusDays(3),
+            ),
+        )
 
     private fun changeRating(
         product: Product,
