@@ -28,8 +28,6 @@ class EventCollectLog(
     val itemCount: Int,
     @Column(name = "error_message", length = 1000)
     val errorMessage: String?,
-    @Column(name = "collected_at", nullable = false)
-    val collectedAt: LocalDateTime,
     @Column(name = "collected_at_tz")
     val collectedAtTz: OffsetDateTime? = null,
 ) : BaseEntity() {
@@ -51,7 +49,6 @@ class EventCollectLog(
                 status = status,
                 itemCount = itemCount,
                 errorMessage = errorMessage?.trim()?.take(MESSAGE_MAX)?.takeIf { it.isNotEmpty() },
-                collectedAt = collectedAt,
                 collectedAtTz = collectedAt.atZone(IdolGlowDateTimes.ZONE).toOffsetDateTime(),
             )
         }

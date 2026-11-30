@@ -1508,3 +1508,28 @@ CREATE INDEX IF NOT EXISTS idx_comment_reports_comment_created ON comment_report
 CREATE INDEX IF NOT EXISTS idx_event_info_wishes_user_created ON event_info_wishes (user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_lucky_draw_wishes_user_created ON lucky_draw_wishes (user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_lucky_draw_wishes_draw ON lucky_draw_wishes (lucky_draw_id);
+
+-- =============================================================================
+-- 서비스를 멈추지 않고 수집 시각 칸 바꾸기 5단계 앞부분: 옛 칸 쓰기 멈춤
+-- -----
+-- 목적
+-- - 4단계까지 서버와 대시보드가 새 칸 collected_at_tz만 읽게 됐다
+-- - 새 서버는 옛 칸 collected_at에 더는 쓰지 않으므로 옛 칸이 비어 있어도 되게 바꾼다
+-- 대상
+-- - 포스트그레스 / event_collect_log 표
+-- 주의
+-- - 이 SQL을 먼저 실행하고 그다음 새 서버를 띄운다. 순서가 바뀌면 새 서버의 수집 기록 저장이 실패한다
+-- - 아직 옛 칸에 쓰는 옛 서버도 그대로 동작한다
+-- - 비어 있어도 되게 바꾸는 것은 표 정보만 바꾸고 기록을 다시 쓰지 않아 바로 끝난다
+-- - 다른 작업이 이 표를 오래 붙잡고 있으면 5초만 기다리고 포기한다. 나중에 다시 실행하면 된다
+-- - 옛 칸을 실제로 지우는 것은 5단계 뒷부분이고 따로 실행한다
+-- 연관
+-- - EventCollectLog, ZeroDowntimeStopWriteMigrationTest
+-- =============================================================================
+-- 무중단 전환 5단계 쓰기 멈춤 시작
+SET lock_timeout = '5s';
+
+ALTER TABLE event_collect_log ALTER COLUMN collected_at DROP NOT NULL;
+
+RESET lock_timeout;
+-- 무중단 전환 5단계 쓰기 멈춤 끝

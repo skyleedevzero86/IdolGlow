@@ -2062,3 +2062,6 @@ COMMENT ON COLUMN lucky_draw_wishes.user_id IS 'users.id';
 COMMENT ON COLUMN lucky_draw_wishes.lucky_draw_id IS 'lucky_draws.id';
 COMMENT ON COLUMN lucky_draw_wishes.created_at IS '찜한 시각. 갤러리 최신순 기준';
 COMMENT ON COLUMN lucky_draw_wishes.updated_at IS '행 수정 시각';
+
+-- 수집 시각 옛 칸은 5단계 앞부분부터 서버가 쓰지 않는다
+COMMENT ON COLUMN event_collect_log.collected_at IS '옛 수집 시각 칸. 무중단 전환 5단계 앞부분부터 서버가 쓰지 않아 비어 있을 수 있고, 5단계 뒷부분에서 지운다. 수집 시각은 collected_at_tz를 읽는다';

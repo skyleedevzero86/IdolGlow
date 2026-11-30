@@ -2157,3 +2157,46 @@ PREPARE add_lucky_draw_wishes_user_created_index_stmt FROM @add_lucky_draw_wishe
 EXECUTE add_lucky_draw_wishes_user_created_index_stmt;
 
 DEALLOCATE PREPARE add_lucky_draw_wishes_user_created_index_stmt;
+
+-- =============================================================================
+-- 서비스를 멈추지 않고 수집 시각 칸 바꾸기 5단계 앞부분: 옛 칸 쓰기 멈춤
+-- -----
+-- 목적
+-- - 4단계까지 서버와 대시보드가 새 칸 collected_at_tz만 읽게 됐다
+-- - 새 서버는 옛 칸 collected_at에 더는 쓰지 않으므로 옛 칸이 비어 있어도 되게 바꾼다
+-- 대상
+-- - 마이에스큐엘 / event_collect_log 표
+-- 주의
+-- - 이 SQL을 먼저 실행하고 그다음 새 서버를 띄운다. 순서가 바뀌면 새 서버의 수집 기록 저장이 실패한다
+-- - 아직 옛 칸에 쓰는 옛 서버도 그대로 동작한다
+-- - 마이에스큐엘은 비어 있어도 되게 바꿀 때 표를 새로 만들어 옮긴다. 그동안에도 읽기와 쓰기는 막지 않는 방식으로만 실행하고, 그 방식이 안 되면 그냥 실패한다
+-- - 이미 비어 있어도 되는 칸이면 아무것도 하지 않는다
+-- - 다른 작업이 이 표를 붙잡고 있으면 5초까지만 기다린다
+-- - 옛 칸을 실제로 지우는 것은 5단계 뒷부분이고 따로 실행한다
+-- 연관
+-- - EventCollectLog, ZeroDowntimeStopWriteMigrationTest
+-- =============================================================================
+-- 무중단 전환 5단계 쓰기 멈춤 시작
+SET SESSION lock_wait_timeout = 5;
+
+SET @collected_at_nullable := (
+    SELECT IF(
+        COUNT(*) = 1,
+        'ALTER TABLE event_collect_log MODIFY COLUMN collected_at DATETIME(6) NULL COMMENT ''옛 수집 시각 칸. 무중단 전환 5단계 앞부분부터 서버가 쓰지 않아 비어 있을 수 있고, 5단계 뒷부분에서 지운다. 수집 시각은 collected_at_tz를 읽는다'', ALGORITHM=INPLACE, LOCK=NONE',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'event_collect_log'
+      AND column_name = 'collected_at'
+      AND is_nullable = 'NO'
+);
+
+PREPARE collected_at_nullable_stmt FROM @collected_at_nullable;
+
+EXECUTE collected_at_nullable_stmt;
+
+DEALLOCATE PREPARE collected_at_nullable_stmt;
+
+SET SESSION lock_wait_timeout = DEFAULT;
+-- 무중단 전환 5단계 쓰기 멈춤 끝
