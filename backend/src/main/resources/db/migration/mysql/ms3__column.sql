@@ -2119,3 +2119,41 @@ PREPARE add_comment_reports_comment_created_index_stmt FROM @add_comment_reports
 EXECUTE add_comment_reports_comment_created_index_stmt;
 
 DEALLOCATE PREPARE add_comment_reports_comment_created_index_stmt;
+
+-- 공연 찜과 응모 행사 찜 색인
+-- 갤러리는 회원별 최신순으로 읽는다. 응모 행사 번호 색인은 외래키가 만든다
+SET @add_event_info_wishes_user_created_index := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_event_info_wishes_user_created ON event_info_wishes (user_id, created_at)',
+        'SELECT 1'
+    )
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'event_info_wishes'
+      AND index_name = 'idx_event_info_wishes_user_created'
+);
+
+PREPARE add_event_info_wishes_user_created_index_stmt FROM @add_event_info_wishes_user_created_index;
+
+EXECUTE add_event_info_wishes_user_created_index_stmt;
+
+DEALLOCATE PREPARE add_event_info_wishes_user_created_index_stmt;
+
+SET @add_lucky_draw_wishes_user_created_index := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_lucky_draw_wishes_user_created ON lucky_draw_wishes (user_id, created_at)',
+        'SELECT 1'
+    )
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'lucky_draw_wishes'
+      AND index_name = 'idx_lucky_draw_wishes_user_created'
+);
+
+PREPARE add_lucky_draw_wishes_user_created_index_stmt FROM @add_lucky_draw_wishes_user_created_index;
+
+EXECUTE add_lucky_draw_wishes_user_created_index_stmt;
+
+DEALLOCATE PREPARE add_lucky_draw_wishes_user_created_index_stmt;

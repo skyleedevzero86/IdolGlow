@@ -132,6 +132,7 @@ class ContentCommentService(
                     parentId = comment.parentId,
                     parentExcerpt = comment.parentId?.let { parents[it] }?.let { parentExcerptOf(it, userId) },
                     parentBlinded = comment.parentId?.let { parents[it] }?.isBlindedFor(userId) ?: false,
+                    parentDeleted = comment.parentId?.let { parents[it] }?.isDeleted() ?: false,
                     depth = comment.depth,
                     createdAt = comment.createdAt,
                     updatedAt = comment.updatedAt,

@@ -183,6 +183,25 @@ class ContentCommentPostgresTest : PostgresIntegrationTest() {
         assertTrue(deletedError.message!!.contains("삭제된"))
     }
 
+    @DisplayName("부모 댓글이 지워지면 내 리뷰는 parentDeleted 를 true 로 주고 부모 본문을 내보내지 않는다")
+    @Test
+    fun myReviewsMarkDeletedParent() {
+        // given
+        val me = member()
+        val other = member()
+        val parent = create(other, ContentTargetType.PRODUCT, key(), "지워질 문의")
+        create(me, ContentTargetType.PRODUCT, parent.targetKey, "남은 답글", parentId = parent.id)
+        commentUseCase.delete(parent.id, ContentCommentViewer(other.id))
+
+        // when
+        val review = commentUseCase.findMyReviews(me.id, OffsetPageRequest.of(0, 20)).items.single()
+
+        // then
+        assertEquals(true, review.parentDeleted)
+        assertEquals(false, review.parentBlinded)
+        assertEquals(false, review.parentExcerpt.orEmpty().contains("지워질 문의"))
+    }
+
     @DisplayName("나의 리뷰는 모든 대상의 내 댓글과 답글을 최신순으로 모으고 지운 댓글은 뺀다")
     @Test
     fun myReviewsAggregateAcrossTargets() {
@@ -204,6 +223,7 @@ class ContentCommentPostgresTest : PostgresIntegrationTest() {
         assertEquals(2, reviews.items.first().depth)
         assertEquals("상품 문의", reviews.items.first().parentExcerpt)
         assertEquals(false, reviews.items.first().parentBlinded)
+        assertEquals(false, reviews.items.first().parentDeleted)
         assertEquals("기사 댓글", reviews.items.last().excerpt)
         assertEquals(2L, reviews.totalElements)
     }

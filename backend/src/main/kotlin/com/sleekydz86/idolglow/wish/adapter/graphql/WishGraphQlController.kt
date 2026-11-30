@@ -4,6 +4,7 @@ import com.sleekydz86.idolglow.global.adapter.graphql.toGraphQlIdLong
 import com.sleekydz86.idolglow.global.adapter.resolver.AuthenticatedUserIdResolver
 import com.sleekydz86.idolglow.wish.application.WishGalleryService
 import com.sleekydz86.idolglow.wish.application.WishQueryService
+import com.sleekydz86.idolglow.wish.application.WishStatusService
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.QueryMapping
 import org.springframework.security.access.prepost.PreAuthorize
@@ -15,6 +16,7 @@ class WishGraphQlController(
     private val wishQueryService: WishQueryService,
     private val wishGalleryService: WishGalleryService,
     private val authenticatedUserIdResolver: AuthenticatedUserIdResolver,
+    private val wishStatusService: WishStatusService,
 ) {
     @QueryMapping
     fun wishes(
@@ -45,6 +47,21 @@ class WishGraphQlController(
             wishGalleryService.status(
                 authenticatedUserIdResolver.resolveRequired(),
                 productId.toGraphQlIdLong("productId"),
+            ),
+        )
+
+    @QueryMapping
+    fun wishStatuses(
+        @Argument productIds: List<String>?,
+        @Argument eventKeys: List<String>?,
+        @Argument luckyDrawIds: List<String>?,
+    ): WishStatusesGraphQlResponse =
+        WishStatusesGraphQlResponse.from(
+            wishStatusService.statuses(
+                authenticatedUserIdResolver.resolveRequired(),
+                productIds.orEmpty().map { it.toGraphQlIdLong("productIds") },
+                eventKeys.orEmpty(),
+                luckyDrawIds.orEmpty().map { it.toGraphQlIdLong("luckyDrawIds") },
             ),
         )
 

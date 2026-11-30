@@ -1502,3 +1502,9 @@ ALTER TABLE content_comments
 -- 댓글 목록은 댓글 번호 묶음으로 싫어요 수를 세고 관리자 목록은 댓글별 신고를 최근 순으로 모은다
 CREATE INDEX IF NOT EXISTS idx_comment_dislikes_comment ON comment_dislikes (comment_id);
 CREATE INDEX IF NOT EXISTS idx_comment_reports_comment_created ON comment_reports (comment_id, created_at);
+
+-- 공연 찜과 응모 행사 찜 색인
+-- 갤러리는 회원별 최신순으로 읽는다
+CREATE INDEX IF NOT EXISTS idx_event_info_wishes_user_created ON event_info_wishes (user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_lucky_draw_wishes_user_created ON lucky_draw_wishes (user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_lucky_draw_wishes_draw ON lucky_draw_wishes (lucky_draw_id);

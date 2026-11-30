@@ -33,6 +33,7 @@ data class MyReviewResult(
     val parentId: Long?,
     val parentExcerpt: String?,
     val parentBlinded: Boolean = false,
+    val parentDeleted: Boolean = false,
     val depth: Int,
     val createdAt: LocalDateTime?,
     val updatedAt: LocalDateTime?,

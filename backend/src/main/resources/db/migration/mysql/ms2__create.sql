@@ -1939,3 +1939,32 @@ CREATE TABLE IF NOT EXISTS comment_reports (
     CONSTRAINT fk_comment_reports_comment FOREIGN KEY (comment_id) REFERENCES content_comments (id) ON DELETE CASCADE,
     CONSTRAINT fk_comment_reports_user FOREIGN KEY (user_id) REFERENCES users (id)
 ) COMMENT='회원의 댓글 신고. 같은 회원은 같은 댓글을 한 번만 신고함';
+
+-- ---
+-- event_info_wishes, lucky_draw_wishes: 공연 찜과 응모 행사 찜
+-- 같은 회원과 같은 대상은 한 줄만 있다. 응모 행사가 지워지면 찜도 함께 지운다
+-- ---
+CREATE TABLE IF NOT EXISTS event_info_wishes (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '공연 찜 PK',
+    user_id BIGINT NOT NULL COMMENT 'users.id',
+    event_key VARCHAR(200) NOT NULL COMMENT '공연 키. 출처:콘텐츠ID 모양, 200자 이하',
+    title VARCHAR(200) NOT NULL COMMENT '찜할 때 받은 공연 제목. 앞뒤 공백을 뺀 1~200자',
+    image_url VARCHAR(500) NULL COMMENT '대표 이미지 주소. http 또는 https 500자 이하, 없으면 비움',
+    starts_on DATE NULL COMMENT '공연 시작일. 모르면 비움',
+    ends_on DATE NULL COMMENT '공연 종료일. 이 날짜까지 진행 중, 비면 끝나지 않은 공연으로 봄',
+    created_at DATETIME(6) NOT NULL COMMENT '찜한 시각. 갤러리 최신순 기준',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_event_info_wishes_user_event UNIQUE (user_id, event_key),
+    CONSTRAINT fk_event_info_wishes_user FOREIGN KEY (user_id) REFERENCES users (id)
+) COMMENT='회원의 공연 정보 찜. 찜할 때 받은 제목, 이미지, 기간을 그대로 남김';
+
+CREATE TABLE IF NOT EXISTS lucky_draw_wishes (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '응모 행사 찜 PK',
+    user_id BIGINT NOT NULL COMMENT 'users.id',
+    lucky_draw_id BIGINT NOT NULL COMMENT 'lucky_draws.id',
+    created_at DATETIME(6) NOT NULL COMMENT '찜한 시각. 갤러리 최신순 기준',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_lucky_draw_wishes_user_draw UNIQUE (user_id, lucky_draw_id),
+    CONSTRAINT fk_lucky_draw_wishes_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_lucky_draw_wishes_draw FOREIGN KEY (lucky_draw_id) REFERENCES lucky_draws (id) ON DELETE CASCADE
+) COMMENT='회원의 응모 행사 찜. 행사를 지우면 함께 지움';

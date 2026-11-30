@@ -59,6 +59,20 @@ class GlowFeedIndexAdapter(
                 ENTRY_MAPPER,
             ).firstOrNull()
 
+    override fun findLikedBy(
+        userId: Long,
+        today: LocalDate,
+        limit: Int,
+    ): List<GlowFeedEntry> =
+        jdbcTemplate.query(
+            GlowFeedSql.likedBy(),
+            MapSqlParameterSource()
+                .addValue("userId", userId)
+                .addValue("today", today)
+                .addValue("limit", limit),
+            ENTRY_MAPPER,
+        )
+
     companion object {
         private val ENTRY_MAPPER =
             RowMapper { rs, _ ->

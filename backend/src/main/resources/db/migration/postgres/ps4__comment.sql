@@ -2047,3 +2047,18 @@ COMMENT ON COLUMN comment_reports.updated_at IS '행 수정 시각';
 COMMENT ON COLUMN content_comments.report_count IS '신고한 회원 수. 3건이 되면 자동으로 가림';
 COMMENT ON COLUMN content_comments.blinded IS '신고로 가린 댓글 여부. 글쓴이와 관리자만 본문을 봄';
 COMMENT ON COLUMN content_comments.blinded_at IS '가린 시각. 가림을 풀면 비움';
+
+COMMENT ON TABLE event_info_wishes IS '회원의 공연 정보 찜. 찜할 때 받은 제목, 이미지, 기간을 그대로 남김';
+COMMENT ON COLUMN event_info_wishes.user_id IS 'users.id';
+COMMENT ON COLUMN event_info_wishes.event_key IS '공연 키. 출처:콘텐츠ID 모양, 200자 이하';
+COMMENT ON COLUMN event_info_wishes.title IS '찜할 때 받은 공연 제목. 앞뒤 공백을 뺀 1~200자';
+COMMENT ON COLUMN event_info_wishes.image_url IS '대표 이미지 주소. http 또는 https 500자 이하, 없으면 비움';
+COMMENT ON COLUMN event_info_wishes.starts_on IS '공연 시작일. 모르면 비움';
+COMMENT ON COLUMN event_info_wishes.ends_on IS '공연 종료일. 이 날짜까지 진행 중, 비면 끝나지 않은 공연으로 봄';
+COMMENT ON COLUMN event_info_wishes.created_at IS '찜한 시각. 갤러리 최신순 기준';
+COMMENT ON COLUMN event_info_wishes.updated_at IS '행 수정 시각';
+COMMENT ON TABLE lucky_draw_wishes IS '회원의 응모 행사 찜. 행사를 지우면 함께 지움';
+COMMENT ON COLUMN lucky_draw_wishes.user_id IS 'users.id';
+COMMENT ON COLUMN lucky_draw_wishes.lucky_draw_id IS 'lucky_draws.id';
+COMMENT ON COLUMN lucky_draw_wishes.created_at IS '찜한 시각. 갤러리 최신순 기준';
+COMMENT ON COLUMN lucky_draw_wishes.updated_at IS '행 수정 시각';

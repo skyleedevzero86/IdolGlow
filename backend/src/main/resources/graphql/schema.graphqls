@@ -45,6 +45,8 @@ type Query {
     wishes(lastWishId: ID, size: Int = 20): [WishProduct!]!
     wishGallery(page: Int = 0, size: Int = 12): WishGalleryPage!
     wishStatus(productId: ID!): WishStatus!
+    wishStatuses(productIds: [ID!], eventKeys: [String!], luckyDrawIds: [ID!]): WishStatuses!
+    myLikes: [MyLikedItem!]!
     productReviews(productId: ID!): [ProductReview!]!
     myReviews: [ProductReview!]!
     notifications: [Notification!]!
@@ -104,6 +106,8 @@ type Mutation {
     unregisterSlotWaitlist(productId: ID!, reservationSlotId: ID!): Boolean!
     toggleWish(productId: ID!): WishToggle!
     toggleSlotWish(slotId: ID!): WishToggle!
+    toggleEventInfoWish(input: EventInfoWishInput!): WishToggle!
+    toggleLuckyDrawWish(luckyDrawId: ID!): WishToggle!
     setCommentReaction(commentId: ID!, reaction: String!): CommentReaction!
     reportComment(commentId: ID!, reason: String): CommentReport!
     adminBlindComment(commentId: ID!): AdminCommentModeration!
@@ -356,16 +360,23 @@ type WishGalleryItem {
     kind: String!
     wishId: ID!
     wishedAt: String!
-    productId: ID!
-    productName: String!
+    productId: ID
+    productName: String
     thumbnailUrl: String
-    minPrice: String!
+    minPrice: String
     tagNames: [String!]!
     ended: Boolean!
     slotId: ID
     reservationDate: String
     startTime: String
     endTime: String
+    eventKey: String
+    title: String
+    startDate: String
+    endDate: String
+    luckyDrawId: ID
+    prizeName: String
+    entryEndsAt: String
 }
 
 type WishGalleryPage {
@@ -380,6 +391,31 @@ type WishStatus {
     productWished: Boolean!
     wishedSlotIds: [ID!]!
     productEnded: Boolean!
+}
+
+type WishStatuses {
+    wishedProductIds: [ID!]!
+    endedProductIds: [ID!]!
+    wishedEventKeys: [String!]!
+    wishedLuckyDrawIds: [ID!]!
+    endedLuckyDrawIds: [ID!]!
+}
+
+input EventInfoWishInput {
+    source: String!
+    contentId: String!
+    title: String!
+    imageUrl: String
+    startDate: String
+    endDate: String
+}
+
+type MyLikedItem {
+    targetType: String!
+    targetKey: String!
+    title: String!
+    path: String!
+    imageUrl: String
 }
 
 type WishProduct {
