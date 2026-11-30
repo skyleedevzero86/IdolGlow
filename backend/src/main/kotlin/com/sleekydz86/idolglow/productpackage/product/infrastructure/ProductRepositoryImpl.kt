@@ -16,7 +16,10 @@ class ProductRepositoryImpl(
     private val productQueryRepository: ProductQueryRepository,
     private val productSearchQueryRepository: ProductSearchQueryRepository,
     private val productDiscoveryQueryRepository: ProductDiscoveryQueryRepository,
+    private val productJpaRepository: ProductJpaRepository,
 ) : ProductRepository {
+    override fun lockById(productId: Long): Product? = productJpaRepository.findByIdForUpdate(productId)
+
     override fun findProductsByNoOffset(
         lastId: Long?,
         size: Int,

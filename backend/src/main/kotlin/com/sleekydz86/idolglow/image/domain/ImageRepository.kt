@@ -17,6 +17,10 @@ interface ImageRepository {
         aggregateIds: Collection<Long>,
     ): List<Image>
 
+    fun findById(imageId: Long): Image?
+
+    fun delete(image: Image)
+
     fun deleteAllByAggregate(
         aggregateType: ImageAggregateType,
         aggregateId: Long,

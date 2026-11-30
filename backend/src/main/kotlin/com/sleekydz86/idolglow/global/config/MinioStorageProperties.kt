@@ -12,4 +12,5 @@ data class MinioStorageProperties(
     var publicBaseUrl: String = "",
     var publicReadProfileObjects: Boolean = false,
     var publicReadIdolGlowObjects: Boolean = false,
+    var publicReadCatalogObjects: Boolean = true,
 )

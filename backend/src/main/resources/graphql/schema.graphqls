@@ -47,6 +47,7 @@ type Query {
     wishStatus(productId: ID!): WishStatus!
     wishStatuses(productIds: [ID!], eventKeys: [String!], luckyDrawIds: [ID!]): WishStatuses!
     myLikes: [MyLikedItem!]!
+    adminProductImages(productId: ID!): [ProductImage!]!
     productReviews(productId: ID!): [ProductReview!]!
     myReviews: [ProductReview!]!
     notifications: [Notification!]!
@@ -108,6 +109,7 @@ type Mutation {
     toggleSlotWish(slotId: ID!): WishToggle!
     toggleEventInfoWish(input: EventInfoWishInput!): WishToggle!
     toggleLuckyDrawWish(luckyDrawId: ID!): WishToggle!
+    deleteAdminProductImage(productId: ID!, imageId: ID!): [ProductImage!]!
     setCommentReaction(commentId: ID!, reaction: String!): CommentReaction!
     reportComment(commentId: ID!, reason: String): CommentReport!
     adminBlindComment(commentId: ID!): AdminCommentModeration!
@@ -1340,4 +1342,12 @@ type AdminCommentReportPage {
     size: Int!
     totalElements: Int!
     totalPages: Int!
+}
+
+type ProductImage {
+    id: ID!
+    url: String!
+    sortOrder: Int!
+    originalFilename: String!
+    fileSize: String!
 }

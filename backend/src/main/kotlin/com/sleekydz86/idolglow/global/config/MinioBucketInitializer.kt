@@ -36,7 +36,8 @@ class MinioBucketInitializer(
         }
         if (
             !minioStorageProperties.publicReadProfileObjects &&
-            !minioStorageProperties.publicReadIdolGlowObjects
+            !minioStorageProperties.publicReadIdolGlowObjects &&
+            !minioStorageProperties.publicReadCatalogObjects
         ) {
             return
         }
@@ -46,6 +47,7 @@ class MinioBucketInitializer(
                     bucket = bucket,
                     allowProfiles = minioStorageProperties.publicReadProfileObjects,
                     allowIdolGlow = minioStorageProperties.publicReadIdolGlowObjects,
+                    allowCatalog = minioStorageProperties.publicReadCatalogObjects,
                 )
             minioClient.setBucketPolicy(
                 SetBucketPolicyArgs
@@ -55,20 +57,22 @@ class MinioBucketInitializer(
                     .build(),
             )
             log.info(
-                "MinIO 익명 읽기 정책 적용: bucket={}, profiles={}, idolglow={}",
+                "MinIO 익명 읽기 정책 적용: bucket={}, profiles={}, idolglow={}, catalog={}",
                 bucket,
                 minioStorageProperties.publicReadProfileObjects,
                 minioStorageProperties.publicReadIdolGlowObjects,
+                minioStorageProperties.publicReadCatalogObjects,
             )
         } catch (e: Exception) {
             log.warn("MinIO 익명 읽기 정책 적용 실패 (bucket={}): {}", bucket, e.message)
         }
     }
 
-    private fun publicReadPolicyJson(
+    internal fun publicReadPolicyJson(
         bucket: String,
         allowProfiles: Boolean,
         allowIdolGlow: Boolean,
+        allowCatalog: Boolean,
     ): String {
         val resources =
             buildList {
@@ -77,6 +81,9 @@ class MinioBucketInitializer(
                 }
                 if (allowIdolGlow) {
                     add("arn:aws:s3:::$bucket/idolglow/*")
+                }
+                if (allowCatalog) {
+                    add("arn:aws:s3:::$bucket/catalog/*")
                 }
             }.joinToString(",\n        ") { "\"$it\"" }
 
