@@ -1,6 +1,13 @@
 package com.sleekydz86.idolglow.comment.adapter.web
 
 import com.sleekydz86.idolglow.comment.adapter.web.request.CreateContentCommentRequest
+import com.sleekydz86.idolglow.comment.adapter.web.request.ReportCommentRequest
+import com.sleekydz86.idolglow.comment.adapter.web.request.SetCommentReactionRequest
+import com.sleekydz86.idolglow.comment.application.dto.CommentReactionResult
+import com.sleekydz86.idolglow.comment.application.dto.CommentReportResult
+import com.sleekydz86.idolglow.comment.application.port.`in`.CommentReactionUseCase
+import com.sleekydz86.idolglow.comment.application.port.`in`.CommentReportUseCase
+import com.sleekydz86.idolglow.comment.domain.CommentReaction
 import com.sleekydz86.idolglow.comment.adapter.web.request.UpdateContentCommentRequest
 import com.sleekydz86.idolglow.comment.application.dto.CommentImageUploadResult
 import com.sleekydz86.idolglow.comment.application.dto.ContentCommentResult
@@ -39,6 +46,8 @@ class ContentCommentController(
     private val contentCommentUseCase: ContentCommentUseCase,
     private val commentImageUploadUseCase: CommentImageUploadUseCase,
     private val authenticatedPrincipalResolver: AuthenticatedPrincipalResolver,
+    private val commentReactionUseCase: CommentReactionUseCase,
+    private val commentReportUseCase: CommentReportUseCase,
 ) {
     @Operation(
         summary = "댓글 목록",
@@ -96,6 +105,28 @@ class ContentCommentController(
         val admin = authenticatedPrincipalResolver.resolveOrNull()?.hasRole(ADMIN_ROLE) == true
         contentCommentUseCase.delete(commentId, ContentCommentViewer(userId = userId, admin = admin))
     }
+
+    @Operation(
+        summary = "댓글 평가",
+        description = "LIKE, DISLIKE, NONE 중 원하는 결과 상태를 보냅니다. 같은 요청을 다시 보내도 결과가 같습니다. 내 댓글은 평가할 수 없습니다.",
+    )
+    @PutMapping("/{commentId}/reaction")
+    fun react(
+        @LoginUser userId: Long,
+        @PathVariable commentId: Long,
+        @Valid @RequestBody request: SetCommentReactionRequest,
+    ): CommentReactionResult = commentReactionUseCase.react(commentId, userId, CommentReaction.parse(request.reaction))
+
+    @Operation(
+        summary = "댓글 신고",
+        description = "같은 댓글은 한 번만 신고할 수 있습니다. 신고 3건이면 댓글을 가리고 관리자에게 알립니다.",
+    )
+    @PostMapping("/{commentId}/reports")
+    fun report(
+        @LoginUser userId: Long,
+        @PathVariable commentId: Long,
+        @RequestBody request: ReportCommentRequest,
+    ): CommentReportResult = commentReportUseCase.report(commentId, userId, request.reason)
 
     @Operation(summary = "댓글 이미지 업로드", description = "PNG, JPG, GIF, WEBP 10MB 이하. 응답 url 을 마크다운 이미지로 넣습니다.")
     @PostMapping("/images", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])

@@ -2024,3 +2024,98 @@ PREPARE slot_wishes_user_created_index_stmt FROM @add_slot_wishes_user_created_i
 EXECUTE slot_wishes_user_created_index_stmt;
 
 DEALLOCATE PREPARE slot_wishes_user_created_index_stmt;
+
+-- 댓글 신고 수와 가림
+-- 신고가 3건이 되면 가리고 관리자가 풀거나 다시 가릴 수 있다. 가림을 풀어도 신고 수는 그대로 둔다
+-- 이미 적용한 DB 에 다시 돌려도 멈추지 않도록 칸, 제약, 색인이 없을 때만 만든다
+SET @add_content_comments_report_count := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE content_comments ADD COLUMN report_count BIGINT NOT NULL DEFAULT 0 COMMENT ''신고한 회원 수. 3건이 되면 자동으로 가림''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'content_comments'
+      AND column_name = 'report_count'
+);
+
+PREPARE add_content_comments_report_count_stmt FROM @add_content_comments_report_count;
+
+EXECUTE add_content_comments_report_count_stmt;
+
+DEALLOCATE PREPARE add_content_comments_report_count_stmt;
+
+SET @add_content_comments_blinded := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE content_comments ADD COLUMN blinded TINYINT(1) NOT NULL DEFAULT 0 COMMENT ''신고로 가린 댓글 여부. 글쓴이와 관리자만 본문을 봄''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'content_comments'
+      AND column_name = 'blinded'
+);
+
+PREPARE add_content_comments_blinded_stmt FROM @add_content_comments_blinded;
+
+EXECUTE add_content_comments_blinded_stmt;
+
+DEALLOCATE PREPARE add_content_comments_blinded_stmt;
+
+SET @add_content_comments_blinded_at := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE content_comments ADD COLUMN blinded_at DATETIME(6) NULL COMMENT ''가린 시각. 가림을 풀면 비움''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'content_comments'
+      AND column_name = 'blinded_at'
+);
+
+PREPARE add_content_comments_blinded_at_stmt FROM @add_content_comments_blinded_at;
+
+EXECUTE add_content_comments_blinded_at_stmt;
+
+DEALLOCATE PREPARE add_content_comments_blinded_at_stmt;
+
+SET @add_content_comments_report_count_check := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE content_comments ADD CONSTRAINT chk_content_comments_report_count CHECK (report_count >= 0)',
+        'SELECT 1'
+    )
+    FROM information_schema.table_constraints
+    WHERE table_schema = DATABASE()
+      AND table_name = 'content_comments'
+      AND constraint_name = 'chk_content_comments_report_count'
+);
+
+PREPARE add_content_comments_report_count_check_stmt FROM @add_content_comments_report_count_check;
+
+EXECUTE add_content_comments_report_count_check_stmt;
+
+DEALLOCATE PREPARE add_content_comments_report_count_check_stmt;
+
+-- 댓글 신고 목록 색인
+-- 관리자 목록은 댓글별 신고를 최근 순으로 모은다. 싫어요의 댓글 번호 색인은 외래키가 만든다
+SET @add_comment_reports_comment_created_index := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_comment_reports_comment_created ON comment_reports (comment_id, created_at)',
+        'SELECT 1'
+    )
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'comment_reports'
+      AND index_name = 'idx_comment_reports_comment_created'
+);
+
+PREPARE add_comment_reports_comment_created_index_stmt FROM @add_comment_reports_comment_created_index;
+
+EXECUTE add_comment_reports_comment_created_index_stmt;
+
+DEALLOCATE PREPARE add_comment_reports_comment_created_index_stmt;

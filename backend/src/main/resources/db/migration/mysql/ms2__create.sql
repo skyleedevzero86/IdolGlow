@@ -1908,3 +1908,34 @@ CREATE TABLE IF NOT EXISTS slot_wishes (
     CONSTRAINT fk_slot_wishes_user FOREIGN KEY (user_id) REFERENCES users (id),
     CONSTRAINT fk_slot_wishes_slot FOREIGN KEY (reservation_slot_id) REFERENCES reservation_slots (id) ON DELETE CASCADE
 ) COMMENT='회원의 예약 시간 칸 찜. 상품 찜과 섞어 나의 Glow 갤러리에 보임';
+
+-- ---
+-- comment_dislikes: 댓글 싫어요
+-- 같은 회원과 같은 댓글은 한 줄만 있고, 댓글이 지워지면 함께 지운다
+-- ---
+CREATE TABLE IF NOT EXISTS comment_dislikes (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '댓글 싫어요 PK',
+    user_id BIGINT NOT NULL COMMENT 'users.id',
+    comment_id BIGINT NOT NULL COMMENT 'content_comments.id. 댓글을 지우면 함께 지움',
+    created_at DATETIME(6) NOT NULL COMMENT '싫어요를 누른 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_comment_dislikes_user_comment UNIQUE (user_id, comment_id),
+    CONSTRAINT fk_comment_dislikes_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_comment_dislikes_comment FOREIGN KEY (comment_id) REFERENCES content_comments (id) ON DELETE CASCADE
+) COMMENT='회원의 댓글 싫어요. 좋아요는 content_likes 에 두고 한 회원은 한 댓글에 둘 중 하나만 둠';
+
+-- ---
+-- comment_reports: 댓글 신고
+-- 같은 회원과 같은 댓글은 한 줄만 있고, 댓글이 지워지면 함께 지운다
+-- ---
+CREATE TABLE IF NOT EXISTS comment_reports (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '댓글 신고 PK',
+    comment_id BIGINT NOT NULL COMMENT 'content_comments.id. 댓글을 지우면 함께 지움',
+    user_id BIGINT NOT NULL COMMENT '신고한 회원 users.id',
+    reason VARCHAR(200) NULL COMMENT '신고 사유. 앞뒤 공백을 뺀 뒤 200자 이하, 비면 NULL',
+    created_at DATETIME(6) NOT NULL COMMENT '신고 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_comment_reports_comment_user UNIQUE (comment_id, user_id),
+    CONSTRAINT fk_comment_reports_comment FOREIGN KEY (comment_id) REFERENCES content_comments (id) ON DELETE CASCADE,
+    CONSTRAINT fk_comment_reports_user FOREIGN KEY (user_id) REFERENCES users (id)
+) COMMENT='회원의 댓글 신고. 같은 회원은 같은 댓글을 한 번만 신고함';

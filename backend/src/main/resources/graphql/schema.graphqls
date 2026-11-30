@@ -83,6 +83,7 @@ type Query {
     adminDashboard: AdminDashboard!
     adminSurveyParticipants(formId: ID!, page: Int = 0, size: Int = 20): SurveyParticipantPage!
     eventContent(globalId: ID!): EventContent
+    adminCommentReports(page: Int = 0, size: Int = 20): AdminCommentReportPage!
 }
 
 type EventContent {
@@ -103,6 +104,10 @@ type Mutation {
     unregisterSlotWaitlist(productId: ID!, reservationSlotId: ID!): Boolean!
     toggleWish(productId: ID!): WishToggle!
     toggleSlotWish(slotId: ID!): WishToggle!
+    setCommentReaction(commentId: ID!, reaction: String!): CommentReaction!
+    reportComment(commentId: ID!, reason: String): CommentReport!
+    adminBlindComment(commentId: ID!): AdminCommentModeration!
+    adminUnblindComment(commentId: ID!): AdminCommentModeration!
     createProductReview(productId: ID!, input: CreateProductReviewInput!): ProductReview!
     updateProductReview(productId: ID!, reviewId: ID!, input: UpdateProductReviewInput!): ProductReview!
     deleteProductReview(productId: ID!, reviewId: ID!): Boolean!
@@ -1256,4 +1261,47 @@ type AdminDashboardReportedPost {
     reportCount: Int!
     blinded: Boolean!
     lastReportedAt: String
+}
+
+type CommentReaction {
+    commentId: ID!
+    reaction: String!
+    likeCount: Int!
+    dislikeCount: Int!
+}
+
+type CommentReport {
+    commentId: ID!
+    reportCount: Int!
+    blinded: Boolean!
+}
+
+type AdminCommentModeration {
+    commentId: ID!
+    blinded: Boolean!
+    reportCount: Int!
+}
+
+type AdminCommentReport {
+    commentId: ID!
+    targetType: String!
+    targetKey: String!
+    targetTitle: String!
+    targetPath: String
+    authorId: ID!
+    authorName: String
+    contentMarkdown: String!
+    reportCount: Int!
+    blinded: Boolean!
+    deleted: Boolean!
+    lastReportedAt: String!
+    reasons: [String!]!
+}
+
+type AdminCommentReportPage {
+    items: [AdminCommentReport!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
 }

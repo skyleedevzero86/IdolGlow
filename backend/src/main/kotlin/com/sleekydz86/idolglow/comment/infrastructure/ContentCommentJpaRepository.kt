@@ -4,11 +4,19 @@ import com.sleekydz86.idolglow.comment.domain.ContentComment
 import com.sleekydz86.idolglow.global.support.ContentTargetType
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
+import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 
 interface ContentCommentJpaRepository : JpaRepository<ContentComment, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from ContentComment c where c.id = :id")
+    fun findByIdForUpdate(
+        @Param("id") id: Long,
+    ): ContentComment?
+
     @Query(
         value = """
             select c from ContentComment c

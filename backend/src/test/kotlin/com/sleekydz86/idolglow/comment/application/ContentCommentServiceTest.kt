@@ -2,6 +2,7 @@ package com.sleekydz86.idolglow.comment.application
 
 import com.sleekydz86.idolglow.comment.application.dto.ContentCommentTarget
 import com.sleekydz86.idolglow.comment.application.dto.ContentCommentViewer
+import com.sleekydz86.idolglow.comment.application.port.out.CommentReactionPort
 import com.sleekydz86.idolglow.comment.application.port.out.ContentCommentAuthorPort
 import com.sleekydz86.idolglow.comment.application.port.out.ContentCommentPort
 import com.sleekydz86.idolglow.comment.domain.ContentComment
@@ -23,7 +24,8 @@ class ContentCommentServiceTest {
     private val port = mockk<ContentCommentPort>()
     private val authorPort = mockk<ContentCommentAuthorPort>()
     private val publisher = mockk<ApplicationEventPublisher>(relaxed = true)
-    private val service = ContentCommentService(port, authorPort, publisher, emptyList())
+    private val reactionPort = mockk<CommentReactionPort>(relaxed = true)
+    private val service = ContentCommentService(port, authorPort, publisher, emptyList(), reactionPort)
     private val base = LocalDateTime.of(2026, 11, 14, 10, 0)
 
     @DisplayName("한 페이지의 답글은 한 번의 조회로 불러와 오래된 순서로 트리를 만든다")

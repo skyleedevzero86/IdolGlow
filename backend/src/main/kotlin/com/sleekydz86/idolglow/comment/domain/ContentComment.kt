@@ -39,6 +39,12 @@ class ContentComment(
     val depth: Int = 1,
     @Column(name = "deleted_at")
     var deletedAt: LocalDateTime? = null,
+    @Column(name = "report_count", nullable = false)
+    var reportCount: Long = 0L,
+    @Column(nullable = false)
+    var blinded: Boolean = false,
+    @Column(name = "blinded_at")
+    var blindedAt: LocalDateTime? = null,
 ) : BaseEntity() {
     fun isOwnedBy(userId: Long?): Boolean = userId != null && this.userId == userId
 
@@ -57,6 +63,29 @@ class ContentComment(
 
     fun delete(now: LocalDateTime) {
         deletedAt = now
+    }
+
+    fun isContentVisibleTo(
+        viewerId: Long?,
+        admin: Boolean,
+    ): Boolean = !blinded || admin || isOwnedBy(viewerId)
+
+    fun addReport(now: LocalDateTime): Boolean {
+        reportCount += 1
+        if (blinded || reportCount != AUTO_BLIND_REPORT_COUNT) return false
+        blind(now)
+        return true
+    }
+
+    fun blind(now: LocalDateTime) {
+        if (blinded) return
+        blinded = true
+        blindedAt = now
+    }
+
+    fun unblind() {
+        blinded = false
+        blindedAt = null
     }
 
     fun reply(
@@ -85,6 +114,7 @@ class ContentComment(
         const val CONTENT_MAX_LENGTH = 5000
         const val TARGET_KEY_MAX_LENGTH = 200
         const val TARGET_TITLE_MAX_LENGTH = 300
+        const val AUTO_BLIND_REPORT_COUNT = 3L
 
         fun create(
             userId: Long,

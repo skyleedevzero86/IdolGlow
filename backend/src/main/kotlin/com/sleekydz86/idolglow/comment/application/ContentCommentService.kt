@@ -7,6 +7,7 @@ import com.sleekydz86.idolglow.comment.application.dto.CreateContentCommentComma
 import com.sleekydz86.idolglow.comment.application.dto.MyReviewResult
 import com.sleekydz86.idolglow.comment.application.event.ContentCommentCreatedEvent
 import com.sleekydz86.idolglow.comment.application.port.`in`.ContentCommentUseCase
+import com.sleekydz86.idolglow.comment.application.port.out.CommentReactionPort
 import com.sleekydz86.idolglow.comment.application.port.out.CommentTargetPolicy
 import com.sleekydz86.idolglow.comment.application.port.out.ContentCommentAuthorPort
 import com.sleekydz86.idolglow.comment.application.port.out.ContentCommentPort
@@ -29,6 +30,7 @@ class ContentCommentService(
     private val contentCommentAuthorPort: ContentCommentAuthorPort,
     private val applicationEventPublisher: ApplicationEventPublisher,
     targetPolicies: List<CommentTargetPolicy>,
+    private val commentReactionPort: CommentReactionPort,
 ) : ContentCommentUseCase {
     private val policies: Map<ContentTargetType, CommentTargetPolicy> = targetPolicies.associateBy { it.targetType }
 
@@ -48,7 +50,7 @@ class ContentCommentService(
                 .takeIf { it.isNotEmpty() }
                 ?.let { items -> contentCommentPort.findRepliesByRootIds(items.map { it.id }) }
                 .orEmpty()
-        val assembler = assemblerFor(roots.items + replies, viewer.userId)
+        val assembler = assemblerFor(roots.items + replies, viewer, withReactions = true)
         return OffsetPageResult.of(assembler.assemble(roots.items, replies), normalized, roots.totalElements)
     }
 
@@ -80,7 +82,7 @@ class ContentCommentService(
                 parentAuthorId = parent?.userId,
             ),
         )
-        return assemblerFor(listOf(saved), command.userId).toResult(saved)
+        return assemblerFor(listOf(saved), ContentCommentViewer(command.userId)).toResult(saved)
     }
 
     override fun update(
@@ -92,7 +94,7 @@ class ContentCommentService(
         if (!comment.isOwnedBy(userId)) throw CustomException(ContentCommentExceptionType.NOT_COMMENT_OWNER)
         comment.edit(contentMarkdown)
         val saved = contentCommentPort.save(comment)
-        return assemblerFor(listOf(saved), userId).toResult(saved)
+        return assemblerFor(listOf(saved), ContentCommentViewer(userId), withReactions = true).toResult(saved)
     }
 
     override fun delete(
@@ -128,7 +130,8 @@ class ContentCommentService(
                     contentMarkdown = comment.contentMarkdown,
                     excerpt = MarkdownExcerpt.of(comment.contentMarkdown),
                     parentId = comment.parentId,
-                    parentExcerpt = comment.parentId?.let { parents[it] }?.let(::parentExcerptOf),
+                    parentExcerpt = comment.parentId?.let { parents[it] }?.let { parentExcerptOf(it, userId) },
+                    parentBlinded = comment.parentId?.let { parents[it] }?.isBlindedFor(userId) ?: false,
                     depth = comment.depth,
                     createdAt = comment.createdAt,
                     updatedAt = comment.updatedAt,
@@ -137,12 +140,18 @@ class ContentCommentService(
         return OffsetPageResult.of(items, normalized, slice.totalElements)
     }
 
-    private fun parentExcerptOf(parent: ContentComment): String =
-        if (parent.isDeleted()) {
-            ContentCommentTreeAssembler.DELETED_PLACEHOLDER
-        } else {
-            MarkdownExcerpt.of(parent.contentMarkdown)
+    private fun parentExcerptOf(
+        parent: ContentComment,
+        viewerId: Long,
+    ): String =
+        when {
+            parent.isDeleted() -> ContentCommentTreeAssembler.DELETED_PLACEHOLDER
+            parent.isBlindedFor(viewerId) -> ContentCommentTreeAssembler.BLINDED_PLACEHOLDER
+            else -> MarkdownExcerpt.of(parent.contentMarkdown)
         }
+
+    private fun ContentComment.isBlindedFor(viewerId: Long): Boolean =
+        !isDeleted() && !isContentVisibleTo(viewerId, admin = false)
 
     private fun loadParent(
         parentId: Long,
@@ -162,11 +171,15 @@ class ContentCommentService(
 
     private fun assemblerFor(
         comments: List<ContentComment>,
-        viewerId: Long?,
+        viewer: ContentCommentViewer,
+        withReactions: Boolean = false,
     ): ContentCommentTreeAssembler {
-        val userIds = comments.filterNot { it.isDeleted() }.map { it.userId }.toSet()
+        val active = comments.filterNot { it.isDeleted() }
+        val userIds = active.map { it.userId }.toSet()
         val nicknames = if (userIds.isEmpty()) emptyMap() else contentCommentAuthorPort.findNicknames(userIds)
-        return ContentCommentTreeAssembler(nicknames, viewerId)
+        val reactions =
+            if (withReactions) commentReactionPort.summarize(active.map { it.id }, viewer.userId) else emptyMap()
+        return ContentCommentTreeAssembler(nicknames, viewer, reactions)
     }
 
     private fun normalizeKey(raw: String): String {

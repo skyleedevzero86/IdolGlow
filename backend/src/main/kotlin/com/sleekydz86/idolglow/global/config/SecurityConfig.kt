@@ -214,6 +214,7 @@ class SecurityConfig(
                 "/sse",
                 "/sse/**",
                 "/api/admin/glow-community/**",
+                "/api/admin/comments/**",
                 "/admin/glow-community/**",
                 "/admin/subscriptions",
                 "/admin/subscriptions/**",

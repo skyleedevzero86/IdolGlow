@@ -2032,3 +2032,18 @@ COMMENT ON COLUMN slot_wishes.user_id IS 'users.id';
 COMMENT ON COLUMN slot_wishes.reservation_slot_id IS 'reservation_slots.id. 시간 칸을 지우면 함께 지움';
 COMMENT ON COLUMN slot_wishes.created_at IS '찜한 시각. 갤러리 최신순 기준';
 COMMENT ON COLUMN slot_wishes.updated_at IS '행 수정 시각';
+
+COMMENT ON TABLE comment_dislikes IS '회원의 댓글 싫어요. 좋아요는 content_likes 에 두고 한 회원은 한 댓글에 둘 중 하나만 둠';
+COMMENT ON COLUMN comment_dislikes.user_id IS 'users.id';
+COMMENT ON COLUMN comment_dislikes.comment_id IS 'content_comments.id. 댓글을 지우면 함께 지움';
+COMMENT ON COLUMN comment_dislikes.created_at IS '싫어요를 누른 시각';
+COMMENT ON COLUMN comment_dislikes.updated_at IS '행 수정 시각';
+COMMENT ON TABLE comment_reports IS '회원의 댓글 신고. 같은 회원은 같은 댓글을 한 번만 신고함';
+COMMENT ON COLUMN comment_reports.comment_id IS 'content_comments.id. 댓글을 지우면 함께 지움';
+COMMENT ON COLUMN comment_reports.user_id IS '신고한 회원 users.id';
+COMMENT ON COLUMN comment_reports.reason IS '신고 사유. 앞뒤 공백을 뺀 뒤 200자 이하, 비면 NULL';
+COMMENT ON COLUMN comment_reports.created_at IS '신고 시각';
+COMMENT ON COLUMN comment_reports.updated_at IS '행 수정 시각';
+COMMENT ON COLUMN content_comments.report_count IS '신고한 회원 수. 3건이 되면 자동으로 가림';
+COMMENT ON COLUMN content_comments.blinded IS '신고로 가린 댓글 여부. 글쓴이와 관리자만 본문을 봄';
+COMMENT ON COLUMN content_comments.blinded_at IS '가린 시각. 가림을 풀면 비움';

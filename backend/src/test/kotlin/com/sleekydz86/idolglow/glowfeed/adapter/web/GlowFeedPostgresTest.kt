@@ -1,9 +1,11 @@
 package com.sleekydz86.idolglow.glowfeed.adapter.web
 
 import com.jayway.jsonpath.JsonPath
+import com.sleekydz86.idolglow.global.adapter.security.JwtProvider
 import com.sleekydz86.idolglow.global.support.IdolGlowDateTimes
 import com.sleekydz86.idolglow.glowfeed.GlowFeedFixture
 import com.sleekydz86.idolglow.support.PostgresIntegrationTest
+import com.sleekydz86.idolglow.user.user.domain.User
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -12,6 +14,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationContext
+import org.springframework.http.HttpHeaders
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActions
@@ -30,6 +33,9 @@ class GlowFeedPostgresTest : PostgresIntegrationTest() {
 
     @Autowired
     private lateinit var applicationContext: ApplicationContext
+
+    @Autowired
+    private lateinit var jwtProvider: JwtProvider
 
     private lateinit var mockMvc: MockMvc
 
@@ -50,7 +56,7 @@ class GlowFeedPostgresTest : PostgresIntegrationTest() {
         fixture.cleanup()
     }
 
-    @DisplayName("비회원도 모든 카테고리를 최신순으로 섞어 보고 예약·숨김·삭제·블라인드 글은 빠진다")
+    @DisplayName("비회원도 모든 카테고리를 최신순으로 섞어 보고 예약·숨김·삭제·블라인드 글과 신고로 가린 댓글은 빠진다")
     @Test
     fun feedMergesCategoriesNewestFirst() {
         // given
@@ -63,6 +69,7 @@ class GlowFeedPostgresTest : PostgresIntegrationTest() {
         val hiddenReview = fixture.review(author, hidden = true)
         val comment = fixture.comment(author, review.product.id.toString(), deleted = false)
         val deletedComment = fixture.comment(author, review.product.id.toString(), deleted = true)
+        val blindedComment = fixture.comment(author, review.product.id.toString(), deleted = false, blinded = true)
         val post = fixture.post(author, blinded = false)
         val blinded = fixture.post(author, blinded = true)
         val visible =
@@ -79,6 +86,7 @@ class GlowFeedPostgresTest : PostgresIntegrationTest() {
                 Triple("event_source_ref", ended.id, "EVENT-${ended.id}"),
                 Triple("product_reviews", hiddenReview.id, "PRODUCT_REVIEW-${hiddenReview.id}"),
                 Triple("content_comments", deletedComment.id, "COMMENT-${deletedComment.id}"),
+                Triple("content_comments", blindedComment.id, "COMMENT-${blindedComment.id}"),
                 Triple("glow_community_posts", blinded.id, "COMMUNITY_POST-${blinded.id}"),
             )
         (visible + hidden).forEachIndexed { index, (table, id, _) ->
@@ -105,6 +113,40 @@ class GlowFeedPostgresTest : PostgresIntegrationTest() {
         assertEquals(setOf("recent"), JsonPath.read<List<String>>(recentBody, "$.items[*].category").toSet())
         val recentIds = JsonPath.read<List<String>>(recentBody, "$.items[*].id")
         assertTrue(recentIds.containsAll(visible.slice(2..3).map { it.third }))
+    }
+
+    @DisplayName("로그인 회원의 피드에서는 내 댓글 카드만 좋아요를 누를 수 없고 남의 댓글과 내 글은 누를 수 있다")
+    @Test
+    fun ownCommentCardIsNotLikeable() {
+        // given
+        val author = fixture.member()
+        val other = fixture.member()
+        val review = fixture.review(author, hidden = false)
+        val mine = fixture.comment(author, review.product.id.toString(), deleted = false)
+        val others = fixture.comment(other, review.product.id.toString(), deleted = false)
+        val post = fixture.post(author, blinded = false)
+
+        // when
+        val result =
+            mockMvc.perform(
+                get("/api/glow/feed").param("size", "50").header(HttpHeaders.AUTHORIZATION, bearer(author)),
+            )
+
+        // then
+        val body = bodyOf(result)
+        assertEquals(listOf(false), likeable(body, "COMMENT-${mine.id}"))
+        assertEquals(listOf(true), likeable(body, "COMMENT-${others.id}"))
+        assertEquals(listOf(true), likeable(body, "COMMUNITY_POST-${post.id}"))
+    }
+
+    private fun likeable(
+        body: String,
+        cardId: String,
+    ): List<Boolean> = JsonPath.read(body, "$.items[?(@.id == '$cardId')].likeable")
+
+    private fun bearer(user: User): String {
+        val token = jwtProvider.generateToken(user.id, user.role)
+        return "Bearer ${token.accessToken}"
     }
 
     @DisplayName("최신 콘텐츠는 카테고리마다 가장 최근 글 하나를 고른다")

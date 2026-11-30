@@ -18,6 +18,9 @@ class ContentCommentAdapter(
     override fun findById(commentId: Long): ContentComment? =
         contentCommentJpaRepository.findById(commentId).orElse(null)
 
+    override fun findByIdForUpdate(commentId: Long): ContentComment? =
+        contentCommentJpaRepository.findByIdForUpdate(commentId)
+
     override fun findAllByIds(commentIds: Collection<Long>): List<ContentComment> =
         if (commentIds.isEmpty()) emptyList() else contentCommentJpaRepository.findAllById(commentIds)
 

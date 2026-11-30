@@ -203,6 +203,7 @@ class ContentCommentPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf("PRODUCT", "ARTICLE"), reviews.items.map { it.targetType })
         assertEquals(2, reviews.items.first().depth)
         assertEquals("상품 문의", reviews.items.first().parentExcerpt)
+        assertEquals(false, reviews.items.first().parentBlinded)
         assertEquals("기사 댓글", reviews.items.last().excerpt)
         assertEquals(2L, reviews.totalElements)
     }

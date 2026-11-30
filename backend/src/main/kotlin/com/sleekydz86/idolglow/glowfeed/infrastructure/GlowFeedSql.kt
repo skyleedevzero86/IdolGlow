@@ -33,7 +33,7 @@ internal object GlowFeedSql {
         "SELECT 'COMMENT' AS kind, c.id AS ref_id, c.created_at AS sort_at, 'CONTENT_COMMENT' AS like_type, " +
             "CONCAT(c.id, '') AS like_key, c.target_type AS view_type, c.target_key AS view_key, 0 AS base_likes " +
             "FROM content_comments c " +
-            "WHERE c.deleted_at IS NULL " +
+            "WHERE c.deleted_at IS NULL AND c.blinded = FALSE " +
             "AND c.target_type IN ('ARTICLE', 'PRODUCT', 'GLOW_COMMUNITY_POST', 'EVENT_INFO', 'GLOW', 'ARCHIVE') " +
             "AND NOT EXISTS (SELECT 1 FROM glow_community_posts gp " +
             "WHERE c.target_type = 'GLOW_COMMUNITY_POST' AND CONCAT(gp.id, '') = c.target_key " +

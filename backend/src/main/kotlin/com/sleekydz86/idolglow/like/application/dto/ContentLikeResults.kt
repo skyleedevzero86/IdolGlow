@@ -13,6 +13,7 @@ data class ContentLikeResult(
 data class LikeSummary(
     val likeCount: Long,
     val liked: Boolean,
+    val likeable: Boolean = true,
 ) {
     companion object {
         val EMPTY = LikeSummary(likeCount = 0L, liked = false)

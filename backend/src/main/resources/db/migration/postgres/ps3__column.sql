@@ -1485,3 +1485,20 @@ CREATE INDEX IF NOT EXISTS idx_toss_billing_subscriptions_cancel_requested
 -- 갤러리는 회원별 최신순으로 읽고 시간 칸을 지울 때 칸 번호로 찾는다
 CREATE INDEX IF NOT EXISTS idx_slot_wishes_user_created ON slot_wishes (user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_slot_wishes_slot ON slot_wishes (reservation_slot_id);
+
+-- 댓글 신고 수와 가림
+-- 신고가 3건이 되면 가리고 관리자가 풀거나 다시 가릴 수 있다. 가림을 풀어도 신고 수는 그대로 둔다
+ALTER TABLE content_comments
+    ADD COLUMN IF NOT EXISTS report_count BIGINT NOT NULL DEFAULT 0
+        CONSTRAINT chk_content_comments_report_count CHECK (report_count >= 0);
+
+ALTER TABLE content_comments
+    ADD COLUMN IF NOT EXISTS blinded BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE content_comments
+    ADD COLUMN IF NOT EXISTS blinded_at TIMESTAMP(6) NULL;
+
+-- 댓글 싫어요와 신고 색인
+-- 댓글 목록은 댓글 번호 묶음으로 싫어요 수를 세고 관리자 목록은 댓글별 신고를 최근 순으로 모은다
+CREATE INDEX IF NOT EXISTS idx_comment_dislikes_comment ON comment_dislikes (comment_id);
+CREATE INDEX IF NOT EXISTS idx_comment_reports_comment_created ON comment_reports (comment_id, created_at);

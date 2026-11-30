@@ -149,7 +149,7 @@ class TranslationSourceAdapter(
                     type,
                     key,
                     mapOf("content" to rs.getString("content_markdown")),
-                    rs.getTimestamp("deleted_at") == null,
+                    !rs.getBoolean("blinded") && rs.getTimestamp("deleted_at") == null,
                 )
             TranslationContentType.NOTICE, TranslationContentType.EVENT ->
                 throw IllegalStateException("문서 원문은 문서 저장소에서 읽어야 합니다. type=$type")
@@ -163,7 +163,7 @@ class TranslationSourceAdapter(
             TranslationContentType.GLOW_COMMUNITY_POST ->
                 "SELECT id, title, content_markdown, blinded, deleted_at FROM glow_community_posts WHERE id = :id"
             TranslationContentType.CONTENT_COMMENT ->
-                "SELECT id, content_markdown, deleted_at FROM content_comments WHERE id = :id"
+                "SELECT id, content_markdown, blinded, deleted_at FROM content_comments WHERE id = :id"
             TranslationContentType.NOTICE, TranslationContentType.EVENT ->
                 throw IllegalStateException("문서 원문은 문서 저장소에서 읽어야 합니다. type=$type")
         }

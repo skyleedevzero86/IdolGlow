@@ -16,6 +16,10 @@ data class ContentCommentResult(
     val mine: Boolean,
     val deleted: Boolean,
     val replies: List<ContentCommentResult>,
+    val likeCount: Long = 0L,
+    val dislikeCount: Long = 0L,
+    val myReaction: String = "NONE",
+    val blinded: Boolean = false,
 )
 
 data class MyReviewResult(
@@ -28,6 +32,7 @@ data class MyReviewResult(
     val excerpt: String,
     val parentId: Long?,
     val parentExcerpt: String?,
+    val parentBlinded: Boolean = false,
     val depth: Int,
     val createdAt: LocalDateTime?,
     val updatedAt: LocalDateTime?,
