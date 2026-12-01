@@ -115,9 +115,10 @@ class ReservationCommandService(
         val payment = reservationPaymentLock.lockByPaymentId(paymentId)
         require(payment.reservation.userId == userId) { "본인 결제만 취소할 수 있습니다." }
         rejectIfPaymentConfirming(payment)
-        require(paymentViewPolicyService.canUserCancel(payment)) {
-            "카드 결제는 결제일로부터 14일이 지나면 취소할 수 없습니다. 또는 취소할 수 없는 상태입니다."
+        if (payment.status == PaymentStatus.SUCCEEDED && payment.reservation.status == ReservationStatus.BOOKED) {
+            glowPassBenefitPolicy.assertFreeCancelAllowed(userId, payment.reservation, payment.approvedAt)
         }
+        require(paymentViewPolicyService.canUserCancel(payment)) { "취소할 수 없는 상태의 결제입니다." }
         return cancelReservationByUser(payment.reservation.id, userId, cancelReasonText)
     }
 
@@ -227,7 +228,7 @@ class ReservationCommandService(
         val refund =
             if (reservation.status == ReservationStatus.BOOKED && payment?.status == PaymentStatus.SUCCEEDED) {
                 if (requestedBy == RefundRequestedBy.USER && checkFreeCancel) {
-                    glowPassBenefitPolicy.assertFreeCancelAllowed(userId!!, reservation)
+                    glowPassBenefitPolicy.assertFreeCancelAllowed(userId!!, reservation, payment.approvedAt)
                 }
                 paymentRefundService.refundBeforeReservationCancel(payment, reservation, cancelReason, requestedBy)
             } else {
