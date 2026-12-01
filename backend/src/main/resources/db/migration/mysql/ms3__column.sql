@@ -2200,3 +2200,72 @@ DEALLOCATE PREPARE collected_at_nullable_stmt;
 
 SET SESSION lock_wait_timeout = DEFAULT;
 -- 무중단 전환 5단계 쓰기 멈춤 끝
+
+-- =============================================================================
+-- 상품 판매 기간
+-- -----
+-- 목적
+-- - 손님이 상품을 살 수 있는 기간을 상품마다 정한다. 기간이 끝나면 서버가 요청 순간에 구매를 거절한다
+-- 대상
+-- - 마이에스큐엘 / products 표
+-- 주의
+-- - 두 칸이 모두 비어 있으면 늘 판매 중이다. 기존 상품은 모두 비어 있다
+-- - 서울 시각 분 단위로 담는다. 종료 시각 뒤 1분까지 받고 그다음부터 거절한다
+-- - 이미 칸이나 제약이 있으면 건너뛴다
+-- 연관
+-- - ProductSalePeriod, docs/spec/product-sale-period.md
+-- =============================================================================
+SET @add_sale_starts_at := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD COLUMN sale_starts_at DATETIME(6) NULL COMMENT ''판매 시작 일시 Asia/Seoul 기준 분 단위. 비어 있으면 늘 판매 중''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND column_name = 'sale_starts_at'
+);
+
+PREPARE sale_starts_at_stmt FROM @add_sale_starts_at;
+
+EXECUTE sale_starts_at_stmt;
+
+DEALLOCATE PREPARE sale_starts_at_stmt;
+
+SET @add_sale_ends_at := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD COLUMN sale_ends_at DATETIME(6) NULL COMMENT ''판매 종료 일시 Asia/Seoul 기준 분 단위. 이 시각 뒤 1분까지 구매를 받는다''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND column_name = 'sale_ends_at'
+);
+
+PREPARE sale_ends_at_stmt FROM @add_sale_ends_at;
+
+EXECUTE sale_ends_at_stmt;
+
+DEALLOCATE PREPARE sale_ends_at_stmt;
+
+-- 두 칸이 모두 비었거나, 둘 다 있고 종료가 시작보다 늦어야 한다
+SET @add_sale_period_check := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD CONSTRAINT chk_products_sale_period CHECK ((sale_starts_at IS NULL AND sale_ends_at IS NULL) OR (sale_starts_at IS NOT NULL AND sale_ends_at IS NOT NULL AND sale_ends_at > sale_starts_at))',
+        'SELECT 1'
+    )
+    FROM information_schema.table_constraints
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND constraint_name = 'chk_products_sale_period'
+);
+
+PREPARE sale_period_check_stmt FROM @add_sale_period_check;
+
+EXECUTE sale_period_check_stmt;
+
+DEALLOCATE PREPARE sale_period_check_stmt;

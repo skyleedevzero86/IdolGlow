@@ -9,6 +9,7 @@ import com.sleekydz86.idolglow.productpackage.product.application.dto.ProductEve
 import com.sleekydz86.idolglow.productpackage.product.application.event.ProductCreateEvent
 import com.sleekydz86.idolglow.productpackage.product.application.event.ProductLocationCommandService
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
+import com.sleekydz86.idolglow.productpackage.product.domain.changeSalePeriod
 import com.sleekydz86.idolglow.productpackage.product.infrastructure.ProductCommandRepository
 import com.sleekydz86.idolglow.productpackage.product.infrastructure.TourAttractionPicksJsonCodec
 import com.sleekydz86.idolglow.wish.application.WishEventPublisher
@@ -50,6 +51,7 @@ class ProductCommandService(
         product.tourAttractionPicksJson =
             TourAttractionPicksJsonCodec.encode(command.tourAttractionPicks, objectMapper)
         applyEventSale(product, command.event)
+        product.changeSalePeriod(command.saleStartsAt, command.saleEndsAt)
         val saved = productCommandRepository.save(product)
 
         eventPublisher.publishEvent(
@@ -76,6 +78,7 @@ class ProductCommandService(
             basePrice = command.basePrice,
         )
         applyEventSale(product, command.event)
+        product.changeSalePeriod(command.saleStartsAt, command.saleEndsAt)
         product.replaceOptions(options)
         product.replaceTags(command.tagNames)
         product.tourAttractionPicksJson =

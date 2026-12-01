@@ -177,6 +177,15 @@ type ProductSummary {
     averageRating: String!
     reviewCount: Int!
     tourAttractionPickCount: Int!
+    saleStartsAt: String
+    saleEndsAt: String
+    saleStatus: ProductSaleStatus!
+}
+
+enum ProductSaleStatus {
+    BEFORE_SALE
+    ON_SALE
+    SALE_ENDED
 }
 
 type ProductDetail {
@@ -197,6 +206,9 @@ type ProductDetail {
     location: ProductLocationSummary
     thumbnailUrl: String
     imageUrls: [String!]!
+    saleStartsAt: String
+    saleEndsAt: String
+    saleStatus: ProductSaleStatus!
 }
 
 type FestivalEvent {
@@ -943,6 +955,8 @@ input CreateProductInput {
     optionIds: [ID!]! = []
     tagNames: [String!]! = []
     location: ProductLocationInput
+    saleStartsAt: String
+    saleEndsAt: String
 }
 
 input CreateAdminReservationSlotsInput {

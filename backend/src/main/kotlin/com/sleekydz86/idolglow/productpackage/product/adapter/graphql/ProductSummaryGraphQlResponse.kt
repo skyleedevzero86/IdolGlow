@@ -2,6 +2,7 @@ package com.sleekydz86.idolglow.productpackage.product.adapter.graphql
 
 import com.sleekydz86.idolglow.global.adapter.graphql.asGraphQlId
 import com.sleekydz86.idolglow.global.adapter.graphql.asGraphQlNumber
+import com.sleekydz86.idolglow.global.adapter.graphql.asGraphQlValue
 import com.sleekydz86.idolglow.productpackage.product.domain.dto.ProductPagingQueryResponse
 import java.math.BigDecimal
 
@@ -21,6 +22,9 @@ data class ProductSummaryGraphQlResponse(
     val reviewCount: Int,
     val thumbnailUrl: String?,
     val tourAttractionPickCount: Int,
+    val saleStartsAt: String?,
+    val saleEndsAt: String?,
+    val saleStatus: String,
 ) {
     companion object {
         fun from(response: ProductPagingQueryResponse): ProductSummaryGraphQlResponse =
@@ -43,6 +47,9 @@ data class ProductSummaryGraphQlResponse(
                 reviewCount = response.reviewCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                 thumbnailUrl = response.thumbnailUrl,
                 tourAttractionPickCount = response.tourAttractionPickCount,
+                saleStartsAt = response.saleStartsAt.asGraphQlValue(),
+                saleEndsAt = response.saleEndsAt.asGraphQlValue(),
+                saleStatus = response.saleStatus.name,
             )
     }
 }

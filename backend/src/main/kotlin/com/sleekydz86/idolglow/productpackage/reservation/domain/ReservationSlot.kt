@@ -70,7 +70,7 @@ class ReservationSlot(
         now: LocalDateTime = LocalDateTime.now(),
     ) {
         clearExpiredHold(now)
-        ReservationSlotState(product.id, isStatusBooked, holdReservationId, holdExpiresAt)
+        ReservationSlotState(product.id, isStatusBooked, holdReservationId, holdExpiresAt, reservationDate, startTime)
             .validateAvailability(productId, now)
     }
 

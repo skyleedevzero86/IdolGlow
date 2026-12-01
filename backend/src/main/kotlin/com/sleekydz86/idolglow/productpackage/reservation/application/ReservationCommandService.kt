@@ -1,8 +1,8 @@
 package com.sleekydz86.idolglow.productpackage.reservation.application
 
 import com.sleekydz86.idolglow.global.config.TossPaymentProperties
-import com.sleekydz86.idolglow.global.infrastructure.exception.billing.QuickBookExceptionType
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
+import com.sleekydz86.idolglow.global.infrastructure.exception.billing.QuickBookExceptionType
 import com.sleekydz86.idolglow.notification.application.NotificationCommandService
 import com.sleekydz86.idolglow.notification.domain.NotificationRepository
 import com.sleekydz86.idolglow.notification.domain.NotificationType
@@ -18,8 +18,9 @@ import com.sleekydz86.idolglow.payment.domain.PaymentStatus
 import com.sleekydz86.idolglow.payment.domain.RefundRequestedBy
 import com.sleekydz86.idolglow.payment.infrastructure.PaymentRefundJpaRepository
 import com.sleekydz86.idolglow.productpackage.product.application.ProductEventCalendar
-import com.sleekydz86.idolglow.productpackage.product.domain.reservationStartPrice
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
+import com.sleekydz86.idolglow.productpackage.product.domain.assertOnSale
+import com.sleekydz86.idolglow.productpackage.product.domain.reservationStartPrice
 import com.sleekydz86.idolglow.productpackage.product.infrastructure.ProductCommandRepository
 import com.sleekydz86.idolglow.productpackage.reservation.application.dto.CreateReservationCommand
 import com.sleekydz86.idolglow.productpackage.reservation.application.dto.ReservationCreatedResponse
@@ -31,13 +32,13 @@ import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlot
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationStatus
 import com.sleekydz86.idolglow.schedule.domain.Schedule
 import com.sleekydz86.idolglow.schedule.domain.ScheduleRepository
-import org.springframework.beans.factory.annotation.Value
-import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 
 @Transactional
 @Service
@@ -70,6 +71,7 @@ class ReservationCommandService(
         glowPassBenefitPolicy.assertEarlyBookingAllowed(command.userId, reservationSlot, now)
 
         val product = findProductByProductId(command.productId)
+        product.assertOnSale(now)
         val pricing = resolveMembershipPricing(product, command.userId, command.totalPrice, now)
         val expiresAt = now.plusSeconds(pendingTimeoutSeconds)
 
@@ -349,7 +351,7 @@ class ReservationCommandService(
         productId: Long,
         now: LocalDateTime,
     ) {
-        reservationSlotRepository.findStateById(reservationSlotId)?.validateAvailability(productId, now)
+        reservationSlotRepository.findStateById(reservationSlotId)?.validateBookable(productId, now)
     }
 
     private fun findReservationTimeSlotByReservationSlotIdWithPessimisticLock(reservationSlotId: Long): ReservationSlot =

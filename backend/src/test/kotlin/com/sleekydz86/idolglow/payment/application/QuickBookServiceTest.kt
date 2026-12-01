@@ -2,6 +2,7 @@ package com.sleekydz86.idolglow.payment.application
 
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.billing.QuickBookExceptionType
+import com.sleekydz86.idolglow.global.infrastructure.exception.product.ProductSaleExceptionType
 import com.sleekydz86.idolglow.payment.domain.Payment
 import com.sleekydz86.idolglow.payment.domain.PaymentStatus
 import com.sleekydz86.idolglow.payment.domain.TossBillingMethod
@@ -75,6 +76,23 @@ class QuickBookServiceTest {
         assertThat(error.getExceptionType()).isEqualTo(QuickBookExceptionType.BILLING_METHOD_REQUIRED)
         assertThat(error.getExceptionType().httpStatusCode).isEqualTo(400)
         verify(exactly = 0) { reservationCommandService.createReservation(any()) }
+    }
+
+    @DisplayName("D3 예약을 만든 뒤 승인 준비 사이에 판매가 끝나면 409 PRODUCT_NOT_ON_SALE 이고 카드 청구를 하지 않는다")
+    @Test
+    fun saleClosedBeforeChargeRejected() {
+        // given
+        every { confirmTxService.prepareConfirm(USER_ID, payment.orderId, payment.amount, null) } returns
+            TossConfirmPrepareResult(payment, skipGateway = true, idempotencyKey = "", saleClosed = true)
+
+        // when
+        val error = catchThrowableOfType(CustomException::class.java) { service.book(command) }
+
+        // then
+        assertThat(error.getExceptionType()).isEqualTo(ProductSaleExceptionType.NOT_ON_SALE)
+        assertThat(error.getExceptionType().errorCode).isEqualTo("PRODUCT_NOT_ON_SALE")
+        assertThat(error.getExceptionType().httpStatusCode).isEqualTo(409)
+        verify(exactly = 0) { tossClient.chargeBilling(any(), any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @DisplayName("R4 기본 카드 빌링키로 예약 주문 번호와 금액을 승인하고 승인 응답을 반영한다")

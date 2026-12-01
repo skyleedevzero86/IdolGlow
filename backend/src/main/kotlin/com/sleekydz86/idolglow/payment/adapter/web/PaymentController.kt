@@ -1,8 +1,12 @@
 package com.sleekydz86.idolglow.payment.adapter.web
 
+import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
+import com.sleekydz86.idolglow.global.infrastructure.exception.product.ProductSaleExceptionType
 import com.sleekydz86.idolglow.payment.adapter.web.request.MockPaymentWebhookRequest
 import com.sleekydz86.idolglow.payment.adapter.web.request.MockPaymentWebhookStatus
 import com.sleekydz86.idolglow.payment.application.ReservationPaymentService
+import com.sleekydz86.idolglow.payment.application.dto.SaleCheckedPayment
+import com.sleekydz86.idolglow.payment.domain.Payment
 import com.sleekydz86.idolglow.payment.application.dto.PaymentResponse
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
@@ -55,7 +59,9 @@ class PaymentController(
         val payment =
             when (request.status) {
                 MockPaymentWebhookStatus.SUCCEEDED ->
-                    reservationPaymentService.handlePaymentSucceeded(request.paymentReference)
+                    succeededOrSaleClosed(
+                        reservationPaymentService.handleMockPaymentSucceeded(request.paymentReference),
+                    )
 
                 MockPaymentWebhookStatus.FAILED ->
                     reservationPaymentService.handlePaymentFailed(
@@ -71,5 +77,12 @@ class PaymentController(
             }
 
         return ResponseEntity.ok(PaymentResponse.from(payment))
+    }
+
+    private fun succeededOrSaleClosed(result: SaleCheckedPayment): Payment {
+        if (result.saleClosed) {
+            throw CustomException(ProductSaleExceptionType.NOT_ON_SALE)
+        }
+        return result.payment
     }
 }

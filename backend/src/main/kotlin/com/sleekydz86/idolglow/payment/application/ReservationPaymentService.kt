@@ -1,12 +1,17 @@
 package com.sleekydz86.idolglow.payment.application
 
+import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
+import com.sleekydz86.idolglow.global.infrastructure.exception.product.ProductSaleExceptionType
 import com.sleekydz86.idolglow.notification.application.AdminNotificationPublisher
 import com.sleekydz86.idolglow.notification.application.NotificationCommandService
 import com.sleekydz86.idolglow.notification.domain.NotificationType
+import com.sleekydz86.idolglow.payment.application.dto.SaleCheckedPayment
 import com.sleekydz86.idolglow.payment.domain.Payment
 import com.sleekydz86.idolglow.payment.domain.PaymentProvider
 import com.sleekydz86.idolglow.payment.domain.PaymentRepository
 import com.sleekydz86.idolglow.payment.domain.PaymentStatus
+import com.sleekydz86.idolglow.productpackage.product.domain.ProductSaleStatus
+import com.sleekydz86.idolglow.productpackage.product.domain.saleStatus
 import com.sleekydz86.idolglow.productpackage.reservation.application.ReservationCommandService
 import com.sleekydz86.idolglow.productpackage.reservation.application.ReservationSlotWaitlistService
 import com.sleekydz86.idolglow.productpackage.reservation.domain.Reservation
@@ -42,6 +47,28 @@ class ReservationPaymentService(
     fun handlePaymentSucceeded(paymentReference: String): Payment {
         val (_, payment) = reservationPaymentLock.lockByPaymentReference(paymentReference)
         return finalizeAfterGatewaySuccess(payment)
+    }
+
+    fun handleMockPaymentSucceeded(paymentReference: String): SaleCheckedPayment {
+        val (_, payment) = reservationPaymentLock.lockByPaymentReference(paymentReference)
+        val failed = failIfSaleClosed(payment)
+        if (failed != null) {
+            return SaleCheckedPayment(failed, saleClosed = true)
+        }
+        return SaleCheckedPayment(finalizeAfterGatewaySuccess(payment), saleClosed = false)
+    }
+
+    fun failIfSaleClosed(
+        payment: Payment,
+        now: LocalDateTime = LocalDateTime.now(),
+    ): Payment? {
+        val onSale = payment.reservation.reservationSlot.product.saleStatus(now) == ProductSaleStatus.ON_SALE
+        return when {
+            onSale -> null
+            payment.status == PaymentStatus.PENDING -> handlePaymentFailed(payment.paymentReference, SALE_CLOSED_REASON)
+            payment.status == PaymentStatus.FAILED -> throw CustomException(ProductSaleExceptionType.NOT_ON_SALE)
+            else -> null
+        }
     }
 
     fun finalizeAfterGatewaySuccess(payment: Payment): Payment {
@@ -187,3 +214,5 @@ class ReservationPaymentService(
         reservationRepository.findByIdForUpdate(reservationId)
             ?: throw IllegalArgumentException("예약을 찾을 수 없습니다: $reservationId")
 }
+
+private const val SALE_CLOSED_REASON = "판매 기간이 끝나 결제를 승인하지 않았습니다."

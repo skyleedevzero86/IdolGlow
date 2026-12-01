@@ -1,9 +1,12 @@
 package com.sleekydz86.idolglow.productpackage.product.domain.dto
 
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
+import com.sleekydz86.idolglow.productpackage.product.domain.ProductSaleStatus
+import com.sleekydz86.idolglow.productpackage.product.domain.saleStatus
 import io.swagger.v3.oas.annotations.media.Schema
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 @Schema(description = "상품 목록 조회 응답 DTO")
 data class ProductPagingQueryResponse(
@@ -39,6 +42,12 @@ data class ProductPagingQueryResponse(
     val tourAttractionPickCount: Int = 0,
     @field:Schema(description = "이벤트(예약 판매) 정보. 이벤트를 끈 상품은 null")
     val event: ProductEventSaleResponse? = null,
+    @field:Schema(description = "판매 시작 일시(서울). 판매 기간이 없으면 null")
+    val saleStartsAt: LocalDateTime? = null,
+    @field:Schema(description = "판매 종료 일시(서울). 이 시각 뒤 1분까지 구매를 받는다. 판매 기간이 없으면 null")
+    val saleEndsAt: LocalDateTime? = null,
+    @field:Schema(description = "지금 판매 상태. BEFORE_SALE 판매 전, ON_SALE 판매 중, SALE_ENDED 판매 종료")
+    val saleStatus: ProductSaleStatus = ProductSaleStatus.ON_SALE,
 ) {
     companion object {
         fun from(
@@ -52,6 +61,7 @@ data class ProductPagingQueryResponse(
             reviewCount: Long = 0L,
             thumbnailUrl: String? = null,
             tourAttractionPickCount: Int = 0,
+            now: LocalDateTime = LocalDateTime.now(),
         ): ProductPagingQueryResponse =
             ProductPagingQueryResponse(
                 id = product.id,
@@ -70,6 +80,9 @@ data class ProductPagingQueryResponse(
                 thumbnailUrl = thumbnailUrl,
                 tourAttractionPickCount = tourAttractionPickCount,
                 event = ProductEventSaleResponse.of(product, today),
+                saleStartsAt = product.salePeriod?.startsAt,
+                saleEndsAt = product.salePeriod?.endsAt,
+                saleStatus = product.saleStatus(now),
             )
     }
 }

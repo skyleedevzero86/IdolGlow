@@ -42,6 +42,12 @@ import kotlin.collections.asSequence
                     "OR (event_price_type = 'FIXED_BASE_PRICE' AND event_base_price >= 0 " +
                     "AND event_discount_rate IS NULL)))",
         ),
+        CheckConstraint(
+            name = "chk_products_sale_period",
+            constraint =
+                "(sale_starts_at IS NULL AND sale_ends_at IS NULL) " +
+                    "OR (sale_starts_at IS NOT NULL AND sale_ends_at IS NOT NULL AND sale_ends_at > sale_starts_at)",
+        ),
     ],
 )
 class Product(
@@ -87,6 +93,10 @@ class Product(
     @Embedded
     var eventSale: ProductEventSale? = null
         protected set
+
+    @Embedded
+    var salePeriod: ProductSalePeriod? = null
+        internal set
 
     @get:Transient
     val optionsMinPrice: BigDecimal

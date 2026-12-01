@@ -3,6 +3,7 @@ package com.sleekydz86.idolglow.productpackage.product.application.dto
 import com.sleekydz86.idolglow.productpackage.product.domain.dto.TourAttractionPickPayload
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 
 data class CreateProductCommand(
@@ -18,4 +19,6 @@ data class CreateProductCommand(
     val location: ProductLocationPayload? = null,
     val tourAttractionPicks: List<TourAttractionPickPayload> = emptyList(),
     val event: ProductEventSaleInput? = null,
+    val saleStartsAt: LocalDateTime? = null,
+    val saleEndsAt: LocalDateTime? = null,
 )

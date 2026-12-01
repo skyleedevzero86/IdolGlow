@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.PositiveOrZero
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 
 @Schema(description = "상품 생성 요청 DTO")
@@ -43,6 +44,13 @@ data class CreateProductRequest(
     val tourAttractionPicks: List<TourAttractionPickPayload> = emptyList(),
     @field:Schema(description = "이벤트(예약 판매) 설정. 없으면 이벤트를 끈다")
     val event: ProductEventSaleRequest? = null,
+    @field:Schema(
+        description = "판매 시작 일시(서울, 분 단위). 판매 종료 일시와 함께 넣거나 둘 다 비운다. 비우면 늘 판매 중",
+        example = "2026-11-01T00:00",
+    )
+    val saleStartsAt: LocalDateTime? = null,
+    @field:Schema(description = "판매 종료 일시(서울, 분 단위). 이 시각 뒤 1분까지 구매를 받는다", example = "2026-12-01T01:00")
+    val saleEndsAt: LocalDateTime? = null,
 )
 
 fun CreateProductRequest.toCommand(): CreateProductCommand =
@@ -59,6 +67,8 @@ fun CreateProductRequest.toCommand(): CreateProductCommand =
         location = location,
         tourAttractionPicks = tourAttractionPicks,
         event = event?.toInput(),
+        saleStartsAt = saleStartsAt,
+        saleEndsAt = saleEndsAt,
     )
 
 private fun parseTimeOrNull(value: String?): LocalTime? {

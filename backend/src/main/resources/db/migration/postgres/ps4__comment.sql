@@ -2065,3 +2065,7 @@ COMMENT ON COLUMN lucky_draw_wishes.updated_at IS '행 수정 시각';
 
 -- 수집 시각 옛 칸은 5단계 앞부분부터 서버가 쓰지 않는다
 COMMENT ON COLUMN event_collect_log.collected_at IS '옛 수집 시각 칸. 무중단 전환 5단계 앞부분부터 서버가 쓰지 않아 비어 있을 수 있고, 5단계 뒷부분에서 지운다. 수집 시각은 collected_at_tz를 읽는다';
+
+-- 상품 판매 기간
+COMMENT ON COLUMN products.sale_starts_at IS '판매 시작 일시 Asia/Seoul 기준 분 단위. 비어 있으면 늘 판매 중';
+COMMENT ON COLUMN products.sale_ends_at IS '판매 종료 일시 Asia/Seoul 기준 분 단위. 이 시각 뒤 1분까지 구매를 받는다';

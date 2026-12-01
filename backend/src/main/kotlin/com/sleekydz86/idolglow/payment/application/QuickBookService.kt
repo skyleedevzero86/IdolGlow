@@ -2,6 +2,7 @@ package com.sleekydz86.idolglow.payment.application
 
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.billing.QuickBookExceptionType
+import com.sleekydz86.idolglow.global.infrastructure.exception.product.ProductSaleExceptionType
 import com.sleekydz86.idolglow.payment.application.dto.PaymentResponse
 import com.sleekydz86.idolglow.payment.domain.Payment
 import com.sleekydz86.idolglow.payment.domain.PaymentStatus
@@ -30,6 +31,9 @@ class QuickBookService(
         val created = reservationCommandService.createReservation(command)
         val prepared =
             confirmTxService.prepareConfirm(command.userId, created.payment.orderId, created.payment.amount, null)
+        if (prepared.saleClosed) {
+            throw CustomException(ProductSaleExceptionType.NOT_ON_SALE)
+        }
         val payment = if (prepared.skipGateway) prepared.payment else charge(command.userId, method, prepared)
         return settle(payment)
     }

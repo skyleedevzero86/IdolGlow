@@ -9,6 +9,7 @@ enum class ReservationExceptionType(
 ) : CustomExceptionType {
     SLOT_ALREADY_BOOKED("RESERVATION_SLOT_ALREADY_BOOKED", "이미 예약된 슬롯입니다.", CONFLICT),
     SLOT_HELD("RESERVATION_SLOT_HELD", "다른 예약이 이미 선점한 슬롯입니다.", CONFLICT),
+    SLOT_ALREADY_STARTED("SLOT_ALREADY_STARTED", "이미 시작 시각이 지난 체험 시간입니다.", CONFLICT),
 }
 
 private const val CONFLICT = 409

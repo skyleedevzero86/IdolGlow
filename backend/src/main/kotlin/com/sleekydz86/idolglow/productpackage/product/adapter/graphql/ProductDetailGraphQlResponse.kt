@@ -23,6 +23,9 @@ data class ProductDetailGraphQlResponse(
     val location: ProductLocationSummaryGraphQlResponse?,
     val thumbnailUrl: String?,
     val imageUrls: List<String>,
+    val saleStartsAt: String?,
+    val saleEndsAt: String?,
+    val saleStatus: String,
 ) {
     companion object {
         fun from(response: ProductSpecificResponse): ProductDetailGraphQlResponse =
@@ -44,6 +47,9 @@ data class ProductDetailGraphQlResponse(
                 location = response.location?.let { ProductLocationSummaryGraphQlResponse.from(it) },
                 thumbnailUrl = response.thumbnailUrl,
                 imageUrls = response.imageUrls,
+                saleStartsAt = response.saleStartsAt.asGraphQlValue(),
+                saleEndsAt = response.saleEndsAt.asGraphQlValue(),
+                saleStatus = response.saleStatus.name,
             )
     }
 }

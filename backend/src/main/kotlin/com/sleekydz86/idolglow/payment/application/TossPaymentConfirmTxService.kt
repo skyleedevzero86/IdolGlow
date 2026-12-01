@@ -75,15 +75,18 @@ class TossPaymentConfirmTxService(
                 PaymentStatus.PENDING, PaymentStatus.CONFIRMING -> markExpiredIfReservationClosed(payment)
                 else -> null
             }
+        val saleClosed = if (skipTarget == null) reservationPaymentService.failIfSaleClosed(payment) else null
         require(
             skipTarget != null ||
+                saleClosed != null ||
                 payment.status == PaymentStatus.PENDING ||
                 payment.status == PaymentStatus.CONFIRMING,
         ) {
             "처리할 수 없는 결제 상태입니다: ${payment.status}"
         }
-        if (skipTarget != null) {
-            return skipGateway(skipTarget, skipTarget.idempotencyKey.orEmpty())
+        if (skipTarget != null || saleClosed != null) {
+            val target = skipTarget ?: saleClosed!!
+            return skipGateway(target, target.idempotencyKey.orEmpty()).copy(saleClosed = saleClosed != null)
         }
         if (!idempotencyKey.isNullOrBlank()) {
             payment.idempotencyKey = idempotencyKey

@@ -33,6 +33,7 @@ class TossPaymentConfirmTxServiceTest {
 
     @BeforeEach
     fun setUp() {
+        every { reservationPaymentService.failIfSaleClosed(any(), any()) } returns null
         service =
             TossPaymentConfirmTxService(
                 paymentRepository = paymentRepository,

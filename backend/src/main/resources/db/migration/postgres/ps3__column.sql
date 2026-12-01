@@ -1533,3 +1533,34 @@ ALTER TABLE event_collect_log ALTER COLUMN collected_at DROP NOT NULL;
 
 RESET lock_timeout;
 -- 무중단 전환 5단계 쓰기 멈춤 끝
+
+-- =============================================================================
+-- 상품 판매 기간
+-- -----
+-- 목적
+-- - 손님이 상품을 살 수 있는 기간을 상품마다 정한다. 기간이 끝나면 서버가 요청 순간에 구매를 거절한다
+-- 대상
+-- - 포스트그레스 / products 표
+-- 주의
+-- - 두 칸이 모두 비어 있으면 늘 판매 중이다. 기존 상품은 모두 비어 있다
+-- - 서울 시각 분 단위로 담는다. 종료 시각 뒤 1분까지 받고 그다음부터 거절한다
+-- - 빈 칸으로 추가해 기존 행을 다시 쓰지 않는다
+-- 연관
+-- - ProductSalePeriod, docs/spec/product-sale-period.md
+-- =============================================================================
+ALTER TABLE products ADD COLUMN IF NOT EXISTS sale_starts_at TIMESTAMP(6);
+
+ALTER TABLE products ADD COLUMN IF NOT EXISTS sale_ends_at TIMESTAMP(6);
+
+-- 두 칸이 모두 비었거나, 둘 다 있고 종료가 시작보다 늦어야 한다
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_products_sale_period') THEN
+        ALTER TABLE products
+            ADD CONSTRAINT chk_products_sale_period
+                CHECK (
+                    (sale_starts_at IS NULL AND sale_ends_at IS NULL)
+                    OR (sale_starts_at IS NOT NULL AND sale_ends_at IS NOT NULL AND sale_ends_at > sale_starts_at)
+                );
+    END IF;
+END $$;
