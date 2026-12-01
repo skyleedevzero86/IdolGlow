@@ -2174,7 +2174,7 @@ DEALLOCATE PREPARE add_lucky_draw_wishes_user_created_index_stmt;
 -- - 다른 작업이 이 표를 붙잡고 있으면 5초까지만 기다린다
 -- - 옛 칸을 실제로 지우는 것은 5단계 뒷부분이고 따로 실행한다
 -- 연관
--- - EventCollectLog, ZeroDowntimeStopWriteMigrationTest
+-- - EventCollectLog, ZeroDowntimeContractMigrationTest
 -- =============================================================================
 -- 무중단 전환 5단계 쓰기 멈춤 시작
 SET SESSION lock_wait_timeout = 5;
@@ -2269,3 +2269,41 @@ PREPARE sale_period_check_stmt FROM @add_sale_period_check;
 EXECUTE sale_period_check_stmt;
 
 DEALLOCATE PREPARE sale_period_check_stmt;
+
+-- =============================================================================
+-- 무중단 전환 5단계 뒷부분: 옛 수집 시각 칸 지우기
+-- -----
+-- 목적
+-- - 서버와 대시보드가 더는 읽지도 쓰지도 않는 옛 칸 collected_at 을 지운다
+-- 대상
+-- - 마이에스큐엘 / event_collect_log 표
+-- 주의
+-- - 운영 DB 는 docs 의 기존 DB 적용 SQL 로 먼저 백업한 뒤 지운다
+-- - 표 정보만 바꾸는 방식으로 지워 기록을 다시 쓰지 않는다
+-- - 다른 작업이 이 표를 오래 붙잡고 있으면 5초만 기다리고 포기한다. 나중에 다시 실행하면 된다
+-- 연관
+-- - EventCollectLog, ZeroDowntimeContractMigrationTest
+-- =============================================================================
+-- 무중단 전환 5단계 옛 칸 지우기 시작
+SET SESSION lock_wait_timeout = 5;
+
+SET @drop_collected_at := (
+    SELECT IF(
+        COUNT(*) = 1,
+        'ALTER TABLE event_collect_log DROP COLUMN collected_at, ALGORITHM=INSTANT',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'event_collect_log'
+      AND column_name = 'collected_at'
+);
+
+PREPARE drop_collected_at_stmt FROM @drop_collected_at;
+
+EXECUTE drop_collected_at_stmt;
+
+DEALLOCATE PREPARE drop_collected_at_stmt;
+
+SET SESSION lock_wait_timeout = DEFAULT;
+-- 무중단 전환 5단계 옛 칸 지우기 끝

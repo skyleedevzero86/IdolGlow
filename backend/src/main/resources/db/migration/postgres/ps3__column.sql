@@ -1524,7 +1524,7 @@ CREATE INDEX IF NOT EXISTS idx_lucky_draw_wishes_draw ON lucky_draw_wishes (luck
 -- - 다른 작업이 이 표를 오래 붙잡고 있으면 5초만 기다리고 포기한다. 나중에 다시 실행하면 된다
 -- - 옛 칸을 실제로 지우는 것은 5단계 뒷부분이고 따로 실행한다
 -- 연관
--- - EventCollectLog, ZeroDowntimeStopWriteMigrationTest
+-- - EventCollectLog, ZeroDowntimeContractMigrationTest
 -- =============================================================================
 -- 무중단 전환 5단계 쓰기 멈춤 시작
 SET lock_timeout = '5s';
@@ -1564,3 +1564,25 @@ BEGIN
                 );
     END IF;
 END $$;
+
+-- =============================================================================
+-- 무중단 전환 5단계 뒷부분: 옛 수집 시각 칸 지우기
+-- -----
+-- 목적
+-- - 서버와 대시보드가 더는 읽지도 쓰지도 않는 옛 칸 collected_at 을 지운다
+-- 대상
+-- - 포스트그레스 / event_collect_log 표
+-- 주의
+-- - 운영 DB 는 docs 의 기존 DB 적용 SQL 로 먼저 백업한 뒤 지운다
+-- - 표 정보만 바꾸고 기록을 다시 쓰지 않아 바로 끝난다
+-- - 다른 작업이 이 표를 오래 붙잡고 있으면 5초만 기다리고 포기한다. 나중에 다시 실행하면 된다
+-- 연관
+-- - EventCollectLog, ZeroDowntimeContractMigrationTest
+-- =============================================================================
+-- 무중단 전환 5단계 옛 칸 지우기 시작
+SET lock_timeout = '5s';
+
+ALTER TABLE event_collect_log DROP COLUMN IF EXISTS collected_at;
+
+RESET lock_timeout;
+-- 무중단 전환 5단계 옛 칸 지우기 끝
