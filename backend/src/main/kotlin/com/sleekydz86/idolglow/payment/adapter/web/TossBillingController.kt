@@ -2,7 +2,9 @@ package com.sleekydz86.idolglow.payment.adapter.web
 
 import com.sleekydz86.idolglow.global.adapter.resolver.LoginUser
 import com.sleekydz86.idolglow.payment.application.BillingChargeCancelService
+import com.sleekydz86.idolglow.payment.application.BillingMemberReceiptService
 import com.sleekydz86.idolglow.payment.application.TossBillingService
+import com.sleekydz86.idolglow.payment.application.dto.AdminBillingReceiptResponse
 import com.sleekydz86.idolglow.payment.application.dto.IssueTossBillingKeyRequest
 import com.sleekydz86.idolglow.payment.application.dto.RetryTossBillingChargeRequest
 import com.sleekydz86.idolglow.payment.application.dto.StartTossBillingSubscriptionRequest
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController
 class TossBillingController(
     private val tossBillingService: TossBillingService,
     private val billingChargeCancelService: BillingChargeCancelService,
+    private val billingMemberReceiptService: BillingMemberReceiptService,
 ) {
     @Operation(summary = "자동결제 회차 취소 (결제일로부터 14일 이내)")
     @PostMapping("/charges/{chargeId}/cancel")
@@ -36,6 +39,14 @@ class TossBillingController(
         @PathVariable chargeId: Long,
     ): ResponseEntity<TossBillingChargeResponse> =
         ResponseEntity.ok(billingChargeCancelService.cancel(userId, chargeId, null))
+
+    @Operation(summary = "내 자동결제 회차 영수증 주소 (없거나 남의 회차면 404)")
+    @GetMapping("/charges/{chargeId}/receipt")
+    fun chargeReceipt(
+        @LoginUser userId: Long,
+        @PathVariable chargeId: Long,
+    ): ResponseEntity<AdminBillingReceiptResponse> =
+        ResponseEntity.ok(billingMemberReceiptService.receipt(userId, chargeId))
 
     @Operation(summary = "빌링 클라이언트 설정 조회")
     @GetMapping("/client-config")

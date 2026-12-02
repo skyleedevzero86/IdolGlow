@@ -39,4 +39,10 @@ class ReservationRepositoryImpl(
         reservationJpaRepository.existsByReservationSlotId(reservationSlotId)
 
     override fun existsByProductId(productId: Long): Boolean = reservationJpaRepository.existsByProductId(productId)
+
+    override fun findPendingIdsByUserIdAndProductId(
+        userId: Long,
+        productId: Long,
+    ): List<Long> =
+        reservationJpaRepository.findIdsByUserIdAndProductIdAndStatus(userId, productId, ReservationStatus.PENDING)
 }

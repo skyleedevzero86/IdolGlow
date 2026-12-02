@@ -154,6 +154,9 @@ class TossBillingSubscriptionAmountTest {
 
         @Bean
         fun billingChargeCancelService(): BillingChargeCancelService = mockk(relaxed = true)
+
+        @Bean
+        fun billingMemberReceiptService(): BillingMemberReceiptService = mockk(relaxed = true)
     }
 
     companion object {

@@ -2,6 +2,7 @@ package com.sleekydz86.idolglow.productpackage.reservation.application
 
 import com.sleekydz86.idolglow.payment.application.GlowPassBenefitPolicy
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
+import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationRepository
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlot
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlotRepository
 import io.mockk.every
@@ -15,6 +16,8 @@ import java.time.LocalDateTime
 @DisplayName("회원용 예약 슬롯 조회")
 class ReservationSlotQueryServiceTest {
     private val slotRepository = mockk<ReservationSlotRepository>()
+    private val reservationRepository =
+        mockk<ReservationRepository> { every { findPendingIdsByUserIdAndProductId(any(), any()) } returns emptyList() }
     private val reservationCommandService = mockk<ReservationCommandService>()
     private val policy =
         GlowPassBenefitPolicy(
@@ -24,7 +27,8 @@ class ReservationSlotQueryServiceTest {
             freeCancelDaysMember = 1,
             freeCancelDaysNormal = 3,
         )
-    private val service = ReservationSlotQueryService(slotRepository, reservationCommandService, policy)
+    private val service =
+        ReservationSlotQueryService(slotRepository, reservationRepository, reservationCommandService, policy)
     private val now = LocalDateTime.of(2026, 12, 1, 10, 0)
 
     @DisplayName("R9 시작 시각이 지금과 같은 슬롯은 빼고 1시간 뒤 슬롯부터 회원 가격과 오픈 시각을 함께 준다")

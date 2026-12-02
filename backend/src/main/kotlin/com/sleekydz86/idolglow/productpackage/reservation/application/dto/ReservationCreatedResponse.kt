@@ -5,6 +5,7 @@ import com.sleekydz86.idolglow.payment.domain.Payment
 import com.sleekydz86.idolglow.productpackage.reservation.domain.Reservation
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationStatus
 import io.swagger.v3.oas.annotations.media.Schema
+import java.math.BigDecimal
 import java.time.LocalDateTime
 
 @Schema(description = "예약 생성 응답 DTO")
@@ -17,6 +18,10 @@ data class ReservationCreatedResponse(
     val expiresAt: LocalDateTime?,
     @field:Schema(description = "결제 정보")
     val payment: PaymentResponse,
+    @field:Schema(description = "결제를 끝내지 않은 내 예약을 이어받았으면 true", example = "false")
+    val resumed: Boolean = false,
+    @field:Schema(description = "이어받는 사이 금액이 바뀌었으면 처음 금액, 아니면 null", example = "30000.00")
+    val previousTotalPrice: BigDecimal? = null,
 ) {
     companion object {
         fun from(

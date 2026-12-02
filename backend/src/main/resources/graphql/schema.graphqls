@@ -74,6 +74,7 @@ type Query {
     adminPaymentDetail(paymentId: ID!): AdminPaymentDetail!
     myPayments(size: Int = 100): [MyPaymentSummary!]!
     myPaymentDetail(paymentId: ID!): MyPaymentSummary!
+    myBillingChargeReceipt(chargeId: ID!): BillingChargeReceipt!
     adminBillingStats: AdminBillingStats!
     adminBillingSubscriptions(status: AdminBillingSubscriptionStatus, keyword: String, page: Int = 0, size: Int = 20): AdminBillingSubscriptionPage!
     adminBillingSubscription(id: ID!): AdminBillingSubscriptionDetail!
@@ -344,6 +345,8 @@ type ReservationCreatedPayload {
     status: String!
     expiresAt: String
     payment: Payment!
+    resumed: Boolean!
+    previousTotalPrice: String
 }
 
 type Payment {
@@ -1110,6 +1113,10 @@ type AdminBillingReceipt {
     url: String!
 }
 
+type BillingChargeReceipt {
+    url: String!
+}
+
 type AdminBillingPlanChangePreview {
     currentCycleMonths: Int!
     newCycleMonths: Int!
@@ -1152,6 +1159,7 @@ type OpenReservationSlot {
     startTime: String!
     endTime: String!
     available: Boolean!
+    heldByMe: Boolean!
     memberOpenAt: String!
     publicOpenAt: String!
     totalPrice: String!

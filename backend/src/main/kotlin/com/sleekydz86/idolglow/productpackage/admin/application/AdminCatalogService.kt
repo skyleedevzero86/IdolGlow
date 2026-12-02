@@ -33,6 +33,7 @@ class AdminCatalogService(
     private val reservationSlotRepository: ReservationSlotRepository,
     private val imageEventPublisher: ImageEventPublisher,
     private val adminAuditService: AdminAuditService,
+    private val productSlotRangeService: ProductSlotRangeService,
 ) {
     fun findSlots(productId: Long): List<AdminReservationSlotResponse> =
         reservationSlotRepository
@@ -92,6 +93,7 @@ class AdminCatalogService(
         command: CreateProductCommand,
     ) {
         productCommandService.updateProduct(productId, command)
+        productSlotRangeService.realign(productId, command)
         adminAuditService.log(
             actionCode = "PRODUCT_UPDATE",
             targetType = "PRODUCT",

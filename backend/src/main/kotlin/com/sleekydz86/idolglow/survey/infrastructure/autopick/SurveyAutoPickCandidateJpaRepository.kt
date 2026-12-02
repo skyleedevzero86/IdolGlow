@@ -19,6 +19,8 @@ interface SurveyAutoPickCandidateJpaRepository : JpaRepository<SurveyAutoPickCan
         reservationSlotId: Long,
     ): Boolean
 
+    fun existsByReservationSlotId(reservationSlotId: Long): Boolean
+
     fun findTop20ByUserIdOrderByScheduledChargeAtDesc(userId: Long): List<SurveyAutoPickCandidate>
 
     @Query(

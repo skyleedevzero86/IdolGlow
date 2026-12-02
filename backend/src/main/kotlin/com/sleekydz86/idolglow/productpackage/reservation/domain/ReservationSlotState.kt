@@ -31,6 +31,8 @@ data class ReservationSlotState(
         if (isHeld(now)) throw CustomException(ReservationExceptionType.SLOT_HELD)
     }
 
+    fun isOccupied(now: LocalDateTime): Boolean = isBooked || isHeld(now)
+
     private fun hasStarted(now: LocalDateTime): Boolean = !LocalDateTime.of(reservationDate, startTime).isAfter(now)
 
     private fun isHeld(now: LocalDateTime): Boolean = holdReservationId != null && holdExpiresAt?.isAfter(now) == true

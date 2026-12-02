@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.payment.application.dto
 
+import com.sleekydz86.idolglow.payment.application.BillingReceiptUrlResolver
 import com.sleekydz86.idolglow.payment.domain.TossBillingCharge
 import com.sleekydz86.idolglow.payment.domain.TossBillingChargeAttempt
 import com.sleekydz86.idolglow.payment.domain.TossBillingChargeStatus
@@ -19,6 +20,7 @@ data class TossBillingChargeResponse(
     val canceledAt: LocalDateTime? = null,
     val cancelDeadlineAt: LocalDateTime? = null,
     val creditUsed: Long = 0L,
+    val receiptAvailable: Boolean = false,
 ) {
     companion object {
         fun from(
@@ -38,6 +40,7 @@ data class TossBillingChargeResponse(
             canceledAt = entity.canceledAt,
             cancelDeadlineAt = entity.cancelDeadline(),
             creditUsed = entity.creditUsed,
+            receiptAvailable = BillingReceiptUrlResolver.hasReceiptStatus(entity.status),
         )
     }
 }

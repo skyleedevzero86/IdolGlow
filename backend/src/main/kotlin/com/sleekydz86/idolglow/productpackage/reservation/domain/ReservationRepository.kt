@@ -22,4 +22,9 @@ interface ReservationRepository {
     fun existsByReservationSlotId(reservationSlotId: Long): Boolean
 
     fun existsByProductId(productId: Long): Boolean
+
+    fun findPendingIdsByUserIdAndProductId(
+        userId: Long,
+        productId: Long,
+    ): List<Long>
 }

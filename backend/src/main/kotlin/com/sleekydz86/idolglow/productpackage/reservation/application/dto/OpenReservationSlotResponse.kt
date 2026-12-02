@@ -12,8 +12,10 @@ data class OpenReservationSlotResponse(
     val reservationDate: LocalDate,
     val startTime: LocalTime,
     val endTime: LocalTime,
-    @field:Schema(description = "지금 예약할 수 있는지. 예약됐거나 다른 회원이 결제 중이면 false")
+    @field:Schema(description = "지금 예약할 수 있는지. 예약됐거나 다른 회원이 결제 중이면 false. 내가 잡아 둔 칸은 true")
     val available: Boolean,
+    @field:Schema(description = "로그인한 회원이 결제를 끝내지 않고 잡아 둔 칸이면 true")
+    val heldByMe: Boolean = false,
     @field:Schema(description = "Glow Pass 회원 오픈 시각")
     val memberOpenAt: LocalDateTime,
     @field:Schema(description = "일반 오픈 시각")
