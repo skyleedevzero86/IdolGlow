@@ -15,6 +15,8 @@ data class CreateReservationRequest(
     @field:NotNull
     @field:Positive
     var totalPrice: BigDecimal,
+    @field:Schema(description = "인원 또는 개수. 비우면 1. 1 이상 상품의 1인 최대 이하", example = "2")
+    val quantity: Int? = null,
 )
 
 fun CreateReservationRequest.toCommand(
@@ -26,4 +28,5 @@ fun CreateReservationRequest.toCommand(
         reservationSlotId = reservationSlotId,
         userId = userId,
         totalPrice = totalPrice,
+        quantity = quantity ?: 1,
     )

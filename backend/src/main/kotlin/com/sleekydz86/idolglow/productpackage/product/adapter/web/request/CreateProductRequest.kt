@@ -51,6 +51,10 @@ data class CreateProductRequest(
     val saleStartsAt: LocalDateTime? = null,
     @field:Schema(description = "판매 종료 일시(서울, 분 단위). 이 시각 뒤 1분까지 구매를 받는다", example = "2026-12-01T01:00")
     val saleEndsAt: LocalDateTime? = null,
+    @field:Schema(description = "시간 칸마다 허용 인원 1~10000. 비우면 등록 때 1, 수정 때 그대로", example = "20")
+    val slotCapacity: Int? = null,
+    @field:Schema(description = "한 회원 최대 인원 1~허용 인원. 비우면 등록 때 4 와 허용 인원 중 작은 값, 수정 때 그대로", example = "4")
+    val perMemberLimit: Int? = null,
 )
 
 fun CreateProductRequest.toCommand(): CreateProductCommand =
@@ -69,6 +73,8 @@ fun CreateProductRequest.toCommand(): CreateProductCommand =
         event = event?.toInput(),
         saleStartsAt = saleStartsAt,
         saleEndsAt = saleEndsAt,
+        slotCapacity = slotCapacity,
+        perMemberLimit = perMemberLimit,
     )
 
 private fun parseTimeOrNull(value: String?): LocalTime? {

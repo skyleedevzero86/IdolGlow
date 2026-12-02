@@ -9,4 +9,5 @@ data class CreateReservationCommand(
     val userId: Long,
     val totalPrice: BigDecimal,
     val bookingChannel: ReservationBookingChannel = ReservationBookingChannel.NORMAL,
+    val quantity: Int = 1,
 )

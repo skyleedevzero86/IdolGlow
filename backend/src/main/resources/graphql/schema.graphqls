@@ -887,6 +887,7 @@ type ProductReviewImage {
 input CreateReservationInput {
     reservationSlotId: ID!
     totalPrice: String!
+    quantity: Int
 }
 
 input CreateProductReviewInput {
@@ -960,6 +961,8 @@ input CreateProductInput {
     location: ProductLocationInput
     saleStartsAt: String
     saleEndsAt: String
+    slotCapacity: Int
+    perMemberLimit: Int
 }
 
 input CreateAdminReservationSlotsInput {

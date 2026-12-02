@@ -48,6 +48,7 @@ class ReservationSlot(
     val endTime: LocalTime,
     @Column(name = "admin_note", columnDefinition = "TEXT")
     var adminNote: String? = null,
+    initialCapacity: Int = 1,
 ) : BaseEntity() {
     @Column(name = "is_booked", nullable = false)
     var isStatusBooked: Boolean = false
@@ -77,6 +78,7 @@ class ReservationSlot(
         require(startTime.hour in 9..15) { "예약 시작 시간은 09:00부터 15:00 사이여야 합니다." }
         require(endTime == startTime.plusHours(1)) { "예약 슬롯은 정확히 1시간이어야 합니다." }
         require(!duration.isZero && !duration.isNegative) { "예약 종료 시간은 시작 시간보다 늦어야 합니다." }
+        counts.change(initialCapacity, occupied = 0)
     }
 
     fun validateAvailability(
@@ -88,9 +90,14 @@ class ReservationSlot(
             .validateAvailability(productId, now)
     }
 
-    fun changeCapacity(newCapacity: Int) {
-        counts.change(newCapacity)
-        isStatusBooked = counts.isFull()
+    fun changeCapacity(
+        newCapacity: Int,
+        occupied: Int,
+    ) {
+        counts.change(newCapacity, occupied)
+        if (counts.isSingle()) return
+        isStatusBooked = false
+        clearHold()
     }
 
     fun hold(
@@ -98,64 +105,45 @@ class ReservationSlot(
         expiresAt: LocalDateTime,
         now: LocalDateTime = LocalDateTime.now(),
         quantity: Int = 1,
+        occupied: Int = 0,
     ) {
         clearExpiredHold(now)
-        counts.requireQuantity(quantity)
         if (!counts.isSingle()) {
-            counts.hold(quantity)
+            require(quantity >= 1) { "요청 수는 1 이상이어야 합니다. quantity=$quantity" }
+            counts.requireRoom(occupied, quantity)
             return
         }
+        counts.requireQuantity(quantity)
         if (isStatusBooked) throw CustomException(ReservationExceptionType.SLOT_ALREADY_BOOKED)
         if (holdReservationId != null && holdReservationId != reservationId) {
             throw CustomException(ReservationExceptionType.SLOT_HELD)
         }
         holdReservationId = reservationId
         holdExpiresAt = expiresAt
-        counts.setSingle(held = 1, booked = 0)
     }
 
     fun confirmBooking(
         reservationId: Long,
         now: LocalDateTime = LocalDateTime.now(),
-        quantity: Int = 1,
     ) {
+        if (!counts.isSingle()) return
         clearExpiredHold(now)
-        counts.requireQuantity(quantity)
-        if (counts.isSingle()) {
-            require(!isStatusBooked) { "이미 예약된 슬롯입니다." }
-            require(holdReservationId == reservationId) { "현재 예약이 선점한 슬롯이 아닙니다." }
-            require(holdExpiresAt?.isAfter(now) == true) { "슬롯 선점 시간이 이미 만료되었습니다." }
-            clearHold()
-            counts.setSingle(held = 0, booked = 1)
-        } else {
-            counts.confirm(quantity)
-        }
-        isStatusBooked = counts.isFull()
+        require(!isStatusBooked) { "이미 예약된 슬롯입니다." }
+        require(holdReservationId == reservationId) { "현재 예약이 선점한 슬롯이 아닙니다." }
+        require(holdExpiresAt?.isAfter(now) == true) { "슬롯 선점 시간이 이미 만료되었습니다." }
+        isStatusBooked = true
+        clearHold()
     }
 
-    fun releaseHold(
-        reservationId: Long,
-        quantity: Int = 1,
-    ) {
-        counts.requireQuantity(quantity)
-        if (!counts.isSingle()) {
-            counts.release(quantity)
-            return
-        }
+    fun releaseHold(reservationId: Long) {
         if (holdReservationId != reservationId) return
         clearHold()
-        counts.setSingle(held = 0, booked = counts.bookedCount)
     }
 
-    fun cancelBooking(quantity: Int = 1) {
-        counts.requireQuantity(quantity)
-        if (counts.isSingle()) {
-            clearHold()
-            counts.setSingle(held = 0, booked = 0)
-        } else {
-            counts.cancel(quantity)
-        }
-        isStatusBooked = counts.isFull()
+    fun cancelBooking() {
+        if (!counts.isSingle()) return
+        isStatusBooked = false
+        clearHold()
     }
 
     fun updateAdminNote(note: String?) {
@@ -165,15 +153,17 @@ class ReservationSlot(
     fun hasExpiredHold(now: LocalDateTime = LocalDateTime.now()): Boolean =
         holdReservationId != null && holdExpiresAt?.isAfter(now) == false
 
-    fun isUnavailableForWaitlistRegistration(now: LocalDateTime = LocalDateTime.now()): Boolean {
+    fun isUnavailableForWaitlistRegistration(
+        now: LocalDateTime = LocalDateTime.now(),
+        occupied: Int = 0,
+    ): Boolean {
         clearExpiredHold(now)
-        return if (counts.isSingle()) isStatusBooked || holdReservationId != null else counts.remaining() <= 0
+        return if (counts.isSingle()) isStatusBooked || holdReservationId != null else counts.remaining(occupied) == 0
     }
 
     private fun clearExpiredHold(now: LocalDateTime) {
         if (holdReservationId != null && holdExpiresAt?.isAfter(now) != true) {
             clearHold()
-            if (counts.isSingle()) counts.setSingle(held = 0, booked = counts.bookedCount)
         }
     }
 

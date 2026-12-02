@@ -79,7 +79,7 @@ class Reservation(
 
     fun confirm(confirmedAt: LocalDateTime = LocalDateTime.now()): Reservation {
         changeStatus(ReservationStatus.BOOKED) {
-            reservationSlot.confirmBooking(id, confirmedAt, quantity)
+            reservationSlot.confirmBooking(id, confirmedAt)
         }
         this.confirmedAt = confirmedAt
         this.cancelReason = null
@@ -93,8 +93,8 @@ class Reservation(
     ): Reservation {
         changeStatus(ReservationStatus.CANCELED) {
             when (status) {
-                ReservationStatus.PENDING -> reservationSlot.releaseHold(id, quantity)
-                ReservationStatus.BOOKED -> reservationSlot.cancelBooking(quantity)
+                ReservationStatus.PENDING -> reservationSlot.releaseHold(id)
+                ReservationStatus.BOOKED -> reservationSlot.cancelBooking()
                 else -> Unit
             }
         }

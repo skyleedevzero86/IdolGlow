@@ -23,7 +23,7 @@ interface ReservationSlotJpaRepository : JpaRepository<ReservationSlot, Long> {
     @Query(
         "select new com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlotState(" +
             "rs.product.id, rs.isStatusBooked, rs.holdReservationId, rs.holdExpiresAt, " +
-            "rs.reservationDate, rs.startTime) " +
+            "rs.reservationDate, rs.startTime, rs.counts.capacity) " +
             "from ReservationSlot rs where rs.id = :id",
     )
     fun findStateById(

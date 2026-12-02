@@ -13,6 +13,7 @@ data class ReservationSlotState(
     val holdExpiresAt: LocalDateTime?,
     val reservationDate: LocalDate,
     val startTime: LocalTime,
+    val capacity: Int = 1,
 ) {
     fun validateBookable(
         productId: Long,

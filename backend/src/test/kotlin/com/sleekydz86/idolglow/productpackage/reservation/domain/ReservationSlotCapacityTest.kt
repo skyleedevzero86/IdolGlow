@@ -1,10 +1,13 @@
 package com.sleekydz86.idolglow.productpackage.reservation.domain
 
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
-import com.sleekydz86.idolglow.global.infrastructure.exception.reservation.ReservationExceptionType
+import com.sleekydz86.idolglow.global.infrastructure.exception.reservation.CapacityExceptionType
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
+import com.sleekydz86.idolglow.productpackage.product.domain.ProductKind
+import com.sleekydz86.idolglow.productpackage.product.domain.ProductSaleUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
@@ -18,166 +21,103 @@ import java.time.LocalDateTime
 class ReservationSlotCapacityTest {
     private val expiresAt: LocalDateTime = LocalDateTime.now().plusMinutes(15)
 
-    @DisplayName("C17 새 칸은 허용 1, 잡아 둔 수 0, 확정 수 0 이다")
+    @DisplayName("C17 새 칸은 허용 1 이고 남은 수는 1 이다")
     @Test
     fun newSlotStartsAsSingle() {
         // given
         val slot = sampleSlot()
 
         // when
-        val remaining = slot.counts.remaining()
+        val remaining = slot.counts.remaining(occupied = 0)
 
         // then
         assertEquals(1, slot.counts.capacity)
-        assertEquals(0, slot.counts.heldCount)
-        assertEquals(0, slot.counts.bookedCount)
         assertEquals(1, remaining)
     }
 
-    @DisplayName("C17 허용 1 칸은 잡기·확정·취소 때 예전 칸과 수가 함께 바뀐다")
+    @DisplayName("C5 허용 3 칸에 차지한 수 2 이면 1명은 잡고 2명은 CAPACITY_EXCEEDED 로 거절한다")
     @Test
-    fun singleSlotKeepsCountsInStep() {
+    fun multiSlotChecksRoomWithOccupied() {
         // given
-        val slot = sampleSlot()
+        val slot = sampleSlot().apply { changeCapacity(3, occupied = 0) }
 
         // when
-        slot.hold(reservationId = 1L, expiresAt = expiresAt)
-        val heldAfterHold = slot.counts.heldCount
-        slot.confirmBooking(reservationId = 1L)
-        val bookedAfterConfirm = slot.counts.bookedCount
-        slot.cancelBooking()
-
-        // then
-        assertEquals(1, heldAfterHold)
-        assertEquals(1, bookedAfterConfirm)
-        assertEquals(0, slot.counts.heldCount)
-        assertEquals(0, slot.counts.bookedCount)
-        assertFalse(slot.isStatusBooked)
-    }
-
-    @DisplayName("C17 허용 1 칸의 잡아 둠이 만료되면 다른 예약이 잡을 수 있고 잡아 둔 수는 1 이다")
-    @Test
-    fun singleSlotExpiredHoldIsReplaced() {
-        // given
-        val slot = sampleSlot()
-        val now = LocalDateTime.now()
-        slot.hold(reservationId = 1L, expiresAt = now.plusMinutes(1), now = now)
-
-        // when
-        slot.hold(reservationId = 2L, expiresAt = now.plusMinutes(20), now = now.plusMinutes(2))
-        slot.releaseHold(reservationId = 1L)
-
-        // then
-        assertEquals(2L, slot.holdReservationId)
-        assertEquals(1, slot.counts.heldCount)
-    }
-
-    @DisplayName("C5 허용 3 칸에 2명·1명을 잡으면 남은 수가 0 이고 1명 더는 거절한다")
-    @Test
-    fun multiSlotRejectsBeyondCapacity() {
-        // given
-        val slot = sampleSlot().apply { changeCapacity(3) }
-        slot.hold(reservationId = 1L, expiresAt = expiresAt, quantity = 2)
-        slot.hold(reservationId = 2L, expiresAt = expiresAt, quantity = 1)
-
-        // when
+        slot.hold(reservationId = 1L, expiresAt = expiresAt, quantity = 1, occupied = 2)
         val error =
             assertThrows(CustomException::class.java) {
-                slot.hold(reservationId = 3L, expiresAt = expiresAt, quantity = 1)
+                slot.hold(reservationId = 2L, expiresAt = expiresAt, quantity = 2, occupied = 2)
             }
 
         // then
-        assertEquals(ReservationExceptionType.SLOT_HELD, error.getExceptionType())
-        assertEquals(0, slot.counts.remaining())
-        assertEquals(3, slot.counts.heldCount)
+        assertEquals(CapacityExceptionType.EXCEEDED, error.getExceptionType())
     }
 
-    @DisplayName("C5 남은 수보다 많이 잡으면 거절하고 수는 그대로다")
+    @DisplayName("C5 허용 3 칸이 꽉 차면 1명도 거절하고, 허용 수를 넘는 요청도 같은 코드로 거절한다")
     @Test
-    fun multiSlotRejectsQuantityOverRemaining() {
+    fun multiSlotRejectsWhenFullOrTooMany() {
         // given
-        val slot = sampleSlot().apply { changeCapacity(3) }
-        slot.hold(reservationId = 1L, expiresAt = expiresAt, quantity = 2)
+        val slot = sampleSlot().apply { changeCapacity(3, occupied = 0) }
 
         // when
-        assertThrows(CustomException::class.java) {
-            slot.hold(reservationId = 2L, expiresAt = expiresAt, quantity = 2)
-        }
+        val full =
+            assertThrows(CustomException::class.java) {
+                slot.hold(reservationId = 1L, expiresAt = expiresAt, quantity = 1, occupied = 3)
+            }
+        val tooMany =
+            assertThrows(CustomException::class.java) {
+                slot.hold(reservationId = 2L, expiresAt = expiresAt, quantity = 4, occupied = 0)
+            }
 
         // then
-        assertEquals(2, slot.counts.heldCount)
-        assertEquals(1, slot.counts.remaining())
+        assertEquals(CapacityExceptionType.EXCEEDED, full.getExceptionType())
+        assertEquals(CapacityExceptionType.EXCEEDED, tooMany.getExceptionType())
     }
 
-    @DisplayName("수 바뀜 표: 잡기 → 확정 → 취소, 잡기 → 풀기 순서로 잡아 둔 수와 확정 수가 바뀐다")
+    @DisplayName("허용 2 이상 칸은 예전 칸 is_booked·hold_reservation_id 를 쓰지 않는다")
     @Test
-    fun multiSlotCountsFollowTransitions() {
+    fun multiSlotDoesNotTouchLegacyColumns() {
         // given
-        val slot = sampleSlot().apply { changeCapacity(5) }
-        slot.hold(reservationId = 1L, expiresAt = expiresAt, quantity = 2)
-        slot.hold(reservationId = 2L, expiresAt = expiresAt, quantity = 3)
+        val slot = sampleSlot().apply { changeCapacity(2, occupied = 0) }
 
         // when
-        slot.confirmBooking(reservationId = 1L, quantity = 2)
-        slot.releaseHold(reservationId = 2L, quantity = 3)
-        val beforeCancel = slot.counts.bookedCount
-        slot.cancelBooking(quantity = 2)
+        slot.hold(reservationId = 1L, expiresAt = expiresAt, quantity = 2, occupied = 0)
+        slot.confirmBooking(reservationId = 1L)
 
         // then
-        assertEquals(2, beforeCancel)
-        assertEquals(0, slot.counts.heldCount)
-        assertEquals(0, slot.counts.bookedCount)
-        assertEquals(5, slot.counts.remaining())
+        assertNull(slot.holdReservationId)
+        assertFalse(slot.isStatusBooked)
     }
 
-    @DisplayName("확정 수가 허용 수에 닿으면 예전 칸 is_booked 도 참이다")
+    @DisplayName("허용 2 이상 칸은 차지한 수가 허용 수에 닿으면 대기 신청 대상이다")
     @Test
-    fun multiSlotFullBookingMarksBooked() {
+    fun multiSlotWaitlistUsesOccupied() {
         // given
-        val slot = sampleSlot().apply { changeCapacity(2) }
-        slot.hold(reservationId = 1L, expiresAt = expiresAt, quantity = 2)
+        val slot = sampleSlot().apply { changeCapacity(2, occupied = 0) }
 
         // when
-        slot.confirmBooking(reservationId = 1L, quantity = 2)
+        val full = slot.isUnavailableForWaitlistRegistration(occupied = 2)
+        val open = slot.isUnavailableForWaitlistRegistration(occupied = 1)
 
         // then
-        assertTrue(slot.isStatusBooked)
-        assertTrue(slot.isUnavailableForWaitlistRegistration())
+        assertTrue(full)
+        assertFalse(open)
     }
 
-    @DisplayName("C8 잡아 둔 수보다 많이 풀거나 확정하면 거절한다")
-    @Test
-    fun multiSlotRejectsNegativeCounts() {
-        // given
-        val slot = sampleSlot().apply { changeCapacity(3) }
-        slot.hold(reservationId = 1L, expiresAt = expiresAt, quantity = 1)
-
-        // when
-        val release = assertThrows(IllegalArgumentException::class.java) { slot.releaseHold(1L, quantity = 2) }
-        val confirm = assertThrows(IllegalArgumentException::class.java) { slot.confirmBooking(1L, quantity = 2) }
-
-        // then
-        assertTrue(release.message!!.contains("잡아 둔 수보다 많이 풀 수 없습니다"))
-        assertTrue(confirm.message!!.contains("잡아 둔 수보다 많이 확정할 수 없습니다"))
-        assertEquals(1, slot.counts.heldCount)
-    }
-
-    @DisplayName("C3 요청 수가 0 이거나 허용 수를 넘으면 거절한다")
+    @DisplayName("C3 허용 2 이상 칸에서 요청 수가 0 이하이면 거절한다")
     @ParameterizedTest
-    @ValueSource(ints = [0, -1, 4])
-    fun rejectsQuantityOutOfRange(quantity: Int) {
+    @ValueSource(ints = [0, -1])
+    fun rejectsNonPositiveQuantity(quantity: Int) {
         // given
-        val slot = sampleSlot().apply { changeCapacity(3) }
+        val slot = sampleSlot().apply { changeCapacity(3, occupied = 0) }
 
         // when
         val error =
             assertThrows(IllegalArgumentException::class.java) {
-                slot.hold(reservationId = 1L, expiresAt = expiresAt, quantity = quantity)
+                slot.hold(reservationId = 1L, expiresAt = expiresAt, quantity = quantity, occupied = 0)
             }
 
         // then
-        assertTrue(error.message!!.contains("요청 수는 1 이상 허용 수 이하여야 합니다"))
-        assertEquals(0, slot.counts.heldCount)
+        assertTrue(error.message!!.contains("요청 수는 1 이상이어야 합니다"))
     }
 
     @DisplayName("C1 허용 수는 1 과 10000 을 받고 0 과 10001 은 거절한다")
@@ -187,12 +127,12 @@ class ReservationSlotCapacityTest {
         val slot = sampleSlot()
 
         // when
-        slot.changeCapacity(10_000)
+        slot.changeCapacity(10_000, occupied = 0)
         val atMax = slot.counts.capacity
-        slot.changeCapacity(1)
+        slot.changeCapacity(1, occupied = 0)
         val atMin = slot.counts.capacity
-        val zero = assertThrows(IllegalArgumentException::class.java) { slot.changeCapacity(0) }
-        val over = assertThrows(IllegalArgumentException::class.java) { slot.changeCapacity(10_001) }
+        val zero = assertThrows(IllegalArgumentException::class.java) { slot.changeCapacity(0, occupied = 0) }
+        val over = assertThrows(IllegalArgumentException::class.java) { slot.changeCapacity(10_001, occupied = 0) }
 
         // then
         assertEquals(10_000, atMax)
@@ -201,37 +141,92 @@ class ReservationSlotCapacityTest {
         assertTrue(over.message!!.contains("허용 수는 1 이상 10000 이하여야 합니다"))
     }
 
-    @DisplayName("C13 허용 수를 잡아 둔 수와 확정 수 합보다 작게 바꾸면 거절한다")
+    @DisplayName("C13 허용 수를 차지한 수보다 작게 바꾸면 CAPACITY_BELOW_SOLD 로 거절하고 같으면 받는다")
     @Test
-    fun capacityCannotGoBelowSold() {
+    fun capacityCannotGoBelowOccupied() {
         // given
-        val slot = sampleSlot().apply { changeCapacity(5) }
-        slot.hold(reservationId = 1L, expiresAt = expiresAt, quantity = 2)
-        slot.hold(reservationId = 2L, expiresAt = expiresAt, quantity = 1)
-        slot.confirmBooking(reservationId = 2L, quantity = 1)
+        val slot = sampleSlot().apply { changeCapacity(5, occupied = 0) }
 
         // when
-        slot.changeCapacity(3)
-        val error = assertThrows(IllegalArgumentException::class.java) { slot.changeCapacity(2) }
+        slot.changeCapacity(3, occupied = 3)
+        val error = assertThrows(CustomException::class.java) { slot.changeCapacity(2, occupied = 3) }
 
         // then
-        assertTrue(error.message!!.contains("허용 수를 이미 잡아 둔 수와 확정 수 합보다 작게 바꿀 수 없습니다"))
+        assertEquals(CapacityExceptionType.BELOW_SOLD, error.getExceptionType())
         assertEquals(3, slot.counts.capacity)
     }
 
-    @DisplayName("결제 대기 중인 예약이 있으면 허용 수를 1 로 바꿀 수 없다")
+    @DisplayName("예약이 있으면 허용 수를 1 로 바꿀 수 없다")
     @Test
-    fun capacityCannotDropToSingleWhileHeld() {
+    fun capacityCannotDropToSingleWhileOccupied() {
         // given
-        val slot = sampleSlot().apply { changeCapacity(3) }
-        slot.hold(reservationId = 1L, expiresAt = expiresAt, quantity = 1)
+        val slot = sampleSlot().apply { changeCapacity(3, occupied = 0) }
 
         // when
-        val error = assertThrows(IllegalArgumentException::class.java) { slot.changeCapacity(1) }
+        val error = assertThrows(IllegalArgumentException::class.java) { slot.changeCapacity(1, occupied = 1) }
 
         // then
-        assertTrue(error.message!!.contains("결제 대기 중인 예약이 있어 허용 수를 1로 바꿀 수 없습니다"))
+        assertTrue(error.message!!.contains("허용 수를 1로 바꿀 수 없습니다"))
         assertEquals(3, slot.counts.capacity)
+    }
+
+    @DisplayName("C1·C2 상품 허용 수는 1~10000, 1인 최대는 1~허용 수이고 범위 밖은 거절한다")
+    @Test
+    fun saleUnitBoundaries() {
+        // given
+        val unit = ProductSaleUnit()
+
+        // when
+        unit.change(ProductKind.GOODS, 10_000, 10_000)
+        val atMax = unit.perMemberLimit
+        unit.change(ProductKind.PLACE, 3, 3)
+        val zero = assertThrows(IllegalArgumentException::class.java) { unit.change(ProductKind.PLACE, 3, 0) }
+        val aboveSlot = assertThrows(IllegalArgumentException::class.java) { unit.change(ProductKind.PLACE, 3, 4) }
+        val slotOver = assertThrows(IllegalArgumentException::class.java) { unit.change(ProductKind.PLACE, 10_001, 1) }
+
+        // then
+        assertEquals(10_000, atMax)
+        assertEquals(3, unit.perMemberLimit)
+        assertEquals(3, unit.slotCapacity)
+        assertEquals(ProductKind.PLACE, unit.kind)
+        assertTrue(zero.message!!.contains("1인 최대는 1 이상 허용 수 이하여야 합니다"))
+        assertTrue(aboveSlot.message!!.contains("1인 최대는 1 이상 허용 수 이하여야 합니다"))
+        assertTrue(slotOver.message!!.contains("허용 수는 1 이상 10000 이하여야 합니다"))
+    }
+
+    @DisplayName("C12 새 칸은 넘겨받은 허용 수로 만들어지고, 넘기지 않으면 1 이다")
+    @Test
+    fun newSlotUsesGivenCapacity() {
+        // given
+        val product = sampleSlot().product
+
+        // when
+        val given = newSlot(product, initialCapacity = 7)
+        val plain = newSlot(product, initialCapacity = null)
+
+        // then
+        assertEquals(7, given.counts.capacity)
+        assertEquals(1, plain.counts.capacity)
+    }
+
+    private fun newSlot(
+        product: Product,
+        initialCapacity: Int?,
+    ): ReservationSlot {
+        val date = LocalDate.now().plusDays(5)
+        val start = java.time.LocalTime.of(10, 0)
+        val end = java.time.LocalTime.of(11, 0)
+        return if (initialCapacity == null) {
+            ReservationSlot(product = product, reservationDate = date, startTime = start, endTime = end)
+        } else {
+            ReservationSlot(
+                product = product,
+                reservationDate = date,
+                startTime = start,
+                endTime = end,
+                initialCapacity = initialCapacity,
+            )
+        }
     }
 
     private fun sampleSlot(): ReservationSlot {

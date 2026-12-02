@@ -83,6 +83,7 @@ class ProductSlotRangeService(
                     reservationDate = date,
                     startTime = start,
                     endTime = range.slotEndOf(start),
+                    initialCapacity = product.saleUnit.slotCapacity,
                 ),
             )
         }

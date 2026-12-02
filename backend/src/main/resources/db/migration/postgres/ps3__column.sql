@@ -1592,7 +1592,7 @@ RESET lock_timeout;
 -- -----
 -- 목적
 -- - 장소 상품은 칸마다 허용 인원, 물건 상품은 상품 전체 허용 개수까지만 판다
--- - 칸마다 잡아 둔 수와 확정 수를 세어 동시에 많이 와도 허용 수를 넘지 않게 한다
+-- - 잡아 둔 수와 확정 수는 저장하지 않고 예약을 만들 때 칸을 잠근 채 예약 수량 합으로 센다
 -- 대상
 -- - 포스트그레스 / products, reservation_slots, reservations 표
 -- 주의
@@ -1607,25 +1607,13 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS product_kind VARCHAR(20) NOT NULL 
 
 ALTER TABLE products ADD COLUMN IF NOT EXISTS per_member_limit INTEGER NOT NULL DEFAULT 1;
 
+ALTER TABLE products ADD COLUMN IF NOT EXISTS slot_capacity INTEGER NOT NULL DEFAULT 1;
+
 ALTER TABLE reservation_slots ADD COLUMN IF NOT EXISTS capacity INTEGER NOT NULL DEFAULT 1;
-
-ALTER TABLE reservation_slots ADD COLUMN IF NOT EXISTS held_count INTEGER NOT NULL DEFAULT 0;
-
-ALTER TABLE reservation_slots ADD COLUMN IF NOT EXISTS booked_count INTEGER NOT NULL DEFAULT 0;
 
 ALTER TABLE reservation_slots ADD COLUMN IF NOT EXISTS slot_kind VARCHAR(20) NOT NULL DEFAULT 'TIME';
 
 ALTER TABLE reservations ADD COLUMN IF NOT EXISTS quantity INTEGER NOT NULL DEFAULT 1;
-
--- 기존 칸의 확정 수와 잡아 둔 수를 옛 칸 값으로 채운다
-UPDATE reservation_slots SET booked_count = 1 WHERE is_booked = TRUE AND booked_count = 0;
-
-UPDATE reservation_slots
-SET held_count = 1
-WHERE is_booked = FALSE
-  AND hold_reservation_id IS NOT NULL
-  AND hold_expires_at > CURRENT_TIMESTAMP
-  AND held_count = 0;
 
 -- 종류와 수의 허용 범위를 지킨다
 DO $$
@@ -1638,15 +1626,15 @@ BEGIN
         ALTER TABLE products
             ADD CONSTRAINT chk_products_per_member_limit CHECK (per_member_limit BETWEEN 1 AND 10000);
     END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_products_slot_capacity') THEN
+        ALTER TABLE products
+            ADD CONSTRAINT chk_products_slot_capacity
+                CHECK (slot_capacity BETWEEN 1 AND 10000 AND per_member_limit <= slot_capacity);
+    END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_reservation_slots_capacity') THEN
         ALTER TABLE reservation_slots
             ADD CONSTRAINT chk_reservation_slots_capacity
-                CHECK (
-                    capacity BETWEEN 1 AND 10000
-                    AND held_count >= 0
-                    AND booked_count >= 0
-                    AND held_count + booked_count <= capacity
-                );
+                CHECK (capacity BETWEEN 1 AND 10000);
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_reservation_slots_kind') THEN
         ALTER TABLE reservation_slots
