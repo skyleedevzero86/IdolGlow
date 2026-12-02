@@ -23,6 +23,8 @@ interface ReservationRepository {
 
     fun existsByProductId(productId: Long): Boolean
 
+    fun findUserIdById(id: Long): Long?
+
     fun findPendingIdsByUserIdAndProductId(
         userId: Long,
         productId: Long,

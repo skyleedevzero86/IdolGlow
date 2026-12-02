@@ -65,6 +65,7 @@ class ReservationCommandService(
 ) {
     fun createReservation(command: CreateReservationCommand): ReservationCreatedResponse {
         val now = LocalDateTime.now()
+        rejectIfSlotTakenByOthers(command, now)
         val reservationSlot =
             findReservationTimeSlotByReservationSlotIdWithPessimisticLock(command.reservationSlotId)
         findResumableHold(reservationSlot, command.userId, now)?.let { (held, payment) ->
@@ -431,6 +432,15 @@ class ReservationCommandService(
                 "환불 처리 중입니다. 잠시 후 다시 확인해 주세요."
             }
         throw IllegalArgumentException(message)
+    }
+
+    private fun rejectIfSlotTakenByOthers(
+        command: CreateReservationCommand,
+        now: LocalDateTime,
+    ) {
+        val state = reservationSlotRepository.findStateById(command.reservationSlotId) ?: return
+        val holderId = state.holdReservationId?.let(reservationRepository::findUserIdById)
+        if (holderId != command.userId) state.validateBookable(command.productId, now)
     }
 
     private fun rejectIfSlotAlreadyTaken(

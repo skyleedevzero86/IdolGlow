@@ -37,6 +37,11 @@ interface ReservationJpaRepository : JpaRepository<Reservation, Long> {
         @Param("now") now: LocalDateTime,
     ): List<Long>
 
+    @Query("select r.userId from Reservation r where r.id = :id")
+    fun findUserIdById(
+        @Param("id") id: Long,
+    ): Long?
+
     @Query(
         "select r.id from Reservation r join r.reservationSlot rs " +
             "where r.userId = :userId and rs.product.id = :productId and r.status = :status order by r.id",
