@@ -8,6 +8,8 @@ import jakarta.persistence.CheckConstraint
 import jakarta.persistence.Column
 import jakarta.persistence.Embedded
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.FetchType
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
@@ -97,6 +99,17 @@ class Product(
     @Embedded
     var salePeriod: ProductSalePeriod? = null
         internal set
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "product_kind", nullable = false, length = 20)
+    @ColumnDefault("'PLACE'")
+    var kind: ProductKind = ProductKind.PLACE
+        protected set
+
+    @Column(name = "per_member_limit", nullable = false)
+    @ColumnDefault("1")
+    var perMemberLimit: Int = 1
+        protected set
 
     @get:Transient
     val optionsMinPrice: BigDecimal

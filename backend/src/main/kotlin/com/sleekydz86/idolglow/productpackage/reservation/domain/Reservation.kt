@@ -55,6 +55,8 @@ class Reservation(
     @Enumerated(EnumType.STRING)
     @Column(name = "booking_channel", nullable = false, length = 20)
     val bookingChannel: ReservationBookingChannel = ReservationBookingChannel.NORMAL,
+    @Column(name = "quantity", nullable = false)
+    val quantity: Int = 1,
 ) : BaseEntity() {
     init {
         alignWithSlot(reservationSlot)
@@ -77,7 +79,7 @@ class Reservation(
 
     fun confirm(confirmedAt: LocalDateTime = LocalDateTime.now()): Reservation {
         changeStatus(ReservationStatus.BOOKED) {
-            reservationSlot.confirmBooking(id, confirmedAt)
+            reservationSlot.confirmBooking(id, confirmedAt, quantity)
         }
         this.confirmedAt = confirmedAt
         this.cancelReason = null
@@ -91,8 +93,8 @@ class Reservation(
     ): Reservation {
         changeStatus(ReservationStatus.CANCELED) {
             when (status) {
-                ReservationStatus.PENDING -> reservationSlot.releaseHold(id)
-                ReservationStatus.BOOKED -> reservationSlot.cancelBooking()
+                ReservationStatus.PENDING -> reservationSlot.releaseHold(id, quantity)
+                ReservationStatus.BOOKED -> reservationSlot.cancelBooking(quantity)
                 else -> Unit
             }
         }

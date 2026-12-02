@@ -2307,3 +2307,247 @@ DEALLOCATE PREPARE drop_collected_at_stmt;
 
 SET SESSION lock_wait_timeout = DEFAULT;
 -- 무중단 전환 5단계 옛 칸 지우기 끝
+
+-- =============================================================================
+-- 상품 허용 인원·허용 개수
+-- -----
+-- 목적
+-- - 장소 상품은 칸마다 허용 인원, 물건 상품은 상품 전체 허용 개수까지만 판다
+-- - 칸마다 잡아 둔 수와 확정 수를 세어 동시에 많이 와도 허용 수를 넘지 않게 한다
+-- 대상
+-- - 마이에스큐엘 / products, reservation_slots, reservations 표
+-- 주의
+-- - 기존 상품은 장소, 칸마다 허용 1, 1인 최대 1 이 되어 지금 동작이 그대로 남는다
+-- - 물건 상품은 숨은 수량 칸 하나를 slot_kind STOCK 으로 둔다
+-- - 옛 칸 is_booked, hold_reservation_id, hold_expires_at 은 이번에 지우지 않는다
+-- - 이미 칸이나 제약이 있으면 건너뛴다
+-- 연관
+-- - ProductKind, ReservationSlot, docs/adr/2026-12-02-product-capacity.md
+-- =============================================================================
+SET @add_product_kind := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD COLUMN product_kind VARCHAR(20) NOT NULL DEFAULT ''PLACE'' COMMENT ''상품 종류. PLACE 장소는 칸마다 허용 인원, GOODS 물건은 상품 전체 허용 개수로 판다''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND column_name = 'product_kind'
+);
+
+PREPARE product_kind_stmt FROM @add_product_kind;
+
+EXECUTE product_kind_stmt;
+
+DEALLOCATE PREPARE product_kind_stmt;
+
+SET @add_per_member_limit := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD COLUMN per_member_limit INT NOT NULL DEFAULT 1 COMMENT ''한 회원이 같은 칸 또는 같은 물건 상품에 가질 수 있는 잡아 둔 수와 확정 수 합의 최대. 1~10000''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND column_name = 'per_member_limit'
+);
+
+PREPARE per_member_limit_stmt FROM @add_per_member_limit;
+
+EXECUTE per_member_limit_stmt;
+
+DEALLOCATE PREPARE per_member_limit_stmt;
+
+SET @add_capacity := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE reservation_slots ADD COLUMN capacity INT NOT NULL DEFAULT 1 COMMENT ''이 칸의 허용 수. 장소는 인원, 물건 수량 칸은 개수. 1~10000''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'reservation_slots'
+      AND column_name = 'capacity'
+);
+
+PREPARE capacity_stmt FROM @add_capacity;
+
+EXECUTE capacity_stmt;
+
+DEALLOCATE PREPARE capacity_stmt;
+
+SET @add_held_count := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE reservation_slots ADD COLUMN held_count INT NOT NULL DEFAULT 0 COMMENT ''결제 대기이고 만료 전인 예약의 요청 수 합''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'reservation_slots'
+      AND column_name = 'held_count'
+);
+
+PREPARE held_count_stmt FROM @add_held_count;
+
+EXECUTE held_count_stmt;
+
+DEALLOCATE PREPARE held_count_stmt;
+
+SET @add_booked_count := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE reservation_slots ADD COLUMN booked_count INT NOT NULL DEFAULT 0 COMMENT ''결제가 끝난 예약의 요청 수 합. 취소와 환불은 빼고 센다''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'reservation_slots'
+      AND column_name = 'booked_count'
+);
+
+PREPARE booked_count_stmt FROM @add_booked_count;
+
+EXECUTE booked_count_stmt;
+
+DEALLOCATE PREPARE booked_count_stmt;
+
+SET @add_slot_kind := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE reservation_slots ADD COLUMN slot_kind VARCHAR(20) NOT NULL DEFAULT ''TIME'' COMMENT ''칸 종류. TIME 체험 시간 칸, STOCK 물건 상품의 숨은 수량 칸''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'reservation_slots'
+      AND column_name = 'slot_kind'
+);
+
+PREPARE slot_kind_stmt FROM @add_slot_kind;
+
+EXECUTE slot_kind_stmt;
+
+DEALLOCATE PREPARE slot_kind_stmt;
+
+SET @add_quantity := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE reservations ADD COLUMN quantity INT NOT NULL DEFAULT 1 COMMENT ''예약 한 건의 인원 또는 개수. 1~10000''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'reservations'
+      AND column_name = 'quantity'
+);
+
+PREPARE quantity_stmt FROM @add_quantity;
+
+EXECUTE quantity_stmt;
+
+DEALLOCATE PREPARE quantity_stmt;
+
+-- 기존 칸의 확정 수와 잡아 둔 수를 옛 칸 값으로 채운다
+UPDATE reservation_slots SET booked_count = 1 WHERE is_booked = TRUE AND booked_count = 0;
+
+UPDATE reservation_slots
+SET held_count = 1
+WHERE is_booked = FALSE
+  AND hold_reservation_id IS NOT NULL
+  AND hold_expires_at > CURRENT_TIMESTAMP(6)
+  AND held_count = 0;
+
+-- 종류와 수의 허용 범위를 지킨다
+SET @add_chk_products_kind := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD CONSTRAINT chk_products_kind CHECK (product_kind IN (''PLACE'', ''GOODS''))',
+        'SELECT 1'
+    )
+    FROM information_schema.table_constraints
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND constraint_name = 'chk_products_kind'
+);
+
+PREPARE chk_products_kind_stmt FROM @add_chk_products_kind;
+
+EXECUTE chk_products_kind_stmt;
+
+DEALLOCATE PREPARE chk_products_kind_stmt;
+
+SET @add_chk_products_per_member_limit := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD CONSTRAINT chk_products_per_member_limit CHECK (per_member_limit BETWEEN 1 AND 10000)',
+        'SELECT 1'
+    )
+    FROM information_schema.table_constraints
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND constraint_name = 'chk_products_per_member_limit'
+);
+
+PREPARE chk_products_per_member_limit_stmt FROM @add_chk_products_per_member_limit;
+
+EXECUTE chk_products_per_member_limit_stmt;
+
+DEALLOCATE PREPARE chk_products_per_member_limit_stmt;
+
+SET @add_chk_reservation_slots_capacity := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE reservation_slots ADD CONSTRAINT chk_reservation_slots_capacity CHECK (capacity BETWEEN 1 AND 10000 AND held_count >= 0 AND booked_count >= 0 AND held_count + booked_count <= capacity)',
+        'SELECT 1'
+    )
+    FROM information_schema.table_constraints
+    WHERE table_schema = DATABASE()
+      AND table_name = 'reservation_slots'
+      AND constraint_name = 'chk_reservation_slots_capacity'
+);
+
+PREPARE chk_reservation_slots_capacity_stmt FROM @add_chk_reservation_slots_capacity;
+
+EXECUTE chk_reservation_slots_capacity_stmt;
+
+DEALLOCATE PREPARE chk_reservation_slots_capacity_stmt;
+
+SET @add_chk_reservation_slots_kind := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE reservation_slots ADD CONSTRAINT chk_reservation_slots_kind CHECK (slot_kind IN (''TIME'', ''STOCK''))',
+        'SELECT 1'
+    )
+    FROM information_schema.table_constraints
+    WHERE table_schema = DATABASE()
+      AND table_name = 'reservation_slots'
+      AND constraint_name = 'chk_reservation_slots_kind'
+);
+
+PREPARE chk_reservation_slots_kind_stmt FROM @add_chk_reservation_slots_kind;
+
+EXECUTE chk_reservation_slots_kind_stmt;
+
+DEALLOCATE PREPARE chk_reservation_slots_kind_stmt;
+
+SET @add_chk_reservations_quantity := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE reservations ADD CONSTRAINT chk_reservations_quantity CHECK (quantity BETWEEN 1 AND 10000)',
+        'SELECT 1'
+    )
+    FROM information_schema.table_constraints
+    WHERE table_schema = DATABASE()
+      AND table_name = 'reservations'
+      AND constraint_name = 'chk_reservations_quantity'
+);
+
+PREPARE chk_reservations_quantity_stmt FROM @add_chk_reservations_quantity;
+
+EXECUTE chk_reservations_quantity_stmt;
+
+DEALLOCATE PREPARE chk_reservations_quantity_stmt;
+

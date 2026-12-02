@@ -2064,3 +2064,12 @@ COMMENT ON COLUMN lucky_draw_wishes.updated_at IS '행 수정 시각';
 -- 상품 판매 기간
 COMMENT ON COLUMN products.sale_starts_at IS '판매 시작 일시 Asia/Seoul 기준 분 단위. 비어 있으면 늘 판매 중';
 COMMENT ON COLUMN products.sale_ends_at IS '판매 종료 일시 Asia/Seoul 기준 분 단위. 이 시각 뒤 1분까지 구매를 받는다';
+
+-- 상품 허용 인원·허용 개수
+COMMENT ON COLUMN products.product_kind IS '상품 종류. PLACE 장소는 칸마다 허용 인원, GOODS 물건은 상품 전체 허용 개수로 판다';
+COMMENT ON COLUMN products.per_member_limit IS '한 회원이 같은 칸 또는 같은 물건 상품에 가질 수 있는 잡아 둔 수와 확정 수 합의 최대. 1~10000';
+COMMENT ON COLUMN reservation_slots.capacity IS '이 칸의 허용 수. 장소는 인원, 물건 수량 칸은 개수. 1~10000';
+COMMENT ON COLUMN reservation_slots.held_count IS '결제 대기이고 만료 전인 예약의 요청 수 합';
+COMMENT ON COLUMN reservation_slots.booked_count IS '결제가 끝난 예약의 요청 수 합. 취소와 환불은 빼고 센다';
+COMMENT ON COLUMN reservation_slots.slot_kind IS '칸 종류. TIME 체험 시간 칸, STOCK 물건 상품의 숨은 수량 칸';
+COMMENT ON COLUMN reservations.quantity IS '예약 한 건의 인원 또는 개수. 1~10000';
