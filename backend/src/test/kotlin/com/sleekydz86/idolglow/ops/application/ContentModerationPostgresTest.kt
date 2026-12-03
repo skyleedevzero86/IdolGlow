@@ -201,11 +201,11 @@ class ContentModerationPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("승인·적용하면 댓글이 가려지고 되돌리면 원래대로 돌아오며 감사 상세에 본문·이유가 없다")
+    @DisplayName("승인·적용하면 댓글이 가려지고 되돌리면 원래대로 돌아오며 감사 상세에 처리 사유는 남고 본문은 없다")
     fun applyAndRevertComment() {
         // given
         val comment = reportedComment(reports = 1, body = "감사에 남으면 안 되는 본문")
-        val requestId = approvedRequest("COMMENT", comment.id, "BLIND", "감사에 남으면 안 되는 이유")
+        val requestId = approvedRequest("COMMENT", comment.id, "BLIND", "욕설 신고 3건 확인")
 
         // when
         opsChangeCommandService.apply(requestId)
@@ -220,7 +220,8 @@ class ContentModerationPostgresTest : PostgresIntegrationTest() {
         assertEquals(false, snapshot.path("blinded").asBoolean(true))
         val details = auditDetails(requestId)
         assertEquals(4, details.size)
-        assertFalse(details.any { it.contains("본문") || it.contains("이유") })
+        assertTrue(details.all { it.contains("action=BLIND reason=욕설 신고 3건 확인") }, details.toString())
+        assertFalse(details.any { it.contains("감사에 남으면 안 되는 본문") }, details.toString())
     }
 
     @Test
@@ -418,7 +419,9 @@ class ContentModerationPostgresTest : PostgresIntegrationTest() {
     }
 
     private fun <T> moderationError(action: () -> T): CustomException =
-        assertThrows(CustomException::class.java) { action() }
+        assertThrows(CustomException::class.java) {
+            action()
+        }
 
     private fun commentBlinded(commentId: Long): Boolean =
         jdbcTemplate.queryForObject(

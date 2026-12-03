@@ -1,7 +1,13 @@
 package com.sleekydz86.idolglow.payment.application
 
 import com.sleekydz86.idolglow.payment.application.dto.TossBillingChargeResponse
+import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
+import com.sleekydz86.idolglow.global.infrastructure.exception.billing.BillingChargeCancelExceptionType
 import com.sleekydz86.idolglow.payment.domain.BillingCancelPendingException
+import com.sleekydz86.idolglow.payment.domain.BillingChargeCancelBlock
+import com.sleekydz86.idolglow.payment.domain.BillingChargeCancelRejectedException
+import com.sleekydz86.idolglow.payment.domain.BillingChargeNotCancelableException
+import com.sleekydz86.idolglow.payment.domain.BillingChargeNotFoundException
 import com.sleekydz86.idolglow.payment.infrastructure.TossApiResponse
 import com.sleekydz86.idolglow.payment.infrastructure.TossBillingChargeJpaRepository
 import com.sleekydz86.idolglow.payment.infrastructure.TossPaymentsApiClient
@@ -35,6 +41,31 @@ class BillingChargeCancelService(
         return TossBillingChargeResponse.from(chargeRepository.findById(prepared.chargeId).orElseThrow())
     }
 
+    fun cancelByMember(
+        userId: Long,
+        chargeId: Long,
+        now: LocalDateTime = LocalDateTime.now(),
+    ): TossBillingChargeResponse =
+        try {
+            cancel(userId, chargeId, null, now)
+        } catch (error: BillingChargeNotFoundException) {
+            throw CustomException(BillingChargeCancelExceptionType.NOT_FOUND, error)
+        } catch (error: BillingChargeNotCancelableException) {
+            throw CustomException(typeOf(error.block), error)
+        } catch (error: BillingChargeCancelRejectedException) {
+            throw CustomException(BillingChargeCancelExceptionType.CANCEL_REJECTED, error)
+        } catch (error: BillingCancelPendingException) {
+            throw CustomException(BillingChargeCancelExceptionType.CANCEL_PENDING, error)
+        }
+
+    private fun typeOf(block: BillingChargeCancelBlock): BillingChargeCancelExceptionType =
+        when (block) {
+            BillingChargeCancelBlock.CANCELING -> BillingChargeCancelExceptionType.CANCELING
+            BillingChargeCancelBlock.ALREADY_CANCELED -> BillingChargeCancelExceptionType.ALREADY_CANCELED
+            BillingChargeCancelBlock.NOT_DONE -> BillingChargeCancelExceptionType.NOT_CANCELABLE
+            BillingChargeCancelBlock.EXPIRED -> BillingChargeCancelExceptionType.CANCEL_EXPIRED
+        }
+
     private fun applyOutcome(
         chargeId: Long,
         response: TossApiResponse,
@@ -52,7 +83,7 @@ class BillingChargeCancelService(
             }
             BillingCancelOutcome.REJECTED -> {
                 txService.revert(chargeId)
-                throw IllegalStateException(
+                throw BillingChargeCancelRejectedException(
                     "결제 취소에 실패했습니다. 잠시 뒤 다시 시도해 주세요. status=${response.httpStatus}",
                 )
             }

@@ -3,12 +3,12 @@ package com.sleekydz86.idolglow.ops.application
 import com.sleekydz86.idolglow.global.adapter.resolver.AuthenticatedUserIdResolver
 import com.sleekydz86.idolglow.ops.application.port.OpsChangeHandler
 import com.sleekydz86.idolglow.ops.application.port.OpsChangeRequestPort
-import com.sleekydz86.idolglow.ops.domain.OpsActorKind
 import com.sleekydz86.idolglow.ops.domain.OpsChangeRequest
 import com.sleekydz86.idolglow.productpackage.admin.application.AdminAuditService
 import com.sleekydz86.idolglow.user.user.domain.vo.UserRole
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 
@@ -20,16 +20,18 @@ class OpsChangeCommandService(
     private val authenticatedUserIdResolver: AuthenticatedUserIdResolver,
     private val opsApprovalProperties: OpsApprovalProperties,
 ) {
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     fun request(command: OpsChangeCommand): OpsChangeRequest {
         val actor = requireActor(UserRole.OPERATOR, UserRole.ADMIN)
-        val requestedBy = requestedBy(command, actor.userId)
-        handler(command.type).validate(command.target, command.payload)
+        val requestedBy = command.requestedBy(actor.userId)
+        val change = handler(command.type)
+        val target = change.canonicalTarget(command.target)
+        change.validate(target, command.payload)
         val saved =
             opsChangeRequestPort.save(
                 OpsChangeRequest.open(
                     command.type,
-                    command.target,
+                    target,
                     command.payload,
                     requestedBy,
                     command.kind,
@@ -63,8 +65,8 @@ class OpsChangeCommandService(
     @Transactional
     fun apply(requestId: Long): OpsChangeRequest {
         requireActor(UserRole.OPERATOR, UserRole.ADMIN)
+        val change = lockTargetOf(requestId)
         val request = locked(requestId)
-        val change = handler(request.type)
         request.markApplied(change.snapshot(request.target), LocalDateTime.now())
         change.apply(request.target, request.payload)
         val saved = opsChangeRequestPort.save(request)
@@ -75,9 +77,10 @@ class OpsChangeCommandService(
     @Transactional
     fun revert(requestId: Long): OpsChangeRequest {
         requireActor(UserRole.OPERATOR, UserRole.ADMIN)
+        val change = lockTargetOf(requestId)
         val request = locked(requestId)
         request.markReverted()
-        handler(request.type).revert(request.target, request.beforeSnapshot.orEmpty())
+        change.revert(request.target, request.beforeSnapshot.orEmpty())
         val saved = opsChangeRequestPort.save(request)
         audit(ACTION_REVERT, saved)
         return saved
@@ -89,17 +92,12 @@ class OpsChangeCommandService(
         return opsChangeRequestPort.findRecent()
     }
 
-    private fun requestedBy(
-        command: OpsChangeCommand,
-        actorId: Long,
-    ): String =
-        if (command.kind == OpsActorKind.USER) {
-            actorId.toString()
-        } else {
-            command.agentName?.trim().orEmpty().also { name ->
-                require(name.isNotEmpty()) { "에이전트 이름은 비울 수 없습니다. type=${command.type}" }
-            }
-        }
+    private fun lockTargetOf(requestId: Long): OpsChangeHandler {
+        val key =
+            opsChangeRequestPort.findKeyById(requestId)
+                ?: throw IllegalArgumentException("운영 변경 요청을 찾을 수 없습니다. requestId=$requestId")
+        return handler(key.type).also { it.lockTarget(key.target) }
+    }
 
     private fun locked(requestId: Long): OpsChangeRequest =
         opsChangeRequestPort.findByIdForUpdate(requestId)
@@ -117,7 +115,11 @@ class OpsChangeCommandService(
             actionCode = actionCode,
             targetType = TARGET_TYPE,
             targetId = request.id,
-            detail = "status=${request.status} type=${request.type} target=${request.target}",
+            detail =
+                listOf(
+                    "status=${request.status} type=${request.type} target=${request.target}",
+                    handler(request.type).auditNote(request.payload),
+                ).filter { it.isNotEmpty() }.joinToString(" "),
         )
     }
 

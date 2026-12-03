@@ -3,6 +3,7 @@ package com.sleekydz86.idolglow.payment.application
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.billing.AdminBillingExceptionType
 import com.sleekydz86.idolglow.payment.domain.BillingCancelPendingException
+import com.sleekydz86.idolglow.payment.domain.BillingChargeCancelBlock
 import com.sleekydz86.idolglow.payment.domain.BillingChargeNotCancelableException
 import com.sleekydz86.idolglow.productpackage.admin.application.AdminAuditService
 import io.mockk.every
@@ -37,7 +38,10 @@ class AdminBillingControlServiceTest {
         val now = LocalDateTime.of(2026, 11, 29, 9, 0)
         every { txService.forChargeCancel(10L, 20L, now) } returns AdminBillingTarget(10L, 30L)
         every { chargeCancelService.cancel(30L, 20L, "환불", now) } throws
-            BillingChargeNotCancelableException("취소를 처리하고 있는 회차입니다. 잠시 뒤 다시 확인해 주세요.")
+            BillingChargeNotCancelableException(
+                "취소를 처리하고 있는 회차입니다. 잠시 뒤 다시 확인해 주세요.",
+                BillingChargeCancelBlock.CANCELING,
+            )
 
         // when
         val error = assertThrows<CustomException> { service.cancelCharge(10L, 20L, "환불", now) }

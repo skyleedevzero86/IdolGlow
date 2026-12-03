@@ -17,6 +17,14 @@ class CommentModerationChangeHandler(
 ) : OpsChangeHandler {
     override val type: String = TYPE
 
+    override fun canonicalTarget(target: String): String = rules.targetId(target).toString()
+
+    override fun auditNote(payload: String): String = rules.auditNoteOf(payload)
+
+    override fun lockTarget(target: String) {
+        lockedComment(target)
+    }
+
     override fun validate(
         target: String,
         payload: String,
@@ -25,7 +33,10 @@ class CommentModerationChangeHandler(
         rules.validateProposal(type, target, payload, comment.blinded)
     }
 
-    override fun snapshot(target: String): String = rules.snapshotOf(activeComment(target).blinded, null)
+    override fun snapshot(target: String): String =
+        activeComment(target).let { comment ->
+            rules.snapshotOf(comment.blinded, null, comment.blindedAt)
+        }
 
     override fun apply(
         target: String,
@@ -46,7 +57,7 @@ class CommentModerationChangeHandler(
         val comment = lockedComment(target)?.takeUnless { it.isDeleted() }
         val snapshot = rules.revertibleSnapshot(beforeSnapshot, comment?.blinded)
         val restored = requireNotNull(comment)
-        if (snapshot.blinded) restored.blind(LocalDateTime.now()) else restored.unblind()
+        if (snapshot.blinded) restored.blind(snapshot.blindedAt ?: LocalDateTime.now()) else restored.unblind()
         contentCommentPort.save(restored)
     }
 
@@ -55,7 +66,9 @@ class CommentModerationChangeHandler(
             ?: throw CustomException(ContentModerationExceptionType.TARGET_NOT_FOUND)
 
     private fun lockedComment(target: String): ContentComment? =
-        contentCommentPort.findByIdForUpdate(rules.targetId(target))
+        rules
+            .targetId(target)
+            .let(contentCommentPort::findByIdForUpdate)
 
     companion object {
         const val TYPE: String = "CONTENT_COMMENT_MODERATION"

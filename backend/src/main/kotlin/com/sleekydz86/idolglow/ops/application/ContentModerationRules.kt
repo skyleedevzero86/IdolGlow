@@ -5,6 +5,7 @@ import com.sleekydz86.idolglow.global.infrastructure.exception.ops.ContentModera
 import com.sleekydz86.idolglow.ops.application.port.OpsChangeRequestPort
 import org.springframework.stereotype.Component
 import tools.jackson.databind.ObjectMapper
+import java.time.LocalDateTime
 
 @Component
 class ContentModerationRules(
@@ -37,7 +38,8 @@ class ContentModerationRules(
     fun snapshotOf(
         blinded: Boolean,
         blindReason: String?,
-    ): String = objectMapper.writeValueAsString(ModerationSnapshot(blinded, blindReason))
+        blindedAt: LocalDateTime?,
+    ): String = objectMapper.writeValueAsString(ModerationSnapshot(blinded, blindReason, blindedAt))
 
     fun revertibleSnapshot(
         beforeSnapshot: String,
@@ -53,6 +55,8 @@ class ContentModerationRules(
     fun targetId(target: String): Long =
         target.trim().toLongOrNull()
             ?: throw IllegalArgumentException("처리 대상은 숫자 ID 입니다. target=$target")
+
+    fun auditNoteOf(payload: String): String = readOrder(payload).let { "action=${it.action} reason=${it.reason}" }
 
     private fun readOrder(payload: String): ModerationOrder {
         val node =

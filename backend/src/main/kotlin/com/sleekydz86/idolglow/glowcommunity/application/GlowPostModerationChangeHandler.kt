@@ -17,6 +17,14 @@ class GlowPostModerationChangeHandler(
 ) : OpsChangeHandler {
     override val type: String = TYPE
 
+    override fun canonicalTarget(target: String): String = rules.targetId(target).toString()
+
+    override fun auditNote(payload: String): String = rules.auditNoteOf(payload)
+
+    override fun lockTarget(target: String) {
+        lockedPost(target)
+    }
+
     override fun validate(
         target: String,
         payload: String,
@@ -27,7 +35,7 @@ class GlowPostModerationChangeHandler(
 
     override fun snapshot(target: String): String {
         val post = activePost(target)
-        return rules.snapshotOf(post.blinded, post.blindReason)
+        return rules.snapshotOf(post.blinded, post.blindReason, post.blindedAt)
     }
 
     override fun apply(
@@ -50,7 +58,7 @@ class GlowPostModerationChangeHandler(
         val snapshot = rules.revertibleSnapshot(beforeSnapshot, post?.blinded)
         val restored = requireNotNull(post)
         if (snapshot.blinded) {
-            restored.blind(LocalDateTime.now(), snapshot.blindReason.orEmpty())
+            restored.blind(snapshot.blindedAt ?: LocalDateTime.now(), snapshot.blindReason.orEmpty())
         } else {
             restored.unblind()
         }
@@ -61,7 +69,9 @@ class GlowPostModerationChangeHandler(
         lockedPost(target) ?: throw CustomException(ContentModerationExceptionType.TARGET_NOT_FOUND)
 
     private fun lockedPost(target: String): GlowCommunityPost? =
-        glowCommunityPostPort.findActiveByIdForUpdate(rules.targetId(target))
+        rules
+            .targetId(target)
+            .let(glowCommunityPostPort::findActiveByIdForUpdate)
 
     companion object {
         const val TYPE: String = "GLOW_POST_MODERATION"

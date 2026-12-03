@@ -1,5 +1,7 @@
 package com.sleekydz86.idolglow.ops.application
 
+import java.time.LocalDateTime
+
 enum class ModerationAction {
     BLIND,
     UNBLIND,
@@ -27,4 +29,5 @@ data class ModerationPayload(
 data class ModerationSnapshot(
     val blinded: Boolean = false,
     val blindReason: String? = null,
+    val blindedAt: LocalDateTime? = null,
 )

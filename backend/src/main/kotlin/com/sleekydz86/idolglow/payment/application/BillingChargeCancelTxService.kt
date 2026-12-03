@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.payment.application
 
+import com.sleekydz86.idolglow.payment.domain.BillingChargeNotFoundException
 import com.sleekydz86.idolglow.payment.domain.isCanceling
 import com.sleekydz86.idolglow.payment.infrastructure.TossBillingChargeJpaRepository
 import com.sleekydz86.idolglow.payment.infrastructure.TossBillingSubscriptionJpaRepository
@@ -24,7 +25,9 @@ class BillingChargeCancelTxService(
         now: LocalDateTime,
     ): PreparedChargeCancel {
         val charge = lockCharge(chargeId)
-        require(charge.userId == userId) { "본인 결제 회차만 취소할 수 있습니다. chargeId=$chargeId" }
+        if (charge.userId != userId) {
+            throw BillingChargeNotFoundException("본인 결제 회차만 취소할 수 있습니다. chargeId=$chargeId")
+        }
         charge.subscriptionId?.let(subscriptionRepository::findByIdForUpdate)
         charge.markCanceling(now)
         return PreparedChargeCancel(chargeId = charge.id, paymentKey = charge.paymentKey!!)
@@ -55,5 +58,5 @@ class BillingChargeCancelTxService(
 
     private fun lockCharge(chargeId: Long) =
         chargeRepository.findByIdForUpdate(chargeId)
-            ?: throw IllegalArgumentException("결제 회차를 찾을 수 없습니다. chargeId=$chargeId")
+            ?: throw BillingChargeNotFoundException("결제 회차를 찾을 수 없습니다. chargeId=$chargeId")
 }

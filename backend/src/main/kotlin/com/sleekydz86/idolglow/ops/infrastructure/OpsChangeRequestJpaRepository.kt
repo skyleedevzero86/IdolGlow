@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.ops.infrastructure
 
+import com.sleekydz86.idolglow.ops.domain.OpsChangeKey
 import com.sleekydz86.idolglow.ops.domain.OpsChangeRequest
 import com.sleekydz86.idolglow.ops.domain.OpsChangeStatus
 import jakarta.persistence.LockModeType
@@ -11,6 +12,12 @@ interface OpsChangeRequestJpaRepository : JpaRepository<OpsChangeRequest, Long> 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select request from OpsChangeRequest request where request.id = :id")
     fun findByIdForUpdate(id: Long): OpsChangeRequest?
+
+    @Query(
+        "select new com.sleekydz86.idolglow.ops.domain.OpsChangeKey(request.type, request.target) " +
+            "from OpsChangeRequest request where request.id = :id",
+    )
+    fun findKeyById(id: Long): OpsChangeKey?
 
     fun findTop50ByOrderByIdDesc(): List<OpsChangeRequest>
 

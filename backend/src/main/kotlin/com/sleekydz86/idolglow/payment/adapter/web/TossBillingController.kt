@@ -38,7 +38,7 @@ class TossBillingController(
         @LoginUser userId: Long,
         @PathVariable chargeId: Long,
     ): ResponseEntity<TossBillingChargeResponse> =
-        ResponseEntity.ok(billingChargeCancelService.cancel(userId, chargeId, null))
+        ResponseEntity.ok(billingChargeCancelService.cancelByMember(userId, chargeId))
 
     @Operation(summary = "내 자동결제 회차 영수증 주소 (없거나 남의 회차면 404)")
     @GetMapping("/charges/{chargeId}/receipt")
