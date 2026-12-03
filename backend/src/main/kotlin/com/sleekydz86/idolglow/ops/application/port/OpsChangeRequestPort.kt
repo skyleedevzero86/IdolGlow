@@ -8,4 +8,14 @@ interface OpsChangeRequestPort {
     fun findByIdForUpdate(id: Long): OpsChangeRequest?
 
     fun findRecent(): List<OpsChangeRequest>
+
+    fun findOpenForUpdate(
+        type: String,
+        target: String,
+    ): List<OpsChangeRequest>
+
+    fun findOpen(
+        type: String,
+        targets: Collection<String>,
+    ): List<OpsChangeRequest>
 }

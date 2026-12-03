@@ -18,6 +18,7 @@ class OpsChangeCommandService(
     private val handlers: List<OpsChangeHandler>,
     private val adminAuditService: AdminAuditService,
     private val authenticatedUserIdResolver: AuthenticatedUserIdResolver,
+    private val opsApprovalProperties: OpsApprovalProperties,
 ) {
     @Transactional
     fun request(command: OpsChangeCommand): OpsChangeRequest {
@@ -26,7 +27,14 @@ class OpsChangeCommandService(
         handler(command.type).validate(command.target, command.payload)
         val saved =
             opsChangeRequestPort.save(
-                OpsChangeRequest.open(command.type, command.target, command.payload, requestedBy, command.kind),
+                OpsChangeRequest.open(
+                    command.type,
+                    command.target,
+                    command.payload,
+                    requestedBy,
+                    command.kind,
+                    actor.userId,
+                ),
             )
         audit(ACTION_REQUEST, saved)
         return saved
@@ -36,7 +44,7 @@ class OpsChangeCommandService(
     fun approve(requestId: Long): OpsChangeRequest {
         val actor = requireActor(UserRole.APPROVER, UserRole.ADMIN)
         val request = locked(requestId)
-        request.approve(actor.userId)
+        request.approve(actor.userId, opsApprovalProperties.requireSecondApprover)
         val saved = opsChangeRequestPort.save(request)
         audit(ACTION_APPROVE, saved)
         return saved

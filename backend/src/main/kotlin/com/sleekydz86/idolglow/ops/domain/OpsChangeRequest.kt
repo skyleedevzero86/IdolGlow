@@ -37,24 +37,32 @@ class OpsChangeRequest(
     @JdbcTypeCode(SqlTypes.LONGVARCHAR)
     @Column(name = "before_snapshot")
     var beforeSnapshot: String? = null,
+    @Column(name = "requested_via_user_id")
+    val requestedViaUserId: Long? = null,
     @Column(name = "approved_by", length = 80)
     var approvedBy: String? = null,
     @Column(name = "applied_at")
     var appliedAt: LocalDateTime? = null,
 ) : BaseEntity() {
-    fun approve(approverId: Long) {
+    fun approve(
+        approverId: Long,
+        requireSecondApprover: Boolean = true,
+    ) {
         require(status == OpsChangeStatus.REQUESTED) {
             "승인할 수 없는 상태입니다. status=$status requestId=$id"
         }
         require(requestedByKind != OpsActorKind.USER || requestedBy != approverId.toString()) {
             "자기가 만든 요청은 승인할 수 없습니다. requestId=$id"
         }
+        require(!requireSecondApprover || requestedViaUserId != approverId) {
+            "자기가 부른 에이전트의 요청은 다른 승인자가 승인해야 합니다. requestId=$id"
+        }
         status = OpsChangeStatus.APPROVED
         approvedBy = approverId.toString()
     }
 
     fun reject() {
-        require(status == OpsChangeStatus.REQUESTED) {
+        require(status == OpsChangeStatus.REQUESTED || status == OpsChangeStatus.APPROVED) {
             "거절할 수 없는 상태입니다. status=$status requestId=$id"
         }
         status = OpsChangeStatus.REJECTED
@@ -93,6 +101,7 @@ class OpsChangeRequest(
             payload: String,
             requestedBy: String,
             requestedByKind: OpsActorKind,
+            requestedViaUserId: Long? = null,
         ): OpsChangeRequest {
             require(type.isNotBlank()) { "운영 변경 종류는 비울 수 없습니다." }
             require(target.isNotBlank()) { "운영 변경 대상은 비울 수 없습니다. type=$type" }
@@ -104,6 +113,7 @@ class OpsChangeRequest(
                 payload = payload.trim().take(PAYLOAD_MAX),
                 requestedBy = requestedBy.trim().take(ACTOR_MAX),
                 requestedByKind = requestedByKind,
+                requestedViaUserId = requestedViaUserId,
                 status = OpsChangeStatus.REQUESTED,
             )
         }

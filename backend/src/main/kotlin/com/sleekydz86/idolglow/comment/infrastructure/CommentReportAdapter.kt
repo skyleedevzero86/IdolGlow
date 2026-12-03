@@ -45,7 +45,23 @@ class CommentReportAdapter(
             .groupBy({ it.commentId }, { it.reason.orEmpty() })
     }
 
+    override fun findModerationQueue(limit: Int): List<ReportedCommentRow> =
+        jdbcTemplate.query(
+            QUEUE_SQL,
+            { rs, _ ->
+                ReportedCommentRow(rs.getLong("comment_id"), rs.getTimestamp("last_reported_at").toLocalDateTime())
+            },
+            limit,
+        )
+
     companion object {
+        private const val QUEUE_SQL =
+            "SELECT c.id AS comment_id, MAX(r.created_at) AS last_reported_at " +
+                "FROM content_comments c JOIN comment_reports r ON r.comment_id = c.id " +
+                "WHERE c.deleted_at IS NULL " +
+                "GROUP BY c.id, c.blinded, c.report_count " +
+                "ORDER BY CASE WHEN c.blinded = TRUE AND c.report_count >= 3 THEN 1 ELSE 0 END DESC, " +
+                "c.report_count DESC, last_reported_at DESC, c.id DESC LIMIT ?"
         private const val COUNT_SQL = "SELECT COUNT(DISTINCT comment_id) FROM comment_reports"
         private const val PAGE_SQL =
             "SELECT comment_id, MAX(created_at) AS last_reported_at FROM comment_reports " +

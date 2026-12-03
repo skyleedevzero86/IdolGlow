@@ -2541,3 +2541,59 @@ EXECUTE chk_reservations_quantity_stmt;
 
 DEALLOCATE PREPARE chk_reservations_quantity_stmt;
 
+
+-- =============================================================================
+-- 운영 변경 요청을 보낸 관리자
+-- -----
+-- 목적
+-- - 에이전트 요청도 실제로 부른 로그인 관리자를 남겨 본인 승인을 막는다
+-- 대상
+-- - 마이에스큐엘 / ops_change_request.requested_via_user_id
+-- 주의
+-- - 기존 요청은 비어 있고 승인 제한을 받지 않는다
+-- - 본인 승인 금지는 설정 app.ops.require-second-approver 로 켜고 끈다
+-- 연관
+-- - OpsChangeCommandService, OpsChangeRequest, ContentModerationReviewService
+-- =============================================================================
+
+SET @add_ops_requested_via := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE ops_change_request ADD COLUMN requested_via_user_id BIGINT NULL COMMENT ''요청을 실제로 보낸 로그인 관리자 ID. 에이전트 요청은 MCP 를 부른 관리자. 설정이 켜져 있으면 이 사람은 승인하지 못한다. 기존 요청은 비어 있음''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'ops_change_request'
+      AND column_name = 'requested_via_user_id'
+);
+
+PREPARE ops_requested_via_stmt FROM @add_ops_requested_via;
+
+EXECUTE ops_requested_via_stmt;
+
+DEALLOCATE PREPARE ops_requested_via_stmt;
+
+-- 같은 대상의 처리 중 요청 조회
+SET @add_ops_type_target_index := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_ops_change_request_type_target ON ops_change_request (type, target)',
+        'SELECT 1'
+    )
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'ops_change_request'
+      AND index_name = 'idx_ops_change_request_type_target'
+);
+
+PREPARE ops_type_target_index_stmt FROM @add_ops_type_target_index;
+
+EXECUTE ops_type_target_index_stmt;
+
+DEALLOCATE PREPARE ops_type_target_index_stmt;
+
+-- 운영 변경 종류와 대상 설명에 댓글·게시글 처리를 더한다
+ALTER TABLE ops_change_request
+    MODIFY COLUMN type VARCHAR(80) NOT NULL COMMENT '변경 종류. EVENT_MATCH_MERGE(원본을 글로벌 공연에 연결), EVENT_MASTER_MERGE(글로벌 공연끼리 병합), CONTENT_COMMENT_MODERATION(댓글 가리기·풀기), GLOW_POST_MODERATION(GLOW 게시글 가리기·풀기)',
+    MODIFY COLUMN target VARCHAR(255) NOT NULL COMMENT '변경 대상. 공연 병합은 공급처|공급처ID, 댓글·게시글 처리는 댓글 ID 또는 게시글 ID';

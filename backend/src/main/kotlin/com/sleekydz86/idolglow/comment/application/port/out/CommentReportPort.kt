@@ -16,4 +16,6 @@ interface CommentReportPort {
     fun findReported(request: OffsetPageRequest): OffsetSlice<ReportedCommentRow>
 
     fun findReasons(commentIds: Collection<Long>): Map<Long, List<String>>
+
+    fun findModerationQueue(limit: Int): List<ReportedCommentRow>
 }

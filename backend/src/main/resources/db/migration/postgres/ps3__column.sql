@@ -1645,3 +1645,23 @@ BEGIN
             ADD CONSTRAINT chk_reservations_quantity CHECK (quantity BETWEEN 1 AND 10000);
     END IF;
 END $$;
+
+-- =============================================================================
+-- 운영 변경 요청을 보낸 관리자
+-- -----
+-- 목적
+-- - 에이전트 요청도 실제로 부른 로그인 관리자를 남겨 본인 승인을 막는다
+-- 대상
+-- - 포스트그레스 / ops_change_request.requested_via_user_id
+-- 주의
+-- - 기존 요청은 비어 있고 승인 제한을 받지 않는다
+-- - 본인 승인 금지는 설정 app.ops.require-second-approver 로 켜고 끈다
+-- 연관
+-- - OpsChangeCommandService, OpsChangeRequest, ContentModerationReviewService
+-- =============================================================================
+
+ALTER TABLE ops_change_request ADD COLUMN IF NOT EXISTS requested_via_user_id BIGINT;
+
+-- 같은 대상의 처리 중 요청 조회
+CREATE INDEX IF NOT EXISTS idx_ops_change_request_type_target
+    ON ops_change_request (type, target);

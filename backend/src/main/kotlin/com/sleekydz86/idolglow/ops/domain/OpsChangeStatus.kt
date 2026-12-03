@@ -6,4 +6,9 @@ enum class OpsChangeStatus {
     REJECTED,
     APPLIED,
     REVERTED,
+    ;
+
+    companion object {
+        val OPEN: Set<OpsChangeStatus> = setOf(REQUESTED, APPROVED)
+    }
 }

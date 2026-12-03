@@ -25,6 +25,7 @@ import com.sleekydz86.idolglow.global.config.SubwayProperties
 import com.sleekydz86.idolglow.global.config.TossPaymentProperties
 import com.sleekydz86.idolglow.global.config.TourApiProperties
 import com.sleekydz86.idolglow.global.config.TourKorApiProperties
+import com.sleekydz86.idolglow.ops.application.OpsApprovalProperties
 import com.sleekydz86.idolglow.platform.auth.config.PlatformAuthProperties
 import com.sleekydz86.idolglow.global.llm.LangfuseProperties
 import com.sleekydz86.idolglow.global.llm.LlmGatewayProperties
@@ -72,6 +73,7 @@ import org.springframework.cache.annotation.EnableCaching
     IncheonAirportArrivalsCongestionProperties::class,
     IncheonAirportPassengerForecastProperties::class,
     IncheonAirportParkingProperties::class,
+    OpsApprovalProperties::class,
 )
 class BackendApplication
 

@@ -2072,3 +2072,9 @@ COMMENT ON COLUMN products.per_member_limit IS '한 회원이 같은 칸 또는 
 COMMENT ON COLUMN reservation_slots.capacity IS '이 칸의 허용 수. 장소는 인원, 물건 수량 칸은 개수. 1~10000';
 COMMENT ON COLUMN reservation_slots.slot_kind IS '칸 종류. TIME 체험 시간 칸, STOCK 물건 상품의 숨은 수량 칸';
 COMMENT ON COLUMN reservations.quantity IS '예약 한 건의 인원 또는 개수. 1~10000';
+
+COMMENT ON COLUMN ops_change_request.requested_via_user_id IS '요청을 실제로 보낸 로그인 관리자 ID. 에이전트 요청은 MCP 를 부른 관리자. 설정이 켜져 있으면 이 사람은 승인하지 못한다. 기존 요청은 비어 있음';
+
+COMMENT ON COLUMN ops_change_request.type IS '변경 종류. EVENT_MATCH_MERGE(원본을 글로벌 공연에 연결), EVENT_MASTER_MERGE(글로벌 공연끼리 병합), CONTENT_COMMENT_MODERATION(댓글 가리기·풀기), GLOW_POST_MODERATION(GLOW 게시글 가리기·풀기)';
+
+COMMENT ON COLUMN ops_change_request.target IS '변경 대상. 공연 병합은 공급처|공급처ID, 댓글·게시글 처리는 댓글 ID 또는 게시글 ID';
