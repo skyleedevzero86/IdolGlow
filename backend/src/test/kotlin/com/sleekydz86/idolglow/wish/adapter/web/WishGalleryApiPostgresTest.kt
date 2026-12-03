@@ -244,8 +244,7 @@ class WishGalleryApiPostgresTest : PostgresIntegrationTest() {
     private fun status(
         user: User,
         productId: Long,
-    ): ResultActions =
-        mockMvc.perform(get("/wishes/$productId/status").header(HttpHeaders.AUTHORIZATION, bearer(user)))
+    ): ResultActions = mockMvc.perform(get("/wishes/$productId/status").header(HttpHeaders.AUTHORIZATION, bearer(user)))
 
     private fun bearer(user: User): String = "Bearer ${jwtProvider.generateToken(user.id, UserRole.USER).accessToken}"
 

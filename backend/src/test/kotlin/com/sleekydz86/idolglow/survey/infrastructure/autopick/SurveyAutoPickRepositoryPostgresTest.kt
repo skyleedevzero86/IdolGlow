@@ -4,10 +4,10 @@ import com.sleekydz86.idolglow.productpackage.reservation.application.Reservatio
 import com.sleekydz86.idolglow.productpackage.reservation.application.dto.CreateReservationCommand
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationBookingChannel
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationStatus
-import com.sleekydz86.idolglow.survey.application.autopick.SurveyAutoPickMonthlyCounter
-import com.sleekydz86.idolglow.survey.domain.autopick.SurveyAutoPickCandidate
 import com.sleekydz86.idolglow.support.PostgresIntegrationTest
 import com.sleekydz86.idolglow.support.PostgresReservationFixture
+import com.sleekydz86.idolglow.survey.application.autopick.SurveyAutoPickMonthlyCounter
+import com.sleekydz86.idolglow.survey.domain.autopick.SurveyAutoPickCandidate
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName

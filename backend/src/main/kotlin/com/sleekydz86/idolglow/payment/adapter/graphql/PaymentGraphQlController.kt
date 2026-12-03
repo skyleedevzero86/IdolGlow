@@ -1,8 +1,8 @@
 package com.sleekydz86.idolglow.payment.adapter.graphql
 
-import com.sleekydz86.idolglow.payment.adapter.graphql.PaymentGraphQlResponse
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.product.ProductSaleExceptionType
+import com.sleekydz86.idolglow.payment.adapter.graphql.PaymentGraphQlResponse
 import com.sleekydz86.idolglow.payment.adapter.web.request.MockPaymentWebhookRequest
 import com.sleekydz86.idolglow.payment.adapter.web.request.MockPaymentWebhookStatus
 import com.sleekydz86.idolglow.payment.application.ReservationPaymentService
@@ -24,7 +24,6 @@ class PaymentGraphQlController(
     @Value("\${payment.mock.webhook-secret}")
     private val webhookSecret: String,
 ) {
-
     @MutationMapping
     fun mockPaymentWebhook(
         @Argument secret: String,

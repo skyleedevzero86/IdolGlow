@@ -135,11 +135,19 @@ class PlatformUser(
 
             fun accountLockedAt(accountLockedAt: LocalDateTime?) = apply { this.accountLockedAt = accountLockedAt }
 
-            fun passwordChangedAt(passwordChangedAt: LocalDateTime?) = apply { this.passwordChangedAt = passwordChangedAt }
+            fun passwordChangedAt(passwordChangedAt: LocalDateTime?) =
+                apply {
+                    this.passwordChangedAt =
+                        passwordChangedAt
+                }
 
             fun passwordChangeCount(passwordChangeCount: Int) = apply { this.passwordChangeCount = passwordChangeCount }
 
-            fun lastPasswordChangeDate(lastPasswordChangeDate: LocalDate?) = apply { this.lastPasswordChangeDate = lastPasswordChangeDate }
+            fun lastPasswordChangeDate(lastPasswordChangeDate: LocalDate?) =
+                apply {
+                    this.lastPasswordChangeDate =
+                        lastPasswordChangeDate
+                }
 
             fun build(): PlatformUser =
                 PlatformUser(

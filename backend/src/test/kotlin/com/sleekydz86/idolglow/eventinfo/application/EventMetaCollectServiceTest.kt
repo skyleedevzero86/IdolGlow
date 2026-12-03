@@ -24,10 +24,9 @@ class EventMetaCollectServiceTest {
     @DisplayName("공급처가 모두 받으면 SUCCESS와 건수를 기록한다")
     @Test
     fun recordsSuccessWhenBatchIsComplete() {
-
         // given
-        준비()
-        val service = 서비스(고정_공급처(CollectedBatch(listOf(공연("1"), 공연("2")))))
+        stubDefaults()
+        val service = collectService(fixedSource(CollectedBatch(listOf(performance("1"), performance("2")))))
 
         // when
         service.collect(from, to)
@@ -39,10 +38,9 @@ class EventMetaCollectServiceTest {
     @DisplayName("일부 호출이 빠지면 받은 건수는 저장하고 PARTIAL과 사유를 기록한다")
     @Test
     fun recordsPartialWhenBatchIsIncomplete() {
-
         // given
-        준비()
-        val service = 서비스(고정_공급처(CollectedBatch(listOf(공연("1")), "30일 중 3일 누락")))
+        stubDefaults()
+        val service = collectService(fixedSource(CollectedBatch(listOf(performance("1")), "30일 중 3일 누락")))
 
         // when
         service.collect(from, to)
@@ -55,9 +53,8 @@ class EventMetaCollectServiceTest {
     @DisplayName("공급처 호출이 예외로 끝나면 FAILED와 원인을 기록한다")
     @Test
     fun recordsFailedWhenBatchThrows() {
-
         // given
-        준비()
+        stubDefaults()
         val failing =
             object : PerformanceSourceBatchPort {
                 override val source: String = SOURCE
@@ -67,7 +64,7 @@ class EventMetaCollectServiceTest {
                     to: LocalDate,
                 ): List<CollectedPerformance> = error("세종문화회관 API 오류 응답. code=INFO-100")
             }
-        val service = 서비스(failing)
+        val service = collectService(failing)
 
         // when
         service.collect(from, to)
@@ -78,16 +75,16 @@ class EventMetaCollectServiceTest {
         }
     }
 
-    private fun 준비() {
+    private fun stubDefaults() {
         every { txService.upsert(any()) } just runs
         every { txService.recordRun(any(), any(), any(), any()) } just runs
         every { sourceRefPort.countByMatchStatus(any()) } returns 0
     }
 
-    private fun 서비스(source: PerformanceSourceBatchPort): EventMetaCollectService =
+    private fun collectService(source: PerformanceSourceBatchPort): EventMetaCollectService =
         EventMetaCollectService(listOf(source), txService, sourceRefPort)
 
-    private fun 고정_공급처(batch: CollectedBatch): PerformanceSourceBatchPort =
+    private fun fixedSource(batch: CollectedBatch): PerformanceSourceBatchPort =
         object : PerformanceSourceBatchPort {
             override val source: String = SOURCE
 
@@ -102,7 +99,7 @@ class EventMetaCollectServiceTest {
             ): CollectedBatch = batch
         }
 
-    private fun 공연(sourceId: String): CollectedPerformance =
+    private fun performance(sourceId: String): CollectedPerformance =
         CollectedPerformance(
             source = SOURCE,
             sourceId = sourceId,

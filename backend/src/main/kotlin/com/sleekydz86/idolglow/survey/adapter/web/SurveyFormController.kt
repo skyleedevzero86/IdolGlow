@@ -54,7 +54,10 @@ class SurveyFormController(
         @LoginUser userId: Long,
         @Valid @RequestBody request: SubmitSurveyResponseRequest,
     ): ResponseEntity<SurveySubmissionResponse> =
-        ResponseEntity.status(HttpStatus.CREATED).body(userSurveyFormService.submitCurrentForm(userId, request.toCommand()))
+        ResponseEntity
+            .status(
+                HttpStatus.CREATED,
+            ).body(userSurveyFormService.submitCurrentForm(userId, request.toCommand()))
 
     @Operation(summary = "내 최신 제출 조회")
     @SecurityRequirement(name = "bearerAuth")

@@ -12,12 +12,11 @@ class GlobalMutationGraphQlBaselineTest {
     @DisplayName("global 모듈 graphql 에 도메인 mutation 핸들러가 없다")
     @Test
     fun globalGraphqlHasNoDomainMutations() {
-
         // given
-        val sourceRoot = 메인코틀린소스루트()
+        val sourceRoot = mainKotlinSourceRoot()
 
         // when
-        val mutationHandlers = ArchitectureSourceScanner.globalGraphQlMutation목록(sourceRoot)
+        val mutationHandlers = ArchitectureSourceScanner.findGlobalGraphQlMutations(sourceRoot)
 
         // then
         assertTrue(
@@ -30,7 +29,7 @@ class GlobalMutationGraphQlBaselineTest {
     }
 
     companion object {
-        private fun 메인코틀린소스루트(): Path {
+        private fun mainKotlinSourceRoot(): Path {
             val cwd = Paths.get("").toAbsolutePath()
             val fromModule = cwd.resolve("src/main/kotlin")
             if (fromModule.toFile().exists()) {

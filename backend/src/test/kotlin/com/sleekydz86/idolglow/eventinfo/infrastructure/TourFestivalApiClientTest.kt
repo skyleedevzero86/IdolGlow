@@ -30,8 +30,8 @@ class TourFestivalApiClientTest {
     @Test
     fun localeSearchThrowsOnForbidden() {
         // given
-        응답을_돌려주는_서버(NOT_REGISTERED_RESPONSE, status = 403)
-        val client = 클라이언트()
+        serveResponse(NOT_REGISTERED_RESPONSE, status = 403)
+        val client = apiClient()
 
         // when
         val error =
@@ -48,8 +48,8 @@ class TourFestivalApiClientTest {
     @Test
     fun koreanScreenSearchReturnsEmptyOnForbidden() {
         // given
-        응답을_돌려주는_서버(NOT_REGISTERED_RESPONSE, status = 403)
-        val client = 클라이언트()
+        serveResponse(NOT_REGISTERED_RESPONSE, status = 403)
+        val client = apiClient()
 
         // when
         val result = client.searchFestival("20261120", "20261220", pageNo = 1, numOfRows = 100)
@@ -62,8 +62,8 @@ class TourFestivalApiClientTest {
     @Test
     fun localeSearchReturnsEventsOnSuccess() {
         // given
-        응답을_돌려주는_서버(축제_응답("1037621", "Pohang International Fireworks Festival"))
-        val client = 클라이언트()
+        serveResponse(festivalResponse("1037621", "Pohang International Fireworks Festival"))
+        val client = apiClient()
 
         // when
         val result = client.searchFestivalInLocale("en", "20261120", "20261220", pageNo = 1, numOfRows = 100)
@@ -78,8 +78,8 @@ class TourFestivalApiClientTest {
     @Test
     fun japaneseAndChineseUseTourApiServiceKey() {
         // given
-        응답을_돌려주는_서버(축제_응답("1037621", "축제"))
-        val client = 클라이언트(languageKey = "language-key")
+        serveResponse(festivalResponse("1037621", "축제"))
+        val client = apiClient(languageKey = "language-key")
 
         // when
         listOf("ja", "zh", "en").forEach { client.searchFestivalInLocale(it, "20261120", "20261220", 1, 10) }
@@ -94,8 +94,8 @@ class TourFestivalApiClientTest {
     @Test
     fun japaneseFallsBackToKoreanKeyWhenTourApiKeyIsBlank() {
         // given
-        응답을_돌려주는_서버(축제_응답("1037621", "축제"))
-        val client = 클라이언트(languageKey = " ")
+        serveResponse(festivalResponse("1037621", "축제"))
+        val client = apiClient(languageKey = " ")
 
         // when
         client.searchFestivalInLocale("ja", "20261120", "20261220", pageNo = 1, numOfRows = 10)
@@ -107,7 +107,7 @@ class TourFestivalApiClientTest {
     private fun serviceKeyOf(query: String): String =
         query.split('&').first { it.startsWith("serviceKey=") }.substringAfter('=')
 
-    private fun 응답을_돌려주는_서버(
+    private fun serveResponse(
         body: String,
         status: Int = 200,
     ) {
@@ -122,7 +122,7 @@ class TourFestivalApiClientTest {
         server.start()
     }
 
-    private fun 클라이언트(languageKey: String = ""): TourFestivalApiClient =
+    private fun apiClient(languageKey: String = ""): TourFestivalApiClient =
         TourFestivalApiClient(
             webClient = WebClient.builder().build(),
             objectMapper = ObjectMapper(),
@@ -134,7 +134,7 @@ class TourFestivalApiClientTest {
             tourApiProperties = TourApiProperties(serviceKey = languageKey),
         )
 
-    private fun 축제_응답(
+    private fun festivalResponse(
         contentId: String,
         title: String,
     ): String =

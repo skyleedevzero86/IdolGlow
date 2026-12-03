@@ -96,11 +96,11 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
     @Test
     fun cursorWalkMatchesFullScan() {
         // given
-        val ids = (0 until 10).map { 공연("gid-%02d".format(it), BASE.plusMinutes(it.toLong())) }
-        val key = 파트너_키()
+        val ids = (0 until 10).map { savePerformance("gid-%02d".format(it), BASE.plusMinutes(it.toLong())) }
+        val key = issuePartnerKey()
 
         // when
-        val walked = 끝까지(key, size = 3)
+        val walked = collectAllPages(key, size = 3)
 
         // then
         assertEquals(ids, walked)
@@ -113,14 +113,14 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
     @Test
     fun changesDuringWalkAreNotLost() {
         // given
-        (0 until 10).forEach { 공연("gid-%02d".format(it), BASE.plusMinutes(it.toLong())) }
-        val key = 파트너_키()
+        (0 until 10).forEach { savePerformance("gid-%02d".format(it), BASE.plusMinutes(it.toLong())) }
+        val key = issuePartnerKey()
 
         // when
         val walked =
-            끝까지(key, size = 3) {
-                수정_시각("gid-01", BASE.plusHours(1))
-                수정_시각("gid-05", BASE.plusHours(1).plusMinutes(1))
+            collectAllPages(key, size = 3) {
+                setUpdatedAt("gid-01", BASE.plusHours(1))
+                setUpdatedAt("gid-05", BASE.plusHours(1).plusMinutes(1))
             }
 
         // then
@@ -134,11 +134,11 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
     @Test
     fun mergedMasterPointsToSurvivor() {
         // given
-        공연("gid-old", BASE)
-        공연("gid-new", BASE.plusMinutes(1))
-        원본("KOPIS_PBLPRFR", "PF-OLD", "gid-old")
-        원본("SEOUL_SJW_PERFORM", "SJW-NEW", "gid-new")
-        val key = 파트너_키()
+        savePerformance("gid-old", BASE)
+        savePerformance("gid-new", BASE.plusMinutes(1))
+        saveSourceRef("KOPIS_PBLPRFR", "PF-OLD", "gid-old")
+        saveSourceRef("SEOUL_SJW_PERFORM", "SJW-NEW", "gid-new")
+        val key = issuePartnerKey()
         val payload = """{"intoGlobalId":"gid-new"}"""
         eventMasterMergeHandler.validate("gid-old", payload)
         val snapshot = eventMasterMergeHandler.snapshot("gid-old")
@@ -150,22 +150,22 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
         // then
         assertEquals("MERGED", merged.status)
         assertEquals("gid-new", merged.mergedInto)
-        assertEquals("gid-new", 원본_글로벌_ID("KOPIS_PBLPRFR", "PF-OLD"))
+        assertEquals("gid-new", sourceGlobalId("KOPIS_PBLPRFR", "PF-OLD"))
         assertFalse(eventMasterPort.findActiveByNormalizedTitle("공연gidold").any { it.globalId == "gid-old" })
 
         transactionTemplate.executeWithoutResult { eventMasterMergeHandler.revert("gid-old", snapshot) }
         val restored = checkNotNull(eventMasterJpaRepository.findByGlobalId("gid-old"))
         assertEquals(EventMasterStatus.ACTIVE, restored.status)
         assertNull(restored.mergedInto)
-        assertEquals("gid-old", 원본_글로벌_ID("KOPIS_PBLPRFR", "PF-OLD"))
+        assertEquals("gid-old", sourceGlobalId("KOPIS_PBLPRFR", "PF-OLD"))
     }
 
     @DisplayName("이미 받아 간 공연에 번역이 새로 붙으면 다음 변경분에 다시 나온다")
     @Test
     fun newTranslationAppearsInNextFeed() {
         // given
-        공연("gid-a", BASE)
-        val key = 파트너_키()
+        savePerformance("gid-a", BASE)
+        val key = issuePartnerKey()
         val first = partnerEventFeedService.feed(key, PartnerFeedQuery(SINCE, null, 10, "en"))
         eventTranslationTxService.upsertProvider("gid-a", "en", "Seoul Concert", null)
 
@@ -187,8 +187,8 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
     @Test
     fun servesContractedTranslationOrKorean() {
         // given
-        공연("gid-en", BASE)
-        공연("gid-ko", BASE.plusMinutes(1))
+        savePerformance("gid-en", BASE)
+        savePerformance("gid-ko", BASE.plusMinutes(1))
         eventTranslationJpaRepository.save(
             EventTranslation(
                 globalId = "gid-en",
@@ -197,7 +197,7 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
                 origin = EventTranslationOrigin.PROVIDER,
             ),
         )
-        val key = 파트너_키()
+        val key = issuePartnerKey()
 
         // when
         val page = partnerEventFeedService.feed(key, PartnerFeedQuery(SINCE, null, 10, "en"))
@@ -206,7 +206,7 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf("en" to "Seoul Concert", "ko" to "공연 gid-ko"), page.items.map { it.locale to it.title })
     }
 
-    private fun 끝까지(
+    private fun collectAllPages(
         key: String,
         size: Int,
         afterFirstPage: () -> Unit = {},
@@ -229,11 +229,11 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
     @Test
     fun findsEventByExternalIds() {
         // given
-        공연("gid-a", BASE)
-        원본("KOPIS_PBLPRFR", "PF-A", "gid-a")
-        후보_원본("TOUR_API", "KTO-A", "gid-a")
+        savePerformance("gid-a", BASE)
+        saveSourceRef("KOPIS_PBLPRFR", "PF-A", "gid-a")
+        saveCandidateSourceRef("TOUR_API", "KTO-A", "gid-a")
         eventExternalIdService.attach("gid-a", ExternalIdScheme.WIKIDATA, "Q12345")
-        val key = 파트너_키()
+        val key = issuePartnerKey()
 
         // when
         val byKopis = partnerEventFeedService.eventByExternalId(key, "KOPIS", "PF-A", "en")
@@ -254,8 +254,8 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
     @Test
     fun rejectsInvalidExternalIds() {
         // given
-        공연("gid-a", BASE)
-        공연("gid-b", BASE)
+        savePerformance("gid-a", BASE)
+        savePerformance("gid-b", BASE)
         eventExternalIdService.attach("gid-a", ExternalIdScheme.WIKIDATA, "Q12345")
 
         // when
@@ -282,8 +282,8 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
     @Test
     fun mergeMovesWikidataIdAndRevertRestoresIt() {
         // given
-        공연("gid-old", BASE)
-        공연("gid-new", BASE)
+        savePerformance("gid-old", BASE)
+        savePerformance("gid-new", BASE)
         eventExternalIdService.attach("gid-old", ExternalIdScheme.WIKIDATA, "Q777")
         val payload = """{"intoGlobalId":"gid-new"}"""
         val snapshot = eventMasterMergeHandler.snapshot("gid-old")
@@ -302,8 +302,8 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
     @Test
     fun newExternalIdAppearsInNextFeed() {
         // given
-        공연("gid-a", BASE)
-        val key = 파트너_키()
+        savePerformance("gid-a", BASE)
+        val key = issuePartnerKey()
         val first = partnerEventFeedService.feed(key, PartnerFeedQuery(SINCE, null, 10, "en"))
         eventExternalIdService.attach("gid-a", ExternalIdScheme.WIKIDATA, "Q999")
 
@@ -325,8 +325,8 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
     @Test
     fun partnerReceivesSessions() {
         // given
-        공연("gid-a", BASE)
-        원본("KOPIS_PBLPRFR", "PF-A", "gid-a")
+        savePerformance("gid-a", BASE)
+        saveSourceRef("KOPIS_PBLPRFR", "PF-A", "gid-a")
         val refId = checkNotNull(eventSourceRefJpaRepository.findBySourceAndSourceId("KOPIS_PBLPRFR", "PF-A")).id
         val first = OffsetDateTime.of(2026, 12, 5, 19, 0, 0, 0, ZoneOffset.ofHours(9))
         eventSessionJpaRepository.saveAll(
@@ -336,7 +336,7 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
                 EventSession(sourceRefId = refId, startsAt = first.plusDays(60)),
             ),
         )
-        val key = 파트너_키()
+        val key = issuePartnerKey()
 
         // when
         val december =
@@ -354,7 +354,7 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
         assertEquals(PartnerExceptionType.EVENT_NOT_FOUND, missing.getExceptionType())
     }
 
-    private fun 후보_원본(
+    private fun saveCandidateSourceRef(
         source: String,
         sourceId: String,
         globalId: String,
@@ -372,9 +372,9 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
         )
     }
 
-    private fun 파트너_키(): String = partnerAdminService.issue("서울 여행사", listOf("en"), 1000).apiKey
+    private fun issuePartnerKey(): String = partnerAdminService.issue("서울 여행사", listOf("en"), 1000).apiKey
 
-    private fun 공연(
+    private fun savePerformance(
         globalId: String,
         updatedAt: LocalDateTime,
     ): String {
@@ -390,11 +390,11 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
                 status = EventMasterStatus.ACTIVE,
             ),
         )
-        수정_시각(globalId, updatedAt)
+        setUpdatedAt(globalId, updatedAt)
         return globalId
     }
 
-    private fun 원본(
+    private fun saveSourceRef(
         source: String,
         sourceId: String,
         globalId: String,
@@ -412,7 +412,7 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
         )
     }
 
-    private fun 수정_시각(
+    private fun setUpdatedAt(
         globalId: String,
         updatedAt: LocalDateTime,
     ) {
@@ -423,7 +423,7 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
         )
     }
 
-    private fun 원본_글로벌_ID(
+    private fun sourceGlobalId(
         source: String,
         sourceId: String,
     ): String? = eventSourceRefJpaRepository.findBySourceAndSourceId(source, sourceId)?.globalId

@@ -193,7 +193,12 @@ class BillingMemberReceiptApiPostgresTest : PostgresIntegrationTest() {
     }
 
     private fun member(): User {
-        val suffix = UUID.randomUUID().toString().replace("-", "").take(8)
+        val suffix =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(8)
         val user = User(email = "rc$suffix@test.com", nickname = Nickname.of("c$suffix"), role = UserRole.USER)
         return userJpaRepository.save(user)
     }

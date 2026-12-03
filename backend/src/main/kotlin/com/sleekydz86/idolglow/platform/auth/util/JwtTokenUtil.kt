@@ -35,7 +35,8 @@ class JwtTokenUtil(
         role: PlatformUserRole,
     ): String = generateToken(email, "ACCESS", role, accessTokenExpirationMillis())
 
-    fun generateRefreshToken(email: String): String = generateToken(email, "REFRESH", null, refreshTokenExpirationMillis())
+    fun generateRefreshToken(email: String): String =
+        generateToken(email, "REFRESH", null, refreshTokenExpirationMillis())
 
     private fun generateToken(
         email: String,

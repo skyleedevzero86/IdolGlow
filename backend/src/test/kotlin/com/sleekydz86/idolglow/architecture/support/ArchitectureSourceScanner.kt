@@ -18,7 +18,7 @@ object ArchitectureSourceScanner {
 
     private val controllerAnnotationPattern = Regex("""@(RestController|Controller)\b""")
 
-    fun application계층UiDto위반목록(sourceRoot: Path): List<String> {
+    fun findApplicationLayerUiDtoViolations(sourceRoot: Path): List<String> {
         if (!Files.exists(sourceRoot)) {
             return emptyList()
         }
@@ -42,7 +42,7 @@ object ArchitectureSourceScanner {
             .toList()
     }
 
-    fun 패키지경로불일치목록(sourceRoot: Path): List<String> {
+    fun findPackagePathMismatches(sourceRoot: Path): List<String> {
         if (!Files.exists(sourceRoot)) {
             return emptyList()
         }
@@ -80,7 +80,7 @@ object ArchitectureSourceScanner {
             .toList()
     }
 
-    fun controllerRepository직접참조목록(sourceRoot: Path): List<String> {
+    fun findControllerDirectRepositoryReferences(sourceRoot: Path): List<String> {
         if (!Files.exists(sourceRoot)) {
             return emptyList()
         }
@@ -112,7 +112,7 @@ object ArchitectureSourceScanner {
 
     private val mutationMappingPattern = Regex("""@MutationMapping\b""")
 
-    fun globalGraphQlMutation목록(sourceRoot: Path): List<String> {
+    fun findGlobalGraphQlMutations(sourceRoot: Path): List<String> {
         if (!Files.exists(sourceRoot)) {
             return emptyList()
         }

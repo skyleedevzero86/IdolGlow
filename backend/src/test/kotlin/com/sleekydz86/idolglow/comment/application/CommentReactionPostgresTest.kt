@@ -209,8 +209,7 @@ class CommentReactionPostgresTest : PostgresIntegrationTest() {
                 viewer,
                 OffsetPageRequest.of(0, 20),
                 false,
-            )
-            .items
+            ).items
 
     private fun likeRows(
         commentId: Long,
@@ -236,7 +235,12 @@ class CommentReactionPostgresTest : PostgresIntegrationTest() {
         )!!
 
     private fun member(): User {
-        val suffix = UUID.randomUUID().toString().replace("-", "").take(8)
+        val suffix =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(8)
         val user = User(email = "cr$suffix@test.com", nickname = Nickname.of("r$suffix"), role = UserRole.USER)
         return userJpaRepository.save(user)
     }

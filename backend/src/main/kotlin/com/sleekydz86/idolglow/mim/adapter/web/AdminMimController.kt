@@ -40,7 +40,8 @@ class AdminMimController(
         @RequestParam(defaultValue = "10") size: Int,
         @RequestParam(required = false) searchType: String?,
         @RequestParam(required = false) keyword: String?,
-    ): ResponseEntity<MimAdminPageResponse> = ResponseEntity.ok(mimAdminService.findPage(page, size, searchType, keyword))
+    ): ResponseEntity<MimAdminPageResponse> =
+        ResponseEntity.ok(mimAdminService.findPage(page, size, searchType, keyword))
 
     @Operation(summary = "메인 이미지 단건 조회")
     @GetMapping("/{imageId}")

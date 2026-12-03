@@ -4,12 +4,12 @@ import com.sleekydz86.idolglow.idolglowissue.domain.IdolGlowArticle
 import org.springframework.data.jpa.repository.JpaRepository
 
 interface IdolGlowArticleJpaRepository : JpaRepository<IdolGlowArticle, Long> {
-    fun findByIssue_IdAndSlug(
+    fun findByIssueIdAndSlug(
         issueId: Long,
         slug: String,
     ): IdolGlowArticle?
 
-    fun existsByIssue_IdAndSlug(
+    fun existsByIssueIdAndSlug(
         issueId: Long,
         slug: String,
     ): Boolean

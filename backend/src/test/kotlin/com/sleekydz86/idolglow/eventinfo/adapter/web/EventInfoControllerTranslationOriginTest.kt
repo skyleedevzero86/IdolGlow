@@ -27,7 +27,7 @@ class EventInfoControllerTranslationOriginTest {
     private val tour: FestivalEventQueryUseCase =
         mockk {
             every { listByDate(any(), any(), any(), any()) } returns
-                listOf(축제("tour-ai", "빛초롱축제"), 축제("tour-official", "불꽃축제"), 축제("tour-ko", "국악축제"))
+                listOf(festival("tour-ai", "빛초롱축제"), festival("tour-official", "불꽃축제"), festival("tour-ko", "국악축제"))
         }
     private val sjw: SeoulSjwPerformApiClient = mockk { every { list(any(), any()) } returns emptyList() }
     private val kopis: KopisPerformanceApiClient =
@@ -81,7 +81,7 @@ class EventInfoControllerTranslationOriginTest {
         assertEquals(listOf("ja", "ja", "ko"), result.map { it.resolvedLocale })
     }
 
-    private fun 축제(
+    private fun festival(
         contentId: String,
         title: String,
     ): FestivalEvent =

@@ -308,7 +308,12 @@ class CommentReactionWebPostgresTest : PostgresIntegrationTest() {
     private fun bearer(user: User): String = "Bearer ${jwtProvider.generateToken(user.id, user.role).accessToken}"
 
     private fun member(role: UserRole = UserRole.USER): User {
-        val suffix = UUID.randomUUID().toString().replace("-", "").take(8)
+        val suffix =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(8)
         val user = User(email = "cw$suffix@test.com", nickname = Nickname.of("w$suffix"), role = role)
         return userJpaRepository.save(user)
     }

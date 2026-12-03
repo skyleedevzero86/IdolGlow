@@ -314,7 +314,12 @@ class BillingPlanChangePostgresTest : PostgresIntegrationTest() {
         nextBillingAt: LocalDateTime = due,
         credit: Long = 0L,
     ): Seeded {
-        val token = UUID.randomUUID().toString().replace("-", "").take(8)
+        val token =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(8)
         val user = userJpaRepository.save(User(email = "pc$token@test.com", nickname = Nickname.of("p$token")))
         val method =
             methodRepository.save(

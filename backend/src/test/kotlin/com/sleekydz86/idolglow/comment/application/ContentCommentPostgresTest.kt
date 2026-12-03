@@ -363,7 +363,12 @@ class ContentCommentPostgresTest : PostgresIntegrationTest() {
         jdbcTemplate.queryForList("select type, link, message from notifications where user_id = ? order by id", userId)
 
     private fun member(role: UserRole = UserRole.USER): User {
-        val suffix = UUID.randomUUID().toString().replace("-", "").take(8)
+        val suffix =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(8)
         val user = User(email = "cc$suffix@test.com", nickname = Nickname.of("c$suffix"), role = role)
         return userJpaRepository.save(user)
     }

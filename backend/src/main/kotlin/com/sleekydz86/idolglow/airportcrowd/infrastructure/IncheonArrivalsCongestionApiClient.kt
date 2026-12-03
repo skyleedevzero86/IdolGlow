@@ -165,7 +165,12 @@ class IncheonArrivalsCongestionApiClient(
         }
 
     private fun resolveEncodedServiceKey(rawServiceKey: String): String {
-        val trimmed = rawServiceKey.trim().removePrefix("serviceKey=").removePrefix("AIRPORT_ARRIVALS_CONGESTION_SERVICE_KEY=")
+        val trimmed =
+            rawServiceKey
+                .trim()
+                .removePrefix(
+                    "serviceKey=",
+                ).removePrefix("AIRPORT_ARRIVALS_CONGESTION_SERVICE_KEY=")
         if (trimmed.isBlank()) return ""
         return if (trimmed.contains('%')) trimmed else UriUtils.encodeQueryParam(trimmed, StandardCharsets.UTF_8)
     }

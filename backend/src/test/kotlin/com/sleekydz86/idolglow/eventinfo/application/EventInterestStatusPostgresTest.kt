@@ -41,8 +41,8 @@ class EventInterestStatusPostgresTest : PostgresIntegrationTest() {
     @Test
     fun unlinkedSourceHasNoGlobalId() {
         // given
-        val user = 사용자()
-        val candidate = 원본(공연(), EventMatchStatus.CANDIDATE)
+        val user = saveUser()
+        val candidate = saveSourceRef(savePerformance(), EventMatchStatus.CANDIDATE)
 
         // when
         val unknown = eventInterestService.status(user.id, "KOPIS_PBLPRFR", "STATUS-none")
@@ -57,9 +57,9 @@ class EventInterestStatusPostgresTest : PostgresIntegrationTest() {
     @Test
     fun confirmedSourceReturnsGlobalIdAndInterest() {
         // given
-        val user = 사용자()
-        val globalId = 공연()
-        val ref = 원본(globalId, EventMatchStatus.CONFIRMED)
+        val user = saveUser()
+        val globalId = savePerformance()
+        val ref = saveSourceRef(globalId, EventMatchStatus.CONFIRMED)
 
         // when
         val before = eventInterestService.status(user.id, ref.source, ref.sourceId)
@@ -71,7 +71,7 @@ class EventInterestStatusPostgresTest : PostgresIntegrationTest() {
         assertEquals(EventInterestStatus(globalId = globalId, interested = true), after)
     }
 
-    private fun 원본(
+    private fun saveSourceRef(
         globalId: String,
         status: EventMatchStatus,
     ): EventSourceRef =
@@ -81,10 +81,10 @@ class EventInterestStatusPostgresTest : PostgresIntegrationTest() {
             },
         )
 
-    private fun 사용자(): User =
+    private fun saveUser(): User =
         userJpaRepository.save(User.of(email = "status${UUID.randomUUID().toString().take(8)}@idolglow.test"))
 
-    private fun 공연(): String {
+    private fun savePerformance(): String {
         val globalId = UUID.randomUUID().toString()
         eventMasterJpaRepository.save(
             EventMaster(

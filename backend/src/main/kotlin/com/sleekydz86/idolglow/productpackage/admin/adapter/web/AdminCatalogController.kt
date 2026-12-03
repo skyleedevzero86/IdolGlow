@@ -93,7 +93,8 @@ class AdminCatalogController(
     fun updateSlotNote(
         @PathVariable slotId: Long,
         @RequestBody request: UpdateAdminMarkdownRequest,
-    ): ResponseEntity<AdminReservationSlotResponse> = ResponseEntity.ok(adminCatalogService.updateSlotNote(slotId, request.markdown))
+    ): ResponseEntity<AdminReservationSlotResponse> =
+        ResponseEntity.ok(adminCatalogService.updateSlotNote(slotId, request.markdown))
 
     @Operation(summary = "슬롯 삭제")
     @DeleteMapping("/slots/{slotId}")

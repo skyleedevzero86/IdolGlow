@@ -34,7 +34,8 @@ class PlatformUserAccountAdapter(
         return userRepository.save(entity).toPlatformUser()
     }
 
-    override fun findById(id: Long): Optional<PlatformUser> = Optional.ofNullable(userRepository.findById(id)?.toPlatformUser())
+    override fun findById(id: Long): Optional<PlatformUser> =
+        Optional.ofNullable(userRepository.findById(id)?.toPlatformUser())
 
     override fun findByEmail(email: String): Optional<PlatformUser> =
         Optional.ofNullable(userRepository.findByEmail(email)?.toPlatformUser())

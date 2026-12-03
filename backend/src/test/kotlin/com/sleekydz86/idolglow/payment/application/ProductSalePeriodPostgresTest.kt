@@ -340,7 +340,12 @@ class ProductSalePeriodPostgresTest : PostgresIntegrationTest() {
     }
 
     private fun persistDefaultCard(userId: Long) {
-        val suffix = UUID.randomUUID().toString().replace("-", "").take(6)
+        val suffix =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(6)
         billingMethodRepository.save(
             TossBillingMethod(
                 userId = userId,

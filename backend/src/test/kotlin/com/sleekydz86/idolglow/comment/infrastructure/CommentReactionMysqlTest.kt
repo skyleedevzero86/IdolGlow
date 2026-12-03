@@ -89,8 +89,7 @@ class CommentReactionMysqlTest : MysqlIntegrationTest() {
             ContentCommentViewer(viewer.id),
             OffsetPageRequest.of(0, 20),
             false,
-        )
-        .items
+        ).items
         .single()
 
     private fun comment(
@@ -111,7 +110,12 @@ class CommentReactionMysqlTest : MysqlIntegrationTest() {
             ).id
 
     private fun user(): User {
-        val token = UUID.randomUUID().toString().replace("-", "").take(8)
+        val token =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(8)
         return userJpaRepository.save(User.of(email = "crm$token@idolglow.test", nickname = "m$token"))
     }
 

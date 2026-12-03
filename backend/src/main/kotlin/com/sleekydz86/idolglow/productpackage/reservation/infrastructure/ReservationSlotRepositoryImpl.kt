@@ -12,7 +12,8 @@ class ReservationSlotRepositoryImpl(
 ) : ReservationSlotRepository {
     override fun findById(slotId: Long): ReservationSlot? = reservationSlotJpaRepository.findByIdOrNull(slotId)
 
-    override fun findByIdForUpdate(slotId: Long): ReservationSlot? = reservationSlotJpaRepository.findByIdForUpdate(slotId)
+    override fun findByIdForUpdate(slotId: Long): ReservationSlot? =
+        reservationSlotJpaRepository.findByIdForUpdate(slotId)
 
     override fun findStateById(slotId: Long): ReservationSlotState? = reservationSlotJpaRepository.findStateById(slotId)
 

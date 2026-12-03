@@ -140,7 +140,11 @@ class PaymentDocumentService {
         addRow("결제금액", "${payment.amount.toPlainString()} KRW")
         addRow("취소금액", "${payment.cancelAmount.toPlainString()} KRW")
         addRow("결제수단", payment.gatewayMethod ?: payment.provider.name)
-        addRow("방문일시", "${payment.reservation.visitDate} ${payment.reservation.visitStartTime} ~ ${payment.reservation.visitEndTime}")
+        addRow(
+            "방문일시",
+            "${payment.reservation.visitDate} ${payment.reservation.visitStartTime} ~ " +
+                "${payment.reservation.visitEndTime}",
+        )
         addRow("승인일시", payment.approvedAt?.format(DATE_TIME_FORMATTER) ?: "-")
         addRow("취소일시", payment.canceledAt?.format(DATE_TIME_FORMATTER) ?: "-")
         addRow("실패사유", payment.failureReason ?: "-")

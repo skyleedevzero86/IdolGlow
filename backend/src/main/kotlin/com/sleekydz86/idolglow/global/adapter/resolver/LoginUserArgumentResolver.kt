@@ -11,7 +11,8 @@ import org.springframework.web.method.support.ModelAndViewContainer
 class LoginUserArgumentResolver(
     private val authenticatedUserIdResolver: AuthenticatedUserIdResolver,
 ) : HandlerMethodArgumentResolver {
-    override fun supportsParameter(parameter: MethodParameter): Boolean = parameter.hasParameterAnnotation(LoginUser::class.java)
+    override fun supportsParameter(parameter: MethodParameter): Boolean =
+        parameter.hasParameterAnnotation(LoginUser::class.java)
 
     override fun resolveArgument(
         parameter: MethodParameter,

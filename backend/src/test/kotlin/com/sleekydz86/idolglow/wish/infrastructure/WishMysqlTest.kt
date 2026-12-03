@@ -108,7 +108,12 @@ class WishMysqlTest : MysqlIntegrationTest() {
     }
 
     private fun user(): User {
-        val token = UUID.randomUUID().toString().replace("-", "").take(8)
+        val token =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(8)
         return userJpaRepository.save(User.of(email = "wish$token@idolglow.test", nickname = "w$token"))
     }
 

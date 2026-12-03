@@ -20,7 +20,7 @@ class TourFestivalBatchAdapterTest {
     @Test
     fun returnsKoreanFestivals() {
         // given
-        every { client.searchFestivalInLocale("ko", "20261120", "20261220", 1, 100) } returns listOf(축제("588175"))
+        every { client.searchFestivalInLocale("ko", "20261120", "20261220", 1, 100) } returns listOf(festival("588175"))
 
         // when
         val batch = TourFestivalBatchAdapter(client).fetchBatch(from, to)
@@ -45,7 +45,7 @@ class TourFestivalBatchAdapterTest {
         assertEquals("관광 다국어 API 호출이 실패했습니다. locale=ko pageNo=1", error.message)
     }
 
-    private fun 축제(contentId: String): FestivalEvent =
+    private fun festival(contentId: String): FestivalEvent =
         FestivalEvent(
             contentId = contentId,
             title = "포항국제불빛축제",

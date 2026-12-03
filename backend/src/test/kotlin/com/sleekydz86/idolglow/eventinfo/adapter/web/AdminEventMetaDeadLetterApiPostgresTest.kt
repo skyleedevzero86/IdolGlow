@@ -63,7 +63,7 @@ class AdminEventMetaDeadLetterApiPostgresTest : PostgresIntegrationTest() {
     @Test
     fun listIsAdminOnly() {
         // given
-        val saved = 실패_메시지()
+        val saved = saveDeadLetter()
 
         // when
         val anonymous = mockMvc.perform(get(PATH))
@@ -83,7 +83,7 @@ class AdminEventMetaDeadLetterApiPostgresTest : PostgresIntegrationTest() {
     @Test
     fun reprocessOnceThenConflict() {
         // given
-        val saved = 실패_메시지()
+        val saved = saveDeadLetter()
 
         // when
         val first = mockMvc.perform(post("$PATH/${saved.id}/reprocess").with(asAdmin))
@@ -104,7 +104,7 @@ class AdminEventMetaDeadLetterApiPostgresTest : PostgresIntegrationTest() {
         byMember.andExpect(status().isForbidden)
     }
 
-    private fun 실패_메시지(): EventMetaDeadLetter {
+    private fun saveDeadLetter(): EventMetaDeadLetter {
         val message =
             EventMetaMessage(
                 eventId = UUID.randomUUID().toString(),

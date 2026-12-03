@@ -12,7 +12,8 @@ class ProductReviewRepositoryImpl(
 
     override fun findById(reviewId: Long): ProductReview? = productReviewJpaRepository.findById(reviewId).orElse(null)
 
-    override fun findByProductId(productId: Long): List<ProductReview> = productReviewJpaRepository.findAllByProductId(productId)
+    override fun findByProductId(productId: Long): List<ProductReview> =
+        productReviewJpaRepository.findAllByProductId(productId)
 
     override fun findByProductIdAndUserId(
         productId: Long,
@@ -21,7 +22,8 @@ class ProductReviewRepositoryImpl(
 
     override fun findByUserId(userId: Long): List<ProductReview> = productReviewJpaRepository.findAllByUserId(userId)
 
-    override fun existsByReservationId(reservationId: Long): Boolean = productReviewJpaRepository.existsByReservationId(reservationId)
+    override fun existsByReservationId(reservationId: Long): Boolean =
+        productReviewJpaRepository.existsByReservationId(reservationId)
 
     override fun delete(review: ProductReview) = productReviewJpaRepository.delete(review)
 }

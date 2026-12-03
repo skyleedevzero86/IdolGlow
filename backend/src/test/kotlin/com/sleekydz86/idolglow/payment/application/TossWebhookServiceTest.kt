@@ -271,7 +271,8 @@ class TossWebhookServiceTest {
     private fun statusChangedBody(
         orderId: String,
         status: String,
-    ): String = """{"eventType":"PAYMENT_STATUS_CHANGED","data":{"orderId":"$orderId","paymentKey":"pk-1","status":"$status"}}"""
+    ): String =
+        """{"eventType":"PAYMENT_STATUS_CHANGED","data":{"orderId":"$orderId","paymentKey":"pk-1","status":"$status"}}"""
 
     private fun remotePayment(
         orderId: String,

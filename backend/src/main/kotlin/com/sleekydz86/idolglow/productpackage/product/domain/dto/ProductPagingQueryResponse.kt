@@ -54,7 +54,13 @@ data class ProductPagingQueryResponse(
             product: Product,
             today: LocalDate,
             tagNames: List<String> = product.productTags.map { it.tagName }.distinct(),
-            location: ProductLocationSummaryResponse? = product.productLocation?.let { ProductLocationSummaryResponse.from(it) },
+            location: ProductLocationSummaryResponse? =
+                product.productLocation?.let {
+                    ProductLocationSummaryResponse
+                        .from(
+                            it,
+                        )
+                },
             distanceMeters: Double? = null,
             wishCount: Long = 0L,
             averageRating: Double = 0.0,

@@ -49,19 +49,13 @@ class ProductTourAttractionQueryService(
         val scored =
             attractions
                 .asSequence()
-                .filter { attraction ->
-                    normalizedCategory == null ||
-                        attraction.categoryLarge
-                            .orEmpty()
-                            .lowercase()
-                            .contains(normalizedCategory) ||
-                        attraction.categoryMiddle
-                            .orEmpty()
-                            .lowercase()
-                            .contains(normalizedCategory)
-                }.map { attraction -> ScoredAttraction(attraction, computeScore(attraction)) }
-                .sortedWith(compareByDescending<ScoredAttraction> { it.score }.thenBy { it.attraction.rank }.thenBy { it.attraction.name })
-                .take(resolvedSize)
+                .filter { attraction -> matchesCategory(attraction, normalizedCategory) }
+                .map { attraction -> ScoredAttraction(attraction, computeScore(attraction)) }
+                .sortedWith(
+                    compareByDescending<ScoredAttraction> {
+                        it.score
+                    }.thenBy { it.attraction.rank }.thenBy { it.attraction.name },
+                ).take(resolvedSize)
                 .toList()
 
         return ProductTourAttractionResponse(
@@ -159,6 +153,20 @@ class ProductTourAttractionQueryService(
         val middle = attraction.categoryMiddle?.trim().takeUnless { it.isNullOrBlank() } ?: "관광"
         return "$district 내 $middle 카테고리 상위권 관광지입니다. 데이터 기준월: $baseYm"
     }
+
+    private fun matchesCategory(
+        attraction: TourAttraction,
+        normalizedCategory: String?,
+    ): Boolean =
+        normalizedCategory == null ||
+            attraction.categoryLarge
+                .orEmpty()
+                .lowercase()
+                .contains(normalizedCategory) ||
+            attraction.categoryMiddle
+                .orEmpty()
+                .lowercase()
+                .contains(normalizedCategory)
 
     private data class ScoredAttraction(
         val attraction: TourAttraction,

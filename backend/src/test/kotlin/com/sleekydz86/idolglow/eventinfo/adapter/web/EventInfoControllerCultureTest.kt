@@ -45,10 +45,10 @@ class EventInfoControllerCultureTest {
     fun warnsWhenCultureCalendarIsIncomplete() {
         // given
         every { cultureInfoApiClient.listEventsForCalendarDayWithCompleteness("20261120", 1, 20) } returns
-            CalendarDayEvents(listOf(문화행사()), complete = false)
+            CalendarDayEvents(listOf(cultureEvent()), complete = false)
 
         // when
-        val (result, logs) = 로그와_함께 { controller.festivals(date = "20261120", pageNo = 1, numOfRows = 20) }
+        val (result, logs) = captureLogs { controller.festivals(date = "20261120", pageNo = 1, numOfRows = 20) }
 
         // then
         assertEquals(listOf("culture-1"), result.map { it.contentId })
@@ -63,17 +63,17 @@ class EventInfoControllerCultureTest {
     fun staysQuietWhenCultureCalendarIsComplete() {
         // given
         every { cultureInfoApiClient.listEventsForCalendarDayWithCompleteness("20261120", 1, 20) } returns
-            CalendarDayEvents(listOf(문화행사()), complete = true)
+            CalendarDayEvents(listOf(cultureEvent()), complete = true)
 
         // when
-        val (result, logs) = 로그와_함께 { controller.festivals(date = "20261120", pageNo = 1, numOfRows = 20) }
+        val (result, logs) = captureLogs { controller.festivals(date = "20261120", pageNo = 1, numOfRows = 20) }
 
         // then
         assertEquals(1, result.size)
         assertTrue(logs.isEmpty())
     }
 
-    private fun <T> 로그와_함께(block: () -> T): Pair<T, List<String>> {
+    private fun <T> captureLogs(block: () -> T): Pair<T, List<String>> {
         val appender = ListAppender<ILoggingEvent>()
         val logger = LoggerFactory.getLogger(FestivalFeed::class.java) as Logger
         appender.start()
@@ -85,7 +85,7 @@ class EventInfoControllerCultureTest {
         }
     }
 
-    private fun 문화행사(): FestivalEvent =
+    private fun cultureEvent(): FestivalEvent =
         FestivalEvent(
             contentId = "culture-1",
             title = "세종 체임버 시리즈",

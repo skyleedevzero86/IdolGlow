@@ -53,11 +53,11 @@ class FestivalNameMatchTest {
     @Test
     fun picksSingleKoreanFestivalWithSameNameAndOverlappingPeriod() {
         // given
-        val japanese = 축제("4135897", "APAP作品ツアー（APAP 작품투어（안양공공예술프로젝트））", "20261101", "20261130")
+        val japanese = festival("4135897", "APAP作品ツアー（APAP 작품투어（안양공공예술프로젝트））", "20261101", "20261130")
         val korean =
             listOf(
-                축제("3035607", "APAP 작품투어(안양공공예술프로젝트)", "20261130", "20261231"),
-                축제("3395188", "서울빛초롱축제", "20261101", "20261130"),
+                festival("3035607", "APAP 작품투어(안양공공예술프로젝트)", "20261130", "20261231"),
+                festival("3395188", "서울빛초롱축제", "20261101", "20261130"),
             )
 
         // when
@@ -71,8 +71,8 @@ class FestivalNameMatchTest {
     @Test
     fun skipsWhenPeriodsDoNotOverlap() {
         // given
-        val chinese = 축제("1", "首尔灯笼节(서울빛초롱축제)", "20261101", "20261130")
-        val korean = listOf(축제("2", "서울빛초롱축제", "20261201", "20261231"))
+        val chinese = festival("1", "首尔灯笼节(서울빛초롱축제)", "20261101", "20261130")
+        val korean = listOf(festival("2", "서울빛초롱축제", "20261201", "20261231"))
 
         // when
         val match = FestivalNameMatch.findSingle(chinese, korean)
@@ -85,8 +85,9 @@ class FestivalNameMatchTest {
     @Test
     fun skipsWhenTwoKoreanFestivalsMatch() {
         // given
-        val english = 축제("1", "Seoul Lantern Festival (서울빛초롱축제)", "20261101", "20261130")
-        val korean = listOf(축제("2", "서울빛초롱축제", "20261101", "20261110"), 축제("3", "서울 빛초롱 축제", "20261120", "20261130"))
+        val english = festival("1", "Seoul Lantern Festival (서울빛초롱축제)", "20261101", "20261130")
+        val korean =
+            listOf(festival("2", "서울빛초롱축제", "20261101", "20261110"), festival("3", "서울 빛초롱 축제", "20261120", "20261130"))
 
         // when
         val match = FestivalNameMatch.findSingle(english, korean)
@@ -99,8 +100,8 @@ class FestivalNameMatchTest {
     @Test
     fun skipsWhenNameDiffers() {
         // given
-        val english = 축제("1", "Seoul Lantern Festival (서울빛초롱축제)", "20261101", "20261130")
-        val korean = listOf(축제("2", "부산크리스마스트리문화축제", "20261101", "20261130"))
+        val english = festival("1", "Seoul Lantern Festival (서울빛초롱축제)", "20261101", "20261130")
+        val korean = listOf(festival("2", "부산크리스마스트리문화축제", "20261101", "20261130"))
 
         // when
         val match = FestivalNameMatch.findSingle(english, korean)
@@ -109,7 +110,7 @@ class FestivalNameMatchTest {
         assertNull(match)
     }
 
-    private fun 축제(
+    private fun festival(
         contentId: String,
         title: String,
         start: String,

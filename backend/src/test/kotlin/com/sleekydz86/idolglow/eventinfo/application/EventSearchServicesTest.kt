@@ -35,15 +35,15 @@ class EventSearchServicesTest {
         // given
         val captured = slot<EventSearchDocument>()
         every { translationPort.findByGlobalId("gid-a") } returns
-            listOf(번역("en", "Seoul Concert"), 번역("ko", "서울 공연"))
+            listOf(translation("en", "Seoul Concert"), translation("ko", "서울 공연"))
         every { indexPort.index(capture(captured), false) } returnsMany
             listOf(EventSearchIndexOutcome.INDEXED, EventSearchIndexOutcome.STALE)
         val service = EventSearchIndexService(indexPort, translationPort)
 
         // when
-        val first = service.handle(메시지(version = 4))
-        val second = service.handle(메시지(version = 3))
-        val noSnapshot = service.handle(메시지(version = 5).copy(snapshot = null))
+        val first = service.handle(metaMessage(version = 4))
+        val second = service.handle(metaMessage(version = 3))
+        val noSnapshot = service.handle(metaMessage(version = 5).copy(snapshot = null))
 
         // then
         assertEquals(
@@ -58,15 +58,15 @@ class EventSearchServicesTest {
     @Test
     fun searchReturnsLocalizedTitleAndDetailLink() {
         // given
-        every { indexPort.search("concert", 20) } returns listOf(결과("gid-a"))
+        every { indexPort.search("concert", 20) } returns listOf(searchHit("gid-a"))
         every { sourceRefPort.findByGlobalIdIn(listOf("gid-a")) } returns
             listOf(
-                원본(2, "TOUR_API", "T-1", EventMatchStatus.CONFIRMED),
-                원본(1, "KOPIS_PBLPRFR", "PF-1", EventMatchStatus.CONFIRMED),
+                sourceRef(2, "TOUR_API", "T-1", EventMatchStatus.CONFIRMED),
+                sourceRef(1, "KOPIS_PBLPRFR", "PF-1", EventMatchStatus.CONFIRMED),
             )
 
         // when
-        val items = 검색(enabled = true).search(" concert ", "en", null)
+        val items = queryService(enabled = true).search(" concert ", "en", null)
 
         // then
         assertEquals(
@@ -82,9 +82,9 @@ class EventSearchServicesTest {
         every { indexPort.search(any(), any()) } throws IllegalStateException("검색 엔진 연결 실패. path=/x")
 
         // when
-        val disabled = assertThrows<CustomException> { 검색(enabled = false).search("공연", null, null) }
-        val failed = assertThrows<CustomException> { 검색(enabled = true).search("공연", null, null) }
-        val blank = assertThrows<IllegalArgumentException> { 검색(enabled = true).search("  ", null, null) }
+        val disabled = assertThrows<CustomException> { queryService(enabled = false).search("공연", null, null) }
+        val failed = assertThrows<CustomException> { queryService(enabled = true).search("공연", null, null) }
+        val blank = assertThrows<IllegalArgumentException> { queryService(enabled = true).search("  ", null, null) }
 
         // then
         assertEquals(EventSearchExceptionType.DISABLED, disabled.getExceptionType())
@@ -92,10 +92,10 @@ class EventSearchServicesTest {
         assertEquals("검색어를 입력해 주세요.", blank.message)
     }
 
-    private fun 검색(enabled: Boolean): EventSearchQueryService =
+    private fun queryService(enabled: Boolean): EventSearchQueryService =
         EventSearchQueryService(indexPort, sourceRefPort, EventSearchProperties(enabled = enabled))
 
-    private fun 메시지(version: Long): EventMetaMessage =
+    private fun metaMessage(version: Long): EventMetaMessage =
         EventMetaMessage(
             eventId = "evt-$version",
             eventType = "UPDATED",
@@ -104,16 +104,16 @@ class EventSearchServicesTest {
             snapshot = EventMetaSnapshot(title = "서울 공연", status = "ACTIVE"),
         )
 
-    private fun 번역(
+    private fun translation(
         locale: String,
         title: String,
     ): EventTranslation =
         EventTranslation(globalId = "gid-a", locale = locale, title = title, origin = EventTranslationOrigin.PROVIDER)
 
-    private fun 결과(globalId: String): EventSearchHit =
+    private fun searchHit(globalId: String): EventSearchHit =
         EventSearchHit(globalId, "서울 공연", mapOf("en" to "Seoul Concert"), "세종문화회관", null, null)
 
-    private fun 원본(
+    private fun sourceRef(
         id: Long,
         source: String,
         sourceId: String,

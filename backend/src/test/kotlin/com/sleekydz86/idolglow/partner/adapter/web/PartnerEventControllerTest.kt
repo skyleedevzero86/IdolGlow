@@ -73,7 +73,7 @@ class PartnerEventControllerTest {
     @Test
     fun disabledKeyIsForbidden() {
         // given
-        등록(파트너(enabled = false))
+        registerClient(partnerClient(enabled = false))
 
         // when
         val result = mockMvc.perform(get("/partner/v1/events").header("X-Partner-Key", KEY))
@@ -89,7 +89,7 @@ class PartnerEventControllerTest {
     @Test
     fun overLimitIsTooManyRequests() {
         // given
-        등록(파트너(rateLimitPerMinute = 1))
+        registerClient(partnerClient(rateLimitPerMinute = 1))
         mockMvc.perform(get("/partner/v1/events").header("X-Partner-Key", KEY)).andExpect(status().isOk)
 
         // when
@@ -108,7 +108,7 @@ class PartnerEventControllerTest {
     @Test
     fun uncontractedLocaleIsBadRequest() {
         // given
-        등록(파트너())
+        registerClient(partnerClient())
 
         // when
         val result = mockMvc.perform(get("/partner/v1/events").header("X-Partner-Key", KEY).param("lang", "ja"))
@@ -124,7 +124,7 @@ class PartnerEventControllerTest {
     @Test
     fun unknownExternalIdSchemeIsBadRequest() {
         // given
-        등록(파트너())
+        registerClient(partnerClient())
 
         // when
         val result =
@@ -142,11 +142,11 @@ class PartnerEventControllerTest {
         assertEquals(listOf(400), callLogs.map { it.status })
     }
 
-    private fun 등록(client: PartnerClient) {
+    private fun registerClient(client: PartnerClient) {
         every { clientPort.findByKeyHash(PartnerKey.hash(KEY)) } returns client
     }
 
-    private fun 파트너(
+    private fun partnerClient(
         enabled: Boolean = true,
         rateLimitPerMinute: Int = 60,
     ): PartnerClient =

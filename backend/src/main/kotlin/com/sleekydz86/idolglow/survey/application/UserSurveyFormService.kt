@@ -23,7 +23,8 @@ class UserSurveyFormService(
     private val eventPublisher: ApplicationEventPublisher,
 ) {
     @Transactional(readOnly = true)
-    fun findCurrentForm(): SurveyFormResponse? = surveyFormJpaRepository.findFirstByActiveTrueOrderByIdDesc()?.let(SurveyFormResponse::from)
+    fun findCurrentForm(): SurveyFormResponse? =
+        surveyFormJpaRepository.findFirstByActiveTrueOrderByIdDesc()?.let(SurveyFormResponse::from)
 
     @Transactional(readOnly = true)
     fun countCurrentParticipants(): Long {

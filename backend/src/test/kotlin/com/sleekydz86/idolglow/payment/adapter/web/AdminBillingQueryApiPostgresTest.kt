@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.payment.adapter.web
 
+import com.jayway.jsonpath.JsonPath
 import com.sleekydz86.idolglow.global.adapter.security.JwtProvider
 import com.sleekydz86.idolglow.payment.application.BillingDefaults
 import com.sleekydz86.idolglow.payment.domain.TossBillingCharge
@@ -15,7 +16,6 @@ import com.sleekydz86.idolglow.user.user.domain.User
 import com.sleekydz86.idolglow.user.user.domain.vo.Nickname
 import com.sleekydz86.idolglow.user.user.domain.vo.UserRole
 import com.sleekydz86.idolglow.user.user.infrastructure.UserJpaRepository
-import com.jayway.jsonpath.JsonPath
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -251,7 +251,13 @@ class AdminBillingQueryApiPostgresTest : PostgresIntegrationTest() {
     ): String = "$LIST/${seeded.subscriptionId}/charges/$chargeId/receipt"
 
     private fun totalOf(result: ResultActions): Int =
-        JsonPath.read(result.andExpect(status().isOk).andReturn().response.contentAsString, "$.totalElements")
+        JsonPath.read(
+            result
+                .andExpect(status().isOk)
+                .andReturn()
+                .response.contentAsString,
+            "$.totalElements",
+        )
 
     private fun adminSearch(keyword: String): ResultActions =
         mockMvc.perform(get(LIST).param("keyword", keyword).header(HttpHeaders.AUTHORIZATION, bearer(UserRole.ADMIN)))
@@ -262,13 +268,24 @@ class AdminBillingQueryApiPostgresTest : PostgresIntegrationTest() {
     private fun bearer(role: UserRole): String =
         "Bearer ${jwtProvider.generateToken(fixture.persistUser().id, role).accessToken}"
 
-    private fun token(): String = "b" + UUID.randomUUID().toString().replace("-", "").take(7)
+    private fun token(): String =
+        "b" +
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(7)
 
     private fun persistSubscription(
         token: String,
         status: TossBillingSubscriptionStatus,
     ): Seeded {
-        val suffix = UUID.randomUUID().toString().replace("-", "").take(4)
+        val suffix =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(4)
         val user = userJpaRepository.save(User(email = "$token$suffix@test.com", nickname = Nickname.of("n$suffix")))
         val method =
             methodRepository.save(

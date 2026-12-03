@@ -19,8 +19,7 @@ class WishToggleService(
     fun toggleProduct(
         userId: Long,
         productId: Long,
-    ): WishToggleResponse =
-        translateConflict("product", userId, productId) { commandService.toggle(userId, productId) }
+    ): WishToggleResponse = translateConflict("product", userId, productId) { commandService.toggle(userId, productId) }
 
     fun toggleSlot(
         userId: Long,

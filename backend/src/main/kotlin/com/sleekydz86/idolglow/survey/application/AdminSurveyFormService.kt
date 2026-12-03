@@ -32,7 +32,8 @@ class AdminSurveyFormService(
     }
 
     @Transactional(readOnly = true)
-    fun findCurrent(): SurveyFormResponse? = surveyFormJpaRepository.findFirstByActiveTrueOrderByIdDesc()?.let(SurveyFormResponse::from)
+    fun findCurrent(): SurveyFormResponse? =
+        surveyFormJpaRepository.findFirstByActiveTrueOrderByIdDesc()?.let(SurveyFormResponse::from)
 
     @Transactional(readOnly = true)
     fun list(
@@ -252,7 +253,11 @@ class AdminSurveyFormService(
         secondaryCategory: SurveyFormSecondaryCategory?,
     ): Pair<SurveyFormPrimaryCategory?, SurveyFormSecondaryCategory?> {
         val normalizedPrimary = primaryCategory?.takeUnless { it == SurveyFormPrimaryCategory.ALL }
-        require(secondaryCategory == null || normalizedPrimary == null || secondaryCategory.primaryCategory == normalizedPrimary) {
+        require(
+            secondaryCategory == null ||
+                normalizedPrimary == null ||
+                secondaryCategory.primaryCategory == normalizedPrimary,
+        ) {
             "대분류와 소분류가 일치하지 않습니다."
         }
         return normalizedPrimary to secondaryCategory

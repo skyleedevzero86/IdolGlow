@@ -37,7 +37,14 @@ class SurveyAutoPickTxService(
             return 0
         }
         val productsBySetting = productRepository.findAllBySettingIdIn(settings.map { it.id }).groupBy { it.settingId }
-        val openingSlots = openingSlots(productsBySetting.values.flatten().map { it.productId }.toSet(), now)
+        val openingSlots =
+            openingSlots(
+                productsBySetting.values
+                    .flatten()
+                    .map { it.productId }
+                    .toSet(),
+                now,
+            )
         return settings.sumOf { setting ->
             val productIds = productsBySetting[setting.id].orEmpty().map { it.productId }.toSet()
             openingSlots.filter { it.product.id in productIds }.count { schedule(setting.userId, it) }

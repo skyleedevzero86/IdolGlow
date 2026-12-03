@@ -2,9 +2,9 @@ package com.sleekydz86.idolglow.comment.infrastructure
 
 import com.sleekydz86.idolglow.comment.domain.ContentComment
 import com.sleekydz86.idolglow.global.support.ContentTargetType
+import jakarta.persistence.LockModeType
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
-import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query

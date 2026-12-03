@@ -102,7 +102,10 @@ class SeoulSjwPerformApiClient(
         }
     }
 
-    private fun parseDate(value: String): LocalDate? = runCatching { LocalDate.parse(value, DateTimeFormatter.BASIC_ISO_DATE) }.getOrNull()
+    private fun parseDate(value: String): LocalDate? =
+        runCatching {
+            LocalDate.parse(value, DateTimeFormatter.BASIC_ISO_DATE)
+        }.getOrNull()
 
     private fun fetchSjwEnvelope(path: String): SjwEnvelope? {
         val raw =

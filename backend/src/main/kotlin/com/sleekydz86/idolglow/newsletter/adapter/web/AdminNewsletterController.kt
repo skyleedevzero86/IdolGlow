@@ -40,13 +40,15 @@ class AdminNewsletterController(
     fun findNewsletters(
         @RequestParam(defaultValue = "1") page: Int,
         @RequestParam(defaultValue = "10") size: Int,
-    ): ResponseEntity<AdminNewsletterPageResponse> = ResponseEntity.ok(newsletterAdminUseCase.findNewsletters(page, size))
+    ): ResponseEntity<AdminNewsletterPageResponse> =
+        ResponseEntity.ok(newsletterAdminUseCase.findNewsletters(page, size))
 
     @Operation(summary = "소식지 단건 조회")
     @GetMapping("/{newsletterSlug}")
     fun findNewsletter(
         @PathVariable newsletterSlug: String,
-    ): ResponseEntity<AdminNewsletterDetailResponse> = ResponseEntity.ok(newsletterAdminUseCase.findNewsletter(newsletterSlug))
+    ): ResponseEntity<AdminNewsletterDetailResponse> =
+        ResponseEntity.ok(newsletterAdminUseCase.findNewsletter(newsletterSlug))
 
     @Operation(summary = "소식지 등록")
     @PostMapping

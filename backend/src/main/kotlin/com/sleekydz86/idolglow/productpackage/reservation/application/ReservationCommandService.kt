@@ -35,13 +35,13 @@ import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlot
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationStatus
 import com.sleekydz86.idolglow.schedule.domain.Schedule
 import com.sleekydz86.idolglow.schedule.domain.ScheduleRepository
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import org.springframework.beans.factory.annotation.Value
-import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
 
 @Transactional
 @Service
@@ -517,7 +517,9 @@ class ReservationCommandService(
         reservationSlotRepository.findStateById(reservationSlotId)?.validateBookable(productId, now)
     }
 
-    private fun findReservationTimeSlotByReservationSlotIdWithPessimisticLock(reservationSlotId: Long): ReservationSlot =
+    private fun findReservationTimeSlotByReservationSlotIdWithPessimisticLock(
+        reservationSlotId: Long,
+    ): ReservationSlot =
         reservationSlotRepository.findByIdForUpdate(reservationSlotId)
             ?: throw IllegalArgumentException("예약 슬롯을 찾을 수 없습니다: $reservationSlotId")
 
@@ -604,7 +606,12 @@ class ReservationCommandService(
                     "expected=$expectedTotal member=$member quantity=${command.quantity}",
             )
         }
-        val discount = startPrice.subtract(unitPrice).max(BigDecimal.ZERO).multiply(quantity).setScale(2)
+        val discount =
+            startPrice
+                .subtract(unitPrice)
+                .max(BigDecimal.ZERO)
+                .multiply(quantity)
+                .setScale(2)
         return MembershipPricing(expectedTotal = expectedTotal, discount = discount)
     }
 

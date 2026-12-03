@@ -21,11 +21,10 @@ class CultureInfoPerformanceBatchAdapterTest {
     @DisplayName("모든 날짜를 받으면 누락 사유가 없다")
     @Test
     fun hasNoReasonWhenAllDaysComplete() {
-
         // given
-        하루_결과("20261119", complete = true, "1")
-        하루_결과("20261120", complete = true, "2")
-        하루_결과("20261121", complete = true, "3")
+        stubCalendarDay("20261119", complete = true, "1")
+        stubCalendarDay("20261120", complete = true, "2")
+        stubCalendarDay("20261121", complete = true, "3")
 
         // when
         val batch = adapter.fetchBatch(from, to)
@@ -38,11 +37,10 @@ class CultureInfoPerformanceBatchAdapterTest {
     @DisplayName("일부 날짜가 빠지면 받은 공연은 두고 누락 날짜 수를 사유로 남긴다")
     @Test
     fun keepsItemsAndReportsIncompleteDays() {
-
         // given
-        하루_결과("20261119", complete = true, "1")
-        하루_결과("20261120", complete = false)
-        하루_결과("20261121", complete = true, "3")
+        stubCalendarDay("20261119", complete = true, "1")
+        stubCalendarDay("20261120", complete = false)
+        stubCalendarDay("20261121", complete = true, "3")
 
         // when
         val batch = adapter.fetchBatch(from, to)
@@ -55,11 +53,10 @@ class CultureInfoPerformanceBatchAdapterTest {
     @DisplayName("모든 날짜에 빠진 호출이 있어도 받은 공연이 있으면 저장하고 누락 사유를 남긴다")
     @Test
     fun keepsItemsWhenEveryDayPartlyIncomplete() {
-
         // given
-        하루_결과("20261119", complete = false, "1")
-        하루_결과("20261120", complete = false, "2")
-        하루_결과("20261121", complete = false)
+        stubCalendarDay("20261119", complete = false, "1")
+        stubCalendarDay("20261120", complete = false, "2")
+        stubCalendarDay("20261121", complete = false)
 
         // when
         val batch = adapter.fetchBatch(from, to)
@@ -72,11 +69,10 @@ class CultureInfoPerformanceBatchAdapterTest {
     @DisplayName("모든 날짜가 빠지고 받은 공연도 없으면 예외로 알린다")
     @Test
     fun throwsWhenEveryDayIncomplete() {
-
         // given
-        하루_결과("20261119", complete = false)
-        하루_결과("20261120", complete = false)
-        하루_결과("20261121", complete = false)
+        stubCalendarDay("20261119", complete = false)
+        stubCalendarDay("20261120", complete = false)
+        stubCalendarDay("20261121", complete = false)
 
         // when
         val error = assertThrows<IllegalStateException> { adapter.fetchBatch(from, to) }
@@ -89,10 +85,13 @@ class CultureInfoPerformanceBatchAdapterTest {
     @Test
     fun skipsItemsWithoutPeriod() {
         // given
-        하루_결과("20261119", complete = true, "1")
+        stubCalendarDay("20261119", complete = true, "1")
         every { client.listEventsForCalendarDayWithCompleteness("20261120", 1, any()) } returns
-            CalendarDayEvents(listOf(공연("2", "20261120").copy(eventStartDate = null, eventEndDate = null)), true)
-        하루_결과("20261121", complete = true, "3")
+            CalendarDayEvents(
+                listOf(performanceEvent("2", "20261120").copy(eventStartDate = null, eventEndDate = null)),
+                true,
+            )
+        stubCalendarDay("20261121", complete = true, "3")
 
         // when
         val batch = adapter.fetchBatch(from, to)
@@ -102,16 +101,16 @@ class CultureInfoPerformanceBatchAdapterTest {
         assertNull(batch.incompleteReason)
     }
 
-    private fun 하루_결과(
+    private fun stubCalendarDay(
         day: String,
         complete: Boolean,
         vararg contentIds: String,
     ) {
         every { client.listEventsForCalendarDayWithCompleteness(day, 1, any()) } returns
-            CalendarDayEvents(contentIds.map { 공연(it, day) }, complete)
+            CalendarDayEvents(contentIds.map { performanceEvent(it, day) }, complete)
     }
 
-    private fun 공연(
+    private fun performanceEvent(
         contentId: String,
         day: String,
     ): FestivalEvent =

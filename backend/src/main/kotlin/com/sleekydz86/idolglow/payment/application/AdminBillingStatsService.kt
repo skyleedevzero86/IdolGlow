@@ -5,7 +5,6 @@ import com.sleekydz86.idolglow.payment.application.dto.BillingCycleCount
 import com.sleekydz86.idolglow.payment.application.dto.RenewalNoticeStats
 import com.sleekydz86.idolglow.payment.domain.BillingCycle
 import com.sleekydz86.idolglow.payment.domain.RenewalDecision
-import com.sleekydz86.idolglow.payment.domain.TossBillingRenewalNotice
 import com.sleekydz86.idolglow.payment.domain.TossBillingSubscription
 import com.sleekydz86.idolglow.payment.domain.TossBillingSubscriptionStatus
 import com.sleekydz86.idolglow.payment.infrastructure.TossBillingRenewalNoticeJpaRepository

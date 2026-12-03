@@ -39,7 +39,12 @@ class CommentLikeDelegate(
     ): Map<String, LikeSummary> {
         val commentIds = targetKeys.mapNotNull { it.toLongOrNull() }.distinct()
         if (commentIds.isEmpty()) return emptyMap()
-        val owned = contentCommentPort.findAllByIds(commentIds).filter { it.isOwnedBy(viewerId) }.map { it.id }.toSet()
+        val owned =
+            contentCommentPort
+                .findAllByIds(commentIds)
+                .filter { it.isOwnedBy(viewerId) }
+                .map { it.id }
+                .toSet()
         return commentReactionPort.summarize(commentIds, viewerId).entries.associate { (commentId, summary) ->
             commentId.toString() to
                 LikeSummary(

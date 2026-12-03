@@ -80,7 +80,14 @@ class BillingChargeCancelReconcileScheduler(
     }
 
     private fun remoteStatus(remote: TossApiResponse): String =
-        if (remote.isSuccess2xx) remote.json?.path("status")?.asText("").orEmpty() else ""
+        if (remote.isSuccess2xx) {
+            remote.json
+                ?.path("status")
+                ?.asText("")
+                .orEmpty()
+        } else {
+            ""
+        }
 
     private fun alertIfStale(
         target: BillingCancelReconcileTarget,

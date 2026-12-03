@@ -52,14 +52,14 @@ class EventSearchReindexPostgresTest : PostgresIntegrationTest() {
     @Test
     fun reindexesEveryMasterWithCurrentVersion() {
         // given
-        공연("gid-a", metaVersion = 3)
-        공연("gid-b", metaVersion = 1)
-        공연("gid-c", metaVersion = 7, status = EventMasterStatus.MERGED)
+        savePerformance("gid-a", metaVersion = 3)
+        savePerformance("gid-b", metaVersion = 1)
+        savePerformance("gid-c", metaVersion = 7, status = EventMasterStatus.MERGED)
         eventTranslationTxService.upsertProvider("gid-a", "en", "Seoul Concert", null)
         index.stale += "gid-b"
 
         // when
-        val result = 서비스(enabled = true).reindexAll()
+        val result = reindexService(enabled = true).reindexAll()
 
         // then
         assertEquals(EventSearchReindexResult(indexed = 2, stale = 1), result)
@@ -74,14 +74,14 @@ class EventSearchReindexPostgresTest : PostgresIntegrationTest() {
     @Test
     fun disabledSearchIsRejected() {
         // when
-        val error = assertThrows<CustomException> { 서비스(enabled = false).reindexAll() }
+        val error = assertThrows<CustomException> { reindexService(enabled = false).reindexAll() }
 
         // then
         assertEquals(EventSearchExceptionType.DISABLED, error.getExceptionType())
         assertEquals(0, index.documents.size)
     }
 
-    private fun 서비스(enabled: Boolean): EventSearchReindexService =
+    private fun reindexService(enabled: Boolean): EventSearchReindexService =
         EventSearchReindexService(
             eventMasterPort,
             eventTranslationPort,
@@ -89,7 +89,7 @@ class EventSearchReindexPostgresTest : PostgresIntegrationTest() {
             EventSearchProperties(enabled = enabled),
         )
 
-    private fun 공연(
+    private fun savePerformance(
         globalId: String,
         metaVersion: Long,
         status: EventMasterStatus = EventMasterStatus.ACTIVE,

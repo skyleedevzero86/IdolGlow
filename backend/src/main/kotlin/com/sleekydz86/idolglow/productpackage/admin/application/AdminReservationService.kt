@@ -27,9 +27,19 @@ class AdminReservationService(
         toDate: LocalDate?,
         recentSize: Int,
     ): ReservationDashboardResponse {
-        val reservationCounts = adminReservationQueryRepository.countReservationDashboard(LocalDate.now(), fromDate, toDate)
+        val reservationCounts =
+            adminReservationQueryRepository.countReservationDashboard(
+                LocalDate.now(),
+                fromDate,
+                toDate,
+            )
         val paymentCounts = adminReservationQueryRepository.countPaymentsByStatus(fromDate, toDate)
-        val recentReservationEntities = adminReservationQueryRepository.findRecentReservations(fromDate, toDate, recentSize)
+        val recentReservationEntities =
+            adminReservationQueryRepository.findRecentReservations(
+                fromDate,
+                toDate,
+                recentSize,
+            )
         val recentReservationPayments =
             adminReservationQueryRepository.findPaymentsByReservationIds(
                 recentReservationEntities.map { it.id },

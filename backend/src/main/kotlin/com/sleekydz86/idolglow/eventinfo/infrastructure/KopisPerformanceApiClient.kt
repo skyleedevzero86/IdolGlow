@@ -193,7 +193,10 @@ class KopisPerformanceApiClient(
     ): String {
         val queryString =
             query.entries.joinToString("&") { (k, v) ->
-                "${UriUtils.encodeQueryParam(k, StandardCharsets.UTF_8)}=${UriUtils.encodeQueryParam(v, StandardCharsets.UTF_8)}"
+                "${UriUtils.encodeQueryParam(
+                    k,
+                    StandardCharsets.UTF_8,
+                )}=${UriUtils.encodeQueryParam(v, StandardCharsets.UTF_8)}"
             }
         val url = "${kopisApiProperties.baseUrl.trimEnd('/')}/$path?$queryString"
         val body =

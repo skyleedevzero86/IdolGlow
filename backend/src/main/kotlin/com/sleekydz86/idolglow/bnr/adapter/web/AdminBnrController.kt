@@ -40,7 +40,8 @@ class AdminBnrController(
         @RequestParam(defaultValue = "10") size: Int,
         @RequestParam(required = false) searchType: String?,
         @RequestParam(required = false) keyword: String?,
-    ): ResponseEntity<BnrAdminPageResponse> = ResponseEntity.ok(bnrAdminService.findPage(page, size, searchType, keyword))
+    ): ResponseEntity<BnrAdminPageResponse> =
+        ResponseEntity.ok(bnrAdminService.findPage(page, size, searchType, keyword))
 
     @Operation(summary = "배너 단건 조회")
     @GetMapping("/{bannerId}")
@@ -63,7 +64,8 @@ class AdminBnrController(
     @PostMapping("/uploads/images", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun uploadImage(
         @RequestPart("file") file: MultipartFile,
-    ): ResponseEntity<AdminIssueImageUploadResponse> = ResponseEntity.ok(idolglowImageUploadUseCase.upload(file, "site-content/banners"))
+    ): ResponseEntity<AdminIssueImageUploadResponse> =
+        ResponseEntity.ok(idolglowImageUploadUseCase.upload(file, "site-content/banners"))
 
     @Operation(summary = "배너 수정")
     @PutMapping("/{bannerId}")

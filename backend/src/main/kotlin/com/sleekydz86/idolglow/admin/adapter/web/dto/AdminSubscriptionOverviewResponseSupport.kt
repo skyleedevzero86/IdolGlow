@@ -15,7 +15,9 @@ internal fun DayOfWeek.toKoreanLabel(): String =
         DayOfWeek.SUNDAY -> "일요일"
     }
 
-internal fun SubscriptionDispatchSchedule.nextDispatchDateTime(now: LocalDateTime = LocalDateTime.now()): LocalDateTime? {
+internal fun SubscriptionDispatchSchedule.nextDispatchDateTime(
+    now: LocalDateTime = LocalDateTime.now(),
+): LocalDateTime? {
     if (!active) return null
 
     val baseCandidate =
@@ -25,16 +27,13 @@ internal fun SubscriptionDispatchSchedule.nextDispatchDateTime(now: LocalDateTim
             .withSecond(0)
             .withNano(0)
 
-    val candidate =
-        when (frequencyType.name) {
-            "DAILY" -> if (baseCandidate.isAfter(now)) baseCandidate else baseCandidate.plusDays(1)
-            else -> {
-                val target = dayOfWeek ?: return null
+    return when (frequencyType.name) {
+        "DAILY" -> if (baseCandidate.isAfter(now)) baseCandidate else baseCandidate.plusDays(1)
+        else ->
+            dayOfWeek?.let { target ->
                 val daysUntil = ((target.value - now.dayOfWeek.value) + 7) % 7
                 val initial = baseCandidate.plusDays(daysUntil.toLong())
                 if (daysUntil == 0 && !initial.isAfter(now)) initial.plusWeeks(1) else initial
             }
-        }
-
-    return candidate
+    }
 }

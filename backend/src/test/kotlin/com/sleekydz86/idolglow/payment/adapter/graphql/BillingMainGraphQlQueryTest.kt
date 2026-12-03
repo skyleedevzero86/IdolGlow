@@ -51,7 +51,14 @@ class BillingMainGraphQlQueryTest {
         val result = post(query, null)
 
         // then
-        result.expectStatus().isOk.expectBody().jsonPath("$.errors").exists().jsonPath("$.data").doesNotExist()
+        result
+            .expectStatus()
+            .isOk
+            .expectBody()
+            .jsonPath("$.errors")
+            .exists()
+            .jsonPath("$.data")
+            .doesNotExist()
     }
 
     @DisplayName("S9 일반 회원이 관리자 구독 통계를 조회하면 오류이고 관리자는 주기 4개를 받는다")
@@ -65,7 +72,12 @@ class BillingMainGraphQlQueryTest {
         val admin = post(query, token(UserRole.ADMIN))
 
         // then
-        member.expectStatus().isOk.expectBody().jsonPath("$.errors").exists()
+        member
+            .expectStatus()
+            .isOk
+            .expectBody()
+            .jsonPath("$.errors")
+            .exists()
         admin
             .expectStatus()
             .isOk
@@ -129,8 +141,7 @@ class BillingMainGraphQlQueryTest {
             .doesNotExist()
             .jsonPath(
                 "$.data.openReservationSlots[?(@.reservationSlotId == '${slot.slotId}')].available",
-            )
-            .isEqualTo(true)
+            ).isEqualTo(true)
     }
 
     private fun token(role: UserRole): String = jwtProvider.generateToken(fixture.persistUser().id, role).accessToken

@@ -63,7 +63,11 @@ class GlowAlertAccessPostgresTest : PostgresIntegrationTest() {
         val request = get(path)
 
         // when
-        val status = mockMvc.perform(request).andReturn().response.status
+        val status =
+            mockMvc
+                .perform(request)
+                .andReturn()
+                .response.status
 
         // then
         assertEquals(UNAUTHORIZED, status)
@@ -76,7 +80,11 @@ class GlowAlertAccessPostgresTest : PostgresIntegrationTest() {
         val request = post("/api/glow-alerts/1/read")
 
         // when
-        val status = mockMvc.perform(request).andReturn().response.status
+        val status =
+            mockMvc
+                .perform(request)
+                .andReturn()
+                .response.status
 
         // then
         assertEquals(UNAUTHORIZED, status)
@@ -145,7 +153,12 @@ class GlowAlertAccessPostgresTest : PostgresIntegrationTest() {
     }
 
     private fun persistUser(): User {
-        val token = UUID.randomUUID().toString().replace("-", "").take(8)
+        val token =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(8)
         return userRepository.save(User(email = "g$token@test.com", nickname = Nickname.of("g$token")))
     }
 

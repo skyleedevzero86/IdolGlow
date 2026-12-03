@@ -46,7 +46,14 @@ class MyDashboardGraphQlTest {
         val result = post("{ myDashboard { unreadNotificationCount } }", null)
 
         // then
-        result.expectStatus().isOk.expectBody().jsonPath("$.errors").exists().jsonPath("$.data").doesNotExist()
+        result
+            .expectStatus()
+            .isOk
+            .expectBody()
+            .jsonPath("$.errors")
+            .exists()
+            .jsonPath("$.data")
+            .doesNotExist()
     }
 
     @DisplayName("한 번 요청으로 본인 알림 수·최근 알림·집계·결제·구독을 받고 다른 회원 알림은 섞이지 않는다")

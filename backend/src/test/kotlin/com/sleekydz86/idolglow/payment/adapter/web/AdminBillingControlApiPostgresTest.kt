@@ -109,7 +109,8 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
 
         // then
         results.forEach { (seeded, result) ->
-            result.andExpect(status().isBadRequest)
+            result
+                .andExpect(status().isBadRequest)
                 .andExpect(jsonPath("$.errorCode").value("ADMIN_BILLING_REASON_INVALID"))
             assertEquals(TossBillingSubscriptionStatus.ACTIVE, subscription(seeded).status)
             assertEquals(0, auditCount(seeded))
@@ -155,8 +156,11 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
 
         // then
         ok.forEach { it.andExpect(status().isOk).andExpect(jsonPath("$.resultStatus").value("CANCEL_SCHEDULED")) }
-        conflict.forEach { it.andExpect(status().isConflict)
-            .andExpect(jsonPath("$.errorCode").value("ADMIN_BILLING_STATE_CONFLICT")) }
+        conflict.forEach {
+            it
+                .andExpect(status().isConflict)
+                .andExpect(jsonPath("$.errorCode").value("ADMIN_BILLING_STATE_CONFLICT"))
+        }
         blocked.forEach { assertEquals(0, auditCount(it)) }
     }
 
@@ -184,8 +188,11 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         // then
         ok.andExpect(status().isOk).andExpect(jsonPath("$.resultStatus").value("ACTIVE"))
         assertEquals(1, auditCount(future, AdminBillingControlService.ACTION_SUBSCRIPTION_WITHDRAW))
-        conflicts.forEach { it.andExpect(status().isConflict)
-            .andExpect(jsonPath("$.errorCode").value("ADMIN_BILLING_STATE_CONFLICT")) }
+        conflicts.forEach {
+            it
+                .andExpect(status().isConflict)
+                .andExpect(jsonPath("$.errorCode").value("ADMIN_BILLING_STATE_CONFLICT"))
+        }
     }
 
     @DisplayName("R1·R3·R5 14일 안의 완료 회차를 관리자 사유로 환불하면 회차와 구독이 끝나고 기록이 남는다")
@@ -223,7 +230,12 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
             listOf(
                 perform("$BASE/${refunded.subscriptionId}/charges/$chargeId/cancel", reasonBody("환불")),
                 perform("$BASE/${scheduled.subscriptionId}/cancel", reasonBody("해지")),
-            ).map { it.andExpect(status().isOk).andReturn().response.contentAsString }
+            ).map {
+                it
+                    .andExpect(status().isOk)
+                    .andReturn()
+                    .response.contentAsString
+            }
 
         // then
         bodies.forEach { body ->
@@ -254,8 +266,11 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
             }
 
         // then
-        results.forEach { it.andExpect(status().isConflict)
-            .andExpect(jsonPath("$.errorCode").value("ADMIN_BILLING_STATE_CONFLICT")) }
+        results.forEach {
+            it
+                .andExpect(status().isConflict)
+                .andExpect(jsonPath("$.errorCode").value("ADMIN_BILLING_STATE_CONFLICT"))
+        }
         assertEquals(0, auditCount(seeded))
         verify(exactly = 0) { tossPaymentsApiClient.cancel(any(), any(), any(), any()) }
     }
@@ -292,9 +307,11 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         val missing = perform("$BASE/999999999/cancel", reasonBody("해지"))
 
         // then
-        otherCharge.andExpect(status().isNotFound)
+        otherCharge
+            .andExpect(status().isNotFound)
             .andExpect(jsonPath("$.errorCode").value("ADMIN_BILLING_CHARGE_NOT_FOUND"))
-        missing.andExpect(status().isNotFound)
+        missing
+            .andExpect(status().isNotFound)
             .andExpect(jsonPath("$.errorCode").value("ADMIN_BILLING_SUBSCRIPTION_NOT_FOUND"))
         assertEquals(TossBillingChargeStatus.DONE, chargeRepository.findById(chargeId).orElseThrow().status)
     }
@@ -309,7 +326,8 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         val result = perform("$BASE/${legacy.subscriptionId}/cancel", reasonBody("해지"))
 
         // then
-        result.andExpect(status().isConflict)
+        result
+            .andExpect(status().isConflict)
             .andExpect(jsonPath("$.errorCode").value("ADMIN_BILLING_NOT_CURRENT_SUBSCRIPTION"))
         assertEquals(TossBillingSubscriptionStatus.ACTIVE, subscription(legacy).status)
     }
@@ -351,7 +369,8 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         val inactiveResult = perform(retryPath(seeded, failed), retryBody(inactiveCard))
 
         // then
-        doneResult.andExpect(status().isConflict)
+        doneResult
+            .andExpect(status().isConflict)
             .andExpect(jsonPath("$.errorCode").value("ADMIN_BILLING_STATE_CONFLICT"))
         listOf(otherResult, inactiveResult).forEach {
             it.andExpect(status().isBadRequest).andExpect(jsonPath("$.errorCode").value("ADMIN_BILLING_METHOD_INVALID"))
@@ -368,7 +387,11 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         // given
         val seeded = persistPlanSubscription()
         val preview = adminGet("$BASE/${seeded.subscriptionId}/plan-change/preview?cycleMonths=3")
-        val body = preview.andExpect(status().isOk).andReturn().response.contentAsString
+        val body =
+            preview
+                .andExpect(status().isOk)
+                .andReturn()
+                .response.contentAsString
         val cardAmount = JsonPath.read<Number>(body, "$.cardAmount").toLong()
         val creditAdded = JsonPath.read<Number>(body, "$.creditAdded").toLong()
         every { tossPaymentsApiClient.chargeBilling(any(), any(), any(), any(), any(), any(), any(), any()) } returns
@@ -467,7 +490,12 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         amount: Long = BillingDefaults.MONTHLY_AMOUNT,
         lastChargedAt: LocalDateTime? = null,
     ): Seeded {
-        val token = UUID.randomUUID().toString().replace("-", "").take(8)
+        val token =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(8)
         val user = userJpaRepository.save(User(email = "ac$token@test.com", nickname = Nickname.of("a$token")))
         val method = persistMethod(user.id, active = true)
         val subscription =

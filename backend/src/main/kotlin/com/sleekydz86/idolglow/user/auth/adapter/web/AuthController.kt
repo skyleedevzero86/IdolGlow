@@ -11,7 +11,6 @@ import com.sleekydz86.idolglow.user.auth.application.AuthService
 import com.sleekydz86.idolglow.user.auth.application.OAuthProviderAvailability
 import com.sleekydz86.idolglow.user.auth.application.PasswordRecoveryService
 import com.sleekydz86.idolglow.user.auth.domain.dto.AccessTokenResponse
-import com.sleekydz86.idolglow.user.auth.domain.vo.AuthProvider
 import com.sleekydz86.idolglow.user.auth.infrastructure.support.RefreshTokenCookieSupporter
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -46,8 +45,10 @@ class AuthController(
     @PostMapping("/reissue")
     override fun reissue(
         @CookieValue(value = RefreshTokenCookieSupporter.REFRESH_TOKEN_COOKIE, required = false) refreshToken: String?,
-        @CookieValue(value = RefreshTokenCookieSupporter.REFRESH_CSRF_COOKIE, required = false) refreshCsrfToken: String?,
-        @RequestHeader(value = RefreshTokenCookieSupporter.REFRESH_CSRF_HEADER, required = false) refreshCsrfHeader: String?,
+        @CookieValue(value = RefreshTokenCookieSupporter.REFRESH_CSRF_COOKIE, required = false) refreshCsrfToken:
+            String?,
+        @RequestHeader(value = RefreshTokenCookieSupporter.REFRESH_CSRF_HEADER, required = false) refreshCsrfHeader:
+            String?,
         response: HttpServletResponse,
     ): ResponseEntity<AccessTokenResponse> {
         refreshTokenCookieSupporter.validateCsrf(refreshCsrfHeader, refreshCsrfToken)
@@ -68,8 +69,10 @@ class AuthController(
 
     @PostMapping("/logout")
     override fun logout(
-        @CookieValue(value = RefreshTokenCookieSupporter.REFRESH_CSRF_COOKIE, required = false) refreshCsrfToken: String?,
-        @RequestHeader(value = RefreshTokenCookieSupporter.REFRESH_CSRF_HEADER, required = false) refreshCsrfHeader: String?,
+        @CookieValue(value = RefreshTokenCookieSupporter.REFRESH_CSRF_COOKIE, required = false) refreshCsrfToken:
+            String?,
+        @RequestHeader(value = RefreshTokenCookieSupporter.REFRESH_CSRF_HEADER, required = false) refreshCsrfHeader:
+            String?,
         response: HttpServletResponse,
     ): ResponseEntity<Void> {
         refreshTokenCookieSupporter.validateCsrf(refreshCsrfHeader, refreshCsrfToken)

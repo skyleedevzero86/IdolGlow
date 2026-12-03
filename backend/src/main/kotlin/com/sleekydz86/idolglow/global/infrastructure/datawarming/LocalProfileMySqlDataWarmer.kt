@@ -183,7 +183,9 @@ class LocalProfileMySqlDataWarmer(
                     uniqueFilename = "product-1.jpg",
                     extension = "jpg",
                     fileSize = 12345,
-                    url = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSvgc55oqyCgDe0etT2gGO0-TVO4aTJJo2ZCMXSIjb48AjGSchKAsofP_ExwitaeDfhSMU85Zongk3oLNBfgnFhLaG8qBKDF2IAA6hq3Q&s=10",
+                    url =
+                        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSvgc55oqyCgDe0etT2gGO0-TVO4aTJJo2ZCMX" +
+                            "SIjb48AjGSchKAsofP_ExwitaeDfhSMU85Zongk3oLNBfgnFhLaG8qBKDF2IAA6hq3Q&s=10",
                     sortOrder = 0,
                 ),
                 Image(
@@ -193,7 +195,9 @@ class LocalProfileMySqlDataWarmer(
                     uniqueFilename = "option-1.jpg",
                     extension = "jpg",
                     fileSize = 23456,
-                    url = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSvgc55oqyCgDe0etT2gGO0-TVO4aTJJo2ZCMXSIjb48AjGSchKAsofP_ExwitaeDfhSMU85Zongk3oLNBfgnFhLaG8qBKDF2IAA6hq3Q&s=10",
+                    url =
+                        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSvgc55oqyCgDe0etT2gGO0-TVO4aTJJo2ZCMX" +
+                            "SIjb48AjGSchKAsofP_ExwitaeDfhSMU85Zongk3oLNBfgnFhLaG8qBKDF2IAA6hq3Q&s=10",
                     sortOrder = 0,
                 ),
                 Image(
@@ -203,7 +207,9 @@ class LocalProfileMySqlDataWarmer(
                     uniqueFilename = "user-1.jpg",
                     extension = "jpg",
                     fileSize = 34567,
-                    url = "https://i.namu.wiki/i/16EvgURhGL60lzie4kEN-z_tVzwlMsvcf_kPlY3aShL4kfg9Jng2QvB_72EJGFn2l2aNHBl8FjJLxZmRGaNqFQ.webp",
+                    url =
+                        "https://i.namu.wiki/i/16EvgURhGL60lzie4kEN-z_tVzwlMsvcf_kPlY3aShL4kfg9Jng2QvB_72EJGFn2l2aNH" +
+                            "Bl8FjJLxZmRGaNqFQ.webp",
                     sortOrder = 0,
                 ),
                 Image(
@@ -213,7 +219,9 @@ class LocalProfileMySqlDataWarmer(
                     uniqueFilename = "review-1.jpg",
                     extension = "jpg",
                     fileSize = 45678,
-                    url = "https://img4.daumcdn.net/thumb/R658x0.q70/?fname=https://t1.daumcdn.net/news/202504/30/xportsnews/20250430200826062kfst.jpg",
+                    url =
+                        "https://img4.daumcdn.net/thumb/R658x0.q70/?fname=https://t1.daumcdn.net/news/202504/30/xpor" +
+                            "tsnews/20250430200826062kfst.jpg",
                     sortOrder = 0,
                 ),
             ),

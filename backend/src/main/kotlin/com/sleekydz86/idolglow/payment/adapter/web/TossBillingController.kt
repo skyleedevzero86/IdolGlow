@@ -52,15 +52,13 @@ class TossBillingController(
     @GetMapping("/client-config")
     fun clientConfig(
         @LoginUser userId: Long,
-    ): ResponseEntity<TossBillingClientConfigResponse> =
-        ResponseEntity.ok(tossBillingService.clientConfig(userId))
+    ): ResponseEntity<TossBillingClientConfigResponse> = ResponseEntity.ok(tossBillingService.clientConfig(userId))
 
     @Operation(summary = "내 빌링 현황 조회")
     @GetMapping("/overview")
     fun overview(
         @LoginUser userId: Long,
-    ): ResponseEntity<TossBillingOverviewResponse> =
-        ResponseEntity.ok(tossBillingService.overview(userId))
+    ): ResponseEntity<TossBillingOverviewResponse> = ResponseEntity.ok(tossBillingService.overview(userId))
 
     @Operation(summary = "빌링키 발급")
     @PostMapping("/issue")

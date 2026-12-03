@@ -18,7 +18,8 @@ class EmailSubscriptionRepositoryImpl(
             ),
         )
 
-    override fun findByEmail(email: String): EmailSubscription? = emailSubscriptionJpaRepository.findByEmail(email.trim().lowercase())
+    override fun findByEmail(email: String): EmailSubscription? =
+        emailSubscriptionJpaRepository.findByEmail(email.trim().lowercase())
 
     override fun findActiveEmailsByAudience(audience: SubscriptionAudience): List<String> =
         when (audience) {
@@ -29,7 +30,8 @@ class EmailSubscriptionRepositoryImpl(
             SubscriptionAudience.PRODUCT_RECOMMENDATION -> emptyList()
         }.map { it.email }
 
-    override fun save(subscription: EmailSubscription): EmailSubscription = emailSubscriptionJpaRepository.save(subscription)
+    override fun save(subscription: EmailSubscription): EmailSubscription =
+        emailSubscriptionJpaRepository.save(subscription)
 
     override fun count(): Long = emailSubscriptionJpaRepository.count()
 
@@ -37,8 +39,12 @@ class EmailSubscriptionRepositoryImpl(
 
     override fun countActiveByAudience(audience: SubscriptionAudience): Long =
         when (audience) {
-            SubscriptionAudience.NEWSLETTER -> emailSubscriptionJpaRepository.countByActiveTrueAndSubscribedNewslettersTrue()
-            SubscriptionAudience.IDOLGLOW_ISSUE -> emailSubscriptionJpaRepository.countByActiveTrueAndSubscribedIssuesTrue()
+            SubscriptionAudience.NEWSLETTER ->
+                emailSubscriptionJpaRepository
+                    .countByActiveTrueAndSubscribedNewslettersTrue()
+            SubscriptionAudience.IDOLGLOW_ISSUE ->
+                emailSubscriptionJpaRepository
+                    .countByActiveTrueAndSubscribedIssuesTrue()
             SubscriptionAudience.PRODUCT_RECOMMENDATION -> 0L
         }
 }

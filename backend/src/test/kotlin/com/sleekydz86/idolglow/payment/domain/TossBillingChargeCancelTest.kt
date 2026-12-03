@@ -95,10 +95,11 @@ class TossBillingChargeCancelTest {
         val at = approvedAt.plusDays(1)
         val pending = pendingCharge()
         val failed = pendingCharge().also { it.markFailed("카드 거절", null) }
-        val canceled = doneCharge().also {
-            it.markCanceling(at)
-            it.markCanceled(at)
-        }
+        val canceled =
+            doneCharge().also {
+                it.markCanceling(at)
+                it.markCanceled(at)
+            }
         val canceling = doneCharge().also { it.markCanceling(at) }
 
         // when

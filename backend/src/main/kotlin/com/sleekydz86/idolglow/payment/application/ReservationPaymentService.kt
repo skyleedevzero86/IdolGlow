@@ -62,7 +62,9 @@ class ReservationPaymentService(
         payment: Payment,
         now: LocalDateTime = LocalDateTime.now(),
     ): Payment? {
-        val onSale = payment.reservation.reservationSlot.product.saleStatus(now) == ProductSaleStatus.ON_SALE
+        val onSale =
+            payment.reservation.reservationSlot.product
+                .saleStatus(now) == ProductSaleStatus.ON_SALE
         return when {
             onSale -> null
             payment.status == PaymentStatus.PENDING -> handlePaymentFailed(payment.paymentReference, SALE_CLOSED_REASON)

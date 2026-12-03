@@ -65,7 +65,8 @@ class AdminReservationController(
     @PostMapping("/{reservationId}/cancel")
     fun cancelReservation(
         @PathVariable reservationId: Long,
-    ): ResponseEntity<AdminReservationSummaryResponse> = ResponseEntity.ok(adminReservationService.cancelReservation(reservationId))
+    ): ResponseEntity<AdminReservationSummaryResponse> =
+        ResponseEntity.ok(adminReservationService.cancelReservation(reservationId))
 
     @Operation(summary = "관리자 메모 수정")
     @PatchMapping("/{reservationId}/memo")

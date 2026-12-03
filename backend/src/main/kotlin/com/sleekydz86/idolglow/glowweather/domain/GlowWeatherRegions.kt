@@ -19,5 +19,6 @@ object GlowWeatherRegions {
             GlowWeatherRegion("seogwipo", "서귀포", "제주도", 33.2541, 126.5601, 189, 184, "11G00000", "11G00401"),
         )
 
-    fun find(regionId: String?): GlowWeatherRegion = all.firstOrNull { it.id == regionId?.trim()?.lowercase() } ?: all.first()
+    fun find(regionId: String?): GlowWeatherRegion =
+        all.firstOrNull { it.id == regionId?.trim()?.lowercase() } ?: all.first()
 }

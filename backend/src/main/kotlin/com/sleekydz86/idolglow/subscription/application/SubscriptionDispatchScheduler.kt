@@ -46,10 +46,14 @@ class SubscriptionDispatchScheduler(
     private fun dispatchLatestContent(schedule: SubscriptionDispatchSchedule) {
         when (schedule.contentType) {
             SubscriptionContentType.NEWSLETTER ->
-                newsletterRepository.findAllByLatest().firstOrNull()?.let(subscriptionDispatchRecorder::recordNewsletterDispatch)
+                newsletterRepository.findAllByLatest().firstOrNull()?.let(
+                    subscriptionDispatchRecorder::recordNewsletterDispatch,
+                )
 
             SubscriptionContentType.IDOLGLOW_ISSUE ->
-                idolglowIssueRepository.findAllByLatest().firstOrNull()?.let(subscriptionDispatchRecorder::recordIdolGlowIssueDispatch)
+                idolglowIssueRepository.findAllByLatest().firstOrNull()?.let(
+                    subscriptionDispatchRecorder::recordIdolGlowIssueDispatch,
+                )
 
             SubscriptionContentType.PRODUCT_RECOMMENDATION ->
                 productRecommendationMailDispatcher.dispatch(schedule.frequencyType)

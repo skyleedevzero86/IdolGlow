@@ -48,7 +48,8 @@ class AdminSurveyFormController(
         @RequestParam(required = false) status: SurveyFormStatus?,
         @RequestParam(required = false) primaryCategory: SurveyFormPrimaryCategory?,
         @RequestParam(required = false) secondaryCategory: SurveyFormSecondaryCategory?,
-    ): List<SurveyFormSummaryResponse> = adminSurveyFormService.list(keyword, status, primaryCategory, secondaryCategory)
+    ): List<SurveyFormSummaryResponse> =
+        adminSurveyFormService.list(keyword, status, primaryCategory, secondaryCategory)
 
     @Operation(summary = "설문 페이지 조회")
     @GetMapping("/page")
@@ -59,7 +60,8 @@ class AdminSurveyFormController(
         @RequestParam(required = false) secondaryCategory: SurveyFormSecondaryCategory?,
         @RequestParam(required = false) page: Int?,
         @RequestParam(required = false) size: Int?,
-    ): SurveyFormPageResponse = adminSurveyFormService.listPage(keyword, status, primaryCategory, secondaryCategory, page, size)
+    ): SurveyFormPageResponse =
+        adminSurveyFormService.listPage(keyword, status, primaryCategory, secondaryCategory, page, size)
 
     @Operation(summary = "현재 설문 조회")
     @GetMapping("/current")

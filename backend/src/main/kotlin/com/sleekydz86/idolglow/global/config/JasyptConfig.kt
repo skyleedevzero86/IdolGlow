@@ -47,7 +47,11 @@ class JasyptConfig(
         return System.getProperty(name)?.takeUnless { it.isBlank() || isPlaceholder(it) }
     }
 
-    private fun readSpringProperty(name: String): String? = environment.getProperty(name)?.takeUnless { it.isBlank() || isPlaceholder(it) }
+    private fun readSpringProperty(name: String): String? =
+        environment.getProperty(name)?.takeUnless {
+            it.isBlank() ||
+                isPlaceholder(it)
+        }
 
     private fun isPlaceholder(value: String): Boolean = value.startsWith("\${") && value.endsWith("}")
 }

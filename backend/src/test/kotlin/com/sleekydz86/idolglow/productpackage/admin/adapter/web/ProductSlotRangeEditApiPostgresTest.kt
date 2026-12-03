@@ -284,7 +284,12 @@ class ProductSlotRangeEditApiPostgresTest : PostgresIntegrationTest() {
         jdbcTemplate.queryForObject("select name from products where id = ?", String::class.java, productId)!!
 
     private fun user(role: UserRole): User {
-        val suffix = UUID.randomUUID().toString().replace("-", "").take(8)
+        val suffix =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(8)
         val user = User(email = "sr$suffix@test.com", nickname = Nickname.of("r$suffix"), role = role)
         return userJpaRepository.save(user)
     }

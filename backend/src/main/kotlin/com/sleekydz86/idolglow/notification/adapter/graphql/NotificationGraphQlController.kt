@@ -30,7 +30,8 @@ class NotificationGraphQlController(
     }
 
     @QueryMapping
-    fun notificationUnreadCount(): Long = notificationQueryService.countUnread(authenticatedUserIdResolver.resolveRequired()).count
+    fun notificationUnreadCount(): Long =
+        notificationQueryService.countUnread(authenticatedUserIdResolver.resolveRequired()).count
 
     @MutationMapping
     fun markNotificationRead(

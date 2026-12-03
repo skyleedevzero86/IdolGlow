@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.glowweather.application
 
+import com.sleekydz86.idolglow.global.support.IdolGlowDateTimes
 import com.sleekydz86.idolglow.glowweather.application.port.out.AsosDailySnapshot
 import com.sleekydz86.idolglow.glowweather.application.port.out.CurrentObservationSnapshot
 import com.sleekydz86.idolglow.glowweather.application.port.out.GlowWeatherDataPort
@@ -11,7 +12,6 @@ import com.sleekydz86.idolglow.glowweather.domain.GlowWeatherRegion
 import com.sleekydz86.idolglow.glowweather.domain.GlowWeatherRegions
 import com.sleekydz86.idolglow.glowweather.domain.WindDirection
 import com.sleekydz86.idolglow.glowweather.infrastructure.GlowClimateWindRepository
-import com.sleekydz86.idolglow.global.support.IdolGlowDateTimes
 import org.springframework.stereotype.Service
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -48,10 +48,25 @@ class GlowWeatherQueryService(
                 glowWeatherDataPort.fetchVillageForecast(region, base.first, base.second)
             }.getOrElse { emptyList() }
         val midBase = resolveMidForecastBase(now)
-        val midLand = runCatching { glowWeatherDataPort.fetchMidLandForecast(region.midLandRegionId, midBase) }.getOrNull()
-        val midTemp = runCatching { glowWeatherDataPort.fetchMidTemperature(region.midTemperatureRegionId, midBase) }.getOrNull()
+        val midLand =
+            runCatching {
+                glowWeatherDataPort.fetchMidLandForecast(
+                    region.midLandRegionId,
+                    midBase,
+                )
+            }.getOrNull()
+        val midTemp =
+            runCatching {
+                glowWeatherDataPort.fetchMidTemperature(region.midTemperatureRegionId, midBase)
+            }.getOrNull()
         val zoneInfo = runCatching { glowWeatherDataPort.fetchZoneInfo(region.midTemperatureRegionId) }.getOrNull()
-        val outlook = runCatching { glowWeatherDataPort.fetchMidOutlook(region.midForecastStationId, midBase) }.getOrNull()
+        val outlook =
+            runCatching {
+                glowWeatherDataPort.fetchMidOutlook(
+                    region.midForecastStationId,
+                    midBase,
+                )
+            }.getOrNull()
         val asosDaily = fetchMonthlyAsos(region, now.toLocalDate())
 
         val builtForecast = buildForecast(region.name, now.toLocalDate(), villageForecast, midLand, midTemp)
@@ -152,7 +167,8 @@ class GlowWeatherQueryService(
             humidity = base.humidity ?: fallback.humidity,
             precipitationLabel = precipitationTypeLabel(base.precipitationTypeCode) ?: fallback.precipitationLabel,
             windDirectionDegrees = base.windDirectionDeg ?: fallback.windDirectionDegrees,
-            windDirectionLabel = WindDirection.to16Point(base.windDirectionDeg).takeIf { it != "-" } ?: fallback.windDirectionLabel,
+            windDirectionLabel =
+                WindDirection.to16Point(base.windDirectionDeg).takeIf { it != "-" } ?: fallback.windDirectionLabel,
             windSpeedMps = base.windSpeedMps ?: fallback.windSpeedMps,
         )
     }
@@ -170,7 +186,8 @@ class GlowWeatherQueryService(
 
         fun value(category: String): String? = entries.firstOrNull { it.category == category }?.value
 
-        val temperature = value("T1H")?.toDoubleOrNull() ?: fallbackDay.minTempC?.plus(fallbackDay.maxTempC ?: 0.0)?.div(2.0)
+        val temperature =
+            value("T1H")?.toDoubleOrNull() ?: fallbackDay.minTempC?.plus(fallbackDay.maxTempC ?: 0.0)?.div(2.0)
         val ptyCode = value("PTY")?.toIntOrNull()
         val skyCode = value("SKY")?.toIntOrNull()
         val windDeg = value("VEC")?.toDoubleOrNull()?.roundToIntSafe()
@@ -185,7 +202,8 @@ class GlowWeatherQueryService(
             humidity = value("REH")?.toIntOrNull(),
             skyLabel = skyLabel(skyCode, ptyCode) ?: fallbackDay.summary,
             precipitationLabel =
-                precipitationTypeLabel(ptyCode) ?: if ((fallbackDay.precipitationChance ?: 0) >= 60) "비 가능성 높음" else "강수 없음",
+                precipitationTypeLabel(ptyCode)
+                    ?: if ((fallbackDay.precipitationChance ?: 0) >= 60) "비 가능성 높음" else "강수 없음",
             windDirectionDegrees = windDeg,
             windDirectionLabel = WindDirection.to16Point(windDeg),
             windSpeedMps = windSpeed,
@@ -242,8 +260,10 @@ class GlowWeatherQueryService(
     private fun toDailyForecastFromShort(items: List<ShortForecastSnapshot>): GlowWeatherForecastDay {
         val grouped = items.groupBy { it.category }
         val tmpValues = grouped["TMP"].orEmpty().mapNotNull { it.value.toDoubleOrNull() }
-        val minTemp = grouped["TMN"].orEmpty().firstNotNullOfOrNull { it.value.toDoubleOrNull() } ?: tmpValues.minOrNull()
-        val maxTemp = grouped["TMX"].orEmpty().firstNotNullOfOrNull { it.value.toDoubleOrNull() } ?: tmpValues.maxOrNull()
+        val minTemp =
+            grouped["TMN"].orEmpty().firstNotNullOfOrNull { it.value.toDoubleOrNull() } ?: tmpValues.minOrNull()
+        val maxTemp =
+            grouped["TMX"].orEmpty().firstNotNullOfOrNull { it.value.toDoubleOrNull() } ?: tmpValues.maxOrNull()
         val skyCode = chooseNearest(grouped["SKY"].orEmpty(), 12)?.value?.toIntOrNull()
         val ptyCode = chooseNearest(grouped["PTY"].orEmpty(), 12)?.value?.toIntOrNull()
         val pop = grouped["POP"].orEmpty().mapNotNull { it.value.toIntOrNull() }.maxOrNull()
@@ -363,7 +383,14 @@ class GlowWeatherQueryService(
                 icon = "rain",
                 tone = if ((tomorrow?.precipitationChance ?: 0) >= 60) "teal" else "sky",
                 title = if ((tomorrow?.precipitationChance ?: 0) >= 60) "비/눈 가능성을 확인해보세요" else "강수 가능성은 높지 않아요",
-                subtitle = if ((tomorrow?.precipitationChance ?: 0) >= 60) "내일 일정이라면 우산이나 방수 아이템이 있으면 편해요." else "짧은 외출이라면 가볍게 움직여도 괜찮아요.",
+                subtitle =
+                    if ((tomorrow?.precipitationChance ?: 0) >=
+                        60
+                    ) {
+                        "내일 일정이라면 우산이나 방수 아이템이 있으면 편해요."
+                    } else {
+                        "짧은 외출이라면 가볍게 움직여도 괜찮아요."
+                    },
                 description = "강수확률, 하늘상태, 풍속을 함께 보고 일정을 조정해보세요.",
             ),
             GlowWeatherRecommendation(
@@ -421,7 +448,9 @@ class GlowWeatherQueryService(
             val deg = WindDirection.degreesFromCompassAbbreviation(climateCell.dir)
             val direction =
                 when {
-                    deg != null -> WindDirection.to16Point(deg).takeIf { it != "-" } ?: climateCell.dir.trim().uppercase()
+                    deg != null ->
+                        WindDirection.to16Point(deg).takeIf { it != "-" }
+                            ?: climateCell.dir.trim().uppercase()
                     else -> climateCell.dir.trim().uppercase()
                 }
             val message =

@@ -47,7 +47,13 @@ class ProductRecommendationController(
     fun findLatestInKorea(
         @RequestParam(required = false, defaultValue = "20") size: Int?,
         @RequestParam(required = false) tag: String?,
-    ): ResponseEntity<List<ProductPagingQueryResponse>> = ResponseEntity.ok(productRecommendationService.findLatestInKorea(size ?: 20, tag))
+    ): ResponseEntity<List<ProductPagingQueryResponse>> =
+        ResponseEntity.ok(
+            productRecommendationService.findLatestInKorea(
+                size ?: 20,
+                tag,
+            ),
+        )
 
     @Operation(summary = "관리자 추천 여부 수정")
     @SecurityRequirement(name = "bearerAuth")

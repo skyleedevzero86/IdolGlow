@@ -46,7 +46,13 @@ class MinioImageStorage(
     override fun delete(key: String) {
         val client = clientOrThrow()
         call("지우기", key) {
-            client.removeObject(RemoveObjectArgs.builder().bucket(properties.bucket).`object`(key).build())
+            client.removeObject(
+                RemoveObjectArgs
+                    .builder()
+                    .bucket(properties.bucket)
+                    .`object`(key)
+                    .build(),
+            )
         }
     }
 

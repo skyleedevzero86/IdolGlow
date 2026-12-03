@@ -20,11 +20,10 @@ class CultureInfoApiClientTest {
     @DisplayName("이미 인코딩된 공공데이터 서비스키를 그대로 유지한다")
     @Test
     fun keepsAlreadyEncodedServiceKey() {
-
         // given
         val capturedUri = AtomicReference<URI>()
         val client =
-            요청Uri를_캡처하는_클라이언트(
+            clientCapturingRequestUri(
                 capturedUri = capturedUri,
                 serviceKey = "abc%2Bdef%2Fghi%3D%3D",
             )
@@ -42,17 +41,16 @@ class CultureInfoApiClientTest {
 
         // then
         assertEquals(1, result.size)
-        assertServiceKey가_한_번만_인코딩됨(capturedUri.get(), "abc+def/ghi==")
+        assertServiceKeyEncodedOnce(capturedUri.get(), "abc+def/ghi==")
     }
 
     @DisplayName("원본 공공데이터 서비스키를 한 번만 인코딩한다")
     @Test
     fun encodesRawServiceKeyOnce() {
-
         // given
         val capturedUri = AtomicReference<URI>()
         val client =
-            요청Uri를_캡처하는_클라이언트(
+            clientCapturingRequestUri(
                 capturedUri = capturedUri,
                 serviceKey = "abc+def/ghi==",
             )
@@ -70,17 +68,16 @@ class CultureInfoApiClientTest {
 
         // then
         assertEquals(1, result.size)
-        assertServiceKey가_한_번만_인코딩됨(capturedUri.get(), "abc+def/ghi==")
+        assertServiceKeyEncodedOnce(capturedUri.get(), "abc+def/ghi==")
     }
 
     @DisplayName("이중 인코딩된 공공데이터 서비스키를 정규화한다")
     @Test
     fun normalizesDoubleEncodedServiceKey() {
-
         // given
         val capturedUri = AtomicReference<URI>()
         val client =
-            요청Uri를_캡처하는_클라이언트(
+            clientCapturingRequestUri(
                 capturedUri = capturedUri,
                 serviceKey = "abc%252Bdef%252Fghi%253D%253D",
             )
@@ -98,15 +95,14 @@ class CultureInfoApiClientTest {
 
         // then
         assertEquals(1, result.size)
-        assertServiceKey가_한_번만_인코딩됨(capturedUri.get(), "abc+def/ghi==")
+        assertServiceKeyEncodedOnce(capturedUri.get(), "abc+def/ghi==")
     }
 
     @DisplayName("하루치 호출이 모두 성공하면 완전한 결과로 표시한다")
     @Test
     fun marksCalendarDayCompleteWhenAllCallsSucceed() {
-
         // given
-        val client = 요청Uri를_캡처하는_클라이언트(AtomicReference(), serviceKey = "abc")
+        val client = clientCapturingRequestUri(AtomicReference(), serviceKey = "abc")
 
         // when
         val result = client.listEventsForCalendarDayWithCompleteness("20260616", pageNo = 1, numOfRows = 3)
@@ -119,9 +115,8 @@ class CultureInfoApiClientTest {
     @DisplayName("요청 한도 초과로 호출이 빠지면 불완전한 결과로 표시한다")
     @Test
     fun marksCalendarDayIncompleteWhenRateLimited() {
-
         // given
-        val client = 상태코드만_돌려주는_클라이언트(HttpStatus.TOO_MANY_REQUESTS)
+        val client = clientReturningStatus(HttpStatus.TOO_MANY_REQUESTS)
 
         // when
         val result = client.listEventsForCalendarDayWithCompleteness("20260616", pageNo = 1, numOfRows = 3)
@@ -157,9 +152,8 @@ class CultureInfoApiClientTest {
     @DisplayName("서비스키가 비어 있으면 불완전한 결과로 표시한다")
     @Test
     fun marksCalendarDayIncompleteWhenServiceKeyIsBlank() {
-
         // given
-        val client = 요청Uri를_캡처하는_클라이언트(AtomicReference(), serviceKey = "")
+        val client = clientCapturingRequestUri(AtomicReference(), serviceKey = "")
 
         // when
         val result = client.listEventsForCalendarDayWithCompleteness("20260616", pageNo = 1, numOfRows = 3)
@@ -173,7 +167,7 @@ class CultureInfoApiClientTest {
     fun decodesHtmlEntitiesInTitleAndPlace() {
         // given
         val client =
-            본문을_돌려주는_클라이언트(
+            clientReturningBody(
                 """
                 <response>
                   <header><resultCode>00</resultCode></header>
@@ -200,7 +194,7 @@ class CultureInfoApiClientTest {
         assertEquals("대학로 극장", event.address)
     }
 
-    private fun 본문을_돌려주는_클라이언트(body: String): CultureInfoApiClient {
+    private fun clientReturningBody(body: String): CultureInfoApiClient {
         val webClient =
             WebClient
                 .builder()
@@ -212,7 +206,7 @@ class CultureInfoApiClientTest {
         )
     }
 
-    private fun 상태코드만_돌려주는_클라이언트(status: HttpStatus): CultureInfoApiClient {
+    private fun clientReturningStatus(status: HttpStatus): CultureInfoApiClient {
         val webClient =
             WebClient
                 .builder()
@@ -224,7 +218,7 @@ class CultureInfoApiClientTest {
         )
     }
 
-    private fun assertServiceKey가_한_번만_인코딩됨(
+    private fun assertServiceKeyEncodedOnce(
         uri: URI,
         expectedPlain: String,
     ) {
@@ -242,7 +236,7 @@ class CultureInfoApiClientTest {
         assertEquals(expectedPlain, decoded, "serviceKey 디코딩 결과가 다릅니다: $url")
     }
 
-    private fun 요청Uri를_캡처하는_클라이언트(
+    private fun clientCapturingRequestUri(
         capturedUri: AtomicReference<URI>,
         serviceKey: String,
     ): CultureInfoApiClient {

@@ -30,15 +30,15 @@ class ProductBrowseQueryPostgresTest : PostgresIntegrationTest() {
     @Test
     fun locationsAreFetchedWithProductsWithoutNPlusOne() {
         // given
-        val withLocation = (1..3).map { 상품("장소 있는 상품 $it", hasLocation = true) }
-        val withoutLocation = 상품("장소 없는 상품", hasLocation = false)
+        val withLocation = (1..3).map { createProduct("장소 있는 상품 $it", hasLocation = true) }
+        val withoutLocation = createProduct("장소 없는 상품", hasLocation = false)
         val ids = withLocation.map { it.id } + withoutLocation.id
         val statistics = entityManagerFactory.unwrap(SessionFactory::class.java).statistics
         statistics.isStatisticsEnabled = true
         statistics.clear()
 
         // when
-        val items = 조회(ids)
+        val items = browseHydrated(ids)
         val statements = statistics.prepareStatementCount
         statistics.isStatisticsEnabled = false
 
@@ -51,7 +51,7 @@ class ProductBrowseQueryPostgresTest : PostgresIntegrationTest() {
         assertTrue(items.first().distanceMeters!! < 1.0)
     }
 
-    private fun 조회(ids: List<Long>): List<ProductPagingQueryResponse> =
+    private fun browseHydrated(ids: List<Long>): List<ProductPagingQueryResponse> =
         checkNotNull(
             transactionTemplate.execute {
                 productQueryRepository.hydrateForBrowse(
@@ -64,7 +64,7 @@ class ProductBrowseQueryPostgresTest : PostgresIntegrationTest() {
             },
         )
 
-    private fun 상품(
+    private fun createProduct(
         name: String,
         hasLocation: Boolean,
     ): Product {

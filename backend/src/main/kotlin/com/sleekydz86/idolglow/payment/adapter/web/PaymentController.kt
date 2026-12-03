@@ -5,9 +5,9 @@ import com.sleekydz86.idolglow.global.infrastructure.exception.product.ProductSa
 import com.sleekydz86.idolglow.payment.adapter.web.request.MockPaymentWebhookRequest
 import com.sleekydz86.idolglow.payment.adapter.web.request.MockPaymentWebhookStatus
 import com.sleekydz86.idolglow.payment.application.ReservationPaymentService
+import com.sleekydz86.idolglow.payment.application.dto.PaymentResponse
 import com.sleekydz86.idolglow.payment.application.dto.SaleCheckedPayment
 import com.sleekydz86.idolglow.payment.domain.Payment
-import com.sleekydz86.idolglow.payment.application.dto.PaymentResponse
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.media.Content
@@ -34,7 +34,6 @@ class PaymentController(
     @Value("\${payment.mock.webhook-secret}")
     private val webhookSecret: String,
 ) {
-
     @Operation(summary = "모의 결제 웹훅 처리", description = "테스트용 결제 상태 변경 웹훅을 받아 예약 결제 상태를 갱신합니다.")
     @ApiResponses(
         value = [

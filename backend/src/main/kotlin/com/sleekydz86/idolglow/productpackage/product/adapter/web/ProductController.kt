@@ -88,7 +88,8 @@ class ProductController(
     @GetMapping("/{productId}")
     override fun findProduct(
         @PathVariable productId: Long,
-    ): ResponseEntity<ProductSpecificResponse> = ResponseEntity.ok(productQueryService.findProductSpecificById(productId))
+    ): ResponseEntity<ProductSpecificResponse> =
+        ResponseEntity.ok(productQueryService.findProductSpecificById(productId))
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

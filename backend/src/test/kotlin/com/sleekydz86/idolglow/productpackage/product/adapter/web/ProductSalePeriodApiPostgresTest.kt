@@ -203,7 +203,12 @@ class ProductSalePeriodApiPostgresTest : PostgresIntegrationTest() {
         )!!
 
     private fun user(role: UserRole): User {
-        val suffix = UUID.randomUUID().toString().replace("-", "").take(8)
+        val suffix =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(8)
         val user = User(email = "sp$suffix@test.com", nickname = Nickname.of("s$suffix"), role = role)
         return userJpaRepository.save(user)
     }

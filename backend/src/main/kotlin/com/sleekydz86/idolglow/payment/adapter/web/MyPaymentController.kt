@@ -48,7 +48,8 @@ class MyPaymentController(
     fun detail(
         @LoginUser userId: Long,
         @PathVariable paymentId: Long,
-    ): ResponseEntity<MyPagePaymentSummaryResponse> = ResponseEntity.ok(myPagePaymentService.findPayment(userId, paymentId))
+    ): ResponseEntity<MyPagePaymentSummaryResponse> =
+        ResponseEntity.ok(myPagePaymentService.findPayment(userId, paymentId))
 
     @Operation(summary = "내 결제 취소")
     @PostMapping("/{paymentId}/cancel")

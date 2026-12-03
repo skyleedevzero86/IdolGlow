@@ -244,7 +244,12 @@ class ProductCapacityAdminApiPostgresTest : PostgresIntegrationTest() {
     private fun uniqueName(): String = "허용인원${UUID.randomUUID().toString().take(8)}"
 
     private fun admin(): User {
-        val suffix = UUID.randomUUID().toString().replace("-", "").take(8)
+        val suffix =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(8)
         return userJpaRepository.save(
             User(email = "cap$suffix@test.com", nickname = Nickname.of("c$suffix"), role = UserRole.ADMIN),
         )

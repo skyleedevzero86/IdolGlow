@@ -109,7 +109,13 @@ class AdminBillingGraphQlPostgresTest : PostgresIntegrationTest() {
     @Test
     fun listMatchesRest() {
         // given
-        val token = "g" + UUID.randomUUID().toString().replace("-", "").take(7)
+        val token =
+            "g" +
+                UUID
+                    .randomUUID()
+                    .toString()
+                    .replace("-", "")
+                    .take(7)
         persistSubscription(token)
         val newest = persistSubscription(token)
 
@@ -207,7 +213,12 @@ class AdminBillingGraphQlPostgresTest : PostgresIntegrationTest() {
         subscriptionRepository.findById(seeded.subscriptionId).orElseThrow()
 
     private fun persistSubscription(token: String = "g" + UUID.randomUUID().toString().take(7)): Seeded {
-        val suffix = UUID.randomUUID().toString().replace("-", "").take(4)
+        val suffix =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(4)
         val user = userJpaRepository.save(User(email = "$token$suffix@test.com", nickname = Nickname.of("g$suffix")))
         val method =
             methodRepository.save(

@@ -22,7 +22,8 @@ class AuthGraphQlController(
     @QueryMapping
     fun checkSignupNickname(
         @Argument nickname: String?,
-    ): SignupCheckGraphQlResponse = SignupCheckGraphQlResponse.from(signupService.checkNicknameField(nickname.orEmpty()))
+    ): SignupCheckGraphQlResponse =
+        SignupCheckGraphQlResponse.from(signupService.checkNicknameField(nickname.orEmpty()))
 
     @MutationMapping
     fun signup(

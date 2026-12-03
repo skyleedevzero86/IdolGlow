@@ -28,7 +28,12 @@ class BillingReceiptUrlResolver(
             return null
         }
         return try {
-            objectMapper.readTree(raw).path("receipt").path("url").asText("").takeIf { it.isNotBlank() }
+            objectMapper
+                .readTree(raw)
+                .path("receipt")
+                .path("url")
+                .asText("")
+                .takeIf { it.isNotBlank() }
         } catch (error: JacksonException) {
             log.warn("빌링 회차 원본 응답을 읽지 못함 chargeId={}", chargeId, error)
             null

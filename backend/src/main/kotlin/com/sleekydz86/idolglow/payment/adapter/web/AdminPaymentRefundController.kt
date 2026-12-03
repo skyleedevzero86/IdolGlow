@@ -95,7 +95,8 @@ class AdminPaymentRefundController(
     fun cancel(
         @PathVariable paymentId: Long,
         @RequestBody(required = false) request: CancelPaymentRequest?,
-    ): ResponseEntity<AdminPaymentDetailResponse> = ResponseEntity.ok(adminPaymentService.cancelPayment(paymentId, request?.reason))
+    ): ResponseEntity<AdminPaymentDetailResponse> =
+        ResponseEntity.ok(adminPaymentService.cancelPayment(paymentId, request?.reason))
 
     @Operation(summary = "환불 내역 조회")
     @GetMapping("/{paymentId}/refunds")

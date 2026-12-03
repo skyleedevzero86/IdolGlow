@@ -60,7 +60,12 @@ class MethodNotAllowedApiPostgresTest : PostgresIntegrationTest() {
     }
 
     private fun admin(): User {
-        val suffix = UUID.randomUUID().toString().replace("-", "").take(8)
+        val suffix =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(8)
         val user = User(email = "mna$suffix@test.com", nickname = Nickname.of("m$suffix"), role = UserRole.ADMIN)
         return userJpaRepository.save(user)
     }

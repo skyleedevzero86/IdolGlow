@@ -75,10 +75,26 @@ class AdminDashboardGraphQlTest {
         // then
         val dashboard = result.path("data").path("adminDashboard")
         assertThat(result.path("errors").isMissingNode).isTrue()
-        assertThat(dashboard.path("summary").path("members").path("total").asInt())
-            .isEqualTo(rest.path("members").path("total").asInt())
-        assertThat(dashboard.path("summary").path("revenue").path("expectedMonthlyAmount").asText())
-            .isEqualTo(rest.path("revenue").path("expectedMonthlyAmount").asLong().toString())
+        assertThat(
+            dashboard
+                .path("summary")
+                .path("members")
+                .path("total")
+                .asInt(),
+        ).isEqualTo(rest.path("members").path("total").asInt())
+        assertThat(
+            dashboard
+                .path("summary")
+                .path("revenue")
+                .path("expectedMonthlyAmount")
+                .asText(),
+        ).isEqualTo(
+            rest
+                .path("revenue")
+                .path("expectedMonthlyAmount")
+                .asLong()
+                .toString(),
+        )
         assertThat(dashboard.path("serverMetrics").path("hours").asInt()).isEqualTo(24)
         assertThat(dashboard.path("surveyForms").size()).isLessThanOrEqualTo(3)
     }

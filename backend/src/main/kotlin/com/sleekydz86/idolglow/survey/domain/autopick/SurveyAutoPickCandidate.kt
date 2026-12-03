@@ -48,8 +48,7 @@ class SurveyAutoPickCandidate(
     fun canSkip(now: LocalDateTime): Boolean =
         status == SurveyAutoPickStatus.SCHEDULED && now.isBefore(scheduledChargeAt)
 
-    fun isDue(now: LocalDateTime): Boolean =
-        status == SurveyAutoPickStatus.SCHEDULED && !scheduledChargeAt.isAfter(now)
+    fun isDue(now: LocalDateTime): Boolean = status == SurveyAutoPickStatus.SCHEDULED && !scheduledChargeAt.isAfter(now)
 
     fun skip(now: LocalDateTime) {
         check(canSkip(now)) { "결제 예정 시각 전의 예정 후보만 건너뛸 수 있습니다. status=$status" }

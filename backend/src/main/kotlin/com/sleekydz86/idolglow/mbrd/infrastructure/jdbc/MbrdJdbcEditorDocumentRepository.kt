@@ -274,7 +274,8 @@ class MbrdJdbcEditorDocumentRepository(
             return "SELECT COUNT(*) FROM editor_documents WHERE publication_status = :status"
         }
         if (!usePgSearch) {
-            return "SELECT COUNT(*) FROM editor_documents WHERE publication_status = :status AND " + textSearchPredicate()
+            return "SELECT COUNT(*) FROM editor_documents WHERE publication_status = :status AND " +
+                textSearchPredicate()
         }
         return "SELECT COUNT(*) FROM editor_documents WHERE publication_status = :status AND " + pgSearchPredicate()
     }

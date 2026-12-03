@@ -380,7 +380,12 @@ class BillingChargeCancelingPostgresTest : PostgresIntegrationTest() {
     }
 
     private fun persistDoneCharge(due: LocalDateTime? = null): SeededCharge {
-        val token = UUID.randomUUID().toString().replace("-", "").take(8)
+        val token =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(8)
         val user = userJpaRepository.save(User(email = "bc$token@test.com", nickname = Nickname.of("c$token")))
         val method =
             methodRepository.save(

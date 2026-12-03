@@ -37,7 +37,8 @@ class MbrdEditorLiveSyncService(
         return if (t.isBlank()) fallback else t
     }
 
-    private fun normalizeStatus(status: String?): String = MbrdDocumentPublicationStatus.fromApiValue(status).toApiValue()
+    private fun normalizeStatus(status: String?): String =
+        MbrdDocumentPublicationStatus.fromApiValue(status).toApiValue()
 
     private fun trim(value: String?): String = value?.trim() ?: ""
 }

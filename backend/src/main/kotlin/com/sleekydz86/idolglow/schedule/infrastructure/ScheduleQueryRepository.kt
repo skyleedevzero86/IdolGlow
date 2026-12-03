@@ -44,7 +44,9 @@ class ScheduleQueryRepository {
                 appendLine("from Schedule s")
                 appendLine("where s.userId = :userId")
                 if (cursorSchedule != null) {
-                    appendLine("  and (s.startAt < :cursorStartAt or (s.startAt = :cursorStartAt and s.id < :cursorId))")
+                    appendLine(
+                        "  and (s.startAt < :cursorStartAt or (s.startAt = :cursorStartAt and s.id < :cursorId))",
+                    )
                 }
                 appendLine("order by s.startAt desc, s.id desc")
             }

@@ -18,9 +18,9 @@ object GeoDistanceMeters {
     ): Double {
         val φ1 = Math.toRadians(lat1.toDouble())
         val φ2 = Math.toRadians(lat2.toDouble())
-        val Δφ = Math.toRadians(lat2.toDouble() - lat1.toDouble())
-        val Δλ = Math.toRadians(lng2.toDouble() - lng1.toDouble())
-        val a = sin(Δφ / 2).pow(2) + cos(φ1) * cos(φ2) * sin(Δλ / 2).pow(2)
+        val deltaLatitude = Math.toRadians(lat2.toDouble() - lat1.toDouble())
+        val deltaLongitude = Math.toRadians(lng2.toDouble() - lng1.toDouble())
+        val a = sin(deltaLatitude / 2).pow(2) + cos(φ1) * cos(φ2) * sin(deltaLongitude / 2).pow(2)
         val c = 2 * atan2(sqrt(a), sqrt(1 - a))
         return EARTH_RADIUS_M * c
     }

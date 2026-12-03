@@ -71,7 +71,8 @@ internal object ProductRecommendationMailLayout {
     fun link(
         hrefHtml: String,
         labelHtml: String,
-    ): String = "<a href=\"$hrefHtml\" style=\"color:$ACCENT;font-weight:700;text-decoration:underline;\">$labelHtml</a>"
+    ): String =
+        "<a href=\"$hrefHtml\" style=\"color:$ACCENT;font-weight:700;text-decoration:underline;\">$labelHtml</a>"
 
     fun footnote(textHtml: String): String =
         "<p style=\"margin:0;font-size:12px;line-height:1.8;color:$SUBTLE;\">$textHtml</p>"

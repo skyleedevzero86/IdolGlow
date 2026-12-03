@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 interface ProductReviewReportJpaRepository : JpaRepository<ProductReviewReport, Long> {
     fun countByReviewId(reviewId: Long): Long
 
-    fun existsByReview_IdAndReporterUserId(
+    fun existsByReviewIdAndReporterUserId(
         reviewId: Long,
         reporterUserId: Long,
     ): Boolean

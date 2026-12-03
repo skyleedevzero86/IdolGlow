@@ -62,7 +62,7 @@ class ProductReviewTrustCommandService(
                 ?: throw IllegalArgumentException("리뷰를 찾을 수 없습니다.")
         require(review.product.id == productId) { "상품과 리뷰가 일치하지 않습니다." }
         require(review.userId != reporterUserId) { "본인 리뷰는 신고할 수 없습니다." }
-        require(!reportJpaRepository.existsByReview_IdAndReporterUserId(reviewId, reporterUserId)) {
+        require(!reportJpaRepository.existsByReviewIdAndReporterUserId(reviewId, reporterUserId)) {
             "이미 신고한 리뷰입니다."
         }
 

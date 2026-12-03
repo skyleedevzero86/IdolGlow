@@ -67,7 +67,8 @@ class IdolGlowAdminService(
         )
     }
 
-    override fun findIssue(issueSlug: String): AdminIssueVolumeResponse = AdminIssueVolumeResponse.from(getIssueEntity(issueSlug))
+    override fun findIssue(issueSlug: String): AdminIssueVolumeResponse =
+        AdminIssueVolumeResponse.from(getIssueEntity(issueSlug))
 
     override fun findArticle(
         issueSlug: String,

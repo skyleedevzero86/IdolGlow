@@ -1,8 +1,8 @@
 package com.sleekydz86.idolglow.comment.application
 
 import com.sleekydz86.idolglow.comment.application.dto.CommentReactionSummary
-import com.sleekydz86.idolglow.comment.application.dto.ContentCommentViewer
 import com.sleekydz86.idolglow.comment.application.dto.ContentCommentResult
+import com.sleekydz86.idolglow.comment.application.dto.ContentCommentViewer
 import com.sleekydz86.idolglow.comment.domain.ContentComment
 
 class ContentCommentTreeAssembler(

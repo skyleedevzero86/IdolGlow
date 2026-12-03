@@ -299,8 +299,7 @@ class CommentReportPostgresTest : PostgresIntegrationTest() {
                 viewer,
                 OffsetPageRequest.of(0, 20),
                 false,
-            )
-            .items
+            ).items
             .single()
 
     private fun reportCount(commentId: Long): Long =
@@ -331,7 +330,12 @@ class CommentReportPostgresTest : PostgresIntegrationTest() {
     private fun rejected(action: () -> Unit): CustomException = assertThrows(CustomException::class.java) { action() }
 
     private fun member(role: UserRole = UserRole.USER): User {
-        val suffix = UUID.randomUUID().toString().replace("-", "").take(8)
+        val suffix =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(8)
         val user = User(email = "rp$suffix@test.com", nickname = Nickname.of("p$suffix"), role = role)
         return userJpaRepository.save(user)
     }
