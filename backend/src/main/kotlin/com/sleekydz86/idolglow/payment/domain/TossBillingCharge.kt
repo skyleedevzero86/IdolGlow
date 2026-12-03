@@ -51,8 +51,7 @@ class TossBillingCharge(
     @Column(name = "credit_used", nullable = false)
     val creditUsed: Long = 0L,
 ) : BaseEntity() {
-    fun cancelDeadline(): LocalDateTime? =
-        approvedAt?.takeIf { status == TossBillingChargeStatus.DONE }?.plusDays(CANCEL_WINDOW_DAYS)
+    fun cancelDeadline(): LocalDateTime? = approvedAt?.takeIf { hasCancelableStatus() }?.plusDays(CANCEL_WINDOW_DAYS)
 
     fun assertCancelable(now: LocalDateTime) {
         val (block, reason) =

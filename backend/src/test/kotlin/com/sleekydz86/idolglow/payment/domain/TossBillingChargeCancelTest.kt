@@ -124,6 +124,23 @@ class TossBillingChargeCancelTest {
         assertEquals(TossBillingChargeStatus.DONE, charge.status)
     }
 
+    @DisplayName("결제 키가 없는 결제 완료 회차는 취소 기한을 보내지 않고 취소 중으로 바꿀 수 없다")
+    @Test
+    fun noPaymentKeyHasNoCancelDeadline() {
+        // given
+        val charge = pendingCharge().also { it.markDone(paymentKey = null, raw = null, approvedAt = approvedAt) }
+        val at = approvedAt.plusDays(1)
+
+        // when
+        val deadline = charge.cancelDeadline()
+
+        // then
+        assertEquals(null, deadline)
+        assertEquals(false, charge.isCancelable(at))
+        assertThrows<IllegalArgumentException> { charge.markCanceling(at) }
+        assertEquals(TossBillingChargeStatus.DONE, charge.status)
+    }
+
     private fun pendingCharge(): TossBillingCharge =
         TossBillingCharge(
             userId = 1L,
