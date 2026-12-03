@@ -49,13 +49,13 @@ class BillingChargeCancelService(
         try {
             cancel(userId, chargeId, null, now)
         } catch (error: BillingChargeNotFoundException) {
-            throw CustomException(BillingChargeCancelExceptionType.NOT_FOUND, error)
+            throw CustomException(BillingChargeCancelExceptionType.NOT_FOUND).apply { initCause(error) }
         } catch (error: BillingChargeNotCancelableException) {
-            throw CustomException(typeOf(error.block), error)
+            throw CustomException(typeOf(error.block)).apply { initCause(error) }
         } catch (error: BillingChargeCancelRejectedException) {
-            throw CustomException(BillingChargeCancelExceptionType.CANCEL_REJECTED, error)
+            throw CustomException(BillingChargeCancelExceptionType.CANCEL_REJECTED).apply { initCause(error) }
         } catch (error: BillingCancelPendingException) {
-            throw CustomException(BillingChargeCancelExceptionType.CANCEL_PENDING, error)
+            throw CustomException(BillingChargeCancelExceptionType.CANCEL_PENDING).apply { initCause(error) }
         }
 
     private fun typeOf(block: BillingChargeCancelBlock): BillingChargeCancelExceptionType =

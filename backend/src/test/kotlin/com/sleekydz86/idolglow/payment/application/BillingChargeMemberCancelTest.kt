@@ -11,6 +11,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -55,8 +56,8 @@ class BillingChargeMemberCancelTest {
     @DisplayName("없거나 남의 회차는 같은 404 BILLING_CHARGE_NOT_FOUND 를 보낸다")
     fun missingOrOthersChargeIsNotFound() {
         // given
-        every { txService.prepare(USER_ID, CHARGE_ID, NOW) } throws
-            BillingChargeNotFoundException("결제 회차를 찾을 수 없습니다. chargeId=$CHARGE_ID")
+        val notFound = BillingChargeNotFoundException("결제 회차를 찾을 수 없습니다. chargeId=$CHARGE_ID")
+        every { txService.prepare(USER_ID, CHARGE_ID, NOW) } throws notFound
 
         // when
         val error = memberCancelError()
@@ -64,6 +65,7 @@ class BillingChargeMemberCancelTest {
         // then
         assertEquals("BILLING_CHARGE_NOT_FOUND", error.getExceptionType().errorCode)
         assertEquals(404, error.getExceptionType().httpStatusCode)
+        assertSame(notFound, error.cause)
     }
 
     @Test
