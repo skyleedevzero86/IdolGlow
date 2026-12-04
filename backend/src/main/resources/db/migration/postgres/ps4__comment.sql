@@ -2069,6 +2069,7 @@ COMMENT ON COLUMN products.sale_ends_at IS '판매 종료 일시 Asia/Seoul 기�
 COMMENT ON COLUMN products.product_kind IS '상품 종류. PLACE 장소는 칸마다 허용 인원, GOODS 물건은 상품 전체 허용 개수로 판다';
 COMMENT ON COLUMN products.slot_capacity IS '새로 만드는 시간 칸의 허용 인원. 수정하면 기존 칸에도 같이 맞춘다. 1~10000';
 COMMENT ON COLUMN products.per_member_limit IS '한 회원이 같은 칸 또는 같은 물건 상품에 가질 수 있는 잡아 둔 수와 확정 수 합의 최대. 1~10000';
+COMMENT ON COLUMN products.precautions IS '상품 주의사항 글. 앞뒤 공백을 뺀 1~2000자, 코드 포인트 기준. 없으면 NULL';
 COMMENT ON COLUMN reservation_slots.capacity IS '이 칸의 허용 수. 장소는 인원, 물건 수량 칸은 개수. 1~10000';
 COMMENT ON COLUMN reservation_slots.slot_kind IS '칸 종류. TIME 체험 시간 칸, STOCK 물건 상품의 숨은 수량 칸';
 COMMENT ON COLUMN reservations.quantity IS '예약 한 건의 인원 또는 개수. 1~10000';

@@ -4,6 +4,8 @@ import com.sleekydz86.idolglow.global.support.IdolGlowDateTimes
 import com.sleekydz86.idolglow.notification.application.NotificationCommandService
 import com.sleekydz86.idolglow.notification.domain.NotificationType
 import com.sleekydz86.idolglow.productpackage.reservation.application.dto.SlotWaitlistEntryResponse
+import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationOccupancyRepository
+import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlot
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlotWaitlistEntry
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationStatus
 import com.sleekydz86.idolglow.productpackage.reservation.infrastructure.ReservationJpaRepository
@@ -20,6 +22,7 @@ class ReservationSlotWaitlistService(
     private val reservationSlotWaitlistJpaRepository: ReservationSlotWaitlistJpaRepository,
     private val reservationJpaRepository: ReservationJpaRepository,
     private val notificationCommandService: NotificationCommandService,
+    private val occupancyRepository: ReservationOccupancyRepository,
 ) {
     fun register(
         userId: Long,
@@ -32,7 +35,7 @@ class ReservationSlotWaitlistService(
         require(slot.product.id == productId) { "해당 슬롯은 상품 ID $productId 에 속하지 않습니다." }
 
         val now = LocalDateTime.now()
-        require(slot.isUnavailableForWaitlistRegistration(now)) {
+        require(isFull(slot, now)) {
             "예약 가능한 슬롯에는 웨이팅을 등록할 수 없습니다."
         }
 
@@ -83,7 +86,7 @@ class ReservationSlotWaitlistService(
     fun notifyWaitersForReleasedSlot(reservationSlotId: Long) {
         val slot = reservationSlotJpaRepository.findWithProductById(reservationSlotId) ?: return
         val now = LocalDateTime.now()
-        if (slot.isUnavailableForWaitlistRegistration(now)) {
+        if (isFull(slot, now)) {
             return
         }
 
@@ -115,5 +118,13 @@ class ReservationSlotWaitlistService(
 
     fun clearWaitlistForSlot(reservationSlotId: Long) {
         reservationSlotWaitlistJpaRepository.deleteByReservationSlotId(reservationSlotId)
+    }
+
+    private fun isFull(
+        slot: ReservationSlot,
+        now: LocalDateTime,
+    ): Boolean {
+        val occupied = if (slot.counts.isSingle()) 0 else occupancyRepository.sumOccupiedQuantity(slot.id, now)
+        return slot.isUnavailableForWaitlistRegistration(now, occupied)
     }
 }

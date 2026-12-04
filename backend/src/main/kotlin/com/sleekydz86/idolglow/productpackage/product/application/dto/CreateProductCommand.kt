@@ -23,4 +23,5 @@ data class CreateProductCommand(
     val saleEndsAt: LocalDateTime? = null,
     val slotCapacity: Int? = null,
     val perMemberLimit: Int? = null,
+    val precautions: String? = null,
 )

@@ -121,7 +121,11 @@ class TranslationSourceAdapter(
                 SourceContent.of(
                     type,
                     key,
-                    mapOf("name" to rs.getString("name"), "description" to rs.getString("description")),
+                    mapOf(
+                        "name" to rs.getString("name"),
+                        "description" to rs.getString("description"),
+                        "precautions" to rs.getString("precautions"),
+                    ),
                     true,
                 )
             TranslationContentType.ARTICLE -> {
@@ -158,7 +162,7 @@ class TranslationSourceAdapter(
 
     private fun singleSql(type: TranslationContentType): String =
         when (type) {
-            TranslationContentType.PRODUCT -> "SELECT id, name, description FROM products WHERE id = :id"
+            TranslationContentType.PRODUCT -> "SELECT id, name, description, precautions FROM products WHERE id = :id"
             TranslationContentType.ARTICLE -> ARTICLE_SELECT + ARTICLE_BY_SLUG
             TranslationContentType.GLOW_COMMUNITY_POST ->
                 "SELECT id, title, content_markdown, blinded, deleted_at FROM glow_community_posts WHERE id = :id"
@@ -171,7 +175,7 @@ class TranslationSourceAdapter(
     private fun pageSql(type: TranslationContentType): String =
         when (type) {
             TranslationContentType.PRODUCT ->
-                "SELECT id, name, description FROM products ORDER BY id LIMIT :limit OFFSET :offset"
+                "SELECT id, name, description, precautions FROM products ORDER BY id LIMIT :limit OFFSET :offset"
             TranslationContentType.ARTICLE ->
                 ARTICLE_SELECT + " WHERE i.issue_date <= :today ORDER BY a.id LIMIT :limit OFFSET :offset"
             else -> throw IllegalStateException("미리 번역하지 않는 콘텐츠입니다. type=$type")

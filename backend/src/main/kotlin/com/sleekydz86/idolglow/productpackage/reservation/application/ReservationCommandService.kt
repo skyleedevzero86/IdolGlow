@@ -37,6 +37,7 @@ import com.sleekydz86.idolglow.schedule.domain.Schedule
 import com.sleekydz86.idolglow.schedule.domain.ScheduleRepository
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -66,9 +67,11 @@ class ReservationCommandService(
     @Value("\${reservation.pending-timeout-seconds:900}")
     private val pendingTimeoutSeconds: Long,
 ) {
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     fun createReservation(command: CreateReservationCommand): ReservationCreatedResponse {
         val now = LocalDateTime.now()
         rejectIfSlotTakenByOthers(command, now)
+        lockOwnLiveHoldBeforeSlot(command, now)
         val reservationSlot =
             findReservationTimeSlotByReservationSlotIdWithPessimisticLock(command.reservationSlotId)
         findResumableHold(reservationSlot, command.userId, now)?.let { (held, payment) ->
@@ -440,6 +443,15 @@ class ReservationCommandService(
                 "환불 처리 중입니다. 잠시 후 다시 확인해 주세요."
             }
         throw IllegalArgumentException(message)
+    }
+
+    private fun lockOwnLiveHoldBeforeSlot(
+        command: CreateReservationCommand,
+        now: LocalDateTime,
+    ) {
+        occupancyRepository
+            .findLivePendingIdOfUser(command.reservationSlotId, command.userId, now)
+            ?.let(reservationRepository::findByIdForUpdate)
     }
 
     private fun rejectIfSlotTakenByOthers(

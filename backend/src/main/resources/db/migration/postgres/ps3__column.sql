@@ -1665,3 +1665,10 @@ ALTER TABLE ops_change_request ADD COLUMN IF NOT EXISTS requested_via_user_id BI
 -- 같은 대상의 처리 중 요청 조회
 CREATE INDEX IF NOT EXISTS idx_ops_change_request_type_target
     ON ops_change_request (type, target);
+
+-- ----------------------------------------------------------------------------
+-- [A4] products — 상품 주의사항
+-- ----------------------------------------------------------------------------
+
+-- 주의사항이 없는 상품은 비어 있다
+ALTER TABLE products ADD COLUMN IF NOT EXISTS precautions TEXT;

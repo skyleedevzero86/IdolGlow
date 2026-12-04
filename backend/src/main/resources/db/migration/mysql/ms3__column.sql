@@ -2597,3 +2597,27 @@ DEALLOCATE PREPARE ops_type_target_index_stmt;
 ALTER TABLE ops_change_request
     MODIFY COLUMN type VARCHAR(80) NOT NULL COMMENT '변경 종류. EVENT_MATCH_MERGE(원본을 글로벌 공연에 연결), EVENT_MASTER_MERGE(글로벌 공연끼리 병합), CONTENT_COMMENT_MODERATION(댓글 가리기·풀기), GLOW_POST_MODERATION(GLOW 게시글 가리기·풀기)',
     MODIFY COLUMN target VARCHAR(255) NOT NULL COMMENT '변경 대상. 공연 병합은 공급처|공급처ID, 댓글·게시글 처리는 댓글 ID 또는 게시글 ID';
+
+-- ----------------------------------------------------------------------------
+-- [A4] products — 상품 주의사항
+-- ----------------------------------------------------------------------------
+
+-- 주의사항이 없는 상품은 비어 있다
+
+SET @add_precautions := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD COLUMN precautions TEXT NULL COMMENT ''상품 주의사항 글. 앞뒤 공백을 뺀 1~2000자, 코드 포인트 기준. 없으면 NULL''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND column_name = 'precautions'
+);
+
+PREPARE precautions_stmt FROM @add_precautions;
+
+EXECUTE precautions_stmt;
+
+DEALLOCATE PREPARE precautions_stmt;

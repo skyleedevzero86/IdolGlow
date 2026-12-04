@@ -8,7 +8,7 @@ enum class TranslationContentType(
 ) {
     NOTICE(true, listOf("title", "introduction", "body")),
     EVENT(true, listOf("title", "introduction", "body")),
-    PRODUCT(true, listOf("name", "description")),
+    PRODUCT(true, listOf("name", "description", "precautions")),
     ARTICLE(true, listOf("title", "kicker", "summary")),
     GLOW_COMMUNITY_POST(false, listOf("title", "content")),
     CONTENT_COMMENT(false, listOf("content")),

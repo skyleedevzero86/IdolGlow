@@ -55,6 +55,11 @@ data class CreateProductRequest(
     val slotCapacity: Int? = null,
     @field:Schema(description = "한 회원 최대 인원 1~허용 인원. 비우면 등록 때 4 와 허용 인원 중 작은 값, 수정 때 그대로", example = "4")
     val perMemberLimit: Int? = null,
+    @field:Schema(
+        description = "주의사항 글. 앞뒤 공백을 뺀 2000자 이하, 코드 포인트 기준. 비우거나 빼면 주의사항 없음, 수정 때도 지운다",
+        example = "촬영 30분 전까지 도착해 주세요.",
+    )
+    val precautions: String? = null,
 )
 
 fun CreateProductRequest.toCommand(): CreateProductCommand =
@@ -75,6 +80,7 @@ fun CreateProductRequest.toCommand(): CreateProductCommand =
         saleEndsAt = saleEndsAt,
         slotCapacity = slotCapacity,
         perMemberLimit = perMemberLimit,
+        precautions = precautions,
     )
 
 private fun parseTimeOrNull(value: String?): LocalTime? {

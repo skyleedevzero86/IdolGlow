@@ -28,7 +28,7 @@ class ReservationSlotQueryServiceTest {
             freeCancelDaysNormal = 3,
         )
     private val service =
-        ReservationSlotQueryService(slotRepository, reservationRepository, reservationCommandService, policy)
+        ReservationSlotQueryService(slotRepository, reservationRepository, reservationCommandService, policy, mockk())
     private val now = LocalDateTime.of(2026, 12, 1, 10, 0)
 
     @DisplayName("R9 시작 시각이 지금과 같은 슬롯은 빼고 1시간 뒤 슬롯부터 회원 가격과 오픈 시각을 함께 준다")

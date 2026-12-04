@@ -102,6 +102,10 @@ class Product(
     var saleUnit: ProductSaleUnit = ProductSaleUnit()
         protected set
 
+    @Embedded
+    var precautions: ProductPrecautions? = null
+        internal set
+
     @get:Transient
     val optionsMinPrice: BigDecimal
         get() =

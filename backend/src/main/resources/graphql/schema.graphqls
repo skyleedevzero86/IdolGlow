@@ -226,6 +226,7 @@ type ProductDetail {
     saleStartsAt: String
     saleEndsAt: String
     saleStatus: ProductSaleStatus!
+    precautions: String
 }
 
 type FestivalEvent {
@@ -979,6 +980,7 @@ input CreateProductInput {
     saleEndsAt: String
     slotCapacity: Int
     perMemberLimit: Int
+    precautions: String
 }
 
 input CreateAdminReservationSlotsInput {

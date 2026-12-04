@@ -11,6 +11,7 @@ import com.sleekydz86.idolglow.productpackage.product.application.event.ProductL
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
 import com.sleekydz86.idolglow.productpackage.product.domain.ProductKind
 import com.sleekydz86.idolglow.productpackage.product.domain.ProductSaleUnit
+import com.sleekydz86.idolglow.productpackage.product.domain.changePrecautions
 import com.sleekydz86.idolglow.productpackage.product.domain.changeSalePeriod
 import com.sleekydz86.idolglow.productpackage.product.infrastructure.ProductCommandRepository
 import com.sleekydz86.idolglow.productpackage.product.infrastructure.TourAttractionPicksJsonCodec
@@ -54,6 +55,7 @@ class ProductCommandService(
             TourAttractionPicksJsonCodec.encode(command.tourAttractionPicks, objectMapper)
         applyEventSale(product, command.event)
         product.changeSalePeriod(command.saleStartsAt, command.saleEndsAt)
+        product.changePrecautions(command.precautions)
         applySaleUnitOnCreate(product, command)
         val saved = productCommandRepository.save(product)
 
@@ -92,6 +94,7 @@ class ProductCommandService(
         )
         applyEventSale(product, command.event)
         product.changeSalePeriod(command.saleStartsAt, command.saleEndsAt)
+        product.changePrecautions(command.precautions)
         product.replaceOptions(options)
         product.replaceTags(command.tagNames)
         product.tourAttractionPicksJson =

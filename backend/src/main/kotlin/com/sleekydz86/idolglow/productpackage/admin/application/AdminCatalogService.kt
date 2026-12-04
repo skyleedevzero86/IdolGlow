@@ -15,6 +15,7 @@ import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationRepo
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlot
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlotRepository
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -90,6 +91,7 @@ class AdminCatalogService(
         return findSlots(productId)
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     fun updateProduct(
         productId: Long,
         command: CreateProductCommand,
