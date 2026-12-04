@@ -9,16 +9,18 @@ import com.sleekydz86.idolglow.productpackage.product.domain.dto.ProductBrowseRe
 import com.sleekydz86.idolglow.productpackage.product.domain.dto.ProductPagingQueryResponse
 import com.sleekydz86.idolglow.productpackage.product.domain.dto.ProductSearchCriteria
 import com.sleekydz86.idolglow.productpackage.product.domain.dto.ProductSpecificResponse
-import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
+import com.sleekydz86.idolglow.productpackage.wishcategory.application.WishCategoryQueryService
 import java.time.LocalDate
 import java.time.LocalDateTime
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 
 @Transactional(readOnly = true)
 @Service
 class ProductQueryService(
     private val productRepository: ProductRepository,
     private val aggregateImageQueryService: AggregateImageQueryService,
+    private val wishCategoryQueryService: WishCategoryQueryService,
 ) {
     fun findProductsByNoOffset(
         lastId: Long?,
@@ -36,10 +38,15 @@ class ProductQueryService(
     }
 
     fun browseProducts(params: ProductBrowseParams): ProductBrowseResult {
+        val wishFilter = wishCategoryQueryService.productFilter(params.wishCategoryId, params.wishGroup)
         var sort = params.sort
         if (sort == ProductSort.DISTANCE && (params.nearLatitude == null || params.nearLongitude == null)) {
             sort = ProductSort.NEWEST
         }
+        if (wishFilter.hot) {
+            sort = ProductSort.POPULARITY
+        }
+        val now = LocalDateTime.now(IdolGlowDateTimes.ZONE)
         val offset = (params.offset ?: 0).coerceIn(0, MAX_BROWSE_OFFSET)
         val keyword =
             params.keyword
@@ -66,9 +73,11 @@ class ProductQueryService(
                 nearLatitude = params.nearLatitude,
                 nearLongitude = params.nearLongitude,
                 radiusMeters = radius,
-                now = LocalDateTime.now(IdolGlowDateTimes.ZONE),
+                now = now,
                 today = LocalDate.now(IdolGlowDateTimes.ZONE),
-                eventOnly = params.eventOnly,
+                eventOnly = params.eventOnly || wishFilter.eventOnly,
+                anyTags = wishFilter.anyTags,
+                hotSince = if (wishFilter.hot) now.minusDays(HOT_WINDOW_DAYS) else null,
             )
         val slice = productRepository.browseProducts(criteria)
         val thumbs = aggregateImageQueryService.firstProductImageUrlByProductIds(slice.items.map { it.id })
@@ -99,5 +108,6 @@ class ProductQueryService(
         private const val MAX_BROWSE_OFFSET = 500
         private const val MAX_KEYWORD_LENGTH = 200
         private const val MAX_RADIUS_METERS = 200_000
+        const val HOT_WINDOW_DAYS = 30L
     }
 }

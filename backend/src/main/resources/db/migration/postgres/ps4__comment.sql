@@ -2078,3 +2078,21 @@ COMMENT ON COLUMN ops_change_request.requested_via_user_id IS '요청을 실제�
 COMMENT ON COLUMN ops_change_request.type IS '변경 종류. EVENT_MATCH_MERGE(원본을 글로벌 공연에 연결), EVENT_MASTER_MERGE(글로벌 공연끼리 병합), CONTENT_COMMENT_MODERATION(댓글 가리기·풀기), GLOW_POST_MODERATION(GLOW 게시글 가리기·풀기)';
 
 COMMENT ON COLUMN ops_change_request.target IS '변경 대상. 공연 병합은 공급처|공급처ID, 댓글·게시글 처리는 댓글 ID 또는 게시글 ID';
+
+-- WISH 분류
+COMMENT ON TABLE wish_categories IS 'WISH 분류. 관리자가 추가, 수정, 숨김';
+COMMENT ON COLUMN wish_categories.group_code IS '묶음. TRAVEL 여행, BEAUTY K 뷰티 탐험';
+COMMENT ON COLUMN wish_categories.filter_type IS '거르는 방식. TAG 이은 태그 중 하나, EVENT_SALE 할인 중, HOT 최근 30일 찜 많은 순';
+COMMENT ON COLUMN wish_categories.name_ko IS '한국어 이름. 앞뒤 공백을 뺀 1~30자';
+COMMENT ON COLUMN wish_categories.name_en IS '영어 이름. 비면 한국어 이름을 보임';
+COMMENT ON COLUMN wish_categories.name_ja IS '일본어 이름. 비면 한국어 이름을 보임';
+COMMENT ON COLUMN wish_categories.name_zh IS '중국어 이름. 비면 한국어 이름을 보임';
+COMMENT ON COLUMN wish_categories.name_key IS '겹침 비교용 이름. 공백 정리 뒤 영문 소문자';
+COMMENT ON COLUMN wish_categories.sort_order IS '묶음 안 순서. 0 이상, 작을수록 앞';
+COMMENT ON COLUMN wish_categories.visible IS '공개 여부. 숨기면 공개 조회와 상품 거르기에서 빠짐';
+COMMENT ON COLUMN wish_categories.icon_url IS '아이콘 주소. / 로 시작하는 사이트 경로 또는 https 주소';
+COMMENT ON COLUMN wish_categories.created_at IS '행 생성 시각';
+COMMENT ON COLUMN wish_categories.updated_at IS '행 수정 시각';
+COMMENT ON TABLE wish_category_tags IS 'WISH 분류에 이은 상품 태그. 분류를 지우면 함께 지움';
+COMMENT ON COLUMN wish_category_tags.category_id IS 'wish_categories.id';
+COMMENT ON COLUMN wish_category_tags.tag_name IS '이은 상품 태그 이름. product_tag.tag_name 과 같은 값으로 거름';

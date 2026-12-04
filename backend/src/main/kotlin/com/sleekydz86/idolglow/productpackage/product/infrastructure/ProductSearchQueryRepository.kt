@@ -20,17 +20,50 @@ class ProductSearchQueryRepository(
 
     fun findOrderedProductIds(criteria: ProductSearchCriteria): List<Long> {
         val sql =
-            when (criteria.sort) {
-                ProductSort.NEWEST -> buildNewestSql(criteria)
-                ProductSort.POPULARITY -> buildAggregateSortSql(criteria, AggregateSortMode.POPULARITY)
-                ProductSort.RATING -> buildAggregateSortSql(criteria, AggregateSortMode.RATING)
-                ProductSort.REVIEW_COUNT -> buildAggregateSortSql(criteria, AggregateSortMode.REVIEW_COUNT)
-                ProductSort.DISTANCE -> buildDistanceSortSql(criteria)
+            when {
+                criteria.hotSince != null -> buildHotSortSql(criteria)
+                else -> sortedSql(criteria)
             }
 
         @Suppress("UNCHECKED_CAST")
         val rows = createBoundQuery(sql).resultList as List<Number>
         return rows.map { it.toLong() }
+    }
+
+    private fun sortedSql(criteria: ProductSearchCriteria): BuiltSql =
+        when (criteria.sort) {
+            ProductSort.NEWEST -> buildNewestSql(criteria)
+            ProductSort.POPULARITY -> buildAggregateSortSql(criteria, AggregateSortMode.POPULARITY)
+            ProductSort.RATING -> buildAggregateSortSql(criteria, AggregateSortMode.RATING)
+            ProductSort.REVIEW_COUNT -> buildAggregateSortSql(criteria, AggregateSortMode.REVIEW_COUNT)
+            ProductSort.DISTANCE -> buildDistanceSortSql(criteria)
+        }
+
+    private fun buildHotSortSql(c: ProductSearchCriteria): BuiltSql {
+        val params =
+            linkedMapOf<String, Any>(
+                "size" to c.size,
+                "offset" to c.offset,
+            )
+        val join = locationJoinClause(c)
+        val filter = filterWhereClause(c, params)
+        val geo = geoWhereClause(c, params)
+        val sql =
+            """
+            SELECT t.pid FROM (
+                SELECT p.id AS pid,
+                    (SELECT COUNT(*) FROM wishes hw WHERE hw.product_id = p.id AND hw.created_at >= :hotSince) AS hc,
+                    p.wish_count AS wc
+                FROM products p
+                $join
+                WHERE 1 = 1
+                $filter
+                $geo
+            ) t
+            ORDER BY t.hc DESC, t.wc DESC, t.pid DESC
+            LIMIT :size OFFSET :offset
+            """.trimIndent()
+        return BuiltSql(sql, params)
     }
 
     fun countProducts(criteria: ProductSearchCriteria): Long {
@@ -300,6 +333,29 @@ class ProductSearchQueryRepository(
             )
         }
         sb.append(eventWhereClause(c, params))
+        sb.append(wishCategoryWhereClause(c, params))
+        return sb.toString()
+    }
+
+    private fun wishCategoryWhereClause(
+        c: ProductSearchCriteria,
+        params: MutableMap<String, Any>,
+    ): String {
+        val sb = StringBuilder()
+        c.anyTags?.let { tags ->
+            if (tags.isEmpty()) {
+                sb.append(" AND 1 = 0 ")
+            } else {
+                params["anyTags"] = tags
+                sb.append(" AND EXISTS (SELECT 1 FROM product_tag pta ")
+                sb.append("WHERE pta.product_id = p.id AND pta.tag_name IN (:anyTags)) ")
+            }
+        }
+        c.hotSince?.let { since ->
+            params["hotSince"] = since
+            sb.append(" AND EXISTS (SELECT 1 FROM wishes hwx ")
+            sb.append("WHERE hwx.product_id = p.id AND hwx.created_at >= :hotSince) ")
+        }
         return sb.toString()
     }
 

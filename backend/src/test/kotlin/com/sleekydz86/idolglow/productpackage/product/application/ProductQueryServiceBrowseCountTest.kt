@@ -5,6 +5,8 @@ import com.sleekydz86.idolglow.productpackage.product.adapter.web.ProductBrowseR
 import com.sleekydz86.idolglow.productpackage.product.domain.ProductRepository
 import com.sleekydz86.idolglow.productpackage.product.domain.dto.ProductBrowseResult
 import com.sleekydz86.idolglow.productpackage.product.domain.dto.ProductSearchCriteria
+import com.sleekydz86.idolglow.productpackage.wishcategory.application.WishCategoryQueryService
+import com.sleekydz86.idolglow.productpackage.wishcategory.application.dto.WishCategoryProductFilter
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -18,7 +20,11 @@ import org.junit.jupiter.params.provider.CsvSource
 class ProductQueryServiceBrowseCountTest {
     private val productRepository = mockk<ProductRepository>()
     private val images = mockk<AggregateImageQueryService>()
-    private val service = ProductQueryService(productRepository, images)
+    private val wishCategories =
+        mockk<WishCategoryQueryService> {
+            every { productFilter(any(), any()) } returns WishCategoryProductFilter.NONE
+        }
+    private val service = ProductQueryService(productRepository, images, wishCategories)
 
     @DisplayName("목록 응답의 totalCount 는 같은 검색 조건으로 센 값이고 eventOnly 가 조건에 실린다")
     @Test

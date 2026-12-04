@@ -47,6 +47,8 @@ class ProductController(
         @RequestParam(required = false) nearLongitude: String?,
         @RequestParam(required = false) radiusMeters: Int?,
         @RequestParam(required = false) eventOnly: Boolean?,
+        @RequestParam(required = false) wishCategoryId: Long?,
+        @RequestParam(required = false) wishGroup: String?,
     ): ResponseEntity<ProductBrowseResult> {
         val resolvedSize = (size ?: 20).coerceIn(1, 50)
         val params =
@@ -66,6 +68,8 @@ class ProductController(
                 nearLongitude = nearLongitude,
                 radiusMeters = radiusMeters,
                 eventOnly = eventOnly,
+                wishCategoryId = wishCategoryId,
+                wishGroup = wishGroup,
             )
         return ResponseEntity.ok(productQueryService.browseProducts(params))
     }

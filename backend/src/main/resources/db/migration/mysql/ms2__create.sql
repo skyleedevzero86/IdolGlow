@@ -1968,3 +1968,36 @@ CREATE TABLE IF NOT EXISTS lucky_draw_wishes (
     CONSTRAINT fk_lucky_draw_wishes_user FOREIGN KEY (user_id) REFERENCES users (id),
     CONSTRAINT fk_lucky_draw_wishes_draw FOREIGN KEY (lucky_draw_id) REFERENCES lucky_draws (id) ON DELETE CASCADE
 ) COMMENT='회원의 응모 행사 찜. 행사를 지우면 함께 지움';
+
+-- ---
+-- wish_categories, wish_category_tags: WISH 분류와 분류에 이은 상품 태그
+-- 같은 묶음 안에서 비교용 이름은 겹칠 수 없다. 분류를 지우면 이은 태그도 함께 지운다
+-- ---
+CREATE TABLE IF NOT EXISTS wish_categories (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT 'WISH 분류 PK',
+    group_code VARCHAR(20) NOT NULL COMMENT '묶음. TRAVEL 여행, BEAUTY K 뷰티 탐험',
+    filter_type VARCHAR(20) NOT NULL COMMENT '거르는 방식. TAG 이은 태그 중 하나, EVENT_SALE 할인 중, HOT 최근 30일 찜 많은 순',
+    name_ko VARCHAR(30) NOT NULL COMMENT '한국어 이름. 앞뒤 공백을 뺀 1~30자',
+    name_en VARCHAR(30) NULL COMMENT '영어 이름. 비면 한국어 이름을 보임',
+    name_ja VARCHAR(30) NULL COMMENT '일본어 이름. 비면 한국어 이름을 보임',
+    name_zh VARCHAR(30) NULL COMMENT '중국어 이름. 비면 한국어 이름을 보임',
+    name_key VARCHAR(60) NOT NULL COMMENT '겹침 비교용 이름. 공백 정리 뒤 영문 소문자',
+    sort_order INT NOT NULL DEFAULT 0 COMMENT '묶음 안 순서. 0 이상, 작을수록 앞',
+    visible BOOLEAN NOT NULL DEFAULT TRUE COMMENT '공개 여부. 숨기면 공개 조회와 상품 거르기에서 빠짐',
+    icon_url VARCHAR(500) NULL COMMENT '아이콘 주소. / 로 시작하는 사이트 경로 또는 https 주소',
+    created_at DATETIME(6) NOT NULL COMMENT '행 생성 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_wish_categories_group_name UNIQUE (group_code, name_key),
+    CONSTRAINT chk_wish_categories_group CHECK (group_code IN ('TRAVEL', 'BEAUTY')),
+    CONSTRAINT chk_wish_categories_filter CHECK (filter_type IN ('TAG', 'EVENT_SALE', 'HOT')),
+    CONSTRAINT chk_wish_categories_sort CHECK (sort_order >= 0),
+    INDEX idx_wish_categories_group_order (group_code, sort_order, id)
+) COMMENT='WISH 분류. 관리자가 추가, 수정, 숨김';
+
+CREATE TABLE IF NOT EXISTS wish_category_tags (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT 'WISH 분류 태그 PK',
+    category_id BIGINT NOT NULL COMMENT 'wish_categories.id',
+    tag_name VARCHAR(50) NOT NULL COMMENT '이은 상품 태그 이름. product_tag.tag_name 과 같은 값으로 거름',
+    CONSTRAINT uk_wish_category_tags_category_tag UNIQUE (category_id, tag_name),
+    CONSTRAINT fk_wish_category_tags_category FOREIGN KEY (category_id) REFERENCES wish_categories (id) ON DELETE CASCADE
+) COMMENT='WISH 분류에 이은 상품 태그. 분류를 지우면 함께 지움';

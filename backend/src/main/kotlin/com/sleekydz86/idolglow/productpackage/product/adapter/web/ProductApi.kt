@@ -56,6 +56,10 @@ interface ProductApi {
         radiusMeters: Int?,
         @Parameter(description = "이벤트 할인 중인 상품만(한국 날짜 기준 할인 시작일 이상·종료일 이하)")
         eventOnly: Boolean?,
+        @Parameter(description = "WISH 분류 ID. 태그 분류는 이은 태그 중 하나, 할인 중·최근 30일 찜 많은 순 분류는 그 방식으로 거름")
+        wishCategoryId: Long?,
+        @Parameter(description = "WISH 묶음 전체 TRAVEL, BEAUTY. 그 묶음 태그 분류의 태그 중 하나라도 가진 상품")
+        wishGroup: String?,
     ): ResponseEntity<ProductBrowseResult>
 
     @Operation(

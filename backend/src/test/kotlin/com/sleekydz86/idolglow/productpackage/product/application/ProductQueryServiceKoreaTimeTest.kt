@@ -7,22 +7,28 @@ import com.sleekydz86.idolglow.productpackage.product.domain.ProductRepository
 import com.sleekydz86.idolglow.productpackage.product.domain.ProductSort
 import com.sleekydz86.idolglow.productpackage.product.domain.dto.ProductBrowseResult
 import com.sleekydz86.idolglow.productpackage.product.domain.dto.ProductSearchCriteria
+import com.sleekydz86.idolglow.productpackage.wishcategory.application.WishCategoryQueryService
+import com.sleekydz86.idolglow.productpackage.wishcategory.application.dto.WishCategoryProductFilter
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalDateTime
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
-import java.time.Duration
-import java.time.LocalDate
-import java.time.LocalDateTime
 
 @DisplayName("상품 목록 조회의 현재 시각")
 class ProductQueryServiceKoreaTimeTest {
     private val productRepository = mockk<ProductRepository>()
     private val images = mockk<AggregateImageQueryService>()
-    private val service = ProductQueryService(productRepository, images)
+    private val wishCategories =
+        mockk<WishCategoryQueryService> {
+            every { productFilter(any(), any()) } returns WishCategoryProductFilter.NONE
+        }
+    private val service = ProductQueryService(productRepository, images, wishCategories)
 
     @DisplayName("상품 목록 조건에 한국 현재 시각과 한국 오늘 날짜를 넣는다")
     @Test

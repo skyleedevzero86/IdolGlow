@@ -23,6 +23,8 @@ data class ProductSearchCriteria(
     val now: LocalDateTime,
     val today: LocalDate,
     val eventOnly: Boolean = false,
+    val anyTags: List<String>? = null,
+    val hotSince: LocalDateTime? = null,
 ) {
     val effectiveTagNames: List<String> =
         buildList {

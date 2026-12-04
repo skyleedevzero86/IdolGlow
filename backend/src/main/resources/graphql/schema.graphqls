@@ -24,6 +24,8 @@ type Query {
         nearLongitude: String
         radiusMeters: Int
         eventOnly: Boolean
+        wishCategoryId: ID
+        wishGroup: String
     ): ProductSlice!
     product(id: ID!): ProductDetail!
     popularProducts(size: Int = 10): [ProductRanking!]!
@@ -89,6 +91,8 @@ type Query {
     adminSurveyParticipants(formId: ID!, page: Int = 0, size: Int = 20): SurveyParticipantPage!
     eventContent(globalId: ID!): EventContent
     adminCommentReports(page: Int = 0, size: Int = 20): AdminCommentReportPage!
+    wishCategories: [WishCategory!]!
+    adminWishCategories: [WishCategory!]!
 }
 
 type EventContent {
@@ -147,6 +151,9 @@ type Mutation {
     adminWithdrawBillingCancel(subscriptionId: ID!, reason: String!): AdminBillingAction!
     adminChangeBillingPlan(subscriptionId: ID!, input: AdminBillingPlanChangeInput!): AdminBillingAction!
     adminRetryBillingCharge(subscriptionId: ID!, chargeId: ID!, methodId: ID!, reason: String!): AdminBillingAction!
+    createWishCategory(input: WishCategoryInput!): WishCategory!
+    updateWishCategory(id: ID!, input: WishCategoryInput!): WishCategory!
+    setWishCategoryVisible(id: ID!, visible: Boolean!): WishCategory!
 }
 
 type ProductSlice {
@@ -1377,4 +1384,30 @@ type ProductImage {
     sortOrder: Int!
     originalFilename: String!
     fileSize: String!
+}
+
+type WishCategory {
+    id: ID!
+    group: String!
+    filterType: String!
+    nameKo: String!
+    nameEn: String
+    nameJa: String
+    nameZh: String
+    tags: [String!]!
+    sortOrder: Int!
+    visible: Boolean!
+    iconUrl: String
+}
+
+input WishCategoryInput {
+    group: String!
+    filterType: String!
+    nameKo: String!
+    nameEn: String
+    nameJa: String
+    nameZh: String
+    tags: [String!]
+    sortOrder: Int
+    iconUrl: String
 }
