@@ -141,7 +141,8 @@ class SignupVerificationService(
         sendMail(
             to = user.email,
             subject = "[IdolGlow] 가입 아이디 확인이 필요합니다",
-            plainTextBody = "가입한 아이디가 맞으면 확인 링크를 눌러 주세요.\n맞지 않으면 거부 링크를 눌러 계정을 정지할 수 있습니다.\n확인:$confirmUrl\n거부:$denyUrl",
+            plainTextBody =
+                "가입한 아이디가 맞으면 확인 링크를 눌러 주세요.\n맞지 않으면 거부 링크를 눌러 계정을 정지할 수 있습니다.\n확인:$confirmUrl\n거부:$denyUrl",
             htmlBody =
                 """
                 <p>가입한 아이디(<strong>${user.nickname.value}</strong>)가 맞는지 확인해 주세요.</p>

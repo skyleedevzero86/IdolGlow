@@ -8,7 +8,8 @@ import org.springframework.stereotype.Repository
 class UserSurveyRepositoryImpl(
     private val userSurveyJpaRepository: UserSurveyJpaRepository,
 ) : UserSurveyRepository {
-    override fun findByUserId(userId: Long): UserSurvey? = userSurveyJpaRepository.findFirstByUserIdOrderByIdDesc(userId)
+    override fun findByUserId(userId: Long): UserSurvey? =
+        userSurveyJpaRepository.findFirstByUserIdOrderByIdDesc(userId)
 
     override fun existsByUserId(userId: Long): Boolean = userSurveyJpaRepository.existsByUserId(userId)
 

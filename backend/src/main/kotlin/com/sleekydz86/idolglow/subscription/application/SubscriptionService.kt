@@ -123,7 +123,9 @@ class SubscriptionService(
     }
 
     @Transactional
-    override fun upsertDispatchSchedule(command: UpsertSubscriptionDispatchScheduleCommand): SubscriptionScheduleResult {
+    override fun upsertDispatchSchedule(
+        command: UpsertSubscriptionDispatchScheduleCommand,
+    ): SubscriptionScheduleResult {
         val dispatchTime = LocalTime.parse(command.dispatchTime.trim())
         val existing = subscriptionDispatchSchedulePort.findByContentType(command.contentType)
 

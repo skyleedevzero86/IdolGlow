@@ -15,6 +15,7 @@ import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationRepo
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlot
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlotRepository
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -33,6 +34,8 @@ class AdminCatalogService(
     private val reservationSlotRepository: ReservationSlotRepository,
     private val imageEventPublisher: ImageEventPublisher,
     private val adminAuditService: AdminAuditService,
+    private val productSlotRangeService: ProductSlotRangeService,
+    private val productCapacityService: ProductCapacityService,
 ) {
     fun findSlots(productId: Long): List<AdminReservationSlotResponse> =
         reservationSlotRepository
@@ -75,6 +78,7 @@ class AdminCatalogService(
                             startTime = startTime,
                             endTime = startTime.plusHours(1),
                             adminNote = adminNote,
+                            initialCapacity = product.saleUnit.slotCapacity,
                         ),
                     )
                     existingKeys += key
@@ -87,11 +91,14 @@ class AdminCatalogService(
         return findSlots(productId)
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     fun updateProduct(
         productId: Long,
         command: CreateProductCommand,
     ) {
         productCommandService.updateProduct(productId, command)
+        productSlotRangeService.realign(productId, command)
+        productCapacityService.apply(productId, command)
         adminAuditService.log(
             actionCode = "PRODUCT_UPDATE",
             targetType = "PRODUCT",

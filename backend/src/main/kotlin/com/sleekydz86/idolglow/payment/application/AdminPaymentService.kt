@@ -110,7 +110,12 @@ class AdminPaymentService(
                         month = month.format(MONTH_FORMAT),
                         totalCount = list.size.toLong(),
                         succeededCount = list.count { it.status == PaymentStatus.SUCCEEDED }.toLong(),
-                        failedCount = list.count { it.status == PaymentStatus.FAILED || it.status == PaymentStatus.EXPIRED }.toLong(),
+                        failedCount =
+                            list
+                                .count {
+                                    it.status == PaymentStatus.FAILED ||
+                                        it.status == PaymentStatus.EXPIRED
+                                }.toLong(),
                         canceledCount =
                             list
                                 .count {

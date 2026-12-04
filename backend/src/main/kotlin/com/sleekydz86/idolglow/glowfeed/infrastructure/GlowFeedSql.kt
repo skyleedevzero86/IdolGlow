@@ -33,7 +33,7 @@ internal object GlowFeedSql {
         "SELECT 'COMMENT' AS kind, c.id AS ref_id, c.created_at AS sort_at, 'CONTENT_COMMENT' AS like_type, " +
             "CONCAT(c.id, '') AS like_key, c.target_type AS view_type, c.target_key AS view_key, 0 AS base_likes " +
             "FROM content_comments c " +
-            "WHERE c.deleted_at IS NULL " +
+            "WHERE c.deleted_at IS NULL AND c.blinded = FALSE " +
             "AND c.target_type IN ('ARTICLE', 'PRODUCT', 'GLOW_COMMUNITY_POST', 'EVENT_INFO', 'GLOW', 'ARCHIVE') " +
             "AND NOT EXISTS (SELECT 1 FROM glow_community_posts gp " +
             "WHERE c.target_type = 'GLOW_COMMUNITY_POST' AND CONCAT(gp.id, '') = c.target_key " +
@@ -44,6 +44,17 @@ internal object GlowFeedSql {
             "'GLOW_COMMUNITY_POST' AS like_type, CONCAT(p.id, '') AS like_key, 'GLOW_COMMUNITY_POST' AS view_type, " +
             "CONCAT(p.id, '') AS view_key, p.like_count AS base_likes " +
             "FROM glow_community_posts p WHERE p.deleted_at IS NULL AND p.blinded = FALSE"
+
+    private const val LIKED_EVENT =
+        "SELECT 'EVENT' AS kind, r.id AS ref_id, r.created_at AS sort_at, 'EVENT_INFO' AS like_type, " +
+            "CONCAT(r.source, ':', r.source_id) AS like_key, 'EVENT_INFO' AS view_type, " +
+            "CONCAT(r.source, ':', r.source_id) AS view_key, 0 AS base_likes FROM event_source_ref r"
+
+    private const val MY_LIKES =
+        "SELECT cl.target_type AS like_type, cl.target_key AS like_key, cl.created_at AS liked_at, cl.id AS like_id " +
+            "FROM content_likes cl WHERE cl.user_id = :userId " +
+            "UNION ALL SELECT 'GLOW_COMMUNITY_POST' AS like_type, CONCAT(gl.post_id, '') AS like_key, " +
+            "gl.created_at AS liked_at, gl.id AS like_id FROM glow_community_likes gl WHERE gl.user_id = :userId"
 
     private const val NEWEST_FIRST = "ORDER BY feed.sort_at DESC, feed.kind ASC, feed.ref_id DESC"
 
@@ -69,6 +80,16 @@ internal object GlowFeedSql {
         "SELECT feed.* FROM (${union(kinds, capEvents = false)}) feed $LIKE_COUNTS $VIEWER_COUNTS " +
             "ORDER BY (feed.base_likes + COALESCE(lk.cnt, 0) + COALESCE(vw.cnt, 0)) DESC, " +
             "feed.sort_at DESC, feed.ref_id DESC LIMIT 1"
+
+    fun likedBy(): String {
+        val branches =
+            GlowFeedKind.entries.joinToString(" UNION ALL ") { kind ->
+                if (kind == GlowFeedKind.EVENT) LIKED_EVENT else branch(kind, capEvents = false)
+            }
+        return "SELECT feed.* FROM ($branches) feed JOIN ($MY_LIKES) ml " +
+            "ON ml.like_type = feed.like_type AND ml.like_key = feed.like_key " +
+            "ORDER BY ml.liked_at DESC, ml.like_id DESC LIMIT :limit"
+    }
 
     private fun union(
         kinds: List<GlowFeedKind>,

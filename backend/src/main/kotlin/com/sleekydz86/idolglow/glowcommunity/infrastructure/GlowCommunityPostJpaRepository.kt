@@ -54,6 +54,19 @@ interface GlowCommunityPostJpaRepository :
     )
     fun findReported(pageable: Pageable): Page<GlowCommunityPost>
 
+    @Query(
+        """
+        select p from GlowCommunityPost p
+        where p.reportCount > 0 and p.deletedAt is null
+        order by case when p.blinded = true and p.blindReason = :autoReason then 1 else 0 end desc,
+            p.reportCount desc, p.lastReportedAt desc, p.id desc
+        """,
+    )
+    fun findModerationQueue(
+        @Param("autoReason") autoReason: String,
+        pageable: Pageable,
+    ): List<GlowCommunityPost>
+
     @Query("select p from GlowCommunityPost p where p.deletedAt is null and p.blinded = false")
     fun findVisible(pageable: Pageable): List<GlowCommunityPost>
 

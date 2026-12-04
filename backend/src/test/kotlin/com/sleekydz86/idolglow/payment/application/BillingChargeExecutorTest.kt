@@ -12,6 +12,7 @@ import com.sleekydz86.idolglow.payment.infrastructure.TossApiResponse
 import com.sleekydz86.idolglow.payment.infrastructure.TossBillingChargeAttemptJpaRepository
 import com.sleekydz86.idolglow.payment.infrastructure.TossBillingChargeJpaRepository
 import com.sleekydz86.idolglow.payment.infrastructure.TossBillingMethodJpaRepository
+import com.sleekydz86.idolglow.payment.infrastructure.TossBillingPlanChangeJpaRepository
 import com.sleekydz86.idolglow.payment.infrastructure.TossBillingSubscriptionJpaRepository
 import com.sleekydz86.idolglow.payment.infrastructure.TossPaymentsApiClient
 import com.sleekydz86.idolglow.user.user.domain.UserRepository
@@ -36,6 +37,7 @@ class BillingChargeExecutorTest {
     private val methodRepository = mockk<TossBillingMethodJpaRepository>()
     private val tossPaymentsApiClient = mockk<TossPaymentsApiClient>()
     private val userRepository = mockk<UserRepository>(relaxed = true)
+    private val planChangeRepository = mockk<TossBillingPlanChangeJpaRepository>(relaxed = true)
     private val notificationCommandService = mockk<NotificationCommandService>(relaxed = true)
     private val objectMapper = ObjectMapper()
 
@@ -51,6 +53,7 @@ class BillingChargeExecutorTest {
                 attemptRepository = attemptRepository,
                 methodRepository = methodRepository,
                 userRepository = userRepository,
+                settlement = BillingChargeSettlement(subscriptionRepository, planChangeRepository),
             )
         executor = BillingChargeExecutor(txService, tossPaymentsApiClient, notificationCommandService)
     }
@@ -113,7 +116,7 @@ class BillingChargeExecutorTest {
                 billingKey = "bk",
                 customerKey = storedKey,
                 amount = BillingDefaults.MONTHLY_AMOUNT,
-                orderId = "sub-12-202611-a1",
+                orderId = "$orderId-a1",
                 orderName = any(),
                 customerEmail = any(),
                 customerName = any(),
@@ -145,7 +148,7 @@ class BillingChargeExecutorTest {
                 billingKey = "bk",
                 customerKey = storedKey,
                 amount = BillingDefaults.MONTHLY_AMOUNT,
-                orderId = "sub-12-202611-a1",
+                orderId = "$orderId-a1",
                 orderName = any(),
                 customerEmail = any(),
                 customerName = any(),
@@ -154,15 +157,21 @@ class BillingChargeExecutorTest {
         }
     }
 
-    @DisplayName("회차 orderId 는 구독과 연월로 고정된다")
+    @DisplayName("회차 orderId 는 구독과 결제 예정 시각으로 고정된다")
     @Test
-    fun periodOrderIdUsesSubscriptionAndYearMonth() {
+    fun periodOrderIdUsesSubscriptionAndDueTime() {
         // given
+        val due = LocalDateTime.of(2026, 11, 15, 10, 0, 5)
+        val sameMonthLater = LocalDateTime.of(2026, 11, 28, 17, 30)
+
         // when
-        val due = LocalDateTime.of(2026, 11, 15, 10, 0)
+        val orderId = BillingChargeExecutor.periodOrderId(12L, due)
+
         // then
-        assertEquals("sub-12-202611", BillingChargeExecutor.periodOrderId(12L, due))
-        assertEquals("sub-12-202611-a2", BillingChargeExecutor.attemptOrderId("sub-12-202611", 2))
+        assertEquals("sub-12-20261115100005", orderId)
+        assertEquals(orderId, BillingChargeExecutor.periodOrderId(12L, due))
+        assertEquals("sub-12-20261128173000", BillingChargeExecutor.periodOrderId(12L, sameMonthLater))
+        assertEquals("sub-12-20261115100005-a2", BillingChargeExecutor.attemptOrderId(orderId, 2))
     }
 
     @DisplayName("결제 실패 3회면 구독이 PAUSED 된다")
@@ -180,7 +189,7 @@ class BillingChargeExecutorTest {
                 billingKey = "bk",
                 customerKey = "idolglow-user-1",
                 amount = BillingDefaults.MONTHLY_AMOUNT,
-                orderId = "sub-12-202611-a1",
+                orderId = "$orderId-a1",
                 orderName = any(),
                 customerEmail = any(),
                 customerName = any(),
@@ -202,7 +211,7 @@ class BillingChargeExecutorTest {
         assertEquals("한도초과", thrown.exceptionOrNull()?.message)
         assertEquals(TossBillingSubscriptionStatus.PAUSED, subscription.status)
         assertTrue(pending.status == TossBillingChargeStatus.FAILED)
-        assertEquals("sub-12-202611-a1", attemptSlot.captured.tossOrderId)
+        assertEquals("$orderId-a1", attemptSlot.captured.tossOrderId)
         assertEquals(TossBillingChargeStatus.FAILED, attemptSlot.captured.status)
         verify(exactly = 1) {
             notificationCommandService.create(any(), NotificationType.PAYMENT_FAILED, any(), any(), any())

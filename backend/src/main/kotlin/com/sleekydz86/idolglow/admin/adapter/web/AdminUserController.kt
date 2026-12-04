@@ -47,7 +47,8 @@ class AdminUserController(
     fun updateRole(
         @PathVariable userId: Long,
         @RequestBody request: UpdateAdminUserRoleRequest,
-    ): ResponseEntity<AdminUserSummaryResponse> = ResponseEntity.ok(adminUserService.updateUserRole(userId, request.role).toWebResponse())
+    ): ResponseEntity<AdminUserSummaryResponse> =
+        ResponseEntity.ok(adminUserService.updateUserRole(userId, request.role).toWebResponse())
 
     @Operation(summary = "회원 상태 변경")
     @SecurityRequirement(name = "bearerAuth")

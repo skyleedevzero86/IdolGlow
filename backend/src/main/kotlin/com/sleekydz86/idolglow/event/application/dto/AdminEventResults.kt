@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.event.application.dto
 
+import com.sleekydz86.idolglow.mbrd.application.MbrdEditorDocumentPagePayload
 import com.sleekydz86.idolglow.mbrd.application.MbrdEditorDocumentSummaryPayload
 import com.sleekydz86.idolglow.mbrd.application.MbrdEditorDraftPayload
 import java.time.Instant
@@ -70,7 +71,7 @@ data class AdminEventDetailResult(
     }
 }
 
-fun com.sleekydz86.idolglow.mbrd.application.MbrdEditorDocumentPagePayload.toAdminEventPageResult(): AdminEventPageResult =
+fun MbrdEditorDocumentPagePayload.toAdminEventPageResult(): AdminEventPageResult =
     AdminEventPageResult(
         items = content.map(AdminEventSummaryResult::from),
         page = page + 1,

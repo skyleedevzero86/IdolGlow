@@ -41,11 +41,11 @@ class TourEventTranslationCollectorTest {
     @Test
     fun linksByContentIdWithoutKoreanList() {
         // given
-        refs["99"] = 참조("99", "g-1", EventMatchStatus.CONFIRMED)
-        val port = 공급처(en = listOf(축제("99", "Lantern Festival")))
+        refs["99"] = sourceRef("99", "g-1", EventMatchStatus.CONFIRMED)
+        val port = festivalPort(en = listOf(festival("99", "Lantern Festival")))
 
         // when
-        수집기(port).collect(from, to)
+        collector(port).collect(from, to)
 
         // then
         verify(exactly = 1) { txService.upsertProvider("g-1", "en", "Lantern Festival", null) }
@@ -56,15 +56,15 @@ class TourEventTranslationCollectorTest {
     @Test
     fun linksByCoordinateWhenContentIdDiffers() {
         // given
-        refs["588175"] = 참조("588175", "g-pohang", EventMatchStatus.CONFIRMED)
+        refs["588175"] = sourceRef("588175", "g-pohang", EventMatchStatus.CONFIRMED)
         val port =
-            공급처(
-                en = listOf(축제("1037621", "Pohang Fireworks Festival", 129.3775942753, 36.0530051077)),
-                ko = listOf(축제("588175", "포항국제불빛축제", 129.3776, 36.0531)),
+            festivalPort(
+                en = listOf(festival("1037621", "Pohang Fireworks Festival", 129.3775942753, 36.0530051077)),
+                ko = listOf(festival("588175", "포항국제불빛축제", 129.3776, 36.0531)),
             )
 
         // when
-        수집기(port).collect(from, to)
+        collector(port).collect(from, to)
 
         // then
         verify(exactly = 1) { txService.upsertProvider("g-pohang", "en", "Pohang Fireworks Festival", null) }
@@ -74,15 +74,15 @@ class TourEventTranslationCollectorTest {
     @Test
     fun linksByKoreanNameWhenCoordinateMissing() {
         // given
-        refs["3395188"] = 참조("3395188", "g-lantern", EventMatchStatus.CONFIRMED)
+        refs["3395188"] = sourceRef("3395188", "g-lantern", EventMatchStatus.CONFIRMED)
         val port =
-            공급처(
-                ja = listOf(축제("2786391", "ソウルランタンフェスティバル（서울빛초롱축제）")),
-                ko = listOf(축제("3395188", "서울빛초롱축제"), 축제("1111111", "부산크리스마스트리문화축제")),
+            festivalPort(
+                ja = listOf(festival("2786391", "ソウルランタンフェスティバル（서울빛초롱축제）")),
+                ko = listOf(festival("3395188", "서울빛초롱축제"), festival("1111111", "부산크리스마스트리문화축제")),
             )
 
         // when
-        val logs = 로그와_함께 { 수집기(port).collect(from, to) }
+        val logs = captureLogs { collector(port).collect(from, to) }
 
         // then
         verify(exactly = 1) { txService.upsertProvider("g-lantern", "ja", "ソウルランタンフェスティバル（서울빛초롱축제）", null) }
@@ -94,15 +94,15 @@ class TourEventTranslationCollectorTest {
     @Test
     fun skipsWhenCoordinateMatchIsCandidate() {
         // given
-        refs["588175"] = 참조("588175", "g-pohang", EventMatchStatus.CANDIDATE)
+        refs["588175"] = sourceRef("588175", "g-pohang", EventMatchStatus.CANDIDATE)
         val port =
-            공급처(
-                en = listOf(축제("1037621", "Pohang Fireworks Festival", 129.3775942753, 36.0530051077)),
-                ko = listOf(축제("588175", "포항국제불빛축제", 129.3776, 36.0531)),
+            festivalPort(
+                en = listOf(festival("1037621", "Pohang Fireworks Festival", 129.3775942753, 36.0530051077)),
+                ko = listOf(festival("588175", "포항국제불빛축제", 129.3776, 36.0531)),
             )
 
         // when
-        수집기(port).collect(from, to)
+        collector(port).collect(from, to)
 
         // then
         verify(exactly = 0) { txService.upsertProvider(any(), any(), any(), any()) }
@@ -112,16 +112,16 @@ class TourEventTranslationCollectorTest {
     @Test
     fun keepsContentIdLinksWhenKoreanListFails() {
         // given
-        refs["99"] = 참조("99", "g-1", EventMatchStatus.CONFIRMED)
+        refs["99"] = sourceRef("99", "g-1", EventMatchStatus.CONFIRMED)
         val port =
-            공급처(
-                en = listOf(축제("99", "Lantern Festival"), 축제("1037621", "Other", 129.37, 36.05)),
-                ja = listOf(축제("99", "灯籠祭り")),
+            festivalPort(
+                en = listOf(festival("99", "Lantern Festival"), festival("1037621", "Other", 129.37, 36.05)),
+                ja = listOf(festival("99", "灯籠祭り")),
             )
         every { port.searchFestival("ko", any(), any(), any(), any()) } throws IllegalStateException("국문 호출 실패")
 
         // when
-        수집기(port).collect(from, to)
+        collector(port).collect(from, to)
 
         // then
         verify(exactly = 1) { txService.upsertProvider("g-1", "en", "Lantern Festival", null) }
@@ -132,12 +132,12 @@ class TourEventTranslationCollectorTest {
     @Test
     fun expectedCallFailureLogsWithoutStackTrace() {
         // given
-        val port = 공급처()
+        val port = festivalPort()
         every { port.searchFestival("ja", any(), any(), any(), any()) } throws
             TourLocaleCallFailedException("관광 다국어 API 호출이 실패했습니다. locale=ja pageNo=1")
 
         // when
-        val logs = 로그와_함께 { 수집기(port).collect(from, to) }
+        val logs = captureLogs { collector(port).collect(from, to) }
 
         // then
         val failure = logs.single { it.formattedMessage.startsWith("관광 다국어 수집에 실패했습니다. locale=ja") }
@@ -152,18 +152,18 @@ class TourEventTranslationCollectorTest {
     @Test
     fun unexpectedFailureKeepsStackTrace() {
         // given
-        val port = 공급처()
+        val port = festivalPort()
         every { port.searchFestival("ja", any(), any(), any(), any()) } throws IllegalArgumentException("파싱 버그")
 
         // when
-        val logs = 로그와_함께 { 수집기(port).collect(from, to) }
+        val logs = captureLogs { collector(port).collect(from, to) }
 
         // then
         val failure = logs.single { it.formattedMessage.startsWith("관광 다국어 수집에 실패했습니다. locale=ja") }
         assertNotNull(failure.throwableProxy)
     }
 
-    private fun 로그와_함께(block: () -> Unit): List<ILoggingEvent> {
+    private fun captureLogs(block: () -> Unit): List<ILoggingEvent> {
         val appender = ListAppender<ILoggingEvent>()
         val logger = LoggerFactory.getLogger(TourEventTranslationCollector::class.java) as Logger
         appender.start()
@@ -176,9 +176,9 @@ class TourEventTranslationCollectorTest {
         }
     }
 
-    private fun 수집기(port: TourLocaleFestivalPort) = TourEventTranslationCollector(port, refPort, txService)
+    private fun collector(port: TourLocaleFestivalPort) = TourEventTranslationCollector(port, refPort, txService)
 
-    private fun 공급처(
+    private fun festivalPort(
         en: List<FestivalEvent> = emptyList(),
         ja: List<FestivalEvent> = emptyList(),
         ko: List<FestivalEvent> = emptyList(),
@@ -191,7 +191,7 @@ class TourEventTranslationCollectorTest {
         }
     }
 
-    private fun 참조(
+    private fun sourceRef(
         sourceId: String,
         globalId: String,
         status: EventMatchStatus,
@@ -206,7 +206,7 @@ class TourEventTranslationCollectorTest {
             title = sourceId,
         )
 
-    private fun 축제(
+    private fun festival(
         contentId: String,
         title: String,
         mapX: Double? = null,

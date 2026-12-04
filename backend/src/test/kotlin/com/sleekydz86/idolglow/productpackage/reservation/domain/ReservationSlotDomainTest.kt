@@ -9,9 +9,9 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
-import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 @DisplayName("예약 슬롯")
 class ReservationSlotDomainTest {
@@ -72,7 +72,7 @@ class ReservationSlotDomainTest {
     fun bookedCheckComesBeforeHeldCheck() {
         // given
         val now = LocalDateTime.now()
-        val state = ReservationSlotState(PRODUCT_ID, true, 1L, now.plusMinutes(15))
+        val state = ReservationSlotState(PRODUCT_ID, true, 1L, now.plusMinutes(15), LATER_DATE, NINE)
 
         // when
         val error = assertThrows(CustomException::class.java) { state.validateAvailability(PRODUCT_ID, now) }
@@ -86,7 +86,7 @@ class ReservationSlotDomainTest {
     fun heldSlotIsRejected() {
         // given
         val now = LocalDateTime.now()
-        val state = ReservationSlotState(PRODUCT_ID, false, 1L, now.plusMinutes(15))
+        val state = ReservationSlotState(PRODUCT_ID, false, 1L, now.plusMinutes(15), LATER_DATE, NINE)
 
         // when
         val error = assertThrows(CustomException::class.java) { state.validateAvailability(PRODUCT_ID, now) }
@@ -100,7 +100,7 @@ class ReservationSlotDomainTest {
     fun holdExpiringNowIsNotHeld() {
         // given
         val now = LocalDateTime.now()
-        val state = ReservationSlotState(PRODUCT_ID, false, 1L, now)
+        val state = ReservationSlotState(PRODUCT_ID, false, 1L, now, LATER_DATE, NINE)
 
         // when
         state.validateAvailability(PRODUCT_ID, now)
@@ -113,7 +113,7 @@ class ReservationSlotDomainTest {
     @Test
     fun otherProductIsBadRequest() {
         // given
-        val state = ReservationSlotState(PRODUCT_ID, false, null, null)
+        val state = ReservationSlotState(PRODUCT_ID, false, null, null, LATER_DATE, NINE)
 
         // when
         val error =
@@ -192,7 +192,38 @@ class ReservationSlotDomainTest {
         return product.reservationSlots.first()
     }
 
+    @DisplayName("R10 체험 칸 시작 시각이 지금과 같으면 SLOT_ALREADY_STARTED 로 거절한다")
+    @Test
+    fun slotStartingNowIsRejected() {
+        // given
+        val now = LocalDateTime.of(2026, 12, 1, 9, 0)
+        val state = ReservationSlotState(PRODUCT_ID, false, null, null, now.toLocalDate(), NINE)
+
+        // when
+        val error = assertThrows(CustomException::class.java) { state.validateBookable(PRODUCT_ID, now) }
+
+        // then
+        assertEquals(ReservationExceptionType.SLOT_ALREADY_STARTED, error.getExceptionType())
+        assertEquals("SLOT_ALREADY_STARTED", error.getExceptionType().errorCode)
+    }
+
+    @DisplayName("R10 체험 칸 시작 1초 전이면 예약할 수 있다")
+    @Test
+    fun slotStartingOneSecondLaterIsAvailable() {
+        // given
+        val now = LocalDateTime.of(2026, 12, 1, 8, 59, 59)
+        val state = ReservationSlotState(PRODUCT_ID, false, null, null, now.toLocalDate(), NINE)
+
+        // when
+        state.validateBookable(PRODUCT_ID, now)
+
+        // then
+        assertEquals(false, state.isBooked)
+    }
+
     companion object {
         private const val PRODUCT_ID: Long = 10L
+        private val LATER_DATE: LocalDate = LocalDate.now().plusDays(1)
+        private val NINE: LocalTime = LocalTime.of(9, 0)
     }
 }

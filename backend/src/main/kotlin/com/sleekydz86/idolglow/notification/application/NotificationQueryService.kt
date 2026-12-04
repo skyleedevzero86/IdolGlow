@@ -25,5 +25,6 @@ class NotificationQueryService(
         return notifications.map(NotificationResponse::from)
     }
 
-    fun countUnread(userId: Long): UnreadCountResponse = UnreadCountResponse(count = notificationRepository.countUnreadByUserId(userId))
+    fun countUnread(userId: Long): UnreadCountResponse =
+        UnreadCountResponse(count = notificationRepository.countUnreadByUserId(userId))
 }

@@ -26,10 +26,10 @@ class ElasticsearchEventSearchAdapterContainerTest {
     @Test
     fun olderVersionIsRejected() {
         // given
-        adapter.index(문서("gid-a", "새 제목 공연", version = 2), overwriteSameVersion = false)
+        adapter.index(document("gid-a", "새 제목 공연", version = 2), overwriteSameVersion = false)
 
         // when
-        val older = adapter.index(문서("gid-a", "옛 제목 공연", version = 1), overwriteSameVersion = false)
+        val older = adapter.index(document("gid-a", "옛 제목 공연", version = 1), overwriteSameVersion = false)
         adapter.refresh()
 
         // then
@@ -41,11 +41,11 @@ class ElasticsearchEventSearchAdapterContainerTest {
     @Test
     fun sameVersionIsIgnoredExceptReindex() {
         // given
-        adapter.index(문서("gid-a", "회차 공연", version = 3), overwriteSameVersion = false)
+        adapter.index(document("gid-a", "회차 공연", version = 3), overwriteSameVersion = false)
 
         // when
-        val duplicated = adapter.index(문서("gid-a", "회차 공연", version = 3), overwriteSameVersion = false)
-        val reindexed = adapter.index(문서("gid-a", "회차 공연", version = 3), overwriteSameVersion = true)
+        val duplicated = adapter.index(document("gid-a", "회차 공연", version = 3), overwriteSameVersion = false)
+        val reindexed = adapter.index(document("gid-a", "회차 공연", version = 3), overwriteSameVersion = true)
 
         // then
         assertEquals(EventSearchIndexOutcome.STALE to EventSearchIndexOutcome.INDEXED, duplicated to reindexed)
@@ -55,8 +55,8 @@ class ElasticsearchEventSearchAdapterContainerTest {
     @Test
     fun findsByKoreanPartAndTranslationExceptMerged() {
         // given
-        adapter.index(문서("gid-a", "연극 먼지여자", titles = mapOf("en" to "Dust Woman")), overwriteSameVersion = false)
-        adapter.index(문서("gid-b", "연극 먼지여자", status = "MERGED"), overwriteSameVersion = false)
+        adapter.index(document("gid-a", "연극 먼지여자", titles = mapOf("en" to "Dust Woman")), overwriteSameVersion = false)
+        adapter.index(document("gid-b", "연극 먼지여자", status = "MERGED"), overwriteSameVersion = false)
         adapter.refresh()
 
         // when
@@ -90,7 +90,7 @@ class ElasticsearchEventSearchAdapterContainerTest {
             EventSearchProperties(enabled = true, baseUrl = baseUrl, index = "idolglow-test-${UUID.randomUUID()}"),
         )
 
-    private fun 문서(
+    private fun document(
         globalId: String,
         title: String,
         version: Long = 1,

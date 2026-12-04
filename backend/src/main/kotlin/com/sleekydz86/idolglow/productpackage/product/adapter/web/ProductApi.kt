@@ -19,7 +19,10 @@ import org.springframework.http.ResponseEntity
 interface ProductApi {
     @Operation(
         summary = "상품 목록 조회",
-        description = "키워드·태그·가격·예약 가능일·위치 반경·정렬 등으로 상품을 탐색합니다. 최신순은 lastId 커서, 그 외 정렬은 offset으로 페이지네이션합니다.",
+        description =
+            "키워드·태그·가격·예약 가능일·위치 반경·할인 중·정렬 등으로 상품을 탐색합니다. " +
+                "최신순은 lastId 커서, 그 외 정렬은 offset으로 페이지네이션합니다. " +
+                "totalCount는 거르기 조건에 맞는 전체 상품 수입니다.",
     )
     @ApiResponse(responseCode = "200", description = "조회 성공")
     fun findProducts(
@@ -51,6 +54,12 @@ interface ProductApi {
         nearLongitude: String?,
         @Parameter(description = "반경(미터). 위경도가 있을 때만 적용, 최대 200000")
         radiusMeters: Int?,
+        @Parameter(description = "이벤트 할인 중인 상품만(한국 날짜 기준 할인 시작일 이상·종료일 이하)")
+        eventOnly: Boolean?,
+        @Parameter(description = "WISH 분류 ID. 태그 분류는 이은 태그 중 하나, 할인 중·최근 30일 찜 많은 순 분류는 그 방식으로 거름")
+        wishCategoryId: Long?,
+        @Parameter(description = "WISH 묶음 전체 TRAVEL, BEAUTY. 그 묶음 태그 분류의 태그 중 하나라도 가진 상품")
+        wishGroup: String?,
     ): ResponseEntity<ProductBrowseResult>
 
     @Operation(

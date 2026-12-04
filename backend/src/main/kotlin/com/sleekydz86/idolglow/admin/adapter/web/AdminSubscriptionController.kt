@@ -86,7 +86,9 @@ class AdminSubscriptionController(
         @PathVariable contentType: SubscriptionContentType,
         @Valid @RequestBody request: UpsertSubscriptionDispatchScheduleRequest,
     ): ResponseEntity<AdminSubscriptionScheduleResponse> =
-        ResponseEntity.ok(subscriptionAdminUseCase.upsertDispatchSchedule(request.toCommand(contentType)).subscriptionToWebResponse())
+        ResponseEntity.ok(
+            subscriptionAdminUseCase.upsertDispatchSchedule(request.toCommand(contentType)).subscriptionToWebResponse(),
+        )
 
     @Operation(
         summary = "소식지·웹진 이메일 구독자 목록",

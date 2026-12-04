@@ -10,7 +10,8 @@ class PlatformPasswordValidationService(
     private val policyValidator: PasswordPolicyValidator,
     private val userAccountPort: PlatformUserAccountPort,
 ) {
-    fun validatePassword(password: String): PasswordPolicyValidator.PasswordValidationResult = policyValidator.validate(password)
+    fun validatePassword(password: String): PasswordPolicyValidator.PasswordValidationResult =
+        policyValidator.validate(password)
 
     fun isPasswordChangeRequired(userId: Long): Boolean =
         userAccountPort

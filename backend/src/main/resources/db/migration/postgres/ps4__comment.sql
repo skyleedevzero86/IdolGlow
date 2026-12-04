@@ -1563,8 +1563,6 @@ COMMENT ON COLUMN event_collect_log.item_count IS '이번 수집에서 저장을
 
 COMMENT ON COLUMN event_collect_log.error_message IS '실패 원인. 1000자 이내';
 
-COMMENT ON COLUMN event_collect_log.collected_at IS '수집 시각';
-
 COMMENT ON TABLE event_translation IS '공연 언어별 제목·소개';
 
 COMMENT ON COLUMN event_translation.global_id IS '글로벌 공연 ID';
@@ -1954,3 +1952,164 @@ COMMENT ON COLUMN lucky_draw_tickets.tickets IS '응모권. 응모 수 + 가산 
 COMMENT ON TABLE lucky_draw_winners IS '추첨 당첨자';
 
 COMMENT ON COLUMN lucky_draw_winners.winner_order IS '뽑힌 순서. 1부터';
+
+COMMENT ON TABLE lucky_draw_admin_locks IS '응모 추첨 관리자 등록·수정 잠금';
+
+COMMENT ON COLUMN lucky_draw_admin_locks.id IS '잠금 행 번호. 항상 1';
+
+COMMENT ON COLUMN user_oauths.account_name IS '네이버 회원이름. 네이버 로그인 때마다 최신 값으로 덮어씀';
+
+COMMENT ON COLUMN user_oauths.gender IS '네이버 성별 코드. M 남, F 여, U 알 수 없음';
+
+COMMENT ON COLUMN user_oauths.age_range IS '네이버 연령대. 예: 20-29';
+
+COMMENT ON CONSTRAINT uk_user_oauths_provider_provider_id ON user_oauths IS '같은 제공자의 같은 회원번호는 SNS 연결 한 줄만 허용';
+
+-- 글로우패스 이용권 변경과 적립금 설명
+COMMENT ON TABLE toss_billing_plan_changes IS '글로우패스 이용권 즉시 변경 기록. 차액 계산 값과 카드 결제·적립 결과를 남김';
+
+COMMENT ON COLUMN toss_billing_plan_changes.from_cycle_months IS '바꾸기 전 이용 기간 개월 수';
+
+COMMENT ON COLUMN toss_billing_plan_changes.to_cycle_months IS '바꾼 뒤 이용 기간 개월 수. 3, 6, 12';
+
+COMMENT ON COLUMN toss_billing_plan_changes.period_end_at IS '바꾸기 전 다음 결제일. 같은 회차의 중복 변경을 막는 기준';
+
+COMMENT ON COLUMN toss_billing_plan_changes.period_days IS '바꾸기 전 회차의 전체 일수. 한국 시각 날짜 기준';
+
+COMMENT ON COLUMN toss_billing_plan_changes.remaining_days IS '바꾸는 날을 뺀 남은 일수';
+
+COMMENT ON COLUMN toss_billing_plan_changes.remaining_value IS '현재 회차 이용권 금액 중 남은 값. 원 단위, 원 아래 버림';
+
+COMMENT ON COLUMN toss_billing_plan_changes.new_amount IS '새 이용권 금액. 원 단위';
+
+COMMENT ON COLUMN toss_billing_plan_changes.credit_used IS '상향 변경에서 먼저 쓴 적립금';
+
+COMMENT ON COLUMN toss_billing_plan_changes.credit_added IS '하향 변경에서 새로 쌓은 적립금';
+
+COMMENT ON COLUMN toss_billing_plan_changes.card_amount IS '카드로 결제한 정산 금액. 100원 미만이면 0';
+
+COMMENT ON COLUMN toss_billing_plan_changes.charge_id IS '카드 결제 회차 아이디. 카드 결제가 없으면 비움';
+
+COMMENT ON COLUMN toss_billing_plan_changes.status IS '변경 상태. PENDING 결제 결과 대기, DONE 완료, FAILED 결제 실패로 변경 안 함';
+
+COMMENT ON COLUMN toss_billing_subscriptions.credit_amount IS '남은 적립금 원 단위. 다음 정기결제에서 먼저 뺌';
+
+COMMENT ON COLUMN toss_billing_charges.credit_used IS '이 회차가 쓴 적립금 원 단위. 결제 성공 뒤 구독 적립금에서 뺌';
+
+COMMENT ON COLUMN reservations.booking_channel IS '예약 경로. NORMAL 일반 결제창, QUICK_BOOK 기본 카드 바로 예약(결제 뒤 30분 바로 취소), AUTO_PICK 자동 담기(결제 뒤 2시간 바로 취소)';
+
+COMMENT ON TABLE survey_auto_pick_settings IS '설문 추천 자동 담기 회원 설정';
+COMMENT ON COLUMN survey_auto_pick_settings.user_id IS '회원 아이디. 회원당 한 줄';
+COMMENT ON COLUMN survey_auto_pick_settings.enabled IS '자동 담기 켜짐 여부';
+COMMENT ON COLUMN survey_auto_pick_settings.max_price IS '자동 예약 예산 상한 원 단위. 회원 가격이 이 값 이하일 때만 결제';
+COMMENT ON TABLE survey_auto_pick_products IS '자동 담기 대상 추천 상품';
+COMMENT ON COLUMN survey_auto_pick_products.setting_id IS '자동 담기 설정 아이디 외래키';
+COMMENT ON COLUMN survey_auto_pick_products.product_id IS '대상 상품 아이디 외래키. 설정당 1개 이상 10개 이하';
+COMMENT ON TABLE survey_auto_pick_candidates IS '자동 담기 결제 예정 후보. 회원과 슬롯마다 한 줄';
+COMMENT ON COLUMN survey_auto_pick_candidates.user_id IS '회원 아이디';
+COMMENT ON COLUMN survey_auto_pick_candidates.product_id IS '상품 아이디';
+COMMENT ON COLUMN survey_auto_pick_candidates.reservation_slot_id IS '예약 슬롯 아이디 외래키';
+COMMENT ON COLUMN survey_auto_pick_candidates.status IS '후보 상태. SCHEDULED 결제 예정, PROCESSING 결제 중, SKIPPED 건너뜀, BOOKED 예약 완료, FAILED 결제 안 함';
+COMMENT ON COLUMN survey_auto_pick_candidates.member_open_at IS '슬롯 회원 오픈 시각';
+COMMENT ON COLUMN survey_auto_pick_candidates.scheduled_charge_at IS '결제 예정 시각. 회원 오픈 시각 + 10분';
+COMMENT ON COLUMN survey_auto_pick_candidates.fail_reason IS '결제하지 않은 이유. DISABLED, NOT_MEMBER, NO_BILLING_METHOD, OVER_BUDGET, MONTHLY_LIMIT, SLOT_UNAVAILABLE, PAYMENT_FAILED';
+COMMENT ON COLUMN survey_auto_pick_candidates.reservation_id IS '자동 예약 아이디. 예약이 생기면 채움';
+
+-- 빌링 회차 취소 중 상태 설명
+COMMENT ON COLUMN toss_billing_charges.status IS '상태. PENDING 대기, DONE 성공, FAILED 실패, CANCELING 취소 중이라 토스 결과 확인 전, CANCELED 취소 완료';
+
+-- 빌링 회차 취소 거래 키 설명
+COMMENT ON COLUMN toss_billing_charges.cancel_transaction_key IS '토스 취소 거래 키. 취소를 마칠 때 토스 응답에서 채우고 이미 취소된 응답처럼 키가 없으면 비워 둠';
+
+-- 구독 해지 요청 시각 설명
+COMMENT ON COLUMN toss_billing_subscriptions.cancel_requested_at IS '해지 요청 시각. 해지 예약이나 회차 환불로 바로 해지할 때 남기고 철회해도 지우지 않음. 해지 예약 뒤 바로 해지되면 처음 시각 유지';
+
+-- 시간 칸 찜 설명
+COMMENT ON TABLE slot_wishes IS '회원의 예약 시간 칸 찜. 상품 찜과 섞어 나의 Glow 갤러리에 보임';
+COMMENT ON COLUMN slot_wishes.user_id IS 'users.id';
+COMMENT ON COLUMN slot_wishes.reservation_slot_id IS 'reservation_slots.id. 시간 칸을 지우면 함께 지움';
+COMMENT ON COLUMN slot_wishes.created_at IS '찜한 시각. 갤러리 최신순 기준';
+COMMENT ON COLUMN slot_wishes.updated_at IS '행 수정 시각';
+
+COMMENT ON TABLE comment_dislikes IS '회원의 댓글 싫어요. 좋아요는 content_likes 에 두고 한 회원은 한 댓글에 둘 중 하나만 둠';
+COMMENT ON COLUMN comment_dislikes.user_id IS 'users.id';
+COMMENT ON COLUMN comment_dislikes.comment_id IS 'content_comments.id. 댓글을 지우면 함께 지움';
+COMMENT ON COLUMN comment_dislikes.created_at IS '싫어요를 누른 시각';
+COMMENT ON COLUMN comment_dislikes.updated_at IS '행 수정 시각';
+COMMENT ON TABLE comment_reports IS '회원의 댓글 신고. 같은 회원은 같은 댓글을 한 번만 신고함';
+COMMENT ON COLUMN comment_reports.comment_id IS 'content_comments.id. 댓글을 지우면 함께 지움';
+COMMENT ON COLUMN comment_reports.user_id IS '신고한 회원 users.id';
+COMMENT ON COLUMN comment_reports.reason IS '신고 사유. 앞뒤 공백을 뺀 뒤 200자 이하, 비면 NULL';
+COMMENT ON COLUMN comment_reports.created_at IS '신고 시각';
+COMMENT ON COLUMN comment_reports.updated_at IS '행 수정 시각';
+COMMENT ON COLUMN content_comments.report_count IS '신고한 회원 수. 3건이 되면 자동으로 가림';
+COMMENT ON COLUMN content_comments.blinded IS '신고로 가린 댓글 여부. 글쓴이와 관리자만 본문을 봄';
+COMMENT ON COLUMN content_comments.blinded_at IS '가린 시각. 가림을 풀면 비움';
+
+COMMENT ON TABLE event_info_wishes IS '회원의 공연 정보 찜. 찜할 때 받은 제목, 이미지, 기간을 그대로 남김';
+COMMENT ON COLUMN event_info_wishes.user_id IS 'users.id';
+COMMENT ON COLUMN event_info_wishes.event_key IS '공연 키. 출처:콘텐츠ID 모양, 200자 이하';
+COMMENT ON COLUMN event_info_wishes.title IS '찜할 때 받은 공연 제목. 앞뒤 공백을 뺀 1~200자';
+COMMENT ON COLUMN event_info_wishes.image_url IS '대표 이미지 주소. http 또는 https 500자 이하, 없으면 비움';
+COMMENT ON COLUMN event_info_wishes.starts_on IS '공연 시작일. 모르면 비움';
+COMMENT ON COLUMN event_info_wishes.ends_on IS '공연 종료일. 이 날짜까지 진행 중, 비면 끝나지 않은 공연으로 봄';
+COMMENT ON COLUMN event_info_wishes.created_at IS '찜한 시각. 갤러리 최신순 기준';
+COMMENT ON COLUMN event_info_wishes.updated_at IS '행 수정 시각';
+COMMENT ON TABLE lucky_draw_wishes IS '회원의 응모 행사 찜. 행사를 지우면 함께 지움';
+COMMENT ON COLUMN lucky_draw_wishes.user_id IS 'users.id';
+COMMENT ON COLUMN lucky_draw_wishes.lucky_draw_id IS 'lucky_draws.id';
+COMMENT ON COLUMN lucky_draw_wishes.created_at IS '찜한 시각. 갤러리 최신순 기준';
+COMMENT ON COLUMN lucky_draw_wishes.updated_at IS '행 수정 시각';
+
+-- 상품 판매 기간
+COMMENT ON COLUMN products.sale_starts_at IS '판매 시작 일시 Asia/Seoul 기준 분 단위. 비어 있으면 늘 판매 중';
+COMMENT ON COLUMN products.sale_ends_at IS '판매 종료 일시 Asia/Seoul 기준 분 단위. 이 시각 뒤 1분까지 구매를 받는다';
+
+-- 상품 허용 인원·허용 개수
+COMMENT ON COLUMN products.product_kind IS '상품 종류. PLACE 장소는 칸마다 허용 인원, GOODS 물건은 상품 전체 허용 개수로 판다';
+COMMENT ON COLUMN products.slot_capacity IS '새로 만드는 시간 칸의 허용 인원. 수정하면 기존 칸에도 같이 맞춘다. 1~10000';
+COMMENT ON COLUMN products.per_member_limit IS '한 회원이 같은 칸 또는 같은 물건 상품에 가질 수 있는 잡아 둔 수와 확정 수 합의 최대. 1~10000';
+COMMENT ON COLUMN products.precautions IS '상품 주의사항 글. 앞뒤 공백을 뺀 1~2000자, 코드 포인트 기준. 없으면 NULL';
+COMMENT ON COLUMN reservation_slots.capacity IS '이 칸의 허용 수. 장소는 인원, 물건 수량 칸은 개수. 1~10000';
+COMMENT ON COLUMN reservation_slots.slot_kind IS '칸 종류. TIME 체험 시간 칸, STOCK 물건 상품의 숨은 수량 칸';
+COMMENT ON COLUMN reservations.quantity IS '예약 한 건의 인원 또는 개수. 1~10000';
+
+COMMENT ON COLUMN ops_change_request.requested_via_user_id IS '요청을 실제로 보낸 로그인 관리자 ID. 에이전트 요청은 MCP 를 부른 관리자. 설정이 켜져 있으면 이 사람은 승인하지 못한다. 기존 요청은 비어 있음';
+
+COMMENT ON COLUMN ops_change_request.type IS '변경 종류. EVENT_MATCH_MERGE(원본을 글로벌 공연에 연결), EVENT_MASTER_MERGE(글로벌 공연끼리 병합), CONTENT_COMMENT_MODERATION(댓글 가리기·풀기), GLOW_POST_MODERATION(GLOW 게시글 가리기·풀기)';
+
+COMMENT ON COLUMN ops_change_request.target IS '변경 대상. 공연 병합은 공급처|공급처ID, 댓글·게시글 처리는 댓글 ID 또는 게시글 ID';
+
+-- WISH 분류
+COMMENT ON TABLE wish_categories IS 'WISH 분류. 관리자가 추가, 수정, 숨김';
+COMMENT ON COLUMN wish_categories.group_code IS '묶음. TRAVEL 여행, BEAUTY K 뷰티 탐험';
+COMMENT ON COLUMN wish_categories.filter_type IS '거르는 방식. TAG 이은 태그 중 하나, EVENT_SALE 할인 중, HOT 최근 30일 찜 많은 순';
+COMMENT ON COLUMN wish_categories.name_ko IS '한국어 이름. 앞뒤 공백을 뺀 1~30자';
+COMMENT ON COLUMN wish_categories.name_en IS '영어 이름. 비면 한국어 이름을 보임';
+COMMENT ON COLUMN wish_categories.name_ja IS '일본어 이름. 비면 한국어 이름을 보임';
+COMMENT ON COLUMN wish_categories.name_zh IS '중국어 이름. 비면 한국어 이름을 보임';
+COMMENT ON COLUMN wish_categories.name_key IS '겹침 비교용 이름. 공백 정리 뒤 영문 소문자';
+COMMENT ON COLUMN wish_categories.sort_order IS '묶음 안 순서. 0 이상, 작을수록 앞';
+COMMENT ON COLUMN wish_categories.visible IS '공개 여부. 숨기면 공개 조회와 상품 거르기에서 빠짐';
+COMMENT ON COLUMN wish_categories.icon_url IS '아이콘 주소. / 로 시작하는 사이트 경로 또는 https 주소';
+COMMENT ON COLUMN wish_categories.created_at IS '행 생성 시각';
+COMMENT ON COLUMN wish_categories.updated_at IS '행 수정 시각';
+COMMENT ON TABLE wish_category_tags IS 'WISH 분류에 이은 상품 태그. 분류를 지우면 함께 지움';
+COMMENT ON COLUMN wish_category_tags.category_id IS 'wish_categories.id';
+COMMENT ON COLUMN wish_category_tags.tag_name IS '이은 상품 태그 이름. product_tag.tag_name 과 같은 값으로 거름';
+
+-- 상품 Q&A
+COMMENT ON TABLE product_qnas IS '상품 Q&A. 질문과 답변을 한 행에 둠, 질문 하나에 답변 하나';
+COMMENT ON COLUMN product_qnas.product_id IS 'products.id. 상품을 지우면 질문도 함께 지움';
+COMMENT ON COLUMN product_qnas.author_user_id IS '질문한 회원 users.id';
+COMMENT ON COLUMN product_qnas.question IS '질문 본문. 앞뒤 공백을 뺀 1~500자, 코드 포인트 기준';
+COMMENT ON COLUMN product_qnas.secret IS '비공개 여부. 참이면 작성자와 OPERATOR, ADMIN 에게만 본문과 답변을 보냄';
+COMMENT ON COLUMN product_qnas.answer IS '답변 본문. 앞뒤 공백을 뺀 1~1000자, 비어 있으면 답변 대기';
+COMMENT ON COLUMN product_qnas.answered_by IS '처음 답변한 직원 users.id';
+COMMENT ON COLUMN product_qnas.answered_at IS '처음 답변한 시각';
+COMMENT ON COLUMN product_qnas.answer_updated_by IS '답변을 마지막으로 고친 직원 users.id';
+COMMENT ON COLUMN product_qnas.answer_updated_at IS '답변을 마지막으로 고친 시각';
+COMMENT ON COLUMN product_qnas.deleted_at IS '지운 시각. 차 있으면 목록과 대기 목록에서 빠짐';
+COMMENT ON COLUMN product_qnas.deleted_by IS '지운 사람 users.id. 작성자 또는 직원';
+COMMENT ON COLUMN product_qnas.created_at IS '질문한 시각';
+COMMENT ON COLUMN product_qnas.updated_at IS '행 수정 시각';

@@ -36,7 +36,9 @@ class SignupController(
     @SecurityRequirements
     @Operation(
         summary = "이메일 사용 가능 여부 확인",
-        description = "회원가입 폼에서 이메일 중복·형식을 검사합니다. `available=true`이면 사용 가능, 불가 시 `code`에 사유(BLANK, INVALID_FORMAT, TAKEN 등)가 올 수 있습니다.",
+        description =
+            "회원가입 폼에서 이메일 중복·형식을 검사합니다. `available=true`이면 사용 가능, 불가 시 `code`에 사유(BLANK, INVALID_FORMAT, TAKEN 등)가 " +
+                "올 수 있습니다.",
     )
     @ApiResponse(responseCode = "200", description = "검사 결과")
     @GetMapping("/check-email")
@@ -155,7 +157,8 @@ class SignupController(
             )
         refreshTokenCookieSupporter.addAuthenticationCookies(response, tokenResponse)
         val loginUser =
-            signupService.loadByEmail(request.email.trim().lowercase()) ?: return ResponseEntity.ok(AccessTokenResponse.from(tokenResponse))
+            signupService.loadByEmail(request.email.trim().lowercase())
+                ?: return ResponseEntity.ok(AccessTokenResponse.from(tokenResponse))
         signupVerificationService.sendPostSignupAccountConfirmMail(
             user = loginUser,
             ipAddress = resolveClientIp(httpRequest),

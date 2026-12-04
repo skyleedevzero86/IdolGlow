@@ -15,7 +15,8 @@ import org.springframework.stereotype.Component
 
 @Component
 class SubwayWebMapper {
-    fun toLineDto(line: SubwayLine): SubwayLineDto = SubwayLineDto(id = line.id, name = line.name, colorHex = line.colorHex)
+    fun toLineDto(line: SubwayLine): SubwayLineDto =
+        SubwayLineDto(id = line.id, name = line.name, colorHex = line.colorHex)
 
     fun toStationDto(on: SubwayStationOnLine): SubwayStationDto =
         SubwayStationDto(

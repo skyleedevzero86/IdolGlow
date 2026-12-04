@@ -10,6 +10,8 @@ interface ContentCommentPort {
 
     fun findById(commentId: Long): ContentComment?
 
+    fun findByIdForUpdate(commentId: Long): ContentComment?
+
     fun findAllByIds(commentIds: Collection<Long>): List<ContentComment>
 
     fun findThreadRoots(

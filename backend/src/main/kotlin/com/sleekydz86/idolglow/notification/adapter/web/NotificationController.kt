@@ -45,12 +45,19 @@ class NotificationController(
     @GetMapping
     fun findNotifications(
         @Parameter(hidden = true) @LoginUser userId: Long,
-        @Parameter(description = "알림 타입 필터", example = "PAYMENT_FAILED") @RequestParam(required = false) type: NotificationType?,
-    ): ResponseEntity<List<NotificationResponse>> = ResponseEntity.ok(notificationQueryService.findNotifications(userId, type))
+        @Parameter(description = "알림 타입 필터", example = "PAYMENT_FAILED") @RequestParam(required = false) type:
+            NotificationType?,
+    ): ResponseEntity<List<NotificationResponse>> =
+        ResponseEntity.ok(notificationQueryService.findNotifications(userId, type))
 
     @Operation(summary = "미읽음 알림 개수 조회", description = "읽지 않은 알림의 개수를 반환합니다.")
     @ApiResponses(
-        value = [ApiResponse(responseCode = "200", content = [Content(schema = Schema(implementation = UnreadCountResponse::class))])],
+        value = [
+            ApiResponse(
+                responseCode = "200",
+                content = [Content(schema = Schema(implementation = UnreadCountResponse::class))],
+            ),
+        ],
     )
     @GetMapping("/unread-count")
     fun countUnread(
@@ -58,7 +65,9 @@ class NotificationController(
     ): ResponseEntity<UnreadCountResponse> = ResponseEntity.ok(notificationQueryService.countUnread(userId))
 
     @Operation(summary = "실시간 알림 구독", description = "SSE 연결을 열어 새 알림을 실시간으로 수신합니다.")
-    @ApiResponses(value = [ApiResponse(responseCode = "200", content = [Content(mediaType = MediaType.TEXT_EVENT_STREAM_VALUE)])])
+    @ApiResponses(
+        value = [ApiResponse(responseCode = "200", content = [Content(mediaType = MediaType.TEXT_EVENT_STREAM_VALUE)])],
+    )
     @GetMapping("/stream", produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
     fun stream(
         @Parameter(hidden = true) @LoginUser userId: Long,
@@ -66,7 +75,12 @@ class NotificationController(
 
     @Operation(summary = "알림 읽음 처리", description = "특정 알림을 읽음 상태로 변경합니다.")
     @ApiResponses(
-        value = [ApiResponse(responseCode = "200", content = [Content(schema = Schema(implementation = NotificationResponse::class))])],
+        value = [
+            ApiResponse(
+                responseCode = "200",
+                content = [Content(schema = Schema(implementation = NotificationResponse::class))],
+            ),
+        ],
     )
     @PostMapping("/{notificationId}/read")
     fun markRead(

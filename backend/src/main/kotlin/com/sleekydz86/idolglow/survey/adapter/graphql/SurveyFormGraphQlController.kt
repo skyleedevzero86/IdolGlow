@@ -29,11 +29,13 @@ class SurveyFormGraphQlController(
 ) {
     @QueryMapping
     @PreAuthorize("isAuthenticated()")
-    fun currentSurveyForm(): SurveyFormGraphQlResponse? = userSurveyFormService.findCurrentForm()?.let(SurveyFormGraphQlResponse::from)
+    fun currentSurveyForm(): SurveyFormGraphQlResponse? =
+        userSurveyFormService.findCurrentForm()?.let(SurveyFormGraphQlResponse::from)
 
     @QueryMapping
     @PreAuthorize("hasRole('ADMIN')")
-    fun adminCurrentSurveyForm(): SurveyFormGraphQlResponse? = adminSurveyFormService.findCurrent()?.let(SurveyFormGraphQlResponse::from)
+    fun adminCurrentSurveyForm(): SurveyFormGraphQlResponse? =
+        adminSurveyFormService.findCurrent()?.let(SurveyFormGraphQlResponse::from)
 
     @QueryMapping
     @PreAuthorize("isAuthenticated()")

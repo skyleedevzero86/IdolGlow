@@ -46,23 +46,46 @@ class TossBillingCharge(
     var approvedAt: LocalDateTime? = null,
     @Column(name = "canceled_at")
     var canceledAt: LocalDateTime? = null,
+    @Column(name = "cancel_transaction_key", length = 200)
+    var cancelTransactionKey: String? = null,
+    @Column(name = "credit_used", nullable = false)
+    val creditUsed: Long = 0L,
 ) : BaseEntity() {
-    fun cancelDeadline(): LocalDateTime? =
-        approvedAt?.takeIf { status == TossBillingChargeStatus.DONE }?.plusDays(CANCEL_WINDOW_DAYS)
+    fun cancelDeadline(): LocalDateTime? = approvedAt?.takeIf { hasCancelableStatus() }?.plusDays(CANCEL_WINDOW_DAYS)
 
     fun assertCancelable(now: LocalDateTime) {
-        require(status == TossBillingChargeStatus.DONE && paymentKey != null) {
-            "결제 완료된 회차만 취소할 수 있습니다. status=$status"
-        }
-        val deadline = cancelDeadline()
-        require(deadline != null && !now.isAfter(deadline)) {
-            "카드 결제는 결제일로부터 14일이 지나면 취소할 수 없습니다. approvedAt=$approvedAt"
-        }
+        val (block, reason) =
+            when {
+                isCanceling() -> BillingChargeCancelBlock.CANCELING to "취소를 처리하고 있는 회차입니다. 잠시 뒤 다시 확인해 주세요."
+                status == TossBillingChargeStatus.CANCELED ->
+                    BillingChargeCancelBlock.ALREADY_CANCELED to "이미 취소된 회차입니다. status=$status"
+                !hasCancelableStatus() ->
+                    BillingChargeCancelBlock.NOT_DONE to "결제 완료된 회차만 취소할 수 있습니다. status=$status"
+                !isWithinCancelWindow(now) ->
+                    BillingChargeCancelBlock.EXPIRED to "카드 결제는 결제일로부터 14일이 지나면 취소할 수 없습니다. approvedAt=$approvedAt"
+                else -> return
+            }
+        throw BillingChargeNotCancelableException(reason, block)
     }
 
-    fun markCanceled(now: LocalDateTime) {
+    fun markCanceling(now: LocalDateTime) {
+        assertCancelable(now)
+        status = TossBillingChargeStatus.CANCELING
+    }
+
+    fun markCanceled(
+        now: LocalDateTime,
+        transactionKey: String? = null,
+    ) {
+        require(isCanceling()) { "취소 중인 회차만 취소를 마칠 수 있습니다. status=$status" }
         status = TossBillingChargeStatus.CANCELED
         canceledAt = now
+        cancelTransactionKey = transactionKey
+    }
+
+    fun revertCanceling() {
+        require(isCanceling()) { "취소 중인 회차만 되돌릴 수 있습니다. status=$status" }
+        status = TossBillingChargeStatus.DONE
     }
 
     fun markDone(

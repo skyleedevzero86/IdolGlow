@@ -26,8 +26,8 @@ class KopisPerformanceApiClientTest {
     @Test
     fun batchThrowsOnBadRequestWithoutKey() {
         // given
-        응답을_돌려주는_서버("<error>bad</error>", status = 400)
-        val client = 클라이언트(KEY)
+        serveResponse("<error>bad</error>", status = 400)
+        val client = apiClient(KEY)
 
         // when
         val error =
@@ -44,8 +44,8 @@ class KopisPerformanceApiClientTest {
     @Test
     fun batchThrowsWhenKeyIsEmpty() {
         // given
-        응답을_돌려주는_서버(공연_목록_응답(2))
-        val client = 클라이언트("")
+        serveResponse(performanceListResponse(2))
+        val client = apiClient("")
 
         // when
         val error =
@@ -61,8 +61,8 @@ class KopisPerformanceApiClientTest {
     @Test
     fun batchReturnsEventsOnSuccess() {
         // given
-        응답을_돌려주는_서버(공연_목록_응답(2))
-        val client = 클라이언트(KEY)
+        serveResponse(performanceListResponse(2))
+        val client = apiClient(KEY)
 
         // when
         val result = client.listPerformancesForBatch("20261120", "20261220", page = 1, rows = 100)
@@ -77,8 +77,8 @@ class KopisPerformanceApiClientTest {
     @Test
     fun batchThrowsOnReturnCodeError() {
         // given
-        응답을_돌려주는_서버(오류_응답("02", "SERVICE KEY IS NOT REGISTERED ERROR"))
-        val client = 클라이언트(KEY)
+        serveResponse(errorResponse("02", "SERVICE KEY IS NOT REGISTERED ERROR"))
+        val client = apiClient(KEY)
 
         // when
         val error =
@@ -97,8 +97,8 @@ class KopisPerformanceApiClientTest {
     @Test
     fun batchTreatsNoDataAsEmpty() {
         // given
-        응답을_돌려주는_서버(오류_응답("04", "NODATA ERROR"))
-        val client = 클라이언트(KEY)
+        serveResponse(errorResponse("04", "NODATA ERROR"))
+        val client = apiClient(KEY)
 
         // when
         val result = client.listFestivalsForBatch("20261120", "20261220", page = 1, rows = 100)
@@ -111,8 +111,8 @@ class KopisPerformanceApiClientTest {
     @Test
     fun screenListReturnsEmptyOnBadRequest() {
         // given
-        응답을_돌려주는_서버("<error>bad</error>", status = 400)
-        val client = 클라이언트(KEY)
+        serveResponse("<error>bad</error>", status = 400)
+        val client = apiClient(KEY)
 
         // when
         val result = client.listPerformances("20261120", "20261220", page = 1, rows = 100)
@@ -121,7 +121,7 @@ class KopisPerformanceApiClientTest {
         assertTrue(result.isEmpty())
     }
 
-    private fun 응답을_돌려주는_서버(
+    private fun serveResponse(
         body: String,
         status: Int = 200,
     ) {
@@ -134,7 +134,7 @@ class KopisPerformanceApiClientTest {
         server.start()
     }
 
-    private fun 클라이언트(key: String): KopisPerformanceApiClient =
+    private fun apiClient(key: String): KopisPerformanceApiClient =
         KopisPerformanceApiClient(
             webClient = WebClient.builder().build(),
             kopisApiProperties =
@@ -144,7 +144,7 @@ class KopisPerformanceApiClientTest {
                 ),
         )
 
-    private fun 공연_목록_응답(rowCount: Int): String {
+    private fun performanceListResponse(rowCount: Int): String {
         val rows =
             (1..rowCount).joinToString("") { index ->
                 "<db><mt20id>PF$index</mt20id><prfnm>공연 $index</prfnm>" +
@@ -153,7 +153,7 @@ class KopisPerformanceApiClientTest {
         return "<dbs>$rows</dbs>"
     }
 
-    private fun 오류_응답(
+    private fun errorResponse(
         code: String,
         message: String,
     ): String = "<dbs><db><returncode>$code</returncode><errmsg>$message</errmsg></db></dbs>"

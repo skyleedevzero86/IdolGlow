@@ -1,9 +1,13 @@
 package com.sleekydz86.idolglow.payment.adapter.web
 
+import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
+import com.sleekydz86.idolglow.global.infrastructure.exception.product.ProductSaleExceptionType
 import com.sleekydz86.idolglow.payment.adapter.web.request.MockPaymentWebhookRequest
 import com.sleekydz86.idolglow.payment.adapter.web.request.MockPaymentWebhookStatus
 import com.sleekydz86.idolglow.payment.application.ReservationPaymentService
 import com.sleekydz86.idolglow.payment.application.dto.PaymentResponse
+import com.sleekydz86.idolglow.payment.application.dto.SaleCheckedPayment
+import com.sleekydz86.idolglow.payment.domain.Payment
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.media.Content
@@ -30,7 +34,6 @@ class PaymentController(
     @Value("\${payment.mock.webhook-secret}")
     private val webhookSecret: String,
 ) {
-
     @Operation(summary = "모의 결제 웹훅 처리", description = "테스트용 결제 상태 변경 웹훅을 받아 예약 결제 상태를 갱신합니다.")
     @ApiResponses(
         value = [
@@ -55,7 +58,9 @@ class PaymentController(
         val payment =
             when (request.status) {
                 MockPaymentWebhookStatus.SUCCEEDED ->
-                    reservationPaymentService.handlePaymentSucceeded(request.paymentReference)
+                    succeededOrSaleClosed(
+                        reservationPaymentService.handleMockPaymentSucceeded(request.paymentReference),
+                    )
 
                 MockPaymentWebhookStatus.FAILED ->
                     reservationPaymentService.handlePaymentFailed(
@@ -71,5 +76,12 @@ class PaymentController(
             }
 
         return ResponseEntity.ok(PaymentResponse.from(payment))
+    }
+
+    private fun succeededOrSaleClosed(result: SaleCheckedPayment): Payment {
+        if (result.saleClosed) {
+            throw CustomException(ProductSaleExceptionType.NOT_ON_SALE)
+        }
+        return result.payment
     }
 }

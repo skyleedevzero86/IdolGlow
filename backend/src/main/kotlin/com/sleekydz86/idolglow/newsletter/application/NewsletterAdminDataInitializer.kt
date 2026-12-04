@@ -30,7 +30,9 @@ class NewsletterAdminDataInitializer(
                     slug = "idol-glow-supporters-5th-launches-with-50-members",
                     title = "Idol Glow 5기 서포터즈, 역대 최대 50명 활동 시작",
                     publishedAt = LocalDate.of(2026, 3, 31),
-                    imageUrl = "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1200&q=80",
+                    imageUrl =
+                        "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1200&q=" +
+                            "80",
                     tags = listOf("IdolGlow서포터즈", "문화브랜딩크루", "대학생기자단", "콘텐츠크루"),
                     summary = "Idol Glow 5기 서포터즈가 발대식을 열고 전시, 공연, 교육, 온라인 콘텐츠 제작 활동을 본격 시작했습니다.",
                     paragraphs =
@@ -44,7 +46,9 @@ class NewsletterAdminDataInitializer(
                     slug = "idol-glow-launches-specialized-cultural-forum",
                     title = "Idol Glow, 9개 전문 분과로 문화협력 포럼 시작",
                     publishedAt = LocalDate.of(2026, 3, 24),
-                    imageUrl = "https://images.unsplash.com/photo-1573164713988-8665fc963095?auto=format&fit=crop&w=1200&q=80",
+                    imageUrl =
+                        "https://images.unsplash.com/photo-1573164713988-8665fc963095?auto=format&fit=crop&w=1200&q=" +
+                            "80",
                     tags = listOf("IdolGlow포럼", "문화협력", "전문분과", "국제협력"),
                     summary = "Idol Glow가 9개 전문 분과 체계로 문화협력 포럼을 새롭게 구성하고 실무 중심 논의를 시작했습니다.",
                     paragraphs =
@@ -57,7 +61,9 @@ class NewsletterAdminDataInitializer(
                     slug = "idol-glow-stage-tour-behind-the-scenes",
                     title = "Idol Glow 공연장 투어, 무대 뒤 숨은 설렘을 만나다",
                     publishedAt = LocalDate.of(2026, 3, 18),
-                    imageUrl = "https://images.unsplash.com/photo-1503095396549-807759245b35?auto=format&fit=crop&w=1200&q=80",
+                    imageUrl =
+                        "https://images.unsplash.com/photo-1503095396549-807759245b35?auto=format&fit=crop&w=1200&q=" +
+                            "80",
                     tags = listOf("IdolGlow공연장", "백스테이지", "관객프로그램"),
                     summary = "무대 뒤 공간을 직접 체험하는 투어 프로그램이 관객들에게 높은 만족도를 주고 있습니다.",
                     paragraphs =
@@ -70,7 +76,9 @@ class NewsletterAdminDataInitializer(
                     slug = "idol-glow-bridges-local-commerce-with-culture-market",
                     title = "Idol Glow, 지역 상권과 문화를 잇는 플리마켓 개최",
                     publishedAt = LocalDate.of(2026, 3, 10),
-                    imageUrl = "https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=1200&q=80",
+                    imageUrl =
+                        "https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=1200&q=" +
+                            "80",
                     tags = listOf("플리마켓", "지역상권", "문화교류", "커뮤니티"),
                     summary = "지역 창작자와 방문객이 함께 만나는 플리마켓이 Idol Glow 공간에서 열렸습니다.",
                     paragraphs =
@@ -83,7 +91,8 @@ class NewsletterAdminDataInitializer(
                     slug = "idol-glow-opens-media-art-special-exhibition",
                     title = "Idol Glow, 2026 미디어아트 특별전 개막",
                     publishedAt = LocalDate.of(2026, 2, 4),
-                    imageUrl = "https://images.unsplash.com/photo-1545239351-1141bd82e8a6?auto=format&fit=crop&w=1200&q=80",
+                    imageUrl =
+                        "https://images.unsplash.com/photo-1545239351-1141bd82e8a6?auto=format&fit=crop&w=1200&q=80",
                     tags = listOf("미디어아트", "특별전", "전시개막"),
                     summary = "몰입형 감각 환경을 주제로 한 미디어아트 특별전이 Idol Glow 전시 공간에서 개막했습니다.",
                     paragraphs =

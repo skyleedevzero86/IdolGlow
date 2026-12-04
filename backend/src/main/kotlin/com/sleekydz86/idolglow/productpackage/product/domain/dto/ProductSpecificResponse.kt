@@ -1,9 +1,12 @@
 package com.sleekydz86.idolglow.productpackage.product.domain.dto
 
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
+import com.sleekydz86.idolglow.productpackage.product.domain.ProductSaleStatus
+import com.sleekydz86.idolglow.productpackage.product.domain.saleStatus
 import io.swagger.v3.oas.annotations.media.Schema
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 
 @Schema(description = "상품 상세 조회 응답 DTO")
@@ -46,12 +49,21 @@ data class ProductSpecificResponse(
     val tourAttractionPicks: List<TourAttractionPickPayload> = emptyList(),
     @field:Schema(description = "이벤트(예약 판매) 정보. 이벤트를 끈 상품은 null")
     val event: ProductEventSaleResponse? = null,
+    @field:Schema(description = "판매 시작 일시(서울). 판매 기간이 없으면 null")
+    val saleStartsAt: LocalDateTime? = null,
+    @field:Schema(description = "판매 종료 일시(서울). 이 시각 뒤 1분까지 구매를 받는다. 판매 기간이 없으면 null")
+    val saleEndsAt: LocalDateTime? = null,
+    @field:Schema(description = "지금 판매 상태. BEFORE_SALE 판매 전, ON_SALE 판매 중, SALE_ENDED 판매 종료")
+    val saleStatus: ProductSaleStatus = ProductSaleStatus.ON_SALE,
+    @field:Schema(description = "주의사항 글. 없으면 null", example = "촬영 30분 전까지 도착해 주세요.")
+    val precautions: String? = null,
 ) {
     companion object {
         fun from(
             product: Product,
             today: LocalDate,
             tourAttractionPicks: List<TourAttractionPickPayload> = emptyList(),
+            now: LocalDateTime = LocalDateTime.now(),
         ): ProductSpecificResponse {
             val slotStartDate: LocalDate? = product.reservationSlots.minOfOrNull { it.reservationDate }
             val slotEndDate: LocalDate? = product.reservationSlots.maxOfOrNull { it.reservationDate }
@@ -76,6 +88,10 @@ data class ProductSpecificResponse(
                 location = product.productLocation?.let { ProductLocationSummaryResponse.from(it) },
                 tourAttractionPicks = tourAttractionPicks,
                 event = ProductEventSaleResponse.of(product, today),
+                saleStartsAt = product.salePeriod?.startsAt,
+                saleEndsAt = product.salePeriod?.endsAt,
+                saleStatus = product.saleStatus(now),
+                precautions = product.precautions?.text,
             )
         }
     }

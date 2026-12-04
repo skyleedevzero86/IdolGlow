@@ -31,7 +31,8 @@ class IdolGlowAdminDataInitializer(
             createIssue(
                 volume = 101,
                 issueDate = LocalDate.of(2026, 3, 1),
-                coverImageUrl = "https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=1200&q=80",
+                coverImageUrl =
+                    "https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=1200&q=80",
                 teaser = "전시, 공연, 포럼, 행사 콘텐츠가 하나의 호 안에서 어떻게 묶이는지 살펴보는 웹진 샘플 데이터입니다.",
             )
         addArticle(
@@ -42,8 +43,10 @@ class IdolGlowAdminDataInitializer(
             summary = "부서진 조각을 결핍이 아니라 새로운 생성의 언어로 읽어내는 전시의 맥락을 풀어낸 기사입니다.",
             category = IssueCategory.EXHIBITION,
             formatLabel = "비디오",
-            heroImageUrl = "https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=1400&q=80",
-            cardImageUrl = "https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=900&q=80",
+            heroImageUrl =
+                "https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=1400&q=80",
+            cardImageUrl =
+                "https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=900&q=80",
             tags = listOf("설치미술", "파편", "박치호", "정광희", "동시대미술"),
             authorName = "소니영",
             authorEmail = "nayeongso@daum.net",
@@ -64,7 +67,9 @@ class IdolGlowAdminDataInitializer(
                     ),
                     IdolGlowArticleSectionDraft(
                         heading = "전시의 언어",
-                        body = "정광희 작가에게 파편은 고정관념의 틀을 벗어나기 위한 의도적인 행위의 산물이다.\n\n작품은 파편이 흩어지는 순간 오히려 다른 가능성이 열린다는 감각을 전한다.",
+                        body =
+                            "정광희 작가에게 파편은 고정관념의 틀을 벗어나기 위한 의도적인 행위의 산물이다.\n\n작품은 파편이 흩어지는 순간 오히려 다른 가능성이 열린다는 감각을 " +
+                                "전한다.",
                         note = "파편은 해체가 아니라 생성의 시작이라는 전시 해설.",
                     ),
                 ),
@@ -77,8 +82,10 @@ class IdolGlowAdminDataInitializer(
             summary = "수요극장이 한 주의 리듬을 어떻게 바꾸는지 공연 해설과 관람 포인트를 함께 담았습니다.",
             category = IssueCategory.PERFORMANCE,
             formatLabel = "아티클",
-            heroImageUrl = "https://images.unsplash.com/photo-1503095396549-807759245b35?auto=format&fit=crop&w=1400&q=80",
-            cardImageUrl = "https://images.unsplash.com/photo-1503095396549-807759245b35?auto=format&fit=crop&w=900&q=80",
+            heroImageUrl =
+                "https://images.unsplash.com/photo-1503095396549-807759245b35?auto=format&fit=crop&w=1400&q=80",
+            cardImageUrl =
+                "https://images.unsplash.com/photo-1503095396549-807759245b35?auto=format&fit=crop&w=900&q=80",
             tags = listOf("Idol Glow수요극장", "라파치니의정원", "문화처방"),
             authorName = "Idol Glow 편집부",
             authorEmail = "idolglow@idolglow.local",
@@ -100,8 +107,10 @@ class IdolGlowAdminDataInitializer(
             summary = "교육 체험 프로그램의 사진, 설명, 태그를 카드형 기사 구조로 정리한 샘플입니다.",
             category = IssueCategory.FORUM,
             formatLabel = "아티클",
-            heroImageUrl = "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=1400&q=80",
-            cardImageUrl = "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=900&q=80",
+            heroImageUrl =
+                "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=1400&q=80",
+            cardImageUrl =
+                "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=900&q=80",
             tags = listOf("아시아예술체험", "정원문화", "교육"),
             authorName = "이수미",
             authorEmail = "academy@idolglow.local",
@@ -123,8 +132,10 @@ class IdolGlowAdminDataInitializer(
             summary = "현장감이 강한 행사성 콘텐츠를 카드와 상세 본문으로 자연스럽게 이어주는 예시입니다.",
             category = IssueCategory.EVENT,
             formatLabel = "아티클",
-            heroImageUrl = "https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=1400&q=80",
-            cardImageUrl = "https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=900&q=80",
+            heroImageUrl =
+                "https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=1400&q=80",
+            cardImageUrl =
+                "https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=900&q=80",
             tags = listOf("별별브릿지마켓", "문화교류", "현장스케치"),
             authorName = "김보라",
             authorEmail = "event@idolglow.local",
@@ -144,7 +155,8 @@ class IdolGlowAdminDataInitializer(
             createIssue(
                 volume = 100,
                 issueDate = LocalDate.of(2026, 1, 1),
-                coverImageUrl = "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80",
+                coverImageUrl =
+                    "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80",
                 teaser = "100호 특집을 위한 샘플 호입니다.",
             )
         addArticle(
@@ -155,8 +167,10 @@ class IdolGlowAdminDataInitializer(
             summary = "강한 비주얼 중심의 특집 기사를 위한 관리자 샘플입니다.",
             category = IssueCategory.EXHIBITION,
             formatLabel = "비디오",
-            heroImageUrl = "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1400&q=80",
-            cardImageUrl = "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80",
+            heroImageUrl =
+                "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1400&q=80",
+            cardImageUrl =
+                "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80",
             tags = listOf("ArtificialYou", "AI전시", "특집"),
             authorName = "Idol Glow 편집부",
             authorEmail = "idolglow@idolglow.local",

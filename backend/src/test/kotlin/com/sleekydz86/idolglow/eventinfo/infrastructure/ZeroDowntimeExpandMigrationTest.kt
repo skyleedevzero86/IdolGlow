@@ -125,6 +125,7 @@ class ZeroDowntimeExpandMigrationTest {
 
     private fun beforeExpand(connection: Connection) {
         execute(connection, "alter table event_collect_log drop column if exists collected_at_tz")
+        execute(connection, "alter table event_collect_log add column if not exists collected_at timestamp(6)")
     }
 
     private fun insertRows(

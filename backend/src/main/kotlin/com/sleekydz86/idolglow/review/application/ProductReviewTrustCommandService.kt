@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.review.application
 
+import com.sleekydz86.idolglow.global.support.IdolGlowDateTimes
 import com.sleekydz86.idolglow.productpackage.product.domain.ProductAggregateCounter
 import com.sleekydz86.idolglow.review.domain.ProductReviewHelpfulVote
 import com.sleekydz86.idolglow.review.domain.ProductReviewReport
@@ -9,7 +10,6 @@ import com.sleekydz86.idolglow.review.infrastructure.ProductReviewReportJpaRepos
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
-import java.time.ZoneOffset
 
 @Transactional
 @Service
@@ -62,7 +62,7 @@ class ProductReviewTrustCommandService(
                 ?: throw IllegalArgumentException("리뷰를 찾을 수 없습니다.")
         require(review.product.id == productId) { "상품과 리뷰가 일치하지 않습니다." }
         require(review.userId != reporterUserId) { "본인 리뷰는 신고할 수 없습니다." }
-        require(!reportJpaRepository.existsByReview_IdAndReporterUserId(reviewId, reporterUserId)) {
+        require(!reportJpaRepository.existsByReviewIdAndReporterUserId(reviewId, reporterUserId)) {
             "이미 신고한 리뷰입니다."
         }
 
@@ -78,7 +78,7 @@ class ProductReviewTrustCommandService(
         if (total >= REPORTS_TO_AUTO_HIDE && !review.isHidden()) {
             val before = review.contribution()
             review.hide(
-                LocalDateTime.now(ZoneOffset.UTC),
+                LocalDateTime.now(IdolGlowDateTimes.ZONE),
                 "신고 누적 자동 비공개",
             )
             productReviewRepository.save(review)

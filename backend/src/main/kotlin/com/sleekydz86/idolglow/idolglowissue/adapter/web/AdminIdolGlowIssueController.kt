@@ -47,7 +47,8 @@ class AdminIdolGlowIssueController(
         @RequestParam(required = false) year: Int?,
         @RequestParam(required = false) month: Int?,
         @RequestParam(required = false) volume: Int?,
-    ): ResponseEntity<AdminIssuePageResponse> = ResponseEntity.ok(idolglowAdminUseCase.findIssues(page, size, year, month, volume))
+    ): ResponseEntity<AdminIssuePageResponse> =
+        ResponseEntity.ok(idolglowAdminUseCase.findIssues(page, size, year, month, volume))
 
     @Operation(summary = "웹진 호 등록")
     @PostMapping
@@ -65,7 +66,8 @@ class AdminIdolGlowIssueController(
     fun updateIssue(
         @PathVariable issueSlug: String,
         @Valid @RequestBody request: CreateIdolGlowIssueRequest,
-    ): ResponseEntity<AdminIssueVolumeResponse> = ResponseEntity.ok(idolglowAdminUseCase.updateIssue(issueSlug, request.toCommand()))
+    ): ResponseEntity<AdminIssueVolumeResponse> =
+        ResponseEntity.ok(idolglowAdminUseCase.updateIssue(issueSlug, request.toCommand()))
 
     @Operation(summary = "웹진 호 단건 조회")
     @GetMapping("/{issueSlug}")
@@ -87,7 +89,8 @@ class AdminIdolGlowIssueController(
     fun findArticle(
         @PathVariable issueSlug: String,
         @PathVariable articleSlug: String,
-    ): ResponseEntity<AdminIssueArticleResponse> = ResponseEntity.ok(idolglowAdminUseCase.findArticle(issueSlug, articleSlug))
+    ): ResponseEntity<AdminIssueArticleResponse> =
+        ResponseEntity.ok(idolglowAdminUseCase.findArticle(issueSlug, articleSlug))
 
     @Operation(summary = "웹진 기사 등록")
     @PostMapping("/{issueSlug}/articles")
@@ -125,7 +128,8 @@ class AdminIdolGlowIssueController(
     fun uploadImage(
         @RequestPart("file") file: MultipartFile,
         @RequestParam(required = false) folder: String?,
-    ): ResponseEntity<AdminIssueImageUploadResponse> = ResponseEntity.ok(idolglowImageUploadUseCase.upload(file, folder))
+    ): ResponseEntity<AdminIssueImageUploadResponse> =
+        ResponseEntity.ok(idolglowImageUploadUseCase.upload(file, folder))
 
     private fun CreateIdolGlowIssueRequest.toCommand(): CreateIdolGlowIssueCommand =
         CreateIdolGlowIssueCommand(

@@ -1299,3 +1299,376 @@ ALTER TABLE notification_preferences ADD CONSTRAINT chk_np_type CHECK (
         'LUCKY_DRAW_WON'
     )
 );
+
+-- 카카오 로그인 제공자 허용
+-- 카카오 로그인 연결을 user_oauths 에 저장할 수 있게 검사를 다시 만든다
+ALTER TABLE user_oauths DROP CONSTRAINT IF EXISTS chk_user_oauths_provider;
+
+ALTER TABLE user_oauths ADD CONSTRAINT chk_user_oauths_provider CHECK (
+    provider IN ('GOOGLE', 'TEST', 'KAKAO')
+);
+
+-- 네이버 로그인 제공자 허용
+-- 네이버 로그인 연결을 user_oauths 에 저장할 수 있게 검사를 다시 만든다
+ALTER TABLE user_oauths DROP CONSTRAINT IF EXISTS chk_user_oauths_provider;
+
+ALTER TABLE user_oauths ADD CONSTRAINT chk_user_oauths_provider CHECK (
+    provider IN ('GOOGLE', 'TEST', 'KAKAO', 'NAVER')
+);
+
+-- 네이버 계정 추가 정보
+-- 네이버 로그인에서 받은 회원이름, 성별, 연령대를 SNS 계정 정보로 둔다
+ALTER TABLE user_oauths ADD COLUMN IF NOT EXISTS account_name VARCHAR(100);
+
+ALTER TABLE user_oauths ADD COLUMN IF NOT EXISTS gender VARCHAR(10);
+
+ALTER TABLE user_oauths ADD COLUMN IF NOT EXISTS age_range VARCHAR(20);
+
+-- 같은 SNS 계정이 두 줄로 연결되지 않게 제공자와 제공자 회원번호를 고유로 묶는다
+-- 고유 제약이 같은 열의 색인을 만들므로 기존 찾기용 색인은 지운다
+DROP INDEX IF EXISTS idx_user_oauths_provider_provider_id;
+
+ALTER TABLE user_oauths ADD CONSTRAINT uk_user_oauths_provider_provider_id UNIQUE (provider, provider_id);
+
+-- 글로우패스 적립금
+-- 이용권을 짧은 기간으로 바꿀 때 남은 돈을 구독에 쌓고 다음 결제에서 먼저 쓴다
+ALTER TABLE toss_billing_subscriptions ADD COLUMN IF NOT EXISTS credit_amount BIGINT NOT NULL DEFAULT 0;
+
+ALTER TABLE toss_billing_subscriptions DROP CONSTRAINT IF EXISTS chk_toss_billing_subscriptions_credit;
+
+ALTER TABLE toss_billing_subscriptions ADD CONSTRAINT chk_toss_billing_subscriptions_credit CHECK (credit_amount >= 0);
+
+-- 회차 결제가 쓴 적립금
+-- 결제가 성공한 뒤 구독 적립금에서 이 값만큼 뺀다
+ALTER TABLE toss_billing_charges ADD COLUMN IF NOT EXISTS credit_used BIGINT NOT NULL DEFAULT 0;
+
+ALTER TABLE toss_billing_charges DROP CONSTRAINT IF EXISTS chk_toss_billing_charges_credit_used;
+
+ALTER TABLE toss_billing_charges ADD CONSTRAINT chk_toss_billing_charges_credit_used CHECK (credit_used >= 0);
+
+-- 이용권 변경 중복 방지
+-- 같은 구독의 같은 회차에서 같은 기간으로의 변경은 한 줄만 둔다
+ALTER TABLE toss_billing_plan_changes DROP CONSTRAINT IF EXISTS uk_toss_billing_plan_changes_period_cycle;
+
+ALTER TABLE toss_billing_plan_changes ADD CONSTRAINT uk_toss_billing_plan_changes_period_cycle UNIQUE (subscription_id, period_end_at, to_cycle_months);
+
+-- 결제 회차로 이용권 변경 기록 찾기
+CREATE INDEX IF NOT EXISTS idx_toss_billing_plan_changes_charge ON toss_billing_plan_changes (charge_id);
+
+-- 이용권 변경 금액은 0 이상만 둔다
+ALTER TABLE toss_billing_plan_changes DROP CONSTRAINT IF EXISTS chk_toss_billing_plan_changes_amounts;
+
+ALTER TABLE toss_billing_plan_changes ADD CONSTRAINT chk_toss_billing_plan_changes_amounts CHECK (
+    remaining_value >= 0 AND new_amount >= 0 AND credit_used >= 0 AND credit_added >= 0 AND card_amount >= 0
+);
+
+-- 이용권 변경 상태는 세 가지만 둔다
+ALTER TABLE toss_billing_plan_changes DROP CONSTRAINT IF EXISTS chk_toss_billing_plan_changes_status;
+
+ALTER TABLE toss_billing_plan_changes ADD CONSTRAINT chk_toss_billing_plan_changes_status CHECK (
+    status IN ('PENDING', 'DONE', 'FAILED')
+);
+
+-- 예약이 만들어진 경로 일반 결제창 바로 예약 자동 담기
+ALTER TABLE reservations ADD COLUMN IF NOT EXISTS booking_channel VARCHAR(20) NOT NULL DEFAULT 'NORMAL';
+
+ALTER TABLE reservations DROP CONSTRAINT IF EXISTS chk_reservations_booking_channel;
+
+ALTER TABLE reservations ADD CONSTRAINT chk_reservations_booking_channel CHECK (
+    booking_channel IN ('NORMAL', 'QUICK_BOOK', 'AUTO_PICK')
+);
+
+
+-- 자동 담기 설정은 회원당 하나만 둔다
+ALTER TABLE survey_auto_pick_settings DROP CONSTRAINT IF EXISTS uk_survey_auto_pick_settings_user;
+
+ALTER TABLE survey_auto_pick_settings ADD CONSTRAINT uk_survey_auto_pick_settings_user UNIQUE (user_id);
+
+-- 예산 상한은 0 이상만 둔다
+ALTER TABLE survey_auto_pick_settings DROP CONSTRAINT IF EXISTS chk_survey_auto_pick_settings_max_price;
+
+ALTER TABLE survey_auto_pick_settings ADD CONSTRAINT chk_survey_auto_pick_settings_max_price CHECK (max_price >= 0);
+
+-- 한 설정에 같은 상품은 한 번만 둔다
+ALTER TABLE survey_auto_pick_products DROP CONSTRAINT IF EXISTS uk_survey_auto_pick_products_setting_product;
+
+ALTER TABLE survey_auto_pick_products ADD CONSTRAINT uk_survey_auto_pick_products_setting_product UNIQUE (setting_id, product_id);
+
+-- 같은 회원과 같은 슬롯의 후보는 한 줄만 둔다
+ALTER TABLE survey_auto_pick_candidates DROP CONSTRAINT IF EXISTS uk_survey_auto_pick_candidates_user_slot;
+
+ALTER TABLE survey_auto_pick_candidates ADD CONSTRAINT uk_survey_auto_pick_candidates_user_slot UNIQUE (user_id, reservation_slot_id);
+
+-- 후보 상태와 실패 이유 값 검사
+ALTER TABLE survey_auto_pick_candidates DROP CONSTRAINT IF EXISTS chk_survey_auto_pick_candidates_status;
+
+ALTER TABLE survey_auto_pick_candidates ADD CONSTRAINT chk_survey_auto_pick_candidates_status CHECK (
+    status IN ('SCHEDULED', 'PROCESSING', 'SKIPPED', 'BOOKED', 'FAILED')
+);
+
+ALTER TABLE survey_auto_pick_candidates DROP CONSTRAINT IF EXISTS chk_survey_auto_pick_candidates_fail_reason;
+
+ALTER TABLE survey_auto_pick_candidates ADD CONSTRAINT chk_survey_auto_pick_candidates_fail_reason CHECK (
+    fail_reason IS NULL OR fail_reason IN (
+        'DISABLED', 'NOT_MEMBER', 'NO_BILLING_METHOD', 'OVER_BUDGET', 'MONTHLY_LIMIT', 'SLOT_UNAVAILABLE', 'PAYMENT_FAILED'
+    )
+);
+
+-- 결제 작업이 결제 예정 시각이 지난 후보를 찾을 때 쓴다
+CREATE INDEX IF NOT EXISTS idx_survey_auto_pick_candidates_due ON survey_auto_pick_candidates (status, scheduled_charge_at);
+
+-- 자동 담기 결제 예정 알림 타입 추가
+ALTER TABLE notifications DROP CONSTRAINT IF EXISTS chk_notifications_type;
+
+ALTER TABLE notifications ADD CONSTRAINT chk_notifications_type CHECK (
+    type IN (
+        'RESERVATION_CONFIRMED',
+        'RESERVATION_CANCELED',
+        'PAYMENT_FAILED',
+        'PAYMENT_EXPIRED',
+        'RESERVATION_SLOT_AVAILABLE',
+        'RESERVATION_EXPIRING_SOON',
+        'COMMENT_ON_MY_POST',
+        'REPLY_TO_MY_COMMENT',
+        'ADMIN_POST_REPORTED',
+        'ADMIN_POST_AUTO_BLINDED',
+        'ADMIN_PAYMENT_COMPLETED',
+        'ADMIN_PAYMENT_ISSUE',
+        'EVENT_INTEREST_CHANGED',
+        'LUCKY_DRAW_WON',
+        'AUTO_PICK_SCHEDULED'
+    )
+);
+
+ALTER TABLE notification_preferences DROP CONSTRAINT IF EXISTS chk_np_type;
+
+ALTER TABLE notification_preferences ADD CONSTRAINT chk_np_type CHECK (
+    type IN (
+        'RESERVATION_CONFIRMED',
+        'RESERVATION_CANCELED',
+        'PAYMENT_FAILED',
+        'PAYMENT_EXPIRED',
+        'RESERVATION_SLOT_AVAILABLE',
+        'RESERVATION_EXPIRING_SOON',
+        'COMMENT_ON_MY_POST',
+        'REPLY_TO_MY_COMMENT',
+        'ADMIN_POST_REPORTED',
+        'ADMIN_POST_AUTO_BLINDED',
+        'ADMIN_PAYMENT_COMPLETED',
+        'ADMIN_PAYMENT_ISSUE',
+        'EVENT_INTEREST_CHANGED',
+        'LUCKY_DRAW_WON',
+        'AUTO_PICK_SCHEDULED'
+    )
+);
+
+-- 빌링 회차 취소 거래 키
+-- 토스 취소 응답의 거래 키를 남겨 토스 내역과 맞춰 볼 근거로 쓴다
+ALTER TABLE toss_billing_charges
+    ADD COLUMN IF NOT EXISTS cancel_transaction_key VARCHAR(200) NULL;
+
+-- 구독 해지 요청 시각
+-- 관리자 통계의 이번 달 해지 수를 센다. 해지 예약과 바로 해지 때 남기고 철회해도 지우지 않는다
+ALTER TABLE toss_billing_subscriptions
+    ADD COLUMN IF NOT EXISTS cancel_requested_at TIMESTAMP(6) NULL;
+
+-- 이 칸이 생기기 전에 해지 예약 또는 해지된 구독은 행 수정 시각으로 채운다
+UPDATE toss_billing_subscriptions
+SET cancel_requested_at = updated_at
+WHERE cancel_requested_at IS NULL
+  AND status IN ('CANCEL_SCHEDULED', 'CANCELED');
+
+CREATE INDEX IF NOT EXISTS idx_toss_billing_subscriptions_cancel_requested
+    ON toss_billing_subscriptions (cancel_requested_at);
+
+-- 시간 칸 찜 색인
+-- 갤러리는 회원별 최신순으로 읽고 시간 칸을 지울 때 칸 번호로 찾는다
+CREATE INDEX IF NOT EXISTS idx_slot_wishes_user_created ON slot_wishes (user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_slot_wishes_slot ON slot_wishes (reservation_slot_id);
+
+-- 댓글 신고 수와 가림
+-- 신고가 3건이 되면 가리고 관리자가 풀거나 다시 가릴 수 있다. 가림을 풀어도 신고 수는 그대로 둔다
+ALTER TABLE content_comments
+    ADD COLUMN IF NOT EXISTS report_count BIGINT NOT NULL DEFAULT 0
+        CONSTRAINT chk_content_comments_report_count CHECK (report_count >= 0);
+
+ALTER TABLE content_comments
+    ADD COLUMN IF NOT EXISTS blinded BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE content_comments
+    ADD COLUMN IF NOT EXISTS blinded_at TIMESTAMP(6) NULL;
+
+-- 댓글 싫어요와 신고 색인
+-- 댓글 목록은 댓글 번호 묶음으로 싫어요 수를 세고 관리자 목록은 댓글별 신고를 최근 순으로 모은다
+CREATE INDEX IF NOT EXISTS idx_comment_dislikes_comment ON comment_dislikes (comment_id);
+CREATE INDEX IF NOT EXISTS idx_comment_reports_comment_created ON comment_reports (comment_id, created_at);
+
+-- 공연 찜과 응모 행사 찜 색인
+-- 갤러리는 회원별 최신순으로 읽는다
+CREATE INDEX IF NOT EXISTS idx_event_info_wishes_user_created ON event_info_wishes (user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_lucky_draw_wishes_user_created ON lucky_draw_wishes (user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_lucky_draw_wishes_draw ON lucky_draw_wishes (lucky_draw_id);
+
+-- =============================================================================
+-- 서비스를 멈추지 않고 수집 시각 칸 바꾸기 5단계 앞부분: 옛 칸 쓰기 멈춤
+-- -----
+-- 목적
+-- - 4단계까지 서버와 대시보드가 새 칸 collected_at_tz만 읽게 됐다
+-- - 새 서버는 옛 칸 collected_at에 더는 쓰지 않으므로 옛 칸이 비어 있어도 되게 바꾼다
+-- 대상
+-- - 포스트그레스 / event_collect_log 표
+-- 주의
+-- - 이 SQL을 먼저 실행하고 그다음 새 서버를 띄운다. 순서가 바뀌면 새 서버의 수집 기록 저장이 실패한다
+-- - 아직 옛 칸에 쓰는 옛 서버도 그대로 동작한다
+-- - 비어 있어도 되게 바꾸는 것은 표 정보만 바꾸고 기록을 다시 쓰지 않아 바로 끝난다
+-- - 다른 작업이 이 표를 오래 붙잡고 있으면 5초만 기다리고 포기한다. 나중에 다시 실행하면 된다
+-- - 옛 칸을 실제로 지우는 것은 5단계 뒷부분이고 따로 실행한다
+-- 연관
+-- - EventCollectLog, ZeroDowntimeContractMigrationTest
+-- =============================================================================
+-- 무중단 전환 5단계 쓰기 멈춤 시작
+SET lock_timeout = '5s';
+
+ALTER TABLE event_collect_log ALTER COLUMN collected_at DROP NOT NULL;
+
+RESET lock_timeout;
+-- 무중단 전환 5단계 쓰기 멈춤 끝
+
+-- =============================================================================
+-- 상품 판매 기간
+-- -----
+-- 목적
+-- - 손님이 상품을 살 수 있는 기간을 상품마다 정한다. 기간이 끝나면 서버가 요청 순간에 구매를 거절한다
+-- 대상
+-- - 포스트그레스 / products 표
+-- 주의
+-- - 두 칸이 모두 비어 있으면 늘 판매 중이다. 기존 상품은 모두 비어 있다
+-- - 서울 시각 분 단위로 담는다. 종료 시각 뒤 1분까지 받고 그다음부터 거절한다
+-- - 빈 칸으로 추가해 기존 행을 다시 쓰지 않는다
+-- 연관
+-- - ProductSalePeriod, docs/spec/product-sale-period.md
+-- =============================================================================
+ALTER TABLE products ADD COLUMN IF NOT EXISTS sale_starts_at TIMESTAMP(6);
+
+ALTER TABLE products ADD COLUMN IF NOT EXISTS sale_ends_at TIMESTAMP(6);
+
+-- 두 칸이 모두 비었거나, 둘 다 있고 종료가 시작보다 늦어야 한다
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_products_sale_period') THEN
+        ALTER TABLE products
+            ADD CONSTRAINT chk_products_sale_period
+                CHECK (
+                    (sale_starts_at IS NULL AND sale_ends_at IS NULL)
+                    OR (sale_starts_at IS NOT NULL AND sale_ends_at IS NOT NULL AND sale_ends_at > sale_starts_at)
+                );
+    END IF;
+END $$;
+
+-- =============================================================================
+-- 무중단 전환 5단계 뒷부분: 옛 수집 시각 칸 지우기
+-- -----
+-- 목적
+-- - 서버와 대시보드가 더는 읽지도 쓰지도 않는 옛 칸 collected_at 을 지운다
+-- 대상
+-- - 포스트그레스 / event_collect_log 표
+-- 주의
+-- - 운영 DB 는 docs 의 기존 DB 적용 SQL 로 먼저 백업한 뒤 지운다
+-- - 표 정보만 바꾸고 기록을 다시 쓰지 않아 바로 끝난다
+-- - 다른 작업이 이 표를 오래 붙잡고 있으면 5초만 기다리고 포기한다. 나중에 다시 실행하면 된다
+-- 연관
+-- - EventCollectLog, ZeroDowntimeContractMigrationTest
+-- =============================================================================
+-- 무중단 전환 5단계 옛 칸 지우기 시작
+SET lock_timeout = '5s';
+
+ALTER TABLE event_collect_log DROP COLUMN IF EXISTS collected_at;
+
+RESET lock_timeout;
+-- 무중단 전환 5단계 옛 칸 지우기 끝
+
+-- =============================================================================
+-- 상품 허용 인원·허용 개수
+-- -----
+-- 목적
+-- - 장소 상품은 칸마다 허용 인원, 물건 상품은 상품 전체 허용 개수까지만 판다
+-- - 잡아 둔 수와 확정 수는 저장하지 않고 예약을 만들 때 칸을 잠근 채 예약 수량 합으로 센다
+-- 대상
+-- - 포스트그레스 / products, reservation_slots, reservations 표
+-- 주의
+-- - 기존 상품은 장소, 칸마다 허용 1, 1인 최대 1 이 되어 지금 동작이 그대로 남는다
+-- - 물건 상품은 숨은 수량 칸 하나를 slot_kind STOCK 으로 둔다
+-- - 옛 칸 is_booked, hold_reservation_id, hold_expires_at 은 이번에 지우지 않는다
+-- - 이미 칸이나 제약이 있으면 건너뛴다
+-- 연관
+-- - ProductKind, ReservationSlot, docs/adr/2026-12-02-product-capacity.md
+-- =============================================================================
+ALTER TABLE products ADD COLUMN IF NOT EXISTS product_kind VARCHAR(20) NOT NULL DEFAULT 'PLACE';
+
+ALTER TABLE products ADD COLUMN IF NOT EXISTS per_member_limit INTEGER NOT NULL DEFAULT 1;
+
+ALTER TABLE products ADD COLUMN IF NOT EXISTS slot_capacity INTEGER NOT NULL DEFAULT 1;
+
+ALTER TABLE reservation_slots ADD COLUMN IF NOT EXISTS capacity INTEGER NOT NULL DEFAULT 1;
+
+ALTER TABLE reservation_slots ADD COLUMN IF NOT EXISTS slot_kind VARCHAR(20) NOT NULL DEFAULT 'TIME';
+
+ALTER TABLE reservations ADD COLUMN IF NOT EXISTS quantity INTEGER NOT NULL DEFAULT 1;
+
+-- 종류와 수의 허용 범위를 지킨다
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_products_kind') THEN
+        ALTER TABLE products
+            ADD CONSTRAINT chk_products_kind CHECK (product_kind IN ('PLACE', 'GOODS'));
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_products_per_member_limit') THEN
+        ALTER TABLE products
+            ADD CONSTRAINT chk_products_per_member_limit CHECK (per_member_limit BETWEEN 1 AND 10000);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_products_slot_capacity') THEN
+        ALTER TABLE products
+            ADD CONSTRAINT chk_products_slot_capacity
+                CHECK (slot_capacity BETWEEN 1 AND 10000 AND per_member_limit <= slot_capacity);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_reservation_slots_capacity') THEN
+        ALTER TABLE reservation_slots
+            ADD CONSTRAINT chk_reservation_slots_capacity
+                CHECK (capacity BETWEEN 1 AND 10000);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_reservation_slots_kind') THEN
+        ALTER TABLE reservation_slots
+            ADD CONSTRAINT chk_reservation_slots_kind CHECK (slot_kind IN ('TIME', 'STOCK'));
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_reservations_quantity') THEN
+        ALTER TABLE reservations
+            ADD CONSTRAINT chk_reservations_quantity CHECK (quantity BETWEEN 1 AND 10000);
+    END IF;
+END $$;
+
+-- =============================================================================
+-- 운영 변경 요청을 보낸 관리자
+-- -----
+-- 목적
+-- - 에이전트 요청도 실제로 부른 로그인 관리자를 남겨 본인 승인을 막는다
+-- 대상
+-- - 포스트그레스 / ops_change_request.requested_via_user_id
+-- 주의
+-- - 기존 요청은 비어 있고 승인 제한을 받지 않는다
+-- - 본인 승인 금지는 설정 app.ops.require-second-approver 로 켜고 끈다
+-- 연관
+-- - OpsChangeCommandService, OpsChangeRequest, ContentModerationReviewService
+-- =============================================================================
+
+ALTER TABLE ops_change_request ADD COLUMN IF NOT EXISTS requested_via_user_id BIGINT;
+
+-- 같은 대상의 처리 중 요청 조회
+CREATE INDEX IF NOT EXISTS idx_ops_change_request_type_target
+    ON ops_change_request (type, target);
+
+-- ----------------------------------------------------------------------------
+-- [A4] products — 상품 주의사항
+-- ----------------------------------------------------------------------------
+
+-- 주의사항이 없는 상품은 비어 있다
+ALTER TABLE products ADD COLUMN IF NOT EXISTS precautions TEXT;

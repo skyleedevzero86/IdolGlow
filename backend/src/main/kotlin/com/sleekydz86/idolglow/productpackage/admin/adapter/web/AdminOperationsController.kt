@@ -55,7 +55,8 @@ class AdminOperationsController(
 
     @Operation(summary = "메뉴 통계 요약", description = "관리 메뉴 카드용 누적 통계")
     @GetMapping("/analytics/menu-stats")
-    fun menuStats(): ResponseEntity<OperationsMenuStatsResponse> = ResponseEntity.ok(adminOperationsAnalyticsService.menuStats())
+    fun menuStats(): ResponseEntity<OperationsMenuStatsResponse> =
+        ResponseEntity.ok(adminOperationsAnalyticsService.menuStats())
 
     @Operation(summary = "취소율 기간 비교", description = "선택한 방문일 구간과 이전 동일 길이 구간의 취소율 비교")
     @GetMapping("/analytics/cancellation-comparison")
@@ -117,7 +118,8 @@ class AdminOperationsController(
 
     @Operation(summary = "감사 로그 반복 상위", description = "가장 많이 반복된 관리자 작업과 자동화 후보")
     @GetMapping("/audit-logs/top")
-    fun auditLogTop(): ResponseEntity<AdminAuditTopActionsResponse> = ResponseEntity.ok(adminAuditService.topRepeatedActions())
+    fun auditLogTop(): ResponseEntity<AdminAuditTopActionsResponse> =
+        ResponseEntity.ok(adminAuditService.topRepeatedActions())
 
     @Operation(summary = "예약 CSV", description = "방문일 구간 예약 내보내기 최대 5000행")
     @GetMapping("/export/reservations.csv", produces = ["text/csv"])
@@ -126,12 +128,19 @@ class AdminOperationsController(
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) visitDateTo: LocalDate,
     ): ResponseEntity<Resource> {
         require(!visitDateTo.isBefore(visitDateFrom)) { "visitDateTo는 visitDateFrom 이상이어야 합니다." }
-        val bytes = adminExportService.exportReservationsCsv(visitDateFrom, visitDateTo).toByteArray(StandardCharsets.UTF_8)
+        val bytes =
+            adminExportService
+                .exportReservationsCsv(
+                    visitDateFrom,
+                    visitDateTo,
+                ).toByteArray(StandardCharsets.UTF_8)
         return ResponseEntity
             .ok()
             .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
-            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=reservations-$visitDateFrom-$visitDateTo.csv")
-            .body(ByteArrayResource(bytes))
+            .header(
+                HttpHeaders.CONTENT_DISPOSITION,
+                "attachment; filename=reservations-$visitDateFrom-$visitDateTo.csv",
+            ).body(ByteArrayResource(bytes))
     }
 
     @Operation(summary = "예약 XLSX", description = "방문일 구간 예약 엑셀 내보내기 최대 5000행")
@@ -145,8 +154,10 @@ class AdminOperationsController(
         return ResponseEntity
             .ok()
             .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=reservations-$visitDateFrom-$visitDateTo.xlsx")
-            .body(ByteArrayResource(bytes))
+            .header(
+                HttpHeaders.CONTENT_DISPOSITION,
+                "attachment; filename=reservations-$visitDateFrom-$visitDateTo.xlsx",
+            ).body(ByteArrayResource(bytes))
     }
 
     @Operation(summary = "결제 CSV", description = "방문일 구간 결제 내보내기 최대 5000행")

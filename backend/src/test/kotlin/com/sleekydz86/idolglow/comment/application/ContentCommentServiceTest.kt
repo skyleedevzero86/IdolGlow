@@ -2,6 +2,7 @@ package com.sleekydz86.idolglow.comment.application
 
 import com.sleekydz86.idolglow.comment.application.dto.ContentCommentTarget
 import com.sleekydz86.idolglow.comment.application.dto.ContentCommentViewer
+import com.sleekydz86.idolglow.comment.application.port.out.CommentReactionPort
 import com.sleekydz86.idolglow.comment.application.port.out.ContentCommentAuthorPort
 import com.sleekydz86.idolglow.comment.application.port.out.ContentCommentPort
 import com.sleekydz86.idolglow.comment.domain.ContentComment
@@ -23,7 +24,8 @@ class ContentCommentServiceTest {
     private val port = mockk<ContentCommentPort>()
     private val authorPort = mockk<ContentCommentAuthorPort>()
     private val publisher = mockk<ApplicationEventPublisher>(relaxed = true)
-    private val service = ContentCommentService(port, authorPort, publisher, emptyList())
+    private val reactionPort = mockk<CommentReactionPort>(relaxed = true)
+    private val service = ContentCommentService(port, authorPort, publisher, emptyList(), reactionPort)
     private val base = LocalDateTime.of(2026, 11, 14, 10, 0)
 
     @DisplayName("한 페이지의 답글은 한 번의 조회로 불러와 오래된 순서로 트리를 만든다")
@@ -52,7 +54,13 @@ class ContentCommentServiceTest {
         // then
         assertEquals(listOf(1L, 2L), result.items.map { it.id })
         assertEquals(listOf(4L, 3L), result.items[0].replies.map { it.id })
-        assertEquals(listOf(5L), result.items[0].replies[0].replies.map { it.id })
+        assertEquals(
+            listOf(5L),
+            result.items[0]
+                .replies[0]
+                .replies
+                .map { it.id },
+        )
         assertEquals(listOf(6L), result.items[1].replies.map { it.id })
         assertEquals(true, result.items[0].mine)
         verify(exactly = 1) { port.findRepliesByRootIds(any()) }
@@ -79,7 +87,13 @@ class ContentCommentServiceTest {
             )
 
         // then
-        assertEquals(emptyList<Long>(), result.items.single().replies.map { it.id })
+        assertEquals(
+            emptyList<Long>(),
+            result.items
+                .single()
+                .replies
+                .map { it.id },
+        )
     }
 
     private fun comment(

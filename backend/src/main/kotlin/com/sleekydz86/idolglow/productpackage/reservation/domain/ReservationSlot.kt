@@ -5,7 +5,10 @@ import com.sleekydz86.idolglow.global.infrastructure.exception.reservation.Reser
 import com.sleekydz86.idolglow.global.infrastructure.persistence.BaseEntity
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
 import jakarta.persistence.Column
+import jakarta.persistence.Embedded
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.FetchType
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
@@ -14,6 +17,7 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
+import org.hibernate.annotations.ColumnDefault
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -44,6 +48,7 @@ class ReservationSlot(
     val endTime: LocalTime,
     @Column(name = "admin_note", columnDefinition = "TEXT")
     var adminNote: String? = null,
+    initialCapacity: Int = 1,
 ) : BaseEntity() {
     @Column(name = "is_booked", nullable = false)
     var isStatusBooked: Boolean = false
@@ -57,12 +62,23 @@ class ReservationSlot(
     var holdExpiresAt: LocalDateTime? = null
         private set
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "slot_kind", nullable = false, length = 20)
+    @ColumnDefault("'TIME'")
+    var slotKind: SlotKind = SlotKind.TIME
+        private set
+
+    @Embedded
+    var counts: SlotCapacity = SlotCapacity()
+        private set
+
     init {
         val duration = Duration.between(startTime, endTime)
         require(startTime.minute == 0 && endTime.minute == 0) { "예약 슬롯은 정각 단위로만 생성할 수 있습니다." }
         require(startTime.hour in 9..15) { "예약 시작 시간은 09:00부터 15:00 사이여야 합니다." }
         require(endTime == startTime.plusHours(1)) { "예약 슬롯은 정확히 1시간이어야 합니다." }
         require(!duration.isZero && !duration.isNegative) { "예약 종료 시간은 시작 시간보다 늦어야 합니다." }
+        counts.change(initialCapacity, occupied = 0)
     }
 
     fun validateAvailability(
@@ -70,20 +86,36 @@ class ReservationSlot(
         now: LocalDateTime = LocalDateTime.now(),
     ) {
         clearExpiredHold(now)
-        ReservationSlotState(product.id, isStatusBooked, holdReservationId, holdExpiresAt)
+        ReservationSlotState(product.id, isStatusBooked, holdReservationId, holdExpiresAt, reservationDate, startTime)
             .validateAvailability(productId, now)
+    }
+
+    fun changeCapacity(
+        newCapacity: Int,
+        occupied: Int,
+    ) {
+        counts.change(newCapacity, occupied)
+        if (counts.isSingle()) return
+        isStatusBooked = false
+        clearHold()
     }
 
     fun hold(
         reservationId: Long,
         expiresAt: LocalDateTime,
         now: LocalDateTime = LocalDateTime.now(),
+        quantity: Int = 1,
+        occupied: Int = 0,
     ) {
         clearExpiredHold(now)
-        if (isStatusBooked) {
-            throw CustomException(ReservationExceptionType.SLOT_ALREADY_BOOKED)
+        if (!counts.isSingle()) {
+            require(quantity >= 1) { "요청 수는 1 이상이어야 합니다. quantity=$quantity" }
+            counts.requireRoom(occupied, quantity)
+            return
         }
-        if (isHeld(now) && holdReservationId != reservationId) {
+        counts.requireQuantity(quantity)
+        if (isStatusBooked) throw CustomException(ReservationExceptionType.SLOT_ALREADY_BOOKED)
+        if (holdReservationId != null && holdReservationId != reservationId) {
             throw CustomException(ReservationExceptionType.SLOT_HELD)
         }
         holdReservationId = reservationId
@@ -94,6 +126,7 @@ class ReservationSlot(
         reservationId: Long,
         now: LocalDateTime = LocalDateTime.now(),
     ) {
+        if (!counts.isSingle()) return
         clearExpiredHold(now)
         require(!isStatusBooked) { "이미 예약된 슬롯입니다." }
         require(holdReservationId == reservationId) { "현재 예약이 선점한 슬롯이 아닙니다." }
@@ -103,13 +136,12 @@ class ReservationSlot(
     }
 
     fun releaseHold(reservationId: Long) {
-        if (holdReservationId != reservationId) {
-            return
-        }
+        if (holdReservationId != reservationId) return
         clearHold()
     }
 
     fun cancelBooking() {
+        if (!counts.isSingle()) return
         isStatusBooked = false
         clearHold()
     }
@@ -121,15 +153,13 @@ class ReservationSlot(
     fun hasExpiredHold(now: LocalDateTime = LocalDateTime.now()): Boolean =
         holdReservationId != null && holdExpiresAt?.isAfter(now) == false
 
-    fun isUnavailableForWaitlistRegistration(now: LocalDateTime = LocalDateTime.now()): Boolean {
+    fun isUnavailableForWaitlistRegistration(
+        now: LocalDateTime = LocalDateTime.now(),
+        occupied: Int = 0,
+    ): Boolean {
         clearExpiredHold(now)
-        if (isStatusBooked) {
-            return true
-        }
-        return holdReservationId != null && holdExpiresAt?.isAfter(now) == true
+        return if (counts.isSingle()) isStatusBooked || holdReservationId != null else counts.remaining(occupied) == 0
     }
-
-    private fun isHeld(now: LocalDateTime): Boolean = holdReservationId != null && holdExpiresAt?.isAfter(now) == true
 
     private fun clearExpiredHold(now: LocalDateTime) {
         if (holdReservationId != null && holdExpiresAt?.isAfter(now) != true) {

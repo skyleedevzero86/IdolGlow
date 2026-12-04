@@ -3,9 +3,14 @@ package com.sleekydz86.idolglow.eventinfo.adapter.web
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
+import com.sleekydz86.idolglow.eventinfo.adapter.FestivalFeed
+import com.sleekydz86.idolglow.eventinfo.application.EventLocalizedTextService
+import com.sleekydz86.idolglow.eventinfo.application.port.incoming.FestivalEventQueryUseCase
 import com.sleekydz86.idolglow.eventinfo.domain.FestivalEvent
 import com.sleekydz86.idolglow.eventinfo.infrastructure.CalendarDayEvents
 import com.sleekydz86.idolglow.eventinfo.infrastructure.CultureInfoApiClient
+import com.sleekydz86.idolglow.eventinfo.infrastructure.KopisPerformanceApiClient
+import com.sleekydz86.idolglow.eventinfo.infrastructure.SeoulSjwPerformApiClient
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -17,16 +22,22 @@ import org.slf4j.LoggerFactory
 @DisplayName("통합 행사 목록의 문화정보 캘린더 누락 알림")
 class EventInfoControllerCultureTest {
     private val cultureInfoApiClient: CultureInfoApiClient = mockk()
+    private val tour: FestivalEventQueryUseCase =
+        mockk { every { listByDate(any(), any(), any(), any()) } returns emptyList() }
+    private val sjw: SeoulSjwPerformApiClient = mockk { every { list(any(), any()) } returns emptyList() }
+    private val kopis: KopisPerformanceApiClient =
+        mockk { every { listPerformances(any(), any(), any(), any(), any(), any()) } returns emptyList() }
+    private val localized: EventLocalizedTextService = mockk()
 
     private val controller =
         EventInfoController(
-            festivalEventQueryUseCase = mockk { every { listByDate(any(), any(), any(), any()) } returns emptyList() },
-            seoulSjwPerformApiClient = mockk { every { list(any(), any()) } returns emptyList() },
-            kopisPerformanceApiClient =
-                mockk { every { listPerformances(any(), any(), any(), any(), any(), any()) } returns emptyList() },
+            festivalEventQueryUseCase = tour,
+            seoulSjwPerformApiClient = sjw,
+            kopisPerformanceApiClient = kopis,
             spcdeInfoApiClient = mockk(),
             cultureInfoApiClient = cultureInfoApiClient,
-            eventLocalizedTextService = mockk(),
+            eventLocalizedTextService = localized,
+            festivalFeed = FestivalFeed(tour, sjw, kopis, cultureInfoApiClient, localized),
         )
 
     @DisplayName("문화정보 호출이 일부 실패하면 받은 목록은 그대로 주고 경고를 남긴다")
@@ -34,10 +45,10 @@ class EventInfoControllerCultureTest {
     fun warnsWhenCultureCalendarIsIncomplete() {
         // given
         every { cultureInfoApiClient.listEventsForCalendarDayWithCompleteness("20261120", 1, 20) } returns
-            CalendarDayEvents(listOf(문화행사()), complete = false)
+            CalendarDayEvents(listOf(cultureEvent()), complete = false)
 
         // when
-        val (result, logs) = 로그와_함께 { controller.festivals(date = "20261120", pageNo = 1, numOfRows = 20) }
+        val (result, logs) = captureLogs { controller.festivals(date = "20261120", pageNo = 1, numOfRows = 20) }
 
         // then
         assertEquals(listOf("culture-1"), result.map { it.contentId })
@@ -52,19 +63,19 @@ class EventInfoControllerCultureTest {
     fun staysQuietWhenCultureCalendarIsComplete() {
         // given
         every { cultureInfoApiClient.listEventsForCalendarDayWithCompleteness("20261120", 1, 20) } returns
-            CalendarDayEvents(listOf(문화행사()), complete = true)
+            CalendarDayEvents(listOf(cultureEvent()), complete = true)
 
         // when
-        val (result, logs) = 로그와_함께 { controller.festivals(date = "20261120", pageNo = 1, numOfRows = 20) }
+        val (result, logs) = captureLogs { controller.festivals(date = "20261120", pageNo = 1, numOfRows = 20) }
 
         // then
         assertEquals(1, result.size)
         assertTrue(logs.isEmpty())
     }
 
-    private fun <T> 로그와_함께(block: () -> T): Pair<T, List<String>> {
+    private fun <T> captureLogs(block: () -> T): Pair<T, List<String>> {
         val appender = ListAppender<ILoggingEvent>()
-        val logger = LoggerFactory.getLogger(EventInfoController::class.java) as Logger
+        val logger = LoggerFactory.getLogger(FestivalFeed::class.java) as Logger
         appender.start()
         logger.addAppender(appender)
         try {
@@ -74,7 +85,7 @@ class EventInfoControllerCultureTest {
         }
     }
 
-    private fun 문화행사(): FestivalEvent =
+    private fun cultureEvent(): FestivalEvent =
         FestivalEvent(
             contentId = "culture-1",
             title = "세종 체임버 시리즈",

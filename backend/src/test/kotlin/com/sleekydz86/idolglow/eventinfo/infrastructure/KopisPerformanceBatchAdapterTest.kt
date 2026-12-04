@@ -20,7 +20,7 @@ class KopisPerformanceBatchAdapterTest {
     @Test
     fun returnsCompleteBatchWhenAllPagesLoad() {
         // given
-        every { client.listPerformancesForBatch(any(), any(), 1, 100) } returns 공연들(1, 30)
+        every { client.listPerformancesForBatch(any(), any(), 1, 100) } returns performanceEvents(1, 30)
 
         // when
         val batch = KopisPerformanceBatchAdapter(client).fetchBatch(from, to)
@@ -34,7 +34,7 @@ class KopisPerformanceBatchAdapterTest {
     @Test
     fun returnsPartialBatchWhenLaterPageFails() {
         // given
-        every { client.listFestivalsForBatch(any(), any(), 1, 100) } returns 공연들(1, 100)
+        every { client.listFestivalsForBatch(any(), any(), 1, 100) } returns performanceEvents(1, 100)
         every { client.listFestivalsForBatch(any(), any(), 2, 100) } throws
             IllegalStateException("KOPIS 호출 실패. path=prffest status=400")
 
@@ -63,7 +63,7 @@ class KopisPerformanceBatchAdapterTest {
         assertEquals("KOPIS 호출 실패. path=pblprfr status=400", error.message)
     }
 
-    private fun 공연들(
+    private fun performanceEvents(
         first: Int,
         count: Int,
     ): List<FestivalEvent> =

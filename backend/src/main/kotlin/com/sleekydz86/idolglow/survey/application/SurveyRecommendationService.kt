@@ -46,7 +46,9 @@ class SurveyRecommendationService(
             if (answerHighlights.isEmpty()) {
                 "설문 응답을 기반으로 서울 인기 관광지와 상품을 조합한 추천 코스를 구성했습니다."
             } else {
-                "설문 응답(${answerHighlights.take(NARRATIVE_HIGHLIGHT_COUNT).joinToString(" / ")})을 반영해 관광지 동선과 상품 구성을 추천합니다."
+                "설문 응답(${answerHighlights.take(
+                    NARRATIVE_HIGHLIGHT_COUNT,
+                ).joinToString(" / ")})을 반영해 관광지 동선과 상품 구성을 추천합니다."
             }
 
         val llm =

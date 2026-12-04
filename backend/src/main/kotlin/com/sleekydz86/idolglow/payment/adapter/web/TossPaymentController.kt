@@ -20,7 +20,10 @@ import org.springframework.web.bind.annotation.RestController
 class TossPaymentController(
     private val tossPaymentConfirmService: TossPaymentConfirmService,
 ) {
-    @Operation(summary = "토스 결제 승인", description = "paymentKey·orderId·amount로 승인 API를 호출하고 DB에 반영합니다. Idempotency-Key 권장.")
+    @Operation(
+        summary = "토스 결제 승인",
+        description = "paymentKey·orderId·amount로 승인 API를 호출하고 DB에 반영합니다. Idempotency-Key 권장.",
+    )
     @PostMapping("/confirm")
     fun confirm(
         @LoginUser userId: Long,

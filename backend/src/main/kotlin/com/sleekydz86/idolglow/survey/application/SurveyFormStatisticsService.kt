@@ -1,12 +1,17 @@
 package com.sleekydz86.idolglow.survey.application
 
+import com.sleekydz86.idolglow.global.support.OffsetPageRequest
+import com.sleekydz86.idolglow.global.support.OffsetPageResult
+import com.sleekydz86.idolglow.survey.domain.SurveyForm
 import com.sleekydz86.idolglow.survey.domain.SurveySubmission
 import com.sleekydz86.idolglow.survey.domain.dto.SurveyFormStatisticsResponse
+import com.sleekydz86.idolglow.survey.domain.dto.SurveyParticipantResponse
 import com.sleekydz86.idolglow.survey.infrastructure.SurveyFormJpaRepository
 import com.sleekydz86.idolglow.survey.infrastructure.SurveySubmissionJpaRepository
 import com.sleekydz86.idolglow.user.auth.domain.UserOAuth
 import com.sleekydz86.idolglow.user.auth.domain.vo.AuthProvider
 import com.sleekydz86.idolglow.user.auth.infrastructure.UserOAuthJpaRepository
+import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -20,25 +25,46 @@ class SurveyFormStatisticsService(
     private val userOAuthJpaRepository: UserOAuthJpaRepository,
 ) {
     fun statistics(id: Long): SurveyFormStatisticsResponse {
-        val form =
-            surveyFormJpaRepository
-                .findById(id)
-                .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "설문지를 찾을 수 없습니다.") }
+        val form = findForm(id)
         val submissions = surveySubmissionJpaRepository.findAllByFormId(id)
         return SurveyFormStatisticsResponse.from(form, submissions)
     }
 
     fun exportXlsx(id: Long): ByteArray {
-        val form =
-            surveyFormJpaRepository
-                .findById(id)
-                .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "설문지를 찾을 수 없습니다.") }
+        val form = findForm(id)
         val submissions = surveySubmissionJpaRepository.findAllByFormId(id)
         return SurveyStatisticsWorkbook.write(
             SurveyFormStatisticsResponse.from(form, submissions),
             SurveyWrittenExportBuilder.from(form, submissions, writerIdentities(submissions)),
         )
     }
+
+    fun participants(
+        id: Long,
+        request: OffsetPageRequest,
+    ): OffsetPageResult<SurveyParticipantResponse> {
+        findForm(id)
+        val page = surveySubmissionJpaRepository.findPageByFormId(id, PageRequest.of(request.page, request.size))
+        val identities = writerIdentities(page.content)
+        val items =
+            page.content.map { submission ->
+                val identity = identities.getValue(submission.user.id)
+                SurveyParticipantResponse(
+                    submissionId = submission.id,
+                    userId = submission.user.id,
+                    name = identity.userName,
+                    accessLabel = identity.accessLabel,
+                    loginId = identity.loginId,
+                    submittedAt = submission.createdAt,
+                )
+            }
+        return OffsetPageResult.of(items, request, page.totalElements)
+    }
+
+    private fun findForm(id: Long): SurveyForm =
+        surveyFormJpaRepository
+            .findById(id)
+            .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "설문지를 찾을 수 없습니다.") }
 
     private fun writerIdentities(submissions: List<SurveySubmission>): Map<Long, SurveyWriterIdentity> {
         val userIds = submissions.map { it.user.id }.distinct()

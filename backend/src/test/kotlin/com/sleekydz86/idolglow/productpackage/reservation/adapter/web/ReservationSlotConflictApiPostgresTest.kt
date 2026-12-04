@@ -132,7 +132,11 @@ class ReservationSlotConflictApiPostgresTest : PostgresIntegrationTest() {
         val result = reserve(fixture.persistUser(), slot)
 
         // then
-        val created = result.andExpect(status().isCreated).andReturn().response.contentAsString
+        val created =
+            result
+                .andExpect(status().isCreated)
+                .andReturn()
+                .response.contentAsString
         val newId = Regex("\"id\":(\\d+)").find(created)!!.groupValues[1].toLong()
         assertEquals(SlotState(booked = false, holdReservationId = newId), slotState(slot))
     }
@@ -185,6 +189,24 @@ class ReservationSlotConflictApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(status().isConflict)
             .andExpect(jsonPath("$.errorCode").value("RESERVATION_SLOT_HELD"))
         assertEquals(1, slotRows(slot))
+    }
+
+    @DisplayName("T5 관리자는 시작 시각이 지난 빈 슬롯을 지울 수 있다")
+    @Test
+    fun adminCanDeleteStartedEmptySlot() {
+        // given
+        val slot = fixture.persistOpenSlot()
+        jdbcTemplate.update(
+            "update reservation_slots set reservation_date = current_date - 1 where id = ?",
+            slot.slotId,
+        )
+
+        // when
+        val result = deleteSlot(slot, fixture.persistUser(), UserRole.ADMIN)
+
+        // then
+        result.andExpect(status().isNoContent)
+        assertEquals(0, slotRows(slot))
     }
 
     @DisplayName("T5 일반 회원은 슬롯 삭제에서 403을 받고 슬롯은 남는다")

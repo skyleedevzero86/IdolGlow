@@ -34,7 +34,9 @@ class GroundedConditionRelaxer(
         return GroundedScope(ids, catalogPort.optionOwners(ids), relaxed, filter.dateFrom, filter.dateTo, false)
     }
 
-    private enum class Step(val label: String) {
+    private enum class Step(
+        val label: String,
+    ) {
         DATE("날짜") {
             override fun loosen(filter: GroundedFilter): GroundedFilter = filter.widenDates()
         },

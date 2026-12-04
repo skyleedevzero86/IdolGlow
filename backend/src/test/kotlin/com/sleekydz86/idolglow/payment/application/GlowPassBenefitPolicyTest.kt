@@ -1,11 +1,14 @@
 package com.sleekydz86.idolglow.payment.application
 
+import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
 import com.sleekydz86.idolglow.productpackage.reservation.domain.Reservation
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlot
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -67,9 +70,13 @@ class GlowPassBenefitPolicyTest {
         every { membershipQuery.isActive(1L, now) } returns false
 
         // then
-        assertThrows(IllegalArgumentException::class.java) {
-            policy.assertFreeCancelAllowed(1L, reservation, now)
-        }
+        val error =
+            assertThrows(CustomException::class.java) {
+                policy.assertFreeCancelAllowed(1L, reservation, null, now)
+            }
+        assertEquals("RESERVATION_FREE_CANCEL_EXPIRED", error.getExceptionType().errorCode)
+        assertEquals(409, error.getExceptionType().httpStatusCode)
+        assertFalse(error.message.orEmpty().contains("deadline="))
     }
 
     @DisplayName("멤버는 방문 1일 전까지 무료 취소 가능하다")
@@ -83,7 +90,7 @@ class GlowPassBenefitPolicyTest {
 
         // then
         assertDoesNotThrow {
-            policy.assertFreeCancelAllowed(1L, reservation, now)
+            policy.assertFreeCancelAllowed(1L, reservation, null, now)
         }
     }
 

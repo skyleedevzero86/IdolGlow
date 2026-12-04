@@ -80,7 +80,8 @@ class TimeZonePostgresTest : PostgresIntegrationTest() {
         // then
         val stored =
             jdbcTemplate.queryForObject(
-                "select to_char(collected_at, 'YYYY-MM-DD HH24:MI:SS') from event_collect_log where id = ?",
+                "select to_char(collected_at_tz at time zone 'Asia/Seoul', 'YYYY-MM-DD HH24:MI:SS') " +
+                    "from event_collect_log where id = ?",
                 String::class.java,
                 saved.id,
             )

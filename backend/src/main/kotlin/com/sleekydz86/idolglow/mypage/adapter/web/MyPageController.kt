@@ -31,23 +31,27 @@ class MyPageController(
     @GetMapping("/bookings")
     override fun findBookings(
         @LoginUser userId: Long,
-    ): ResponseEntity<List<ReservationSummaryResponse>> = ResponseEntity.ok(reservationQueryService.findReservationsByUser(userId))
+    ): ResponseEntity<List<ReservationSummaryResponse>> =
+        ResponseEntity.ok(reservationQueryService.findReservationsByUser(userId))
 
     @GetMapping("/bookings/upcoming")
     override fun findUpcomingBookings(
         @LoginUser userId: Long,
-    ): ResponseEntity<List<ReservationSummaryResponse>> = ResponseEntity.ok(reservationQueryService.findUpcomingReservationsByUser(userId))
+    ): ResponseEntity<List<ReservationSummaryResponse>> =
+        ResponseEntity.ok(reservationQueryService.findUpcomingReservationsByUser(userId))
 
     @GetMapping("/bookings/{reservationId}")
     override fun findBookingDetail(
         @LoginUser userId: Long,
         @PathVariable reservationId: Long,
-    ): ResponseEntity<ReservationSummaryResponse> = ResponseEntity.ok(reservationQueryService.findReservationDetail(reservationId, userId))
+    ): ResponseEntity<ReservationSummaryResponse> =
+        ResponseEntity.ok(reservationQueryService.findReservationDetail(reservationId, userId))
 
     @GetMapping("/reviews")
     override fun findMyReviews(
         @LoginUser userId: Long,
-    ): ResponseEntity<List<ProductReviewResponse>> = ResponseEntity.ok(productReviewQueryService.findReviewsByUser(userId))
+    ): ResponseEntity<List<ProductReviewResponse>> =
+        ResponseEntity.ok(productReviewQueryService.findReviewsByUser(userId))
 
     @GetMapping("/promo")
     override fun promoStrip(

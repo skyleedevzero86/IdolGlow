@@ -121,7 +121,11 @@ class TranslationSourceAdapter(
                 SourceContent.of(
                     type,
                     key,
-                    mapOf("name" to rs.getString("name"), "description" to rs.getString("description")),
+                    mapOf(
+                        "name" to rs.getString("name"),
+                        "description" to rs.getString("description"),
+                        "precautions" to rs.getString("precautions"),
+                    ),
                     true,
                 )
             TranslationContentType.ARTICLE -> {
@@ -149,7 +153,7 @@ class TranslationSourceAdapter(
                     type,
                     key,
                     mapOf("content" to rs.getString("content_markdown")),
-                    rs.getTimestamp("deleted_at") == null,
+                    !rs.getBoolean("blinded") && rs.getTimestamp("deleted_at") == null,
                 )
             TranslationContentType.NOTICE, TranslationContentType.EVENT ->
                 throw IllegalStateException("문서 원문은 문서 저장소에서 읽어야 합니다. type=$type")
@@ -158,12 +162,12 @@ class TranslationSourceAdapter(
 
     private fun singleSql(type: TranslationContentType): String =
         when (type) {
-            TranslationContentType.PRODUCT -> "SELECT id, name, description FROM products WHERE id = :id"
+            TranslationContentType.PRODUCT -> "SELECT id, name, description, precautions FROM products WHERE id = :id"
             TranslationContentType.ARTICLE -> ARTICLE_SELECT + ARTICLE_BY_SLUG
             TranslationContentType.GLOW_COMMUNITY_POST ->
                 "SELECT id, title, content_markdown, blinded, deleted_at FROM glow_community_posts WHERE id = :id"
             TranslationContentType.CONTENT_COMMENT ->
-                "SELECT id, content_markdown, deleted_at FROM content_comments WHERE id = :id"
+                "SELECT id, content_markdown, blinded, deleted_at FROM content_comments WHERE id = :id"
             TranslationContentType.NOTICE, TranslationContentType.EVENT ->
                 throw IllegalStateException("문서 원문은 문서 저장소에서 읽어야 합니다. type=$type")
         }
@@ -171,7 +175,7 @@ class TranslationSourceAdapter(
     private fun pageSql(type: TranslationContentType): String =
         when (type) {
             TranslationContentType.PRODUCT ->
-                "SELECT id, name, description FROM products ORDER BY id LIMIT :limit OFFSET :offset"
+                "SELECT id, name, description, precautions FROM products ORDER BY id LIMIT :limit OFFSET :offset"
             TranslationContentType.ARTICLE ->
                 ARTICLE_SELECT + " WHERE i.issue_date <= :today ORDER BY a.id LIMIT :limit OFFSET :offset"
             else -> throw IllegalStateException("미리 번역하지 않는 콘텐츠입니다. type=$type")

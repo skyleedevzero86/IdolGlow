@@ -59,7 +59,7 @@ class EventMetaOutboxPostgresTest : PostgresIntegrationTest() {
     @Test
     fun rollsBackMasterAndOutboxTogether() {
         // given
-        val item = 공연("PF-T1", venue = "세종문화회관")
+        val item = collectedPerformance("PF-T1", venue = "세종문화회관")
 
         // when
         assertThrows<IllegalStateException> {
@@ -79,7 +79,7 @@ class EventMetaOutboxPostgresTest : PostgresIntegrationTest() {
     @Test
     fun refusesRecordingOutsideTransaction() {
         // given
-        val master = eventMasterJpaRepository.save(EventMaster.open(공연("PF-OUT", venue = null)))
+        val master = eventMasterJpaRepository.save(EventMaster.open(collectedPerformance("PF-OUT", venue = null)))
 
         // when
         assertThrows<IllegalTransactionStateException> {
@@ -94,10 +94,10 @@ class EventMetaOutboxPostgresTest : PostgresIntegrationTest() {
     @Test
     fun recordsCreateAndUpdateWithVersion() {
         // given
-        eventMetaTxService.upsert(공연("PF-100", venue = "세종문화회관"))
+        eventMetaTxService.upsert(collectedPerformance("PF-100", venue = "세종문화회관"))
 
         // when
-        eventMetaTxService.upsert(공연("PF-100", venue = "예술의전당"))
+        eventMetaTxService.upsert(collectedPerformance("PF-100", venue = "예술의전당"))
 
         // then
         val rows = eventOutboxJpaRepository.findAll().sortedBy { it.id }
@@ -113,16 +113,16 @@ class EventMetaOutboxPostgresTest : PostgresIntegrationTest() {
     @Test
     fun skipsWhenNothingChanged() {
         // given
-        eventMetaTxService.upsert(공연("PF-200", venue = "세종문화회관"))
+        eventMetaTxService.upsert(collectedPerformance("PF-200", venue = "세종문화회관"))
 
         // when
-        eventMetaTxService.upsert(공연("PF-200", venue = "세종문화회관"))
+        eventMetaTxService.upsert(collectedPerformance("PF-200", venue = "세종문화회관"))
 
         // then
         assertEquals(listOf("CREATED"), eventOutboxJpaRepository.findAll().map { it.eventType })
     }
 
-    private fun 공연(
+    private fun collectedPerformance(
         sourceId: String,
         venue: String?,
     ): CollectedPerformance =

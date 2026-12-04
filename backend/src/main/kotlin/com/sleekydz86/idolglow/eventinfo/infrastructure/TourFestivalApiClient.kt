@@ -250,7 +250,12 @@ class TourFestivalApiClient(
     ): List<T> {
         val response = requestRaw(endpoint, encodedServiceKey, params)
         if (!response.statusCode.is2xxSuccessful) {
-            log.warn("관광(축제) API HTTP 오류. endpoint={}, status={}, body={}", endpoint, response.statusCode.value(), response.body.take(300))
+            log.warn(
+                "관광(축제) API HTTP 오류. endpoint={}, status={}, body={}",
+                endpoint,
+                response.statusCode.value(),
+                response.body.take(300),
+            )
             markFailedCall()
             return emptyList()
         }
@@ -561,7 +566,13 @@ private data class CodeItem(
                 }
         val effectiveSignguNm =
             lDongSignguNm?.trim()?.takeIf { it.isNotEmpty() }
-                ?: if (effectiveSignguCd != null && rawSigngu == null) name?.trim()?.takeIf { it.isNotEmpty() } else null
+                ?: if (effectiveSignguCd != null &&
+                    rawSigngu == null
+                ) {
+                    name?.trim()?.takeIf { it.isNotEmpty() }
+                } else {
+                    null
+                }
         return CodeEntry(
             code = code,
             name = name,

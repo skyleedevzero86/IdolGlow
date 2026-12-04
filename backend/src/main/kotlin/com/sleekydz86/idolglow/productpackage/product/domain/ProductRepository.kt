@@ -14,9 +14,13 @@ interface ProductRepository {
 
     fun browseProducts(criteria: ProductSearchCriteria): ProductBrowseResult
 
+    fun countProducts(criteria: ProductSearchCriteria): Long
+
     fun findProductSpecificById(productId: Long): ProductSpecificResponse?
 
     fun findById(productId: Long): Product?
+
+    fun lockById(productId: Long): Product?
 
     fun existsById(productId: Long): Boolean
 

@@ -1856,3 +1856,768 @@ ALTER TABLE notification_preferences ADD CONSTRAINT chk_np_type CHECK (
         'LUCKY_DRAW_WON'
     )
 );
+
+-- 카카오 로그인 제공자 허용
+-- 카카오 로그인 연결을 user_oauths 에 저장할 수 있게 검사를 다시 만든다
+ALTER TABLE user_oauths DROP CHECK chk_user_oauths_provider;
+
+ALTER TABLE user_oauths ADD CONSTRAINT chk_user_oauths_provider CHECK (
+    provider IN ('GOOGLE', 'TEST', 'KAKAO')
+);
+
+-- 네이버 로그인 제공자 허용
+-- 네이버 로그인 연결을 user_oauths 에 저장할 수 있게 검사를 다시 만든다
+ALTER TABLE user_oauths DROP CHECK chk_user_oauths_provider;
+
+ALTER TABLE user_oauths ADD CONSTRAINT chk_user_oauths_provider CHECK (
+    provider IN ('GOOGLE', 'TEST', 'KAKAO', 'NAVER')
+);
+
+-- 네이버 계정 추가 정보
+-- 네이버 로그인에서 받은 회원이름, 성별, 연령대를 SNS 계정 정보로 둔다
+ALTER TABLE user_oauths
+    ADD COLUMN account_name VARCHAR(100) NULL COMMENT '네이버 회원이름. 네이버 로그인 때마다 최신 값으로 덮어씀',
+    ADD COLUMN gender VARCHAR(10) NULL COMMENT '네이버 성별 코드. M 남, F 여, U 알 수 없음',
+    ADD COLUMN age_range VARCHAR(20) NULL COMMENT '네이버 연령대. 예: 20-29';
+
+-- 같은 SNS 계정이 두 줄로 연결되지 않게 제공자와 제공자 회원번호를 고유로 묶는다
+-- 고유 제약이 같은 열의 색인을 만들므로 기존 찾기용 색인은 지운다
+ALTER TABLE user_oauths
+    DROP INDEX idx_user_oauths_provider_provider_id,
+    ADD CONSTRAINT uk_user_oauths_provider_provider_id UNIQUE (provider, provider_id);
+
+-- 글로우패스 적립금
+-- 이용권을 짧은 기간으로 바꿀 때 남은 돈을 구독에 쌓고 다음 결제에서 먼저 쓴다
+ALTER TABLE toss_billing_subscriptions
+    ADD COLUMN credit_amount BIGINT NOT NULL DEFAULT 0 COMMENT '남은 적립금 원 단위. 다음 정기결제에서 먼저 뺌',
+    ADD CONSTRAINT chk_toss_billing_subscriptions_credit CHECK (credit_amount >= 0);
+
+-- 회차 결제가 쓴 적립금
+-- 결제가 성공한 뒤 구독 적립금에서 이 값만큼 뺀다
+ALTER TABLE toss_billing_charges
+    ADD COLUMN credit_used BIGINT NOT NULL DEFAULT 0 COMMENT '이 회차가 쓴 적립금 원 단위. 결제 성공 뒤 구독 적립금에서 뺌',
+    ADD CONSTRAINT chk_toss_billing_charges_credit_used CHECK (credit_used >= 0);
+
+-- 이용권 변경 중복 방지와 금액·상태 검사
+-- 같은 구독의 같은 회차에서 같은 기간으로의 변경은 한 줄만 둔다
+ALTER TABLE toss_billing_plan_changes
+    ADD CONSTRAINT uk_toss_billing_plan_changes_period_cycle UNIQUE (subscription_id, period_end_at, to_cycle_months),
+    ADD INDEX idx_toss_billing_plan_changes_charge (charge_id),
+    ADD CONSTRAINT chk_toss_billing_plan_changes_amounts CHECK (
+        remaining_value >= 0 AND new_amount >= 0 AND credit_used >= 0 AND credit_added >= 0 AND card_amount >= 0
+    ),
+    ADD CONSTRAINT chk_toss_billing_plan_changes_status CHECK (status IN ('PENDING', 'DONE', 'FAILED'));
+
+-- 예약이 만들어진 경로 일반 결제창 바로 예약 자동 담기
+ALTER TABLE reservations
+    ADD COLUMN booking_channel VARCHAR(20) NOT NULL DEFAULT 'NORMAL' COMMENT '예약 경로. NORMAL 일반 결제창, QUICK_BOOK 기본 카드 바로 예약(결제 뒤 30분 바로 취소), AUTO_PICK 자동 담기(결제 뒤 2시간 바로 취소)',
+    ADD CONSTRAINT chk_reservations_booking_channel CHECK (booking_channel IN ('NORMAL', 'QUICK_BOOK', 'AUTO_PICK'));
+
+
+-- 자동 담기 설정 회원당 하나, 예산 0 이상
+ALTER TABLE survey_auto_pick_settings
+    ADD CONSTRAINT uk_survey_auto_pick_settings_user UNIQUE (user_id),
+    ADD CONSTRAINT chk_survey_auto_pick_settings_max_price CHECK (max_price >= 0);
+
+-- 한 설정에 같은 상품은 한 번만 둔다
+ALTER TABLE survey_auto_pick_products
+    ADD CONSTRAINT uk_survey_auto_pick_products_setting_product UNIQUE (setting_id, product_id);
+
+-- 같은 회원과 같은 슬롯의 후보는 한 줄, 상태와 실패 이유 값 검사, 결제 대상 찾기 색인
+ALTER TABLE survey_auto_pick_candidates
+    ADD CONSTRAINT uk_survey_auto_pick_candidates_user_slot UNIQUE (user_id, reservation_slot_id),
+    ADD CONSTRAINT chk_survey_auto_pick_candidates_status CHECK (
+        status IN ('SCHEDULED', 'PROCESSING', 'SKIPPED', 'BOOKED', 'FAILED')
+    ),
+    ADD CONSTRAINT chk_survey_auto_pick_candidates_fail_reason CHECK (
+        fail_reason IS NULL OR fail_reason IN (
+            'DISABLED', 'NOT_MEMBER', 'NO_BILLING_METHOD', 'OVER_BUDGET', 'MONTHLY_LIMIT', 'SLOT_UNAVAILABLE', 'PAYMENT_FAILED'
+        )
+    ),
+    ADD INDEX idx_survey_auto_pick_candidates_due (status, scheduled_charge_at);
+
+-- 자동 담기 결제 예정 알림 타입 추가
+ALTER TABLE notifications DROP CHECK chk_notifications_type;
+
+ALTER TABLE notifications ADD CONSTRAINT chk_notifications_type CHECK (
+    type IN (
+        'RESERVATION_CONFIRMED',
+        'RESERVATION_CANCELED',
+        'PAYMENT_FAILED',
+        'PAYMENT_EXPIRED',
+        'RESERVATION_SLOT_AVAILABLE',
+        'RESERVATION_EXPIRING_SOON',
+        'COMMENT_ON_MY_POST',
+        'REPLY_TO_MY_COMMENT',
+        'ADMIN_POST_REPORTED',
+        'ADMIN_POST_AUTO_BLINDED',
+        'ADMIN_PAYMENT_COMPLETED',
+        'ADMIN_PAYMENT_ISSUE',
+        'EVENT_INTEREST_CHANGED',
+        'LUCKY_DRAW_WON',
+        'AUTO_PICK_SCHEDULED'
+    )
+);
+
+ALTER TABLE notification_preferences DROP CHECK chk_np_type;
+
+ALTER TABLE notification_preferences ADD CONSTRAINT chk_np_type CHECK (
+    type IN (
+        'RESERVATION_CONFIRMED',
+        'RESERVATION_CANCELED',
+        'PAYMENT_FAILED',
+        'PAYMENT_EXPIRED',
+        'RESERVATION_SLOT_AVAILABLE',
+        'RESERVATION_EXPIRING_SOON',
+        'COMMENT_ON_MY_POST',
+        'REPLY_TO_MY_COMMENT',
+        'ADMIN_POST_REPORTED',
+        'ADMIN_POST_AUTO_BLINDED',
+        'ADMIN_PAYMENT_COMPLETED',
+        'ADMIN_PAYMENT_ISSUE',
+        'EVENT_INTEREST_CHANGED',
+        'LUCKY_DRAW_WON',
+        'AUTO_PICK_SCHEDULED'
+    )
+);
+
+-- 빌링 회차 취소 중 상태 설명
+-- 토스 취소를 부르기 전에 취소 중으로 표시하고 결과에 따라 완료하거나 되돌린다
+ALTER TABLE toss_billing_charges
+    MODIFY COLUMN status VARCHAR(30) NOT NULL COMMENT '상태. PENDING 대기, DONE 성공, FAILED 실패, CANCELING 취소 중이라 토스 결과 확인 전, CANCELED 취소 완료';
+
+-- 빌링 회차 취소 거래 키
+-- 토스 취소 응답의 거래 키를 남겨 토스 내역과 맞춰 볼 근거로 쓴다
+ALTER TABLE toss_billing_charges
+    ADD COLUMN cancel_transaction_key VARCHAR(200) NULL COMMENT '토스 취소 거래 키. 취소를 마칠 때 토스 응답에서 채우고 이미 취소된 응답처럼 키가 없으면 비워 둠';
+
+-- 구독 해지 요청 시각
+-- 관리자 통계의 이번 달 해지 수를 센다. 해지 예약과 바로 해지 때 남기고 철회해도 지우지 않는다
+ALTER TABLE toss_billing_subscriptions
+    ADD COLUMN cancel_requested_at DATETIME(6) NULL COMMENT '해지 요청 시각. 해지 예약이나 회차 환불로 바로 해지할 때 남기고 철회해도 지우지 않음. 해지 예약 뒤 바로 해지되면 처음 시각 유지';
+
+-- 이 칸이 생기기 전에 해지 예약 또는 해지된 구독은 행 수정 시각으로 채운다
+UPDATE toss_billing_subscriptions
+SET cancel_requested_at = updated_at
+WHERE cancel_requested_at IS NULL
+  AND status IN ('CANCEL_SCHEDULED', 'CANCELED');
+
+CREATE INDEX idx_toss_billing_subscriptions_cancel_requested
+    ON toss_billing_subscriptions (cancel_requested_at);
+
+-- 시간 칸 찜 색인
+-- 갤러리는 회원별 최신순으로 읽는다. 칸 번호 색인은 외래키가 만든다
+SET @add_slot_wishes_user_created_index := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_slot_wishes_user_created ON slot_wishes (user_id, created_at)',
+        'SELECT 1'
+    )
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'slot_wishes'
+      AND index_name = 'idx_slot_wishes_user_created'
+);
+
+PREPARE slot_wishes_user_created_index_stmt FROM @add_slot_wishes_user_created_index;
+
+EXECUTE slot_wishes_user_created_index_stmt;
+
+DEALLOCATE PREPARE slot_wishes_user_created_index_stmt;
+
+-- 댓글 신고 수와 가림
+-- 신고가 3건이 되면 가리고 관리자가 풀거나 다시 가릴 수 있다. 가림을 풀어도 신고 수는 그대로 둔다
+-- 이미 적용한 DB 에 다시 돌려도 멈추지 않도록 칸, 제약, 색인이 없을 때만 만든다
+SET @add_content_comments_report_count := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE content_comments ADD COLUMN report_count BIGINT NOT NULL DEFAULT 0 COMMENT ''신고한 회원 수. 3건이 되면 자동으로 가림''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'content_comments'
+      AND column_name = 'report_count'
+);
+
+PREPARE add_content_comments_report_count_stmt FROM @add_content_comments_report_count;
+
+EXECUTE add_content_comments_report_count_stmt;
+
+DEALLOCATE PREPARE add_content_comments_report_count_stmt;
+
+SET @add_content_comments_blinded := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE content_comments ADD COLUMN blinded TINYINT(1) NOT NULL DEFAULT 0 COMMENT ''신고로 가린 댓글 여부. 글쓴이와 관리자만 본문을 봄''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'content_comments'
+      AND column_name = 'blinded'
+);
+
+PREPARE add_content_comments_blinded_stmt FROM @add_content_comments_blinded;
+
+EXECUTE add_content_comments_blinded_stmt;
+
+DEALLOCATE PREPARE add_content_comments_blinded_stmt;
+
+SET @add_content_comments_blinded_at := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE content_comments ADD COLUMN blinded_at DATETIME(6) NULL COMMENT ''가린 시각. 가림을 풀면 비움''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'content_comments'
+      AND column_name = 'blinded_at'
+);
+
+PREPARE add_content_comments_blinded_at_stmt FROM @add_content_comments_blinded_at;
+
+EXECUTE add_content_comments_blinded_at_stmt;
+
+DEALLOCATE PREPARE add_content_comments_blinded_at_stmt;
+
+SET @add_content_comments_report_count_check := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE content_comments ADD CONSTRAINT chk_content_comments_report_count CHECK (report_count >= 0)',
+        'SELECT 1'
+    )
+    FROM information_schema.table_constraints
+    WHERE table_schema = DATABASE()
+      AND table_name = 'content_comments'
+      AND constraint_name = 'chk_content_comments_report_count'
+);
+
+PREPARE add_content_comments_report_count_check_stmt FROM @add_content_comments_report_count_check;
+
+EXECUTE add_content_comments_report_count_check_stmt;
+
+DEALLOCATE PREPARE add_content_comments_report_count_check_stmt;
+
+-- 댓글 신고 목록 색인
+-- 관리자 목록은 댓글별 신고를 최근 순으로 모은다. 싫어요의 댓글 번호 색인은 외래키가 만든다
+SET @add_comment_reports_comment_created_index := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_comment_reports_comment_created ON comment_reports (comment_id, created_at)',
+        'SELECT 1'
+    )
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'comment_reports'
+      AND index_name = 'idx_comment_reports_comment_created'
+);
+
+PREPARE add_comment_reports_comment_created_index_stmt FROM @add_comment_reports_comment_created_index;
+
+EXECUTE add_comment_reports_comment_created_index_stmt;
+
+DEALLOCATE PREPARE add_comment_reports_comment_created_index_stmt;
+
+-- 공연 찜과 응모 행사 찜 색인
+-- 갤러리는 회원별 최신순으로 읽는다. 응모 행사 번호 색인은 외래키가 만든다
+SET @add_event_info_wishes_user_created_index := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_event_info_wishes_user_created ON event_info_wishes (user_id, created_at)',
+        'SELECT 1'
+    )
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'event_info_wishes'
+      AND index_name = 'idx_event_info_wishes_user_created'
+);
+
+PREPARE add_event_info_wishes_user_created_index_stmt FROM @add_event_info_wishes_user_created_index;
+
+EXECUTE add_event_info_wishes_user_created_index_stmt;
+
+DEALLOCATE PREPARE add_event_info_wishes_user_created_index_stmt;
+
+SET @add_lucky_draw_wishes_user_created_index := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_lucky_draw_wishes_user_created ON lucky_draw_wishes (user_id, created_at)',
+        'SELECT 1'
+    )
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'lucky_draw_wishes'
+      AND index_name = 'idx_lucky_draw_wishes_user_created'
+);
+
+PREPARE add_lucky_draw_wishes_user_created_index_stmt FROM @add_lucky_draw_wishes_user_created_index;
+
+EXECUTE add_lucky_draw_wishes_user_created_index_stmt;
+
+DEALLOCATE PREPARE add_lucky_draw_wishes_user_created_index_stmt;
+
+-- =============================================================================
+-- 서비스를 멈추지 않고 수집 시각 칸 바꾸기 5단계 앞부분: 옛 칸 쓰기 멈춤
+-- -----
+-- 목적
+-- - 4단계까지 서버와 대시보드가 새 칸 collected_at_tz만 읽게 됐다
+-- - 새 서버는 옛 칸 collected_at에 더는 쓰지 않으므로 옛 칸이 비어 있어도 되게 바꾼다
+-- 대상
+-- - 마이에스큐엘 / event_collect_log 표
+-- 주의
+-- - 이 SQL을 먼저 실행하고 그다음 새 서버를 띄운다. 순서가 바뀌면 새 서버의 수집 기록 저장이 실패한다
+-- - 아직 옛 칸에 쓰는 옛 서버도 그대로 동작한다
+-- - 마이에스큐엘은 비어 있어도 되게 바꿀 때 표를 새로 만들어 옮긴다. 그동안에도 읽기와 쓰기는 막지 않는 방식으로만 실행하고, 그 방식이 안 되면 그냥 실패한다
+-- - 이미 비어 있어도 되는 칸이면 아무것도 하지 않는다
+-- - 다른 작업이 이 표를 붙잡고 있으면 5초까지만 기다린다
+-- - 옛 칸을 실제로 지우는 것은 5단계 뒷부분이고 따로 실행한다
+-- 연관
+-- - EventCollectLog, ZeroDowntimeContractMigrationTest
+-- =============================================================================
+-- 무중단 전환 5단계 쓰기 멈춤 시작
+SET SESSION lock_wait_timeout = 5;
+
+SET @collected_at_nullable := (
+    SELECT IF(
+        COUNT(*) = 1,
+        'ALTER TABLE event_collect_log MODIFY COLUMN collected_at DATETIME(6) NULL COMMENT ''옛 수집 시각 칸. 무중단 전환 5단계 앞부분부터 서버가 쓰지 않아 비어 있을 수 있고, 5단계 뒷부분에서 지운다. 수집 시각은 collected_at_tz를 읽는다'', ALGORITHM=INPLACE, LOCK=NONE',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'event_collect_log'
+      AND column_name = 'collected_at'
+      AND is_nullable = 'NO'
+);
+
+PREPARE collected_at_nullable_stmt FROM @collected_at_nullable;
+
+EXECUTE collected_at_nullable_stmt;
+
+DEALLOCATE PREPARE collected_at_nullable_stmt;
+
+SET SESSION lock_wait_timeout = DEFAULT;
+-- 무중단 전환 5단계 쓰기 멈춤 끝
+
+-- =============================================================================
+-- 상품 판매 기간
+-- -----
+-- 목적
+-- - 손님이 상품을 살 수 있는 기간을 상품마다 정한다. 기간이 끝나면 서버가 요청 순간에 구매를 거절한다
+-- 대상
+-- - 마이에스큐엘 / products 표
+-- 주의
+-- - 두 칸이 모두 비어 있으면 늘 판매 중이다. 기존 상품은 모두 비어 있다
+-- - 서울 시각 분 단위로 담는다. 종료 시각 뒤 1분까지 받고 그다음부터 거절한다
+-- - 이미 칸이나 제약이 있으면 건너뛴다
+-- 연관
+-- - ProductSalePeriod, docs/spec/product-sale-period.md
+-- =============================================================================
+SET @add_sale_starts_at := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD COLUMN sale_starts_at DATETIME(6) NULL COMMENT ''판매 시작 일시 Asia/Seoul 기준 분 단위. 비어 있으면 늘 판매 중''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND column_name = 'sale_starts_at'
+);
+
+PREPARE sale_starts_at_stmt FROM @add_sale_starts_at;
+
+EXECUTE sale_starts_at_stmt;
+
+DEALLOCATE PREPARE sale_starts_at_stmt;
+
+SET @add_sale_ends_at := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD COLUMN sale_ends_at DATETIME(6) NULL COMMENT ''판매 종료 일시 Asia/Seoul 기준 분 단위. 이 시각 뒤 1분까지 구매를 받는다''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND column_name = 'sale_ends_at'
+);
+
+PREPARE sale_ends_at_stmt FROM @add_sale_ends_at;
+
+EXECUTE sale_ends_at_stmt;
+
+DEALLOCATE PREPARE sale_ends_at_stmt;
+
+-- 두 칸이 모두 비었거나, 둘 다 있고 종료가 시작보다 늦어야 한다
+SET @add_sale_period_check := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD CONSTRAINT chk_products_sale_period CHECK ((sale_starts_at IS NULL AND sale_ends_at IS NULL) OR (sale_starts_at IS NOT NULL AND sale_ends_at IS NOT NULL AND sale_ends_at > sale_starts_at))',
+        'SELECT 1'
+    )
+    FROM information_schema.table_constraints
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND constraint_name = 'chk_products_sale_period'
+);
+
+PREPARE sale_period_check_stmt FROM @add_sale_period_check;
+
+EXECUTE sale_period_check_stmt;
+
+DEALLOCATE PREPARE sale_period_check_stmt;
+
+-- =============================================================================
+-- 무중단 전환 5단계 뒷부분: 옛 수집 시각 칸 지우기
+-- -----
+-- 목적
+-- - 서버와 대시보드가 더는 읽지도 쓰지도 않는 옛 칸 collected_at 을 지운다
+-- 대상
+-- - 마이에스큐엘 / event_collect_log 표
+-- 주의
+-- - 운영 DB 는 docs 의 기존 DB 적용 SQL 로 먼저 백업한 뒤 지운다
+-- - 표 정보만 바꾸는 방식으로 지워 기록을 다시 쓰지 않는다
+-- - 다른 작업이 이 표를 오래 붙잡고 있으면 5초만 기다리고 포기한다. 나중에 다시 실행하면 된다
+-- 연관
+-- - EventCollectLog, ZeroDowntimeContractMigrationTest
+-- =============================================================================
+-- 무중단 전환 5단계 옛 칸 지우기 시작
+SET SESSION lock_wait_timeout = 5;
+
+SET @drop_collected_at := (
+    SELECT IF(
+        COUNT(*) = 1,
+        'ALTER TABLE event_collect_log DROP COLUMN collected_at, ALGORITHM=INSTANT',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'event_collect_log'
+      AND column_name = 'collected_at'
+);
+
+PREPARE drop_collected_at_stmt FROM @drop_collected_at;
+
+EXECUTE drop_collected_at_stmt;
+
+DEALLOCATE PREPARE drop_collected_at_stmt;
+
+SET SESSION lock_wait_timeout = DEFAULT;
+-- 무중단 전환 5단계 옛 칸 지우기 끝
+
+-- =============================================================================
+-- 상품 허용 인원·허용 개수
+-- -----
+-- 목적
+-- - 장소 상품은 칸마다 허용 인원, 물건 상품은 상품 전체 허용 개수까지만 판다
+-- - 잡아 둔 수와 확정 수는 저장하지 않고 예약을 만들 때 칸을 잠근 채 예약 수량 합으로 센다
+-- 대상
+-- - 마이에스큐엘 / products, reservation_slots, reservations 표
+-- 주의
+-- - 기존 상품은 장소, 칸마다 허용 1, 1인 최대 1 이 되어 지금 동작이 그대로 남는다
+-- - 물건 상품은 숨은 수량 칸 하나를 slot_kind STOCK 으로 둔다
+-- - 옛 칸 is_booked, hold_reservation_id, hold_expires_at 은 이번에 지우지 않는다
+-- - 이미 칸이나 제약이 있으면 건너뛴다
+-- 연관
+-- - ProductKind, ReservationSlot, docs/adr/2026-12-02-product-capacity.md
+-- =============================================================================
+SET @add_product_kind := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD COLUMN product_kind VARCHAR(20) NOT NULL DEFAULT ''PLACE'' COMMENT ''상품 종류. PLACE 장소는 칸마다 허용 인원, GOODS 물건은 상품 전체 허용 개수로 판다''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND column_name = 'product_kind'
+);
+
+PREPARE product_kind_stmt FROM @add_product_kind;
+
+EXECUTE product_kind_stmt;
+
+DEALLOCATE PREPARE product_kind_stmt;
+
+SET @add_per_member_limit := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD COLUMN per_member_limit INT NOT NULL DEFAULT 1 COMMENT ''한 회원이 같은 칸 또는 같은 물건 상품에 가질 수 있는 잡아 둔 수와 확정 수 합의 최대. 1~10000''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND column_name = 'per_member_limit'
+);
+
+PREPARE per_member_limit_stmt FROM @add_per_member_limit;
+
+EXECUTE per_member_limit_stmt;
+
+DEALLOCATE PREPARE per_member_limit_stmt;
+
+SET @add_slot_capacity := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD COLUMN slot_capacity INT NOT NULL DEFAULT 1 COMMENT ''새로 만드는 시간 칸의 허용 인원. 수정하면 기존 칸에도 같이 맞춘다. 1~10000''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND column_name = 'slot_capacity'
+);
+
+PREPARE slot_capacity_stmt FROM @add_slot_capacity;
+
+EXECUTE slot_capacity_stmt;
+
+DEALLOCATE PREPARE slot_capacity_stmt;
+
+SET @add_capacity := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE reservation_slots ADD COLUMN capacity INT NOT NULL DEFAULT 1 COMMENT ''이 칸의 허용 수. 장소는 인원, 물건 수량 칸은 개수. 1~10000''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'reservation_slots'
+      AND column_name = 'capacity'
+);
+
+PREPARE capacity_stmt FROM @add_capacity;
+
+EXECUTE capacity_stmt;
+
+DEALLOCATE PREPARE capacity_stmt;
+
+SET @add_slot_kind := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE reservation_slots ADD COLUMN slot_kind VARCHAR(20) NOT NULL DEFAULT ''TIME'' COMMENT ''칸 종류. TIME 체험 시간 칸, STOCK 물건 상품의 숨은 수량 칸''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'reservation_slots'
+      AND column_name = 'slot_kind'
+);
+
+PREPARE slot_kind_stmt FROM @add_slot_kind;
+
+EXECUTE slot_kind_stmt;
+
+DEALLOCATE PREPARE slot_kind_stmt;
+
+SET @add_quantity := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE reservations ADD COLUMN quantity INT NOT NULL DEFAULT 1 COMMENT ''예약 한 건의 인원 또는 개수. 1~10000''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'reservations'
+      AND column_name = 'quantity'
+);
+
+PREPARE quantity_stmt FROM @add_quantity;
+
+EXECUTE quantity_stmt;
+
+DEALLOCATE PREPARE quantity_stmt;
+
+-- 종류와 수의 허용 범위를 지킨다
+SET @add_chk_products_kind := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD CONSTRAINT chk_products_kind CHECK (product_kind IN (''PLACE'', ''GOODS''))',
+        'SELECT 1'
+    )
+    FROM information_schema.table_constraints
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND constraint_name = 'chk_products_kind'
+);
+
+PREPARE chk_products_kind_stmt FROM @add_chk_products_kind;
+
+EXECUTE chk_products_kind_stmt;
+
+DEALLOCATE PREPARE chk_products_kind_stmt;
+
+SET @add_chk_products_per_member_limit := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD CONSTRAINT chk_products_per_member_limit CHECK (per_member_limit BETWEEN 1 AND 10000)',
+        'SELECT 1'
+    )
+    FROM information_schema.table_constraints
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND constraint_name = 'chk_products_per_member_limit'
+);
+
+PREPARE chk_products_per_member_limit_stmt FROM @add_chk_products_per_member_limit;
+
+EXECUTE chk_products_per_member_limit_stmt;
+
+DEALLOCATE PREPARE chk_products_per_member_limit_stmt;
+
+SET @add_chk_products_slot_capacity := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD CONSTRAINT chk_products_slot_capacity CHECK (slot_capacity BETWEEN 1 AND 10000 AND per_member_limit <= slot_capacity)',
+        'SELECT 1'
+    )
+    FROM information_schema.table_constraints
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND constraint_name = 'chk_products_slot_capacity'
+);
+
+PREPARE chk_products_slot_capacity_stmt FROM @add_chk_products_slot_capacity;
+
+EXECUTE chk_products_slot_capacity_stmt;
+
+DEALLOCATE PREPARE chk_products_slot_capacity_stmt;
+
+SET @add_chk_reservation_slots_capacity := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE reservation_slots ADD CONSTRAINT chk_reservation_slots_capacity CHECK (capacity BETWEEN 1 AND 10000)',
+        'SELECT 1'
+    )
+    FROM information_schema.table_constraints
+    WHERE table_schema = DATABASE()
+      AND table_name = 'reservation_slots'
+      AND constraint_name = 'chk_reservation_slots_capacity'
+);
+
+PREPARE chk_reservation_slots_capacity_stmt FROM @add_chk_reservation_slots_capacity;
+
+EXECUTE chk_reservation_slots_capacity_stmt;
+
+DEALLOCATE PREPARE chk_reservation_slots_capacity_stmt;
+
+SET @add_chk_reservation_slots_kind := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE reservation_slots ADD CONSTRAINT chk_reservation_slots_kind CHECK (slot_kind IN (''TIME'', ''STOCK''))',
+        'SELECT 1'
+    )
+    FROM information_schema.table_constraints
+    WHERE table_schema = DATABASE()
+      AND table_name = 'reservation_slots'
+      AND constraint_name = 'chk_reservation_slots_kind'
+);
+
+PREPARE chk_reservation_slots_kind_stmt FROM @add_chk_reservation_slots_kind;
+
+EXECUTE chk_reservation_slots_kind_stmt;
+
+DEALLOCATE PREPARE chk_reservation_slots_kind_stmt;
+
+SET @add_chk_reservations_quantity := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE reservations ADD CONSTRAINT chk_reservations_quantity CHECK (quantity BETWEEN 1 AND 10000)',
+        'SELECT 1'
+    )
+    FROM information_schema.table_constraints
+    WHERE table_schema = DATABASE()
+      AND table_name = 'reservations'
+      AND constraint_name = 'chk_reservations_quantity'
+);
+
+PREPARE chk_reservations_quantity_stmt FROM @add_chk_reservations_quantity;
+
+EXECUTE chk_reservations_quantity_stmt;
+
+DEALLOCATE PREPARE chk_reservations_quantity_stmt;
+
+
+-- =============================================================================
+-- 운영 변경 요청을 보낸 관리자
+-- -----
+-- 목적
+-- - 에이전트 요청도 실제로 부른 로그인 관리자를 남겨 본인 승인을 막는다
+-- 대상
+-- - 마이에스큐엘 / ops_change_request.requested_via_user_id
+-- 주의
+-- - 기존 요청은 비어 있고 승인 제한을 받지 않는다
+-- - 본인 승인 금지는 설정 app.ops.require-second-approver 로 켜고 끈다
+-- 연관
+-- - OpsChangeCommandService, OpsChangeRequest, ContentModerationReviewService
+-- =============================================================================
+
+SET @add_ops_requested_via := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE ops_change_request ADD COLUMN requested_via_user_id BIGINT NULL COMMENT ''요청을 실제로 보낸 로그인 관리자 ID. 에이전트 요청은 MCP 를 부른 관리자. 설정이 켜져 있으면 이 사람은 승인하지 못한다. 기존 요청은 비어 있음''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'ops_change_request'
+      AND column_name = 'requested_via_user_id'
+);
+
+PREPARE ops_requested_via_stmt FROM @add_ops_requested_via;
+
+EXECUTE ops_requested_via_stmt;
+
+DEALLOCATE PREPARE ops_requested_via_stmt;
+
+-- 같은 대상의 처리 중 요청 조회
+SET @add_ops_type_target_index := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_ops_change_request_type_target ON ops_change_request (type, target)',
+        'SELECT 1'
+    )
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'ops_change_request'
+      AND index_name = 'idx_ops_change_request_type_target'
+);
+
+PREPARE ops_type_target_index_stmt FROM @add_ops_type_target_index;
+
+EXECUTE ops_type_target_index_stmt;
+
+DEALLOCATE PREPARE ops_type_target_index_stmt;
+
+-- 운영 변경 종류와 대상 설명에 댓글·게시글 처리를 더한다
+ALTER TABLE ops_change_request
+    MODIFY COLUMN type VARCHAR(80) NOT NULL COMMENT '변경 종류. EVENT_MATCH_MERGE(원본을 글로벌 공연에 연결), EVENT_MASTER_MERGE(글로벌 공연끼리 병합), CONTENT_COMMENT_MODERATION(댓글 가리기·풀기), GLOW_POST_MODERATION(GLOW 게시글 가리기·풀기)',
+    MODIFY COLUMN target VARCHAR(255) NOT NULL COMMENT '변경 대상. 공연 병합은 공급처|공급처ID, 댓글·게시글 처리는 댓글 ID 또는 게시글 ID';
+
+-- ----------------------------------------------------------------------------
+-- [A4] products — 상품 주의사항
+-- ----------------------------------------------------------------------------
+
+-- 주의사항이 없는 상품은 비어 있다
+
+SET @add_precautions := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE products ADD COLUMN precautions TEXT NULL COMMENT ''상품 주의사항 글. 앞뒤 공백을 뺀 1~2000자, 코드 포인트 기준. 없으면 NULL''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'products'
+      AND column_name = 'precautions'
+);
+
+PREPARE precautions_stmt FROM @add_precautions;
+
+EXECUTE precautions_stmt;
+
+DEALLOCATE PREPARE precautions_stmt;

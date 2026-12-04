@@ -20,7 +20,8 @@ class SiteContentController(
     private val siteContentAssetQueryService: SiteContentAssetQueryService,
 ) : SiteContentApi {
     @GetMapping("/home")
-    override fun readHomeContent(): ResponseEntity<SiteHomeContentResponse> = ResponseEntity.ok(siteContentQueryUseCase.readHomeContent())
+    override fun readHomeContent(): ResponseEntity<SiteHomeContentResponse> =
+        ResponseEntity.ok(siteContentQueryUseCase.readHomeContent())
 
     @GetMapping("/assets")
     override fun readAsset(

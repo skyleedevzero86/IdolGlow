@@ -31,10 +31,28 @@ interface ReservationJpaRepository : JpaRepository<Reservation, Long> {
         pageable: Pageable,
     ): List<Long>
 
-    @Query("SELECT r.id FROM Reservation r WHERE r.status = 'PENDING' AND r.expiresAt > :now AND r.expiresAt <= :threshold")
+    @Query(
+        "SELECT r.id FROM Reservation r WHERE r.status = 'PENDING' " +
+            "AND r.expiresAt > :now AND r.expiresAt <= :threshold",
+    )
     fun findExpiringSoonPendingIds(
         @Param("threshold") threshold: LocalDateTime,
         @Param("now") now: LocalDateTime,
+    ): List<Long>
+
+    @Query("select r.userId from Reservation r where r.id = :id")
+    fun findUserIdById(
+        @Param("id") id: Long,
+    ): Long?
+
+    @Query(
+        "select r.id from Reservation r join r.reservationSlot rs " +
+            "where r.userId = :userId and rs.product.id = :productId and r.status = :status order by r.id",
+    )
+    fun findIdsByUserIdAndProductIdAndStatus(
+        @Param("userId") userId: Long,
+        @Param("productId") productId: Long,
+        @Param("status") status: ReservationStatus,
     ): List<Long>
 
     @Query("select count(r) > 0 from Reservation r where r.reservationSlot.id = :reservationSlotId")

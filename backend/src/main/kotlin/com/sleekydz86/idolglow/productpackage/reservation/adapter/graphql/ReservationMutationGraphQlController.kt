@@ -35,6 +35,7 @@ class ReservationMutationGraphQlController(
                     reservationSlotId = input.reservationSlotId.toGraphQlIdLong("reservationSlotId"),
                     userId = userId,
                     totalPrice = input.totalPrice.toGraphQlBigDecimal("totalPrice"),
+                    quantity = input.quantity ?: 1,
                 ),
             )
         return ReservationCreatedGraphQlResponse.from(created)

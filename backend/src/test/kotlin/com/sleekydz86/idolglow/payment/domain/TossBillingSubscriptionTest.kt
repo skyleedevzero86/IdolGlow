@@ -146,6 +146,52 @@ class TossBillingSubscriptionTest {
         assertEquals(TossBillingSubscriptionStatus.ACTIVE, subscription.status)
     }
 
+    @DisplayName("S11 해지 예약하면 요청 시각을 남기고 철회해도 지우지 않는다")
+    @Test
+    fun scheduleCancelRecordsRequestAndWithdrawKeepsIt() {
+        // given
+        val due = LocalDateTime.of(2026, 12, 20, 9, 0)
+        val requestedAt = LocalDateTime.of(2026, 11, 29, 10, 0)
+        val subscription = subscription(nextBillingAt = due)
+
+        // when
+        subscription.scheduleCancel(requestedAt)
+        subscription.withdrawCancel(requestedAt.plusDays(1))
+
+        // then
+        assertEquals(requestedAt, subscription.cancelRequestedAt)
+    }
+
+    @DisplayName("S11 이용 중 구독을 바로 해지하면 그 시각을 요청 시각으로 남긴다")
+    @Test
+    fun cancelImmediatelyRecordsRequest() {
+        // given
+        val canceledAt = LocalDateTime.of(2026, 11, 29, 17, 15)
+        val subscription = subscription(nextBillingAt = canceledAt.plusDays(20))
+
+        // when
+        subscription.cancelImmediately(canceledAt)
+
+        // then
+        assertEquals(canceledAt, subscription.cancelRequestedAt)
+    }
+
+    @DisplayName("S11 해지 예약 중인 구독이 바로 해지되면 처음 요청 시각을 그대로 둔다")
+    @Test
+    fun cancelImmediatelyKeepsScheduledRequest() {
+        // given
+        val requestedAt = LocalDateTime.of(2026, 11, 3, 10, 0)
+        val subscription = subscription(nextBillingAt = requestedAt.plusDays(20))
+        subscription.scheduleCancel(requestedAt)
+
+        // when
+        subscription.cancelImmediately(requestedAt.plusDays(5))
+
+        // then
+        assertEquals(requestedAt, subscription.cancelRequestedAt)
+        assertEquals(TossBillingSubscriptionStatus.CANCELED, subscription.status)
+    }
+
     private fun subscription(
         nextBillingAt: LocalDateTime,
         cycleMonths: Int = 1,

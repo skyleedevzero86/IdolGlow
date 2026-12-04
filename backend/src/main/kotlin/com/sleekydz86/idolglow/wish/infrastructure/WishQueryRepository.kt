@@ -16,7 +16,12 @@ class WishQueryRepository(
         size: Int,
     ): List<WishedProductPagingResponse> {
         val productIds = findWishedProductIds(userId = userId, lastWishId = lastWishId, size = size)
-        if (productIds.isEmpty()) return emptyList()
+        val cards = findProductCards(productIds)
+        return productIds.mapNotNull { cards[it] }
+    }
+
+    fun findProductCards(productIds: Collection<Long>): Map<Long, WishedProductPagingResponse> {
+        if (productIds.isEmpty()) return emptyMap()
 
         val products =
             entityManager
@@ -44,8 +49,7 @@ class WishQueryRepository(
 
         val productById = products.associateBy { it.id }
 
-        return productIds.mapNotNull { productId ->
-            val product = productById[productId] ?: return@mapNotNull null
+        return productById.mapValues { (_, product) ->
             WishedProductPagingResponse.from(
                 product = product,
                 tagNames = tagNamesByProductId[product.id].orEmpty(),

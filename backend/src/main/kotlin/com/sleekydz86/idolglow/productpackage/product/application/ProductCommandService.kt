@@ -9,6 +9,10 @@ import com.sleekydz86.idolglow.productpackage.product.application.dto.ProductEve
 import com.sleekydz86.idolglow.productpackage.product.application.event.ProductCreateEvent
 import com.sleekydz86.idolglow.productpackage.product.application.event.ProductLocationCommandService
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
+import com.sleekydz86.idolglow.productpackage.product.domain.ProductKind
+import com.sleekydz86.idolglow.productpackage.product.domain.ProductSaleUnit
+import com.sleekydz86.idolglow.productpackage.product.domain.changePrecautions
+import com.sleekydz86.idolglow.productpackage.product.domain.changeSalePeriod
 import com.sleekydz86.idolglow.productpackage.product.infrastructure.ProductCommandRepository
 import com.sleekydz86.idolglow.productpackage.product.infrastructure.TourAttractionPicksJsonCodec
 import com.sleekydz86.idolglow.wish.application.WishEventPublisher
@@ -50,6 +54,9 @@ class ProductCommandService(
         product.tourAttractionPicksJson =
             TourAttractionPicksJsonCodec.encode(command.tourAttractionPicks, objectMapper)
         applyEventSale(product, command.event)
+        product.changeSalePeriod(command.saleStartsAt, command.saleEndsAt)
+        product.changePrecautions(command.precautions)
+        applySaleUnitOnCreate(product, command)
         val saved = productCommandRepository.save(product)
 
         eventPublisher.publishEvent(
@@ -60,6 +67,16 @@ class ProductCommandService(
         )
 
         return saved
+    }
+
+    private fun applySaleUnitOnCreate(
+        product: Product,
+        command: CreateProductCommand,
+    ) {
+        val capacity = command.slotCapacity ?: 1
+        val limit = command.perMemberLimit ?: ProductSaleUnit.defaultLimitFor(capacity)
+        product.saleUnit.change(ProductKind.PLACE, capacity, limit)
+        product.reservationSlots.forEach { it.changeCapacity(capacity, occupied = 0) }
     }
 
     fun updateProduct(
@@ -76,6 +93,8 @@ class ProductCommandService(
             basePrice = command.basePrice,
         )
         applyEventSale(product, command.event)
+        product.changeSalePeriod(command.saleStartsAt, command.saleEndsAt)
+        product.changePrecautions(command.precautions)
         product.replaceOptions(options)
         product.replaceTags(command.tagNames)
         product.tourAttractionPicksJson =

@@ -4,7 +4,9 @@ import com.sleekydz86.idolglow.subscription.domain.SubscriptionDispatchSchedule
 import java.time.LocalDateTime
 
 @Suppress("ReturnCount", "MagicNumber")
-internal fun SubscriptionDispatchSchedule.nextDispatchDateTime(now: LocalDateTime = LocalDateTime.now()): LocalDateTime? {
+internal fun SubscriptionDispatchSchedule.nextDispatchDateTime(
+    now: LocalDateTime = LocalDateTime.now(),
+): LocalDateTime? {
     if (!active) return null
 
     val baseCandidate =

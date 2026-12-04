@@ -54,7 +54,9 @@ class SubscriptionEmailComposer(
                       <img src="${escapeHtml(
                 event.imageUrl,
             )}" alt="" style="width:100%;height:auto;border-radius:18px;display:block;object-fit:cover;max-height:360px;" />
-                      <p style="margin:22px 0 0;font-size:16px;line-height:1.8;color:#544b46;">${escapeHtml(event.summary)}</p>
+                      <p style="margin:22px 0 0;font-size:16px;line-height:1.8;color:#544b46;">${escapeHtml(
+                event.summary,
+            )}</p>
                       ${if (tagLine.isNotBlank()) {
                 """<p style="margin:18px 0 0;font-size:13px;color:#8f5b43;">${escapeHtml(
                     tagLine,
@@ -63,7 +65,9 @@ class SubscriptionEmailComposer(
                 ""
             }}
                       ${event.paragraphs.take(5).joinToString("") { paragraph ->
-                """<p style="margin:18px 0 0;font-size:15px;line-height:1.9;color:#2d2623;">${escapeHtml(paragraph)}</p>"""
+                """<p style="margin:18px 0 0;font-size:15px;line-height:1.9;color:#2d2623;">${escapeHtml(
+                    paragraph,
+                )}</p>"""
             }}
                       ${if (detailUrl != null) {
                 """
@@ -125,7 +129,9 @@ class SubscriptionEmailComposer(
                       <img src="${escapeHtml(
                 event.coverImageUrl,
             )}" alt="" style="width:100%;height:auto;border-radius:18px;display:block;object-fit:cover;max-height:360px;" />
-                      <p style="margin:22px 0 0;font-size:16px;line-height:1.8;color:#544b46;">${escapeHtml(event.teaser)}</p>
+                      <p style="margin:22px 0 0;font-size:16px;line-height:1.8;color:#544b46;">${escapeHtml(
+                event.teaser,
+            )}</p>
                       ${if (articleList.isNotEmpty()) {
                 """
                         <div style="margin-top:24px;padding:18px;border-radius:18px;background:#f7efe2;">

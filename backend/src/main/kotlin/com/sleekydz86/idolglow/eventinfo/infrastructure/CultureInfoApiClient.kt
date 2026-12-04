@@ -79,7 +79,7 @@ class CultureInfoApiClient(
             markFailedCall()
             return emptyList()
         }
-        val perTp =(numOfRows / SERVICE_TYPES.size).coerceAtLeast(1).coerceAtMost(1000)
+        val perTp = (numOfRows / SERVICE_TYPES.size).coerceAtLeast(1).coerceAtMost(1000)
         val dateParam = properties.livelihoodDateParam.trim().ifBlank { "stdDate" }
         val base =
             SERVICE_TYPES.flatMap { tp ->
@@ -238,7 +238,8 @@ class CultureInfoApiClient(
                 .firstOrNull()
         val tel = m["tel"]?.ifBlank { null } ?: m["phone"]?.ifBlank { null }
         val homepage = m["homepage"]?.ifBlank { null } ?: m["url"]?.ifBlank { null } ?: m["link"]?.ifBlank { null }
-        val img = m["thumbnail"]?.ifBlank { null } ?: m["posterimg"]?.ifBlank { null } ?: m["firstimage"]?.ifBlank { null }
+        val img =
+            m["thumbnail"]?.ifBlank { null } ?: m["posterimg"]?.ifBlank { null } ?: m["firstimage"]?.ifBlank { null }
         val mapX = m["gpsX"]?.toDoubleOrNull() ?: m["mapx"]?.toDoubleOrNull()
         val mapY = m["gpsY"]?.toDoubleOrNull() ?: m["mapy"]?.toDoubleOrNull()
         return FestivalCommonDetail(

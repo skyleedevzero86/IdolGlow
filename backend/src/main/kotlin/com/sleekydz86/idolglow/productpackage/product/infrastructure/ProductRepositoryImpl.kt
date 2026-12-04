@@ -16,7 +16,10 @@ class ProductRepositoryImpl(
     private val productQueryRepository: ProductQueryRepository,
     private val productSearchQueryRepository: ProductSearchQueryRepository,
     private val productDiscoveryQueryRepository: ProductDiscoveryQueryRepository,
+    private val productJpaRepository: ProductJpaRepository,
 ) : ProductRepository {
+    override fun lockById(productId: Long): Product? = productJpaRepository.findByIdForUpdate(productId)
+
     override fun findProductsByNoOffset(
         lastId: Long?,
         size: Int,
@@ -42,6 +45,9 @@ class ProductRepositoryImpl(
                 today = java.time.LocalDate.now(java.time.ZoneOffset.UTC),
             ),
         ).items
+
+    override fun countProducts(criteria: ProductSearchCriteria): Long =
+        productSearchQueryRepository.countProducts(criteria)
 
     override fun browseProducts(criteria: ProductSearchCriteria): ProductBrowseResult {
         val ids = productSearchQueryRepository.findOrderedProductIds(criteria)

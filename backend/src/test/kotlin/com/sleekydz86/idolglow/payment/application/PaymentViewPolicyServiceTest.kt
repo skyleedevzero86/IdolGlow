@@ -4,6 +4,8 @@ import com.sleekydz86.idolglow.payment.domain.Payment
 import com.sleekydz86.idolglow.payment.domain.PaymentStatus
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
 import com.sleekydz86.idolglow.productpackage.reservation.domain.Reservation
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -15,7 +17,17 @@ import java.time.LocalDateTime
 
 @DisplayName("결제 화면 정책")
 class PaymentViewPolicyServiceTest {
-    private val policy = PaymentViewPolicyService()
+    private val membershipQuery = mockk<MembershipQuery> { every { isActive(any(), any()) } returns false }
+    private val policy =
+        PaymentViewPolicyService(
+            GlowPassBenefitPolicy(
+                membershipQuery = membershipQuery,
+                publicOpenDaysBefore = 7,
+                earlyBookingHours = 24,
+                freeCancelDaysMember = 1,
+                freeCancelDaysNormal = 3,
+            ),
+        )
 
     @DisplayName("환불 처리 중 결제도 영수증을 받을 수 있다")
     @Test
@@ -36,8 +48,63 @@ class PaymentViewPolicyServiceTest {
         assertFalse(pendingReceipt)
     }
 
-    private fun samplePayment(): Payment {
-        val visitDate = LocalDate.now().plusDays(3)
+    @DisplayName("방문 3일 전이 지난 뒤 결제한 단기간 예약은 결제 뒤 24시간까지 취소할 수 있다")
+    @Test
+    fun shortNoticeBookingCancelableForTwentyFourHours() {
+        // given
+        val payment = samplePayment(visitInDays = 3)
+        val visitAt = LocalDateTime.of(payment.reservation.visitDate, payment.reservation.visitStartTime)
+        val paidAt = visitAt.minusHours(30)
+        payment.markSucceeded(paidAt)
+
+        // when
+        val deadline = policy.userCancelDeadline(payment, paidAt)
+        val inside = policy.canUserCancel(payment, paidAt.plusHours(23))
+        val outside = policy.canUserCancel(payment, paidAt.plusHours(25))
+
+        // then
+        assertEquals(paidAt.plusHours(24), deadline)
+        assertTrue(inside)
+        assertFalse(outside)
+    }
+
+    @DisplayName("결제 뒤 24시간보다 체험 시작이 빠르면 단기간 예약은 체험 시작 전까지만 취소할 수 있다")
+    @Test
+    fun shortNoticeBookingCapsAtExperienceStart() {
+        // given
+        val payment = samplePayment(visitInDays = 3)
+        val visitAt = LocalDateTime.of(payment.reservation.visitDate, payment.reservation.visitStartTime)
+        val paidAt = visitAt.minusHours(10)
+        payment.markSucceeded(paidAt)
+
+        // when
+        val deadline = policy.userCancelDeadline(payment, paidAt)
+        val afterStart = policy.canUserCancel(payment, visitAt.plusMinutes(1))
+
+        // then
+        assertEquals(visitAt, deadline)
+        assertFalse(afterStart)
+    }
+
+    @DisplayName("방문이 3일보다 많이 남은 체험 결제는 취소할 수 있다고 보이고 기한은 방문 3일 전이다")
+    @Test
+    fun experienceCancelableBeforeDeadline() {
+        // given
+        val payment = samplePayment(visitInDays = 5)
+        payment.markSucceeded()
+        val visitAt = LocalDateTime.of(payment.reservation.visitDate, payment.reservation.visitStartTime)
+
+        // when
+        val deadline = policy.userCancelDeadline(payment)
+        val cancelable = policy.canUserCancel(payment)
+
+        // then
+        assertEquals(visitAt.minusDays(3), deadline)
+        assertTrue(cancelable)
+    }
+
+    private fun samplePayment(visitInDays: Long = 3): Payment {
+        val visitDate = LocalDate.now().plusDays(visitInDays)
         val product =
             Product.createWithTimeSlots(
                 name = "테스트 상품",

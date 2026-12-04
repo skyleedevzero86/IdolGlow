@@ -22,7 +22,9 @@ class ExchangeAlertController(
 ) {
     @Operation(
         summary = "환전 알림 등록",
-        description = "목표 환율·통화 조건으로 환전 알림을 생성합니다. `/exchange-alerts`, `/mypage/exchange-alerts`, `/api/exchange-alerts` 경로를 모두 지원합니다.",
+        description =
+            "목표 환율·통화 조건으로 환전 알림을 생성합니다. `/exchange-alerts`, `/mypage/exchange-alerts`, `/api/exchange-alerts` 경로를 " +
+                "모두 지원합니다.",
     )
     @SecurityRequirement(name = "bearerAuth")
     @PostMapping("/exchange-alerts", "/mypage/exchange-alerts", "/api/exchange-alerts")

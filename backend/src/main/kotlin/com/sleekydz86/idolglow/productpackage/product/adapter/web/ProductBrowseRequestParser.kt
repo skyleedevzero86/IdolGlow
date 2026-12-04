@@ -2,6 +2,7 @@ package com.sleekydz86.idolglow.productpackage.product.adapter.web
 
 import com.sleekydz86.idolglow.productpackage.product.application.dto.ProductBrowseParams
 import com.sleekydz86.idolglow.productpackage.product.domain.ProductSort
+import com.sleekydz86.idolglow.productpackage.wishcategory.domain.WishCategoryGroup
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
@@ -22,6 +23,9 @@ object ProductBrowseRequestParser {
         nearLatitude: String?,
         nearLongitude: String?,
         radiusMeters: Int?,
+        eventOnly: Boolean? = null,
+        wishCategoryId: Long? = null,
+        wishGroup: String? = null,
     ): ProductBrowseParams {
         val resolvedSort = parseSort(sort)
         return ProductBrowseParams(
@@ -44,6 +48,9 @@ object ProductBrowseRequestParser {
             nearLatitude = parseBigDecimal("nearLatitude", nearLatitude),
             nearLongitude = parseBigDecimal("nearLongitude", nearLongitude),
             radiusMeters = radiusMeters,
+            eventOnly = eventOnly == true,
+            wishCategoryId = wishCategoryId,
+            wishGroup = wishGroup?.takeIf { it.isNotBlank() }?.let(WishCategoryGroup::parse),
         )
     }
 
@@ -96,6 +103,9 @@ object ProductBrowseRequestParser {
         nearLatitude: String?,
         nearLongitude: String?,
         radiusMeters: Int?,
+        eventOnly: Boolean? = null,
+        wishCategoryId: String? = null,
+        wishGroup: String? = null,
     ): ProductBrowseParams {
         val lastIdLong =
             when {
@@ -119,6 +129,12 @@ object ProductBrowseRequestParser {
             nearLatitude = nearLatitude,
             nearLongitude = nearLongitude,
             radiusMeters = radiusMeters,
+            eventOnly = eventOnly,
+            wishCategoryId =
+                wishCategoryId?.takeIf { it.isNotBlank() }?.let {
+                    it.toLongOrNull() ?: throw IllegalArgumentException("wishCategoryId는 숫자여야 합니다.")
+                },
+            wishGroup = wishGroup,
         )
     }
 }

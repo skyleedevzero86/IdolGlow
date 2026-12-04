@@ -1,5 +1,7 @@
 package com.sleekydz86.idolglow.payment.application
 
+import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
+import com.sleekydz86.idolglow.global.infrastructure.exception.product.ProductSaleExceptionType
 import com.sleekydz86.idolglow.payment.domain.Payment
 import com.sleekydz86.idolglow.payment.domain.PaymentLogStep
 import com.sleekydz86.idolglow.payment.domain.PaymentLogType
@@ -29,6 +31,10 @@ class TossPaymentConfirmService(
         traceId: String?,
     ): Payment {
         val prepared = tossPaymentConfirmTxService.prepareConfirm(userId, orderId, amount, idempotencyKey)
+        if (prepared.saleClosed) {
+            log.warn("판매 기간이 끝나 결제 승인을 거절했습니다 paymentId={} orderId={}", prepared.payment.id, orderId)
+            throw CustomException(ProductSaleExceptionType.NOT_ON_SALE)
+        }
         if (prepared.skipGateway) {
             return finishSkipped(prepared.payment)
         }

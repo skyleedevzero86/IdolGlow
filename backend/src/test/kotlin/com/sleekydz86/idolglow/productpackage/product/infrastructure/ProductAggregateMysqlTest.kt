@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.transaction.support.TransactionTemplate
+import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -79,7 +80,17 @@ class ProductAggregateMysqlTest : MysqlIntegrationTest() {
     @Test
     fun concurrentWishesSucceedWithoutDeadlock() {
         // given
-        val product = productJpaRepository.saveAndFlush(Product(name = "동시 찜 $token", description = "동시성 시험"))
+        val product =
+            productJpaRepository.saveAndFlush(
+                Product.createWithTimeSlots(
+                    name = "동시 찜 $token",
+                    description = "동시성 시험",
+                    options = emptyList(),
+                    tagNames = emptyList(),
+                    slotStartDate = LocalDate.now().plusDays(3),
+                    slotEndDate = LocalDate.now().plusDays(3),
+                ),
+            )
         val users =
             (1..USERS).map {
                 userJpaRepository.save(User.of(email = "my$token$it@idolglow.test", nickname = "m${token.take(6)}$it"))

@@ -128,7 +128,12 @@ class IncheonPassengerForecastApiClient(
         }
 
     private fun resolveEncodedServiceKey(rawServiceKey: String): String {
-        val trimmed = rawServiceKey.trim().removePrefix("serviceKey=").removePrefix("AIRPORT_PASSENGER_FORECAST_SERVICE_KEY=")
+        val trimmed =
+            rawServiceKey
+                .trim()
+                .removePrefix(
+                    "serviceKey=",
+                ).removePrefix("AIRPORT_PASSENGER_FORECAST_SERVICE_KEY=")
         if (trimmed.isBlank()) return ""
         return if (trimmed.contains('%')) trimmed else UriUtils.encodeQueryParam(trimmed, StandardCharsets.UTF_8)
     }

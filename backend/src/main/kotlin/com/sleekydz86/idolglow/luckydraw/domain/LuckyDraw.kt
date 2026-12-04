@@ -89,6 +89,8 @@ class LuckyDraw(
         if (!now.isBefore(entryStartsAt)) throw CustomException(LuckyDrawExceptionType.ALREADY_STARTED)
     }
 
+    fun isEntryEnded(now: LocalDateTime): Boolean = !now.isBefore(entryEndsAt)
+
     fun isDue(now: LocalDateTime): Boolean = drawnAt == null && !drawAt.isAfter(now)
 
     fun overlaps(other: LuckyDraw): Boolean =

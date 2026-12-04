@@ -11,8 +11,8 @@ class FestivalCoordinateMatchTest {
     @Test
     fun picksSingleKoreanFestivalWithSamePeriodNearby() {
         // given
-        val english = 축제("1037621", 129.3775942753, 36.0530051077)
-        val korean = listOf(축제("588175", 129.3776, 36.0531), 축제("3395188", 127.1, 35.4))
+        val english = festival("1037621", 129.3775942753, 36.0530051077)
+        val korean = listOf(festival("588175", 129.3776, 36.0531), festival("3395188", 127.1, 35.4))
 
         // when
         val match = FestivalCoordinateMatch.findSingle(english, korean)
@@ -25,8 +25,8 @@ class FestivalCoordinateMatchTest {
     @Test
     fun skipsWhenPeriodDiffers() {
         // given
-        val english = 축제("4135897", 126.9767679222, 37.5716249337, end = "20270103")
-        val korean = listOf(축제("3035607", 126.9767679222, 37.5716249337, end = "20270110"))
+        val english = festival("4135897", 126.9767679222, 37.5716249337, end = "20270103")
+        val korean = listOf(festival("3035607", 126.9767679222, 37.5716249337, end = "20270110"))
 
         // when
         val match = FestivalCoordinateMatch.findSingle(english, korean)
@@ -39,8 +39,8 @@ class FestivalCoordinateMatchTest {
     @Test
     fun skipsWhenTwoKoreanFestivalsMatch() {
         // given
-        val english = 축제("E1", 126.9767, 37.5716)
-        val korean = listOf(축제("K1", 126.9767, 37.5716), 축제("K2", 126.9768, 37.5717))
+        val english = festival("E1", 126.9767, 37.5716)
+        val korean = listOf(festival("K1", 126.9767, 37.5716), festival("K2", 126.9768, 37.5717))
 
         // when
         val match = FestivalCoordinateMatch.findSingle(english, korean)
@@ -53,8 +53,8 @@ class FestivalCoordinateMatchTest {
     @Test
     fun skipsWhenFartherThanLimit() {
         // given
-        val english = 축제("E1", 126.9767, 37.5716)
-        val korean = listOf(축제("K1", 126.9767, 37.5746))
+        val english = festival("E1", 126.9767, 37.5716)
+        val korean = listOf(festival("K1", 126.9767, 37.5746))
 
         // when
         val match = FestivalCoordinateMatch.findSingle(english, korean)
@@ -67,18 +67,18 @@ class FestivalCoordinateMatchTest {
     @Test
     fun skipsWhenCoordinateIsMissing() {
         // given
-        val korean = listOf(축제("K1", 0.0, 0.0), 축제("K2", 126.9767, 37.5716))
+        val korean = listOf(festival("K1", 0.0, 0.0), festival("K2", 126.9767, 37.5716))
 
         // when
-        val missing = FestivalCoordinateMatch.findSingle(축제("E1", null, null), korean)
-        val zero = FestivalCoordinateMatch.findSingle(축제("E2", 0.0, 0.0), korean)
+        val missing = FestivalCoordinateMatch.findSingle(festival("E1", null, null), korean)
+        val zero = FestivalCoordinateMatch.findSingle(festival("E2", 0.0, 0.0), korean)
 
         // then
         assertNull(missing)
         assertNull(zero)
     }
 
-    private fun 축제(
+    private fun festival(
         contentId: String,
         mapX: Double?,
         mapY: Double?,

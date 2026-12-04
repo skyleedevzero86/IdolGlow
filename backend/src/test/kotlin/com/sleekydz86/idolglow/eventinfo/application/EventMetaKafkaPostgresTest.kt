@@ -1,8 +1,8 @@
 package com.sleekydz86.idolglow.eventinfo.application
 
 import com.sleekydz86.idolglow.eventinfo.domain.EventMaster
-import com.sleekydz86.idolglow.eventinfo.domain.EventMetaApplyResult
 import com.sleekydz86.idolglow.eventinfo.domain.EventMasterStatus
+import com.sleekydz86.idolglow.eventinfo.domain.EventMetaApplyResult
 import com.sleekydz86.idolglow.eventinfo.domain.EventMetaChangeType
 import com.sleekydz86.idolglow.eventinfo.domain.EventMetaMessage
 import com.sleekydz86.idolglow.eventinfo.infrastructure.EventMasterJpaRepository
@@ -77,7 +77,7 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
 
     @AfterEach
     fun clean() {
-        재개()
+        resumeKafka()
         jdbcTemplate.update("delete from consumed_event")
         jdbcTemplate.update("delete from event_meta_projection")
         jdbcTemplate.update("delete from event_outbox")
@@ -91,20 +91,20 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
     @Test
     fun deliversEverythingAfterKafkaComesBack() {
         // given
-        val globalIds = (1..EVENT_COUNT).map { 공연_변경() }
-        멈춤()
+        val globalIds = (1..EVENT_COUNT).map { savePerformanceChange() }
+        pauseKafka()
 
         // when
         val sentWhileDown = eventOutboxRelay.relayOnce()
-        val unsentWhileDown = 안_보낸_건수(globalIds)
-        재개()
-        val sentAfter = 다_보낼_때까지()
+        val unsentWhileDown = unsentCount(globalIds)
+        resumeKafka()
+        val sentAfter = relayUntilAllSent()
 
         // then
         assertEquals(0, sentWhileDown)
         assertEquals(EVENT_COUNT, unsentWhileDown)
         assertEquals(EVENT_COUNT, sentAfter)
-        val projected = 반영될_때까지(globalIds)
+        val projected = awaitProjections(globalIds)
         assertEquals(globalIds.toSet(), projected.map { it.globalId }.toSet())
         assertTrue(projected.all { it.metaVersion == 1L })
     }
@@ -114,22 +114,22 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
     fun resendAfterCrashIsProcessedOnce() {
         // given
         val user = userJpaRepository.save(User.of(email = "t5${UUID.randomUUID().toString().take(8)}@idolglow.test"))
-        val globalId = 공연_변경()
+        val globalId = savePerformanceChange()
         eventInterestService.register(user.id, globalId)
-        val scheduleEventId = 변경_기록(globalId, setOf("startDate"))
+        val scheduleEventId = recordChange(globalId, setOf("startDate"))
         eventOutboxRelay.relayOnce()
-        처리될_때까지(scheduleEventId)
+        awaitConsumed(scheduleEventId)
         jdbcTemplate.update("update event_outbox set sent_at = null where event_id = ?", scheduleEventId)
 
         // when
         val resent = eventOutboxRelay.relayOnce()
-        val markerEventId = 변경_기록(globalId, setOf("translation"))
+        val markerEventId = recordChange(globalId, setOf("translation"))
         eventOutboxRelay.relayOnce()
-        처리될_때까지(markerEventId)
+        awaitConsumed(markerEventId)
 
         // then
         assertEquals(1, resent)
-        assertEquals(2, 처리_건수(scheduleEventId))
+        assertEquals(2, consumedCount(scheduleEventId))
         assertEquals(3L, eventMetaProjectionJpaRepository.findById(globalId).get().metaVersion)
         val alerts = notificationJpaRepository.findAllByUserIdOrderByCreatedAtDesc(user.id)
         assertEquals(listOf(NotificationType.EVENT_INTEREST_CHANGED), alerts.map { it.type })
@@ -139,21 +139,22 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
     @Test
     fun deadLetterIsReprocessedByAdmin() {
         // given
-        val globalId = 공연_변경()
-        val createdEventId = jdbcTemplate.queryForObject(
-            "select event_id from event_outbox where aggregate_id = ?",
-            String::class.java,
-            globalId,
-        )!!
+        val globalId = savePerformanceChange()
+        val createdEventId =
+            jdbcTemplate.queryForObject(
+                "select event_id from event_outbox where aggregate_id = ?",
+                String::class.java,
+                globalId,
+            )!!
         eventOutboxRelay.relayOnce()
-        처리될_때까지(createdEventId)
+        awaitConsumed(createdEventId)
 
         // when
-        val updatedEventId = 변경_기록(globalId, setOf("venue"))
+        val updatedEventId = recordChange(globalId, setOf("venue"))
         val deadLetter =
-            읽기_모델을_잠근_채로(globalId) {
+            withProjectionLocked(globalId) {
                 eventOutboxRelay.relayOnce()
-                실패_목록에_남을_때까지(updatedEventId)
+                awaitPendingDeadLetter(updatedEventId)
             }
         val reprocessed = eventMetaDeadLetterService.reprocess(deadLetter.id)
         val reprocessedAgain = runCatching { eventMetaDeadLetterService.reprocess(deadLetter.id) }
@@ -173,31 +174,31 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
     fun redeliveryAfterCrashBeforeOffsetCommitIsAppliedOnce() {
         // given
         val user = userJpaRepository.save(User.of(email = "t9${UUID.randomUUID().toString().take(8)}@idolglow.test"))
-        val globalId = 공연_변경()
+        val globalId = savePerformanceChange()
         eventInterestService.register(user.id, globalId)
         eventOutboxRelay.relayOnce()
-        처리될_때까지(createdEventId(globalId))
+        awaitConsumed(createdEventId(globalId))
         val offsetsBeforeChange = latestOffsets()
-        val scheduleEventId = 변경_기록(globalId, setOf("startDate"))
+        val scheduleEventId = recordChange(globalId, setOf("startDate"))
         eventOutboxRelay.relayOnce()
-        처리될_때까지(scheduleEventId)
+        awaitConsumed(scheduleEventId)
 
         // when
         val rewound = rewindConsumerGroups(offsetsBeforeChange)
-        val markerEventId = 변경_기록(globalId, setOf("translation"))
+        val markerEventId = recordChange(globalId, setOf("translation"))
         eventOutboxRelay.relayOnce()
-        처리될_때까지(markerEventId)
+        awaitConsumed(markerEventId)
         val latest = latestOffsets()
         val committedAfter = CONSUMER_GROUPS.associateWith { committedOffsetsReaching(it, latest) }
 
         // then
         assertEquals(CONSUMER_GROUPS.associateWith { offsetsBeforeChange }, rewound)
         assertEquals(CONSUMER_GROUPS.associateWith { latest }, committedAfter)
-        assertEquals(CONSUMER_COUNT, 처리_건수(scheduleEventId))
+        assertEquals(CONSUMER_COUNT, consumedCount(scheduleEventId))
         assertEquals(3L, eventMetaProjectionJpaRepository.findById(globalId).get().metaVersion)
         val alerts = notificationJpaRepository.findAllByUserIdOrderByCreatedAtDesc(user.id)
         assertEquals(listOf(NotificationType.EVENT_INTEREST_CHANGED), alerts.map { it.type })
-        assertEquals(null, 실패_목록(scheduleEventId))
+        assertEquals(null, findPendingDeadLetter(scheduleEventId))
     }
 
     @DisplayName("T7 다른 인스턴스가 중계 잠금을 잡고 있으면 이번 중계는 건너뛰고, 잠금이 풀리면 보낸다")
@@ -205,7 +206,7 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
     fun skipsWhileAnotherInstanceHoldsLock() {
         // given
         jdbcTemplate.execute(SHEDLOCK_DDL)
-        val globalIds = (1..EVENT_COUNT).map { 공연_변경() }
+        val globalIds = (1..EVENT_COUNT).map { savePerformanceChange() }
         jdbcTemplate.update(
             "insert into shedlock (name, lock_until, locked_at, locked_by) " +
                 "values (?, timezone('utc', current_timestamp) + interval '1 minute', " +
@@ -216,7 +217,7 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
 
         // when
         eventOutboxRelay.relayScheduled()
-        val unsentWhileLocked = 안_보낸_건수(globalIds)
+        val unsentWhileLocked = unsentCount(globalIds)
         jdbcTemplate.update(
             "update shedlock set lock_until = timezone('utc', current_timestamp) where name = ?",
             RELAY_LOCK,
@@ -225,8 +226,8 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
 
         // then
         assertEquals(EVENT_COUNT, unsentWhileLocked)
-        assertEquals(0, 안_보낸_건수(globalIds))
-        assertEquals(EVENT_COUNT, 발행된_이벤트_ID(globalIds.toSet()).size)
+        assertEquals(0, unsentCount(globalIds))
+        assertEquals(EVENT_COUNT, publishedEventIds(globalIds.toSet()).size)
     }
 
     @DisplayName("T7 중계 두 개가 동시에 돌아도 하나만 실행돼 이벤트마다 Kafka에 한 번씩만 발행된다")
@@ -234,7 +235,7 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
     fun concurrentRelaysPublishEachEventOnce() {
         // given
         jdbcTemplate.execute(SHEDLOCK_DDL)
-        val globalIds = (1..CONCURRENT_EVENT_COUNT).map { 공연_변경() }.toSet()
+        val globalIds = (1..CONCURRENT_EVENT_COUNT).map { savePerformanceChange() }.toSet()
         val barrier = CyclicBarrier(2)
 
         // when
@@ -246,15 +247,15 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
                 }
             }
         relays.forEach { it.join() }
-        val published = 발행된_이벤트_ID(globalIds)
+        val published = publishedEventIds(globalIds)
 
         // then
-        assertEquals(0, 안_보낸_건수(globalIds.toList()))
+        assertEquals(0, unsentCount(globalIds.toList()))
         assertEquals(CONCURRENT_EVENT_COUNT, published.size)
         assertEquals(published.size, published.toSet().size)
     }
 
-    private fun 발행된_이벤트_ID(globalIds: Set<String>): List<String> =
+    private fun publishedEventIds(globalIds: Set<String>): List<String> =
         KafkaConsumer<String, String>(
             mapOf(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG to kafka.bootstrapServers,
@@ -342,7 +343,7 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
         return rewound
     }
 
-    private fun 읽기_모델을_잠근_채로(
+    private fun withProjectionLocked(
         globalId: String,
         block: () -> EventMetaDeadLetterView,
     ): EventMetaDeadLetterView {
@@ -368,20 +369,20 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
         }
     }
 
-    private fun 실패_목록에_남을_때까지(eventId: String): EventMetaDeadLetterView {
+    private fun awaitPendingDeadLetter(eventId: String): EventMetaDeadLetterView {
         val deadline = Instant.now().plus(WAIT)
-        var found = 실패_목록(eventId)
+        var found = findPendingDeadLetter(eventId)
         while (found == null && Instant.now().isBefore(deadline)) {
             Thread.sleep(POLL_MILLIS)
-            found = 실패_목록(eventId)
+            found = findPendingDeadLetter(eventId)
         }
         return requireNotNull(found) { "실패 목록에 남지 않았습니다. eventId=$eventId" }
     }
 
-    private fun 실패_목록(eventId: String): EventMetaDeadLetterView? =
+    private fun findPendingDeadLetter(eventId: String): EventMetaDeadLetterView? =
         eventMetaDeadLetterService.list(pendingOnly = true).firstOrNull { it.eventId == eventId }
 
-    private fun 변경_기록(
+    private fun recordChange(
         globalId: String,
         changedFields: Set<String>,
     ): String =
@@ -390,22 +391,22 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
             eventMetaOutboxRecorder.record(master, EventMetaChangeType.UPDATED, changedFields).eventId
         }!!
 
-    private fun 처리_건수(eventId: String): Int =
+    private fun consumedCount(eventId: String): Int =
         jdbcTemplate.queryForObject(
             "select count(*) from consumed_event where event_id = ?",
             Int::class.java,
             eventId,
         )!!
 
-    private fun 처리될_때까지(eventId: String) {
+    private fun awaitConsumed(eventId: String) {
         val deadline = Instant.now().plus(WAIT)
-        while (처리_건수(eventId) < CONSUMER_COUNT && Instant.now().isBefore(deadline)) {
+        while (consumedCount(eventId) < CONSUMER_COUNT && Instant.now().isBefore(deadline)) {
             Thread.sleep(POLL_MILLIS)
         }
-        assertEquals(CONSUMER_COUNT, 처리_건수(eventId))
+        assertEquals(CONSUMER_COUNT, consumedCount(eventId))
     }
 
-    private fun 공연_변경(): String {
+    private fun savePerformanceChange(): String {
         val globalId = UUID.randomUUID().toString()
         transactionTemplate.executeWithoutResult {
             val master =
@@ -426,10 +427,10 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
         return globalId
     }
 
-    private fun 안_보낸_건수(globalIds: List<String>): Int =
+    private fun unsentCount(globalIds: List<String>): Int =
         eventOutboxJpaRepository.findAll().count { it.aggregateId in globalIds && it.sentAt == null }
 
-    private fun 다_보낼_때까지(): Int {
+    private fun relayUntilAllSent(): Int {
         val deadline = Instant.now().plus(WAIT)
         var sent = 0
         while (sent < EVENT_COUNT && Instant.now().isBefore(deadline)) {
@@ -439,7 +440,7 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
         return sent
     }
 
-    private fun 반영될_때까지(globalIds: List<String>) =
+    private fun awaitProjections(globalIds: List<String>) =
         run {
             val deadline = Instant.now().plus(WAIT)
             var rows = eventMetaProjectionJpaRepository.findAllById(globalIds)
@@ -450,14 +451,22 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
             rows
         }
 
-    private fun 멈춤() {
-        DockerClientFactory.instance().client().pauseContainerCmd(kafka.containerId).exec()
+    private fun pauseKafka() {
+        DockerClientFactory
+            .instance()
+            .client()
+            .pauseContainerCmd(kafka.containerId)
+            .exec()
         paused = true
     }
 
-    private fun 재개() {
+    private fun resumeKafka() {
         if (!paused) return
-        DockerClientFactory.instance().client().unpauseContainerCmd(kafka.containerId).exec()
+        DockerClientFactory
+            .instance()
+            .client()
+            .unpauseContainerCmd(kafka.containerId)
+            .exec()
         paused = false
     }
 

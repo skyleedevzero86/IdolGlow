@@ -102,6 +102,7 @@ class GlowFeedFixture(
         author: User,
         targetKey: String,
         deleted: Boolean,
+        blinded: Boolean = false,
     ): ContentComment {
         val comment =
             ContentComment.create(
@@ -113,6 +114,7 @@ class GlowFeedFixture(
                 contentMarkdown = "$token 댓글",
             )
         if (deleted) comment.delete(LocalDateTime.now())
+        if (blinded) comment.blind(LocalDateTime.now())
         val saved = context.getBean(ContentCommentJpaRepository::class.java).save(comment)
         cleanups += "DELETE FROM content_comments WHERE id = ?" to saved.id
         return saved

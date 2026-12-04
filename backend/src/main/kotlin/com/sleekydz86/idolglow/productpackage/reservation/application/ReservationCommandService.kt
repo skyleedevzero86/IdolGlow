@@ -1,6 +1,10 @@
 package com.sleekydz86.idolglow.productpackage.reservation.application
 
 import com.sleekydz86.idolglow.global.config.TossPaymentProperties
+import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
+import com.sleekydz86.idolglow.global.infrastructure.exception.billing.QuickBookExceptionType
+import com.sleekydz86.idolglow.global.infrastructure.exception.reservation.CapacityExceptionType
+import com.sleekydz86.idolglow.global.infrastructure.exception.reservation.ReservationExceptionType
 import com.sleekydz86.idolglow.notification.application.NotificationCommandService
 import com.sleekydz86.idolglow.notification.domain.NotificationRepository
 import com.sleekydz86.idolglow.notification.domain.NotificationType
@@ -16,13 +20,15 @@ import com.sleekydz86.idolglow.payment.domain.PaymentStatus
 import com.sleekydz86.idolglow.payment.domain.RefundRequestedBy
 import com.sleekydz86.idolglow.payment.infrastructure.PaymentRefundJpaRepository
 import com.sleekydz86.idolglow.productpackage.product.application.ProductEventCalendar
-import com.sleekydz86.idolglow.productpackage.product.domain.reservationStartPrice
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
+import com.sleekydz86.idolglow.productpackage.product.domain.assertOnSale
+import com.sleekydz86.idolglow.productpackage.product.domain.reservationStartPrice
 import com.sleekydz86.idolglow.productpackage.product.infrastructure.ProductCommandRepository
 import com.sleekydz86.idolglow.productpackage.reservation.application.dto.CreateReservationCommand
 import com.sleekydz86.idolglow.productpackage.reservation.application.dto.ReservationCreatedResponse
 import com.sleekydz86.idolglow.productpackage.reservation.domain.Reservation
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationCancelReason
+import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationOccupancyRepository
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationRepository
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlot
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlotRepository
@@ -31,6 +37,7 @@ import com.sleekydz86.idolglow.schedule.domain.Schedule
 import com.sleekydz86.idolglow.schedule.domain.ScheduleRepository
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -56,21 +63,40 @@ class ReservationCommandService(
     private val glowPassBenefitPolicy: GlowPassBenefitPolicy,
     private val paymentViewPolicyService: PaymentViewPolicyService,
     private val productEventCalendar: ProductEventCalendar,
+    private val occupancyRepository: ReservationOccupancyRepository,
     @Value("\${reservation.pending-timeout-seconds:900}")
     private val pendingTimeoutSeconds: Long,
 ) {
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     fun createReservation(command: CreateReservationCommand): ReservationCreatedResponse {
         val now = LocalDateTime.now()
-        rejectIfSlotAlreadyTaken(command.reservationSlotId, command.productId, now)
+        rejectIfSlotTakenByOthers(command, now)
+        lockOwnLiveHoldBeforeSlot(command, now)
         val reservationSlot =
             findReservationTimeSlotByReservationSlotIdWithPessimisticLock(command.reservationSlotId)
+        findResumableHold(reservationSlot, command.userId, now)?.let { (held, payment) ->
+            return resumeHeld(held, payment, reservationSlot, command, now)
+        }
+        rejectIfSlotAlreadyTaken(command.reservationSlotId, command.productId, now)
         reservationSlot.validateAvailability(command.productId, now)
         glowPassBenefitPolicy.assertEarlyBookingAllowed(command.userId, reservationSlot, now)
 
         val product = findProductByProductId(command.productId)
-        val pricing = resolveMembershipPricing(product, command.userId, command.totalPrice, now)
-        val expiresAt = now.plusSeconds(pendingTimeoutSeconds)
+        product.assertOnSale(now)
+        requireQuantityAllowed(product, command)
+        val pricing = resolveMembershipPricing(product, command, now)
+        releaseOtherOwnHolds(command.userId, product.id, reservationSlot.id, now)
+        requireWithinMemberLimit(product, reservationSlot, command, now)
+        return newReservation(reservationSlot, command, pricing, now.plusSeconds(pendingTimeoutSeconds), now)
+    }
 
+    private fun newReservation(
+        reservationSlot: ReservationSlot,
+        command: CreateReservationCommand,
+        pricing: MembershipPricing,
+        expiresAt: LocalDateTime,
+        now: LocalDateTime,
+    ): ReservationCreatedResponse {
         val reservation =
             Reservation(
                 reservationSlot = reservationSlot,
@@ -80,10 +106,13 @@ class ReservationCommandService(
                 visitEndTime = reservationSlot.endTime,
                 totalPrice = pricing.expectedTotal,
                 membershipDiscount = pricing.discount,
+                bookingChannel = command.bookingChannel,
+                quantity = command.quantity,
             ).request(expiresAt)
 
+        val occupied = occupiedOf(reservationSlot, now)
         val savedReservation = reservationRepository.save(reservation)
-        reservationSlot.hold(savedReservation.id, expiresAt, now)
+        reservationSlot.hold(savedReservation.id, expiresAt, now, command.quantity, occupied)
         val paymentRef =
             paymentReferenceOf(
                 useTossProvider = tossPaymentProperties.useTossProvider,
@@ -102,6 +131,80 @@ class ReservationCommandService(
         return ReservationCreatedResponse.from(savedReservation, payment)
     }
 
+    private fun findResumableHold(
+        reservationSlot: ReservationSlot,
+        userId: Long,
+        now: LocalDateTime,
+    ): Pair<Reservation, Payment>? {
+        val held =
+            heldReservationIdOf(reservationSlot, userId, now)
+                ?.let(::findReservationByReservationIdForUpdate)
+                ?.takeIf { it.userId == userId && it.isPending() && !it.isExpired(now) }
+                ?: return null
+        val payment = paymentRepository.findByReservationIdForUpdate(held.id)
+        rejectIfPaymentConfirming(payment)
+        return payment?.takeIf { it.status == PaymentStatus.PENDING }?.let { held to it }
+    }
+
+    private fun resumeHeld(
+        held: Reservation,
+        payment: Payment,
+        reservationSlot: ReservationSlot,
+        command: CreateReservationCommand,
+        now: LocalDateTime,
+    ): ReservationCreatedResponse {
+        require(reservationSlot.product.id == command.productId) {
+            "해당 슬롯은 상품 ID ${command.productId} 에 속하지 않습니다."
+        }
+        if (!LocalDateTime.of(reservationSlot.reservationDate, reservationSlot.startTime).isAfter(now)) {
+            throw CustomException(ReservationExceptionType.SLOT_ALREADY_STARTED)
+        }
+        glowPassBenefitPolicy.assertEarlyBookingAllowed(command.userId, reservationSlot, now)
+        val product = findProductByProductId(command.productId)
+        product.assertOnSale(now)
+        requireQuantityAllowed(product, command)
+        val pricing = resolveMembershipPricing(product, command, now)
+        if (pricing.expectedTotal.compareTo(held.totalPrice) == 0 && held.quantity == command.quantity) {
+            return ReservationCreatedResponse.from(held, payment).copy(resumed = true)
+        }
+        val expiresAt = held.expiresAt ?: now.plusSeconds(pendingTimeoutSeconds)
+        expireReplacedHold(held, payment, now)
+        requireWithinMemberLimit(product, reservationSlot, command, now)
+        return newReservation(reservationSlot, command, pricing, expiresAt, now)
+            .copy(resumed = true, previousTotalPrice = held.totalPrice)
+    }
+
+    private fun releaseOtherOwnHolds(
+        userId: Long,
+        productId: Long,
+        keepSlotId: Long,
+        now: LocalDateTime,
+    ) {
+        reservationRepository
+            .findPendingIdsByUserIdAndProductId(userId, productId)
+            .map(::findReservationByReservationIdForUpdate)
+            .filter { it.reservationSlot.id != keepSlotId && it.isPending() && !it.isExpired(now) }
+            .forEach { other ->
+                val payment = paymentRepository.findByReservationIdForUpdate(other.id)
+                if (payment == null || payment.status == PaymentStatus.PENDING) {
+                    expireReplacedHold(other, payment, now)
+                    reservationSlotWaitlistService.notifyWaitersForReleasedSlot(other.reservationSlot.id)
+                }
+            }
+    }
+
+    private fun expireReplacedHold(
+        reservation: Reservation,
+        payment: Payment?,
+        now: LocalDateTime,
+    ) {
+        if (payment?.status == PaymentStatus.PENDING) {
+            payment.markExpired(now)
+        }
+        reservation.cancel(ReservationCancelReason.PAYMENT_EXPIRED, now)
+        removeScheduleIfExists(reservation)
+    }
+
     fun cancelMyPagePayment(
         userId: Long,
         paymentId: Long,
@@ -110,9 +213,10 @@ class ReservationCommandService(
         val payment = reservationPaymentLock.lockByPaymentId(paymentId)
         require(payment.reservation.userId == userId) { "본인 결제만 취소할 수 있습니다." }
         rejectIfPaymentConfirming(payment)
-        require(paymentViewPolicyService.canUserCancel(payment)) {
-            "카드 결제는 결제일로부터 14일이 지나면 취소할 수 없습니다. 또는 취소할 수 없는 상태입니다."
+        if (payment.status == PaymentStatus.SUCCEEDED && payment.reservation.status == ReservationStatus.BOOKED) {
+            glowPassBenefitPolicy.assertFreeCancelAllowed(userId, payment.reservation, payment.approvedAt)
         }
+        require(paymentViewPolicyService.canUserCancel(payment)) { "취소할 수 없는 상태의 결제입니다." }
         return cancelReservationByUser(payment.reservation.id, userId, cancelReasonText)
     }
 
@@ -136,6 +240,44 @@ class ReservationCommandService(
             notificationTitle = "예약 취소",
             notificationMessage = "예약 #${reservation.id} 이(가) 취소되었습니다.",
         )
+    }
+
+    fun quickCancelByUser(
+        reservationId: Long,
+        userId: Long,
+        now: LocalDateTime = LocalDateTime.now(),
+    ): ReservationCancelOutcome {
+        val reservation = findReservationByReservationIdForUpdate(reservationId)
+        reservation.validateOwner(userId)
+        val payment = paymentRepository.findByReservationIdForUpdate(reservationId)
+        rejectIfPaymentConfirming(payment)
+        if (!isQuickCancelOpen(reservation, payment, now)) {
+            throw CustomException(QuickBookExceptionType.QUICK_CANCEL_EXPIRED)
+        }
+        return finishCancel(
+            reservation = reservation,
+            payment = payment,
+            cancelReason = "결제 직후 바로 취소했습니다.",
+            requestedBy = RefundRequestedBy.USER,
+            userId = userId,
+            reservationCancelReason = ReservationCancelReason.USER_REQUESTED,
+            notificationTitle = "예약 취소",
+            notificationMessage = "예약 #${reservation.id} 이(가) 취소되었습니다.",
+            checkFreeCancel = false,
+        )
+    }
+
+    private fun isQuickCancelOpen(
+        reservation: Reservation,
+        payment: Payment?,
+        now: LocalDateTime,
+    ): Boolean {
+        val window = reservation.bookingChannel.quickCancelWindow
+        val approvedAt = payment?.approvedAt
+        return window != null &&
+            approvedAt != null &&
+            payment.status == PaymentStatus.SUCCEEDED &&
+            !now.isAfter(approvedAt.plus(window))
     }
 
     fun cancelAdminPayment(
@@ -179,11 +321,12 @@ class ReservationCommandService(
         reservationCancelReason: ReservationCancelReason,
         notificationTitle: String,
         notificationMessage: String,
+        checkFreeCancel: Boolean = true,
     ): ReservationCancelOutcome {
         val refund =
             if (reservation.status == ReservationStatus.BOOKED && payment?.status == PaymentStatus.SUCCEEDED) {
-                if (requestedBy == RefundRequestedBy.USER) {
-                    glowPassBenefitPolicy.assertFreeCancelAllowed(userId!!, reservation)
+                if (requestedBy == RefundRequestedBy.USER && checkFreeCancel) {
+                    glowPassBenefitPolicy.assertFreeCancelAllowed(userId!!, reservation, payment.approvedAt)
                 }
                 paymentRefundService.refundBeforeReservationCancel(payment, reservation, cancelReason, requestedBy)
             } else {
@@ -302,15 +445,93 @@ class ReservationCommandService(
         throw IllegalArgumentException(message)
     }
 
+    private fun lockOwnLiveHoldBeforeSlot(
+        command: CreateReservationCommand,
+        now: LocalDateTime,
+    ) {
+        occupancyRepository
+            .findLivePendingIdOfUser(command.reservationSlotId, command.userId, now)
+            ?.let(reservationRepository::findByIdForUpdate)
+    }
+
+    private fun rejectIfSlotTakenByOthers(
+        command: CreateReservationCommand,
+        now: LocalDateTime,
+    ) {
+        val state = reservationSlotRepository.findStateById(command.reservationSlotId) ?: return
+        if (state.capacity > 1) {
+            state.validateBookable(command.productId, now)
+            rejectIfFullForOthers(command, state.capacity, now)
+            return
+        }
+        val holderId = state.holdReservationId?.let(reservationRepository::findUserIdById)
+        if (holderId != command.userId) state.validateBookable(command.productId, now)
+    }
+
+    private fun rejectIfFullForOthers(
+        command: CreateReservationCommand,
+        capacity: Int,
+        now: LocalDateTime,
+    ) {
+        val occupied = occupancyRepository.sumOccupiedQuantity(command.reservationSlotId, now)
+        val mine = occupancyRepository.findLivePendingIdOfUser(command.reservationSlotId, command.userId, now)
+        if (occupied >= capacity && mine == null) throw CustomException(CapacityExceptionType.EXCEEDED)
+    }
+
+    private fun heldReservationIdOf(
+        reservationSlot: ReservationSlot,
+        userId: Long,
+        now: LocalDateTime,
+    ): Long? =
+        if (reservationSlot.counts.isSingle()) {
+            reservationSlot.holdReservationId?.takeIf { reservationSlot.holdExpiresAt?.isAfter(now) == true }
+        } else {
+            occupancyRepository.findLivePendingIdOfUser(reservationSlot.id, userId, now)
+        }
+
+    private fun occupiedOf(
+        reservationSlot: ReservationSlot,
+        now: LocalDateTime,
+    ): Int =
+        if (reservationSlot.counts.isSingle()) {
+            0
+        } else {
+            occupancyRepository.sumOccupiedQuantity(reservationSlot.id, now)
+        }
+
+    private fun requireQuantityAllowed(
+        product: Product,
+        command: CreateReservationCommand,
+    ) {
+        if (command.quantity !in 1..product.saleUnit.perMemberLimit) {
+            throw CustomException(CapacityExceptionType.QUANTITY_INVALID)
+        }
+    }
+
+    private fun requireWithinMemberLimit(
+        product: Product,
+        reservationSlot: ReservationSlot,
+        command: CreateReservationCommand,
+        now: LocalDateTime,
+    ) {
+        if (reservationSlot.counts.isSingle()) return
+        val mine = occupancyRepository.sumOccupiedQuantityOfUser(reservationSlot.id, command.userId, now)
+        if (mine + command.quantity > product.saleUnit.perMemberLimit) {
+            throw CustomException(CapacityExceptionType.MEMBER_LIMIT)
+        }
+    }
+
     private fun rejectIfSlotAlreadyTaken(
         reservationSlotId: Long,
         productId: Long,
         now: LocalDateTime,
     ) {
-        reservationSlotRepository.findStateById(reservationSlotId)?.validateAvailability(productId, now)
+        reservationSlotRepository.findStateById(reservationSlotId)?.validateBookable(productId, now)
     }
 
-    private fun findReservationTimeSlotByReservationSlotIdWithPessimisticLock(reservationSlotId: Long): ReservationSlot =
+    private fun findReservationTimeSlotByReservationSlotIdWithPessimisticLock(
+        reservationSlotId: Long,
+    ): ReservationSlot =
         reservationSlotRepository.findByIdForUpdate(reservationSlotId)
             ?: throw IllegalArgumentException("예약 슬롯을 찾을 수 없습니다: $reservationSlotId")
 
@@ -383,30 +604,47 @@ class ReservationCommandService(
 
     private fun resolveMembershipPricing(
         product: Product,
-        userId: Long,
-        requestedTotalPrice: BigDecimal,
+        command: CreateReservationCommand,
         at: LocalDateTime,
     ): MembershipPricing {
         val startPrice = product.reservationStartPrice(productEventCalendar.today())
-        val member = membershipQuery.isActive(userId, at)
-        val expectedTotal =
-            if (member) {
-                startPrice
-                    .multiply(MEMBER_PRICE_RATE)
-                    .setScale(0, RoundingMode.HALF_UP)
-                    .setScale(2)
-            } else {
-                startPrice
-            }
-        if (expectedTotal.compareTo(requestedTotalPrice) != 0) {
+        val member = membershipQuery.isActive(command.userId, at)
+        val unitPrice = priceFor(startPrice, member)
+        val quantity = BigDecimal.valueOf(command.quantity.toLong())
+        val expectedTotal = unitPrice.multiply(quantity).setScale(2)
+        if (expectedTotal.compareTo(command.totalPrice) != 0) {
             throw IllegalArgumentException(
-                "상품 ${product.id}의 총금액이 일치하지 않습니다. " +
-                    "requested=$requestedTotalPrice expected=$expectedTotal member=$member",
+                "상품 ${product.id}의 총금액이 일치하지 않습니다. requested=${command.totalPrice} " +
+                    "expected=$expectedTotal member=$member quantity=${command.quantity}",
             )
         }
-        val discount = startPrice.subtract(expectedTotal).max(BigDecimal.ZERO).setScale(2)
+        val discount =
+            startPrice
+                .subtract(unitPrice)
+                .max(BigDecimal.ZERO)
+                .multiply(quantity)
+                .setScale(2)
         return MembershipPricing(expectedTotal = expectedTotal, discount = discount)
     }
+
+    fun expectedTotalPrice(
+        productId: Long,
+        userId: Long,
+        at: LocalDateTime = LocalDateTime.now(),
+    ): BigDecimal {
+        val startPrice = findProductByProductId(productId).reservationStartPrice(productEventCalendar.today())
+        return priceFor(startPrice, membershipQuery.isActive(userId, at))
+    }
+
+    private fun priceFor(
+        startPrice: BigDecimal,
+        member: Boolean,
+    ): BigDecimal =
+        if (member) {
+            startPrice.multiply(MEMBER_PRICE_RATE).setScale(0, RoundingMode.HALF_UP).setScale(2)
+        } else {
+            startPrice
+        }
 
     private data class MembershipPricing(
         val expectedTotal: BigDecimal,

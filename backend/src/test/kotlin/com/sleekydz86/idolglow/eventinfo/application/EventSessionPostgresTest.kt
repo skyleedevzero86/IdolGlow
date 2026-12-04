@@ -58,8 +58,8 @@ class EventSessionPostgresTest : PostgresIntegrationTest() {
     @Test
     fun firstSyncCreatesSessionsOnce() {
         // given
-        공연("gid-a")
-        원본("PF-A", "gid-a", END_OF_DEC)
+        savePerformance("gid-a")
+        saveSourceRef("PF-A", "gid-a", END_OF_DEC)
         source.guidance["PF-A"] = "토요일 ~ 일요일(15:00,19:00)"
 
         // when
@@ -71,18 +71,18 @@ class EventSessionPostgresTest : PostgresIntegrationTest() {
         assertEquals(16, sessions.size)
         assertEquals("2026-12-05T15:00+09:00", sessions.first().startsAt.toString())
         assertEquals(1, source.calls)
-        assertEquals(1, 변경_이벤트("gid-a"))
+        assertEquals(1, sessionsChangedEventCount("gid-a"))
     }
 
     @DisplayName("원본이 바뀌어 공연 시간이 줄면 빠진 회차는 지우지 않고 취소로 바꾼다")
     @Test
     fun changedGuidanceCancelsRemovedSessions() {
         // given
-        공연("gid-a")
-        원본("PF-A", "gid-a", END_OF_DEC)
+        savePerformance("gid-a")
+        saveSourceRef("PF-A", "gid-a", END_OF_DEC)
         source.guidance["PF-A"] = "토요일 ~ 일요일(15:00,19:00)"
         syncService.sync(TODAY)
-        원본_내용_변경("PF-A")
+        changeSourceRawHash("PF-A")
         source.guidance["PF-A"] = "토요일(15:00)"
 
         // when
@@ -93,15 +93,15 @@ class EventSessionPostgresTest : PostgresIntegrationTest() {
             eventSessionQueryService.sessions("gid-a", TODAY, END_OF_DEC).groupingBy { it.status }.eachCount()
         assertEquals(mapOf(EventSessionStatus.SCHEDULED to 4, EventSessionStatus.CANCELLED to 12), byStatus)
         assertEquals(2, source.calls)
-        assertEquals(2, 변경_이벤트("gid-a"))
+        assertEquals(2, sessionsChangedEventCount("gid-a"))
     }
 
     @DisplayName("날짜가 지나 90일 범위가 늘어나면 상세를 다시 부르지 않고 새 날짜의 회차만 더한다")
     @Test
     fun rollingWindowAddsSessionsWithoutRefetch() {
         // given
-        공연("gid-a")
-        원본("PF-A", "gid-a", LocalDate.of(2027, 12, 31))
+        savePerformance("gid-a")
+        saveSourceRef("PF-A", "gid-a", LocalDate.of(2027, 12, 31))
         source.guidance["PF-A"] = "수요일(20:00)"
         syncService.sync(TODAY)
         val before = eventSessionQueryService.sessions("gid-a", TODAY, LocalDate.of(2027, 3, 3)).size
@@ -113,15 +113,15 @@ class EventSessionPostgresTest : PostgresIntegrationTest() {
         val after = eventSessionQueryService.sessions("gid-a", TODAY, LocalDate.of(2027, 3, 3)).size
         assertEquals(13 to 14, before to after)
         assertEquals(1, source.calls)
-        assertEquals(1, 변경_이벤트("gid-a"))
+        assertEquals(1, sessionsChangedEventCount("gid-a"))
     }
 
     @DisplayName("상세 호출이 실패하면 아무것도 기록하지 않고 다음 동기화에서 다시 부른다")
     @Test
     fun failedFetchIsRetried() {
         // given
-        공연("gid-a")
-        원본("PF-A", "gid-a", END_OF_DEC)
+        savePerformance("gid-a")
+        saveSourceRef("PF-A", "gid-a", END_OF_DEC)
         source.failing += "PF-A"
         syncService.sync(TODAY)
         val afterFailure = eventSessionQueryService.sessions("gid-a", TODAY, END_OF_DEC).size
@@ -140,8 +140,8 @@ class EventSessionPostgresTest : PostgresIntegrationTest() {
     @Test
     fun candidateRefIsNotFetched() {
         // given
-        공연("gid-a")
-        원본("PF-A", "gid-a", END_OF_DEC, EventMatchStatus.CANDIDATE)
+        savePerformance("gid-a")
+        saveSourceRef("PF-A", "gid-a", END_OF_DEC, EventMatchStatus.CANDIDATE)
         source.guidance["PF-A"] = "금요일(19:30)"
 
         // when
@@ -156,9 +156,9 @@ class EventSessionPostgresTest : PostgresIntegrationTest() {
     @Test
     fun sessionsFollowMasterMerge() {
         // given
-        공연("gid-old")
-        공연("gid-new")
-        원본("PF-A", "gid-old", END_OF_DEC)
+        savePerformance("gid-old")
+        savePerformance("gid-new")
+        saveSourceRef("PF-A", "gid-old", END_OF_DEC)
         source.guidance["PF-A"] = "금요일(19:30)"
         syncService.sync(TODAY)
         val payload = """{"intoGlobalId":"gid-new"}"""
@@ -176,7 +176,7 @@ class EventSessionPostgresTest : PostgresIntegrationTest() {
         assertEquals(0 to 4, oldAfterMerge to restored)
     }
 
-    private fun 공연(globalId: String) {
+    private fun savePerformance(globalId: String) {
         eventMasterJpaRepository.save(
             EventMaster(
                 globalId = globalId,
@@ -191,7 +191,7 @@ class EventSessionPostgresTest : PostgresIntegrationTest() {
         )
     }
 
-    private fun 원본(
+    private fun saveSourceRef(
         sourceId: String,
         globalId: String,
         endDate: LocalDate,
@@ -212,7 +212,7 @@ class EventSessionPostgresTest : PostgresIntegrationTest() {
         )
     }
 
-    private fun 원본_내용_변경(sourceId: String) {
+    private fun changeSourceRawHash(sourceId: String) {
         jdbcTemplate.update(
             "update event_source_ref set raw_hash = ? where source_id = ?",
             "hash-$sourceId-v2",
@@ -220,7 +220,7 @@ class EventSessionPostgresTest : PostgresIntegrationTest() {
         )
     }
 
-    private fun 변경_이벤트(globalId: String): Int =
+    private fun sessionsChangedEventCount(globalId: String): Int =
         checkNotNull(
             jdbcTemplate.queryForObject(
                 "select count(*) from event_outbox where aggregate_id = ? and event_type = 'SESSIONS_CHANGED'",

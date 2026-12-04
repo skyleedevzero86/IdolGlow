@@ -24,7 +24,8 @@ class AdminGemmaController(
 ) {
     @Operation(
         summary = "Gemma 채팅 테스트",
-        description = "OpenAI 호환 /chat/completions 엔드포인트로 Gemma 모델을 호출합니다. 텍스트만 보내거나 imageUrl을 함께 보내 멀티모달 요청을 할 수 있습니다.",
+        description =
+            "OpenAI 호환 /chat/completions 엔드포인트로 Gemma 모델을 호출합니다. 텍스트만 보내거나 imageUrl을 함께 보내 멀티모달 요청을 할 수 있습니다.",
     )
     @SecurityRequirement(name = "bearerAuth")
     @PostMapping("/chat")

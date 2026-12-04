@@ -28,6 +28,13 @@ class ImageRepositoryImpl(
             imageJpaRepository.findByAggregateTypeAndAggregateIdInOrderBySortOrderAsc(aggregateType, aggregateIds)
         }
 
+    override fun findById(imageId: Long): Image? = imageJpaRepository.findById(imageId).orElse(null)
+
+    override fun delete(image: Image) {
+        imageJpaRepository.delete(image)
+        imageJpaRepository.flush()
+    }
+
     override fun deleteAllByAggregate(
         aggregateType: ImageAggregateType,
         aggregateId: Long,

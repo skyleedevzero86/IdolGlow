@@ -31,7 +31,10 @@ object GroundedGoldenParser {
         )
     }
 
-    fun sourceKey(type: RagSourceType, id: Long): String = "${type.name}:$id"
+    fun sourceKey(
+        type: RagSourceType,
+        id: Long,
+    ): String = "${type.name}:$id"
 
     private fun expected(node: JsonNode): GroundedChecked =
         GroundedChecked(
@@ -58,10 +61,15 @@ object GroundedGoldenParser {
             content = required(node, "content"),
         )
 
-    private fun required(node: JsonNode, field: String): String =
-        optional(node, field) ?: throw IllegalArgumentException("평가 항목에 $field 가 없습니다.")
+    private fun required(
+        node: JsonNode,
+        field: String,
+    ): String = optional(node, field) ?: throw IllegalArgumentException("평가 항목에 $field 가 없습니다.")
 
-    private fun optional(node: JsonNode, field: String): String? {
+    private fun optional(
+        node: JsonNode,
+        field: String,
+    ): String? {
         val child = node.path(field)
         if (child.isMissingNode || child.isNull) {
             return null

@@ -10,4 +10,6 @@ data class ProductBrowseResult(
     val nextCursor: Long?,
     @field:Schema(description = "다음 페이지 offset(최신순이 아닐 때)")
     val nextOffset: Int?,
+    @field:Schema(description = "거르기 조건에 맞는 전체 상품 수(페이지·정렬과 무관)", example = "42")
+    val totalCount: Long = 0L,
 )

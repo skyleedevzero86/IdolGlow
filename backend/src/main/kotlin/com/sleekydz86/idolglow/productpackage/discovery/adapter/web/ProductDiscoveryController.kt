@@ -29,7 +29,11 @@ class ProductDiscoveryController(
             ApiResponse(
                 responseCode = "200",
                 description = "인기 상품 목록 조회 성공",
-                content = [Content(array = ArraySchema(schema = Schema(implementation = ProductRankingResponse::class)))],
+                content = [
+                    Content(
+                        array = ArraySchema(schema = Schema(implementation = ProductRankingResponse::class)),
+                    ),
+                ],
             ),
         ],
     )
@@ -37,7 +41,8 @@ class ProductDiscoveryController(
     fun findPopularProducts(
         @Parameter(description = "조회할 상품 개수", example = "10")
         @RequestParam(defaultValue = "10") size: Int,
-    ): ResponseEntity<List<ProductRankingResponse>> = ResponseEntity.ok(productDiscoveryService.findPopularProducts(size.coerceIn(1, 50)))
+    ): ResponseEntity<List<ProductRankingResponse>> =
+        ResponseEntity.ok(productDiscoveryService.findPopularProducts(size.coerceIn(1, 50)))
 
     @Operation(
         summary = "개인화 추천 상품 조회",
@@ -48,7 +53,11 @@ class ProductDiscoveryController(
             ApiResponse(
                 responseCode = "200",
                 description = "추천 상품 목록 조회 성공",
-                content = [Content(array = ArraySchema(schema = Schema(implementation = ProductRankingResponse::class)))],
+                content = [
+                    Content(
+                        array = ArraySchema(schema = Schema(implementation = ProductRankingResponse::class)),
+                    ),
+                ],
             ),
         ],
     )

@@ -56,7 +56,9 @@ class TossWebhookController(
                         examples = [
                             ExampleObject(
                                 name = "PAYMENT_STATUS_CHANGED",
-                                value = """{"eventType":"PAYMENT_STATUS_CHANGED","createdAt":"2022-01-01T00:00:00.000000","data":{"paymentKey":"...","orderId":"...","status":"DONE"}}""",
+                                value =
+                                    """{"eventType":"PAYMENT_STATUS_CHANGED","createdAt":"2022-01-01T00:00:00.0000""" +
+                                        """00","data":{"paymentKey":"...","orderId":"...","status":"DONE"}}""",
                             ),
                         ],
                     ),

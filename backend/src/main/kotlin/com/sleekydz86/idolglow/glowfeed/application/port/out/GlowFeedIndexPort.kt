@@ -22,4 +22,10 @@ interface GlowFeedIndexPort {
         category: GlowFeedCategory,
         today: LocalDate,
     ): GlowFeedEntry?
+
+    fun findLikedBy(
+        userId: Long,
+        today: LocalDate,
+        limit: Int,
+    ): List<GlowFeedEntry>
 }

@@ -81,7 +81,9 @@ interface ProductTourAttractionApi {
                         examples = [
                             ExampleObject(
                                 name = "base_ym 형식 오류",
-                                value = """{"name":"INVALID_BASE_YM","message":"base_ym 형식이 올바르지 않습니다. YYYYMM 형식을 사용해 주세요.","errorCode":"INVALID_BASE_YM"}""",
+                                value =
+                                    """{"name":"INVALID_BASE_YM","message":"base_ym 형식이 올바르지 않습니다. YYYYMM 형식을 사용해 """ +
+                                        """주세요.","errorCode":"INVALID_BASE_YM"}""",
                             ),
                         ],
                     ),

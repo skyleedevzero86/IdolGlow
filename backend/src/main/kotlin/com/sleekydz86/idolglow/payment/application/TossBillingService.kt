@@ -399,10 +399,9 @@ class TossBillingService(
             true
         }.getOrDefault(false)
 
-    private fun resolveDefaultMethod(userId: Long): TossBillingMethod? {
-        return methodRepository.findByUserIdAndActiveTrueAndIsDefaultTrue(userId)
+    private fun resolveDefaultMethod(userId: Long): TossBillingMethod? =
+        methodRepository.findByUserIdAndActiveTrueAndIsDefaultTrue(userId)
             ?: methodRepository.findAllByUserIdAndActiveTrueOrderByIsDefaultDescIdDesc(userId).firstOrNull()
-    }
 
     private fun requireEnabled() {
         require(tossPaymentProperties.enabled) { "토스 결제가 비활성화되어 있습니다. payment.toss.enabled=true 로 설정하세요." }
@@ -437,6 +436,6 @@ class TossBillingService(
     private fun parseDateTime(raw: String?): LocalDateTime? = IdolGlowDateTimes.parseDateTime(raw)
 
     companion object {
-        private const val PLAN_MONTHLY = "MONTHLY"
+        const val PLAN_MONTHLY = "MONTHLY"
     }
 }

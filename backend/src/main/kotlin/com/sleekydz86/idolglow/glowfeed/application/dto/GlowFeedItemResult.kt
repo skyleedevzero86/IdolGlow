@@ -34,6 +34,8 @@ data class GlowFeedItemResult(
     val likeCount: Long,
     @field:Schema(description = "로그인 회원이 좋아요를 눌렀는지. 비회원은 false", example = "false")
     val liked: Boolean,
+    @field:Schema(description = "로그인 회원이 좋아요를 누를 수 있는지. 내 댓글은 false, 비회원은 true", example = "true")
+    val likeable: Boolean,
     @field:Schema(description = "본 회원 수(중복 제외)", example = "9")
     val viewerCount: Long,
 ) {
@@ -59,6 +61,7 @@ data class GlowFeedItemResult(
                 likeTargetKey = entry.likeKey,
                 likeCount = likes.likeCount,
                 liked = likes.liked,
+                likeable = likes.likeable,
                 viewerCount = viewerCount,
             )
     }

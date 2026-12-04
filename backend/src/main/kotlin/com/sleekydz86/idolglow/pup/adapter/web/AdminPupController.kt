@@ -40,7 +40,8 @@ class AdminPupController(
         @RequestParam(defaultValue = "10") size: Int,
         @RequestParam(required = false) searchType: String?,
         @RequestParam(required = false) keyword: String?,
-    ): ResponseEntity<PupAdminPageResponse> = ResponseEntity.ok(pupAdminService.findPage(page, size, searchType, keyword))
+    ): ResponseEntity<PupAdminPageResponse> =
+        ResponseEntity.ok(pupAdminService.findPage(page, size, searchType, keyword))
 
     @Operation(summary = "팝업 단건 조회")
     @GetMapping("/{popupId}")
@@ -63,7 +64,8 @@ class AdminPupController(
     @PostMapping("/uploads/images", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun uploadImage(
         @RequestPart("file") file: MultipartFile,
-    ): ResponseEntity<AdminIssueImageUploadResponse> = ResponseEntity.ok(idolglowImageUploadUseCase.upload(file, "site-content/popups"))
+    ): ResponseEntity<AdminIssueImageUploadResponse> =
+        ResponseEntity.ok(idolglowImageUploadUseCase.upload(file, "site-content/popups"))
 
     @Operation(summary = "팝업 수정")
     @PutMapping("/{popupId}")

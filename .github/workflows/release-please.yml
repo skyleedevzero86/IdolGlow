@@ -14,11 +14,58 @@ permissions:
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
 
     steps:
       - name: Run release-please
+        id: release
         uses: googleapis/release-please-action@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           config-file: .github/release-please-config.json
           manifest-file: .github/.release-please-manifest.json
+
+  attach-test-report:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+
+      - name: Run backend tests
+        run: chmod +x gradlew && ./gradlew test --console=plain
+
+      - name: Write test summary
+        if: always()
+        env:
+          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          python3 ../.github/scripts/test_summary.py build/test-results/test "$TAG_NAME 백엔드 테스트 결과" > test-summary.md
+          cat test-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Attach test report to release
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          (cd build/reports/tests && zip -qr "$GITHUB_WORKSPACE/backend-test-report-$TAG_NAME.zip" test)
+          gh release upload "$TAG_NAME" test-summary.md "$GITHUB_WORKSPACE/backend-test-report-$TAG_NAME.zip" --clobber

@@ -12,22 +12,22 @@ class ApplicationLayerUiDtoBaselineTest {
     @DisplayName("application 계층의 ui dto 참조 건수가 기준값을 초과하지 않는다")
     @Test
     fun applicationLayerUiDtoCountStaysWithinBaseline() {
-
         // given
-        val sourceRoot = 메인코틀린소스루트()
+        val sourceRoot = mainKotlinSourceRoot()
 
         // when
-        val 위반목록 = ArchitectureSourceScanner.application계층UiDto위반목록(sourceRoot)
+        val violations = ArchitectureSourceScanner.findApplicationLayerUiDtoViolations(sourceRoot)
 
         // then
         assertTrue(
-            위반목록.size <= BASELINE_UI_DTO_VIOLATION_FILE_COUNT,
+            violations.size <= BASELINE_UI_DTO_VIOLATION_FILE_COUNT,
             buildString {
                 appendLine(
-                    "application 계층의 UI DTO 참조는 기준값을 초과할 수 없습니다 (기준=$BASELINE_UI_DTO_VIOLATION_FILE_COUNT, 실제=${위반목록.size})",
+                    "application 계층의 UI DTO 참조는 기준값을 초과할 수 없습니다 " +
+                        "(기준=$BASELINE_UI_DTO_VIOLATION_FILE_COUNT, 실제=${violations.size})",
                 )
                 appendLine("docs/architecture/dependency-rule.md 참고")
-                위반목록.forEach { appendLine(" - $it") }
+                violations.forEach { appendLine(" - $it") }
             },
         )
     }
@@ -35,7 +35,7 @@ class ApplicationLayerUiDtoBaselineTest {
     companion object {
         private const val BASELINE_UI_DTO_VIOLATION_FILE_COUNT = 0
 
-        private fun 메인코틀린소스루트(): Path {
+        private fun mainKotlinSourceRoot(): Path {
             val cwd = Paths.get("").toAbsolutePath()
             val fromModule = cwd.resolve("src/main/kotlin")
             if (fromModule.toFile().exists()) {

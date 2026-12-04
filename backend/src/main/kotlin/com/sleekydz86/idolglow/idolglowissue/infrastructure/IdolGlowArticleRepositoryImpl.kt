@@ -11,7 +11,7 @@ class IdolGlowArticleRepositoryImpl(
     override fun findByIssueIdAndSlug(
         issueId: Long,
         slug: String,
-    ): IdolGlowArticle? = idolglowArticleJpaRepository.findByIssue_IdAndSlug(issueId, slug)
+    ): IdolGlowArticle? = idolglowArticleJpaRepository.findByIssueIdAndSlug(issueId, slug)
 
     override fun save(article: IdolGlowArticle): IdolGlowArticle = idolglowArticleJpaRepository.save(article)
 

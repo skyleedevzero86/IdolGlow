@@ -79,7 +79,8 @@ class ScheduleController(
         @LoginUser userId: Long,
         @RequestParam(required = false) cursorId: Long?,
         @RequestParam(defaultValue = "20") size: Int,
-    ): ResponseEntity<ScheduleSliceResponse> = ResponseEntity.ok(scheduleQueryService.findSchedules(userId, cursorId, size))
+    ): ResponseEntity<ScheduleSliceResponse> =
+        ResponseEntity.ok(scheduleQueryService.findSchedules(userId, cursorId, size))
 
     @GetMapping("/{scheduleId}/calendar-export")
     override fun scheduleCalendarExport(

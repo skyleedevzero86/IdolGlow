@@ -1,11 +1,20 @@
 package com.sleekydz86.idolglow.productpackage.product.infrastructure
 
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
+import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
 
 interface ProductJpaRepository : JpaRepository<Product, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Product p where p.id = :productId")
+    fun findByIdForUpdate(
+        @Param("productId") productId: Long,
+    ): Product?
+
     @Modifying
     @Query(
         value = "UPDATE products SET wish_count = wish_count + :delta WHERE id = :productId",

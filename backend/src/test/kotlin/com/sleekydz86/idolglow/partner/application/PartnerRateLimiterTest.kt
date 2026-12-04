@@ -17,7 +17,7 @@ class PartnerRateLimiterTest {
     @Test
     fun rejectsOverLimitWithRetryAfter() {
         // given
-        limiter.clock = 고정("2026-11-21T00:00:45Z")
+        limiter.clock = fixedClock("2026-11-21T00:00:45Z")
         repeat(2) { limiter.acquire(partnerId = 1, limitPerMinute = 2) }
 
         // when
@@ -32,9 +32,9 @@ class PartnerRateLimiterTest {
     @Test
     fun resetsOnNextMinute() {
         // given
-        limiter.clock = 고정("2026-11-21T00:00:59Z")
+        limiter.clock = fixedClock("2026-11-21T00:00:59Z")
         repeat(3) { limiter.acquire(partnerId = 1, limitPerMinute = 2) }
-        limiter.clock = 고정("2026-11-21T00:01:00Z")
+        limiter.clock = fixedClock("2026-11-21T00:01:00Z")
 
         // when
         val decision = limiter.acquire(partnerId = 1, limitPerMinute = 2)
@@ -47,7 +47,7 @@ class PartnerRateLimiterTest {
     @Test
     fun countsPerPartner() {
         // given
-        limiter.clock = 고정("2026-11-21T00:00:10Z")
+        limiter.clock = fixedClock("2026-11-21T00:00:10Z")
         repeat(2) { limiter.acquire(partnerId = 1, limitPerMinute = 2) }
 
         // when
@@ -57,5 +57,5 @@ class PartnerRateLimiterTest {
         assertTrue(other.allowed)
     }
 
-    private fun 고정(instant: String): Clock = Clock.fixed(Instant.parse(instant), ZoneOffset.UTC)
+    private fun fixedClock(instant: String): Clock = Clock.fixed(Instant.parse(instant), ZoneOffset.UTC)
 }

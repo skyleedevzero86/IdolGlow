@@ -15,19 +15,22 @@ class NotificationRepositoryImpl(
 
     override fun findById(id: Long): Notification? = notificationJpaRepository.findByIdOrNull(id)
 
-    override fun findAllByUserId(userId: Long): List<Notification> = notificationJpaRepository.findAllByUserIdOrderByCreatedAtDesc(userId)
+    override fun findAllByUserId(userId: Long): List<Notification> =
+        notificationJpaRepository.findAllByUserIdOrderByCreatedAtDesc(userId)
 
     override fun findVisibleByUserId(
         userId: Long,
         createdAtFrom: LocalDateTime,
-    ): List<Notification> = notificationJpaRepository.findAllByUserIdAndCreatedAtGreaterThanEqualOrderByCreatedAtDesc(userId, createdAtFrom)
+    ): List<Notification> =
+        notificationJpaRepository.findAllByUserIdAndCreatedAtGreaterThanEqualOrderByCreatedAtDesc(userId, createdAtFrom)
 
     override fun findAllByUserIdAndType(
         userId: Long,
         type: NotificationType,
     ): List<Notification> = notificationJpaRepository.findAllByUserIdAndTypeOrderByCreatedAtDesc(userId, type)
 
-    override fun countUnreadByUserId(userId: Long): Long = notificationJpaRepository.countByUserIdAndReadAtIsNull(userId)
+    override fun countUnreadByUserId(userId: Long): Long =
+        notificationJpaRepository.countByUserIdAndReadAtIsNull(userId)
 
     override fun countUnreadVisibleByUserId(
         userId: Long,

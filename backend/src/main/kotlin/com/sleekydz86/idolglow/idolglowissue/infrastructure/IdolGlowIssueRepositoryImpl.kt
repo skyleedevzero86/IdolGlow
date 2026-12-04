@@ -23,7 +23,8 @@ class IdolGlowIssueRepositoryImpl(
 
     override fun findBySlug(slug: String): IdolGlowIssue? = idolglowIssueJpaRepository.findBySlug(slug)
 
-    override fun findBySlugWithArticles(slug: String): IdolGlowIssue? = idolglowIssueJpaRepository.findBySlugWithArticles(slug)
+    override fun findBySlugWithArticles(slug: String): IdolGlowIssue? =
+        idolglowIssueJpaRepository.findBySlugWithArticles(slug)
 
     override fun existsByVolumeOrSlug(
         volume: Int,

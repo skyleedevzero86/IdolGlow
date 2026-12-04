@@ -47,7 +47,11 @@ class TrustedProxyClientIpTest {
                 .exchange()
 
         // then
-        result.expectStatus().isNoContent.expectCookie().exists(VisitorId.COOKIE_NAME)
+        result
+            .expectStatus()
+            .isNoContent
+            .expectCookie()
+            .exists(VisitorId.COOKIE_NAME)
     }
 
     @DisplayName("실제 서버의 HTTP 응답 수와 500 미만 응답을 Micrometer 지표 이름으로 센다")
@@ -58,7 +62,12 @@ class TrustedProxyClientIpTest {
 
         // when
         repeat(3) {
-            client("http://127.0.0.1:$port").post().uri("/visits").exchange().expectStatus().isNoContent
+            client("http://127.0.0.1:$port")
+                .post()
+                .uri("/visits")
+                .exchange()
+                .expectStatus()
+                .isNoContent
         }
         val delta = httpResponseCounter.takeSinceLast()
 

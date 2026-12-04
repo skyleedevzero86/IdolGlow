@@ -1738,7 +1738,7 @@ CREATE TABLE IF NOT EXISTS server_metric_snapshots (
 -- 목적
 -- - 예약 판매 화면의 응모 행사를 저장한다
 -- 대상
--- - 마이에스큐엘 / lucky_draws, lucky_draw_entries, lucky_draw_tickets, lucky_draw_winners
+-- - 마이에스큐엘 / lucky_draws, lucky_draw_entries, lucky_draw_tickets, lucky_draw_winners, lucky_draw_admin_locks
 -- 주의
 -- - 시각은 Asia/Seoul 값으로 저장한다
 -- - 응모는 같은 추첨, 같은 회원, 같은 날에 한 줄만 남는다
@@ -1804,3 +1804,229 @@ CREATE TABLE IF NOT EXISTS lucky_draw_winners (
     constraint uk_lucky_draw_winner_order unique (lucky_draw_id, winner_order),
     constraint fk_lucky_draw_winners_draw foreign key (lucky_draw_id) references lucky_draws (id)
 ) comment='추첨 당첨자';
+
+-- 관리자가 추첨을 등록하거나 고칠 때 잠그는 한 줄짜리 표다
+-- 응모 기간 겹침 검사를 한 번에 하나씩만 하게 한다
+CREATE TABLE IF NOT EXISTS lucky_draw_admin_locks (
+    id bigint not null primary key comment '잠금 행 번호. 항상 1'
+) comment='응모 추첨 관리자 등록·수정 잠금';
+
+-- =============================================================================
+-- 글로우패스 이용권 변경 기록
+-- -----
+-- 목적
+-- - 구독 중 이용권 기간을 바로 바꿀 때 계산한 차액과 결과를 남긴다
+-- - 같은 회차에서 같은 기간으로의 변경이 두 번 결제되지 않게 한다
+-- 대상
+-- - 마이에스큐엘 / toss_billing_plan_changes
+-- 연관
+-- - BillingPlanChangeService, BillingPlanChangeTxService
+-- =============================================================================
+
+CREATE TABLE IF NOT EXISTS toss_billing_plan_changes (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '이용권 변경 기본키',
+    user_id BIGINT NOT NULL COMMENT '회원 아이디',
+    subscription_id BIGINT NOT NULL COMMENT '바꾼 구독 아이디 외래키',
+    from_cycle_months INT NOT NULL COMMENT '바꾸기 전 이용 기간 개월 수',
+    to_cycle_months INT NOT NULL COMMENT '바꾼 뒤 이용 기간 개월 수. 3, 6, 12',
+    period_end_at DATETIME(6) NOT NULL COMMENT '바꾸기 전 다음 결제일. 같은 회차의 중복 변경을 막는 기준',
+    period_days INT NOT NULL COMMENT '바꾸기 전 회차의 전체 일수. 한국 시각 날짜 기준',
+    remaining_days INT NOT NULL COMMENT '바꾸는 날을 뺀 남은 일수',
+    remaining_value BIGINT NOT NULL COMMENT '현재 회차 이용권 금액 중 남은 값. 원 단위, 원 아래 버림',
+    new_amount BIGINT NOT NULL COMMENT '새 이용권 금액. 원 단위',
+    credit_used BIGINT NOT NULL DEFAULT 0 COMMENT '상향 변경에서 먼저 쓴 적립금',
+    credit_added BIGINT NOT NULL DEFAULT 0 COMMENT '하향 변경에서 새로 쌓은 적립금',
+    card_amount BIGINT NOT NULL DEFAULT 0 COMMENT '카드로 결제한 정산 금액. 100원 미만이면 0',
+    charge_id BIGINT NULL COMMENT '카드 결제 회차 아이디. 카드 결제가 없으면 비움',
+    status VARCHAR(30) NOT NULL COMMENT '변경 상태. PENDING 결제 결과 대기, DONE 완료, FAILED 결제 실패로 변경 안 함',
+    created_at DATETIME(6) NOT NULL COMMENT '변경 요청 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT fk_toss_billing_plan_changes_subscription
+        FOREIGN KEY (subscription_id) REFERENCES toss_billing_subscriptions (id),
+    CONSTRAINT fk_toss_billing_plan_changes_charge
+        FOREIGN KEY (charge_id) REFERENCES toss_billing_charges (id)
+) COMMENT='글로우패스 이용권 즉시 변경 기록. 차액 계산 값과 카드 결제·적립 결과를 남김';
+
+-- =============================================================================
+-- 설문 추천 자동 담기
+-- 목적
+-- - 회원이 고른 추천 상품 슬롯이 회원 오픈되면 결제 10분 전에 알리고 기본 카드로 자동 예약한다
+-- 대상
+-- - 마이에스큐엘 / survey_auto_pick_settings, survey_auto_pick_products, survey_auto_pick_candidates
+-- 연관
+-- - SurveyAutoPickService, SurveyAutoPickScheduler
+-- =============================================================================
+
+CREATE TABLE IF NOT EXISTS survey_auto_pick_settings (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '자동 담기 설정 기본키',
+    user_id BIGINT NOT NULL COMMENT '회원 아이디. 회원당 한 줄',
+    enabled BOOLEAN NOT NULL DEFAULT FALSE COMMENT '자동 담기 켜짐 여부',
+    max_price DECIMAL(15, 2) NOT NULL COMMENT '자동 예약 예산 상한 원 단위. 회원 가격이 이 값 이하일 때만 결제',
+    created_at DATETIME(6) NOT NULL COMMENT '설정 생성 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '설정 수정 시각'
+) COMMENT='설문 추천 자동 담기 회원 설정';
+
+CREATE TABLE IF NOT EXISTS survey_auto_pick_products (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '자동 담기 대상 상품 기본키',
+    setting_id BIGINT NOT NULL COMMENT '자동 담기 설정 아이디 외래키',
+    product_id BIGINT NOT NULL COMMENT '대상 상품 아이디 외래키. 설정당 1개 이상 10개 이하',
+    CONSTRAINT fk_survey_auto_pick_products_setting
+        FOREIGN KEY (setting_id) REFERENCES survey_auto_pick_settings (id) ON DELETE CASCADE,
+    CONSTRAINT fk_survey_auto_pick_products_product
+        FOREIGN KEY (product_id) REFERENCES products (id)
+) COMMENT='자동 담기 대상 추천 상품';
+
+CREATE TABLE IF NOT EXISTS survey_auto_pick_candidates (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '자동 담기 후보 기본키',
+    user_id BIGINT NOT NULL COMMENT '회원 아이디',
+    product_id BIGINT NOT NULL COMMENT '상품 아이디',
+    reservation_slot_id BIGINT NOT NULL COMMENT '예약 슬롯 아이디 외래키',
+    status VARCHAR(20) NOT NULL COMMENT '후보 상태. SCHEDULED 결제 예정, PROCESSING 결제 중, SKIPPED 건너뜀, BOOKED 예약 완료, FAILED 결제 안 함',
+    member_open_at DATETIME(6) NOT NULL COMMENT '슬롯 회원 오픈 시각',
+    scheduled_charge_at DATETIME(6) NOT NULL COMMENT '결제 예정 시각. 회원 오픈 시각 + 10분',
+    fail_reason VARCHAR(30) NULL COMMENT '결제하지 않은 이유. DISABLED, NOT_MEMBER, NO_BILLING_METHOD, OVER_BUDGET, MONTHLY_LIMIT, SLOT_UNAVAILABLE, PAYMENT_FAILED',
+    reservation_id BIGINT NULL COMMENT '자동 예약 아이디. 예약이 생기면 채움',
+    created_at DATETIME(6) NOT NULL COMMENT '후보 생성 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '후보 수정 시각',
+    CONSTRAINT fk_survey_auto_pick_candidates_slot
+        FOREIGN KEY (reservation_slot_id) REFERENCES reservation_slots (id),
+    CONSTRAINT fk_survey_auto_pick_candidates_reservation
+        FOREIGN KEY (reservation_id) REFERENCES reservations (id)
+) COMMENT='자동 담기 결제 예정 후보. 회원과 슬롯마다 한 줄';
+
+-- ---
+-- slot_wishes: 시간 칸 찜
+-- 같은 회원과 같은 시간 칸은 한 줄만 있고, 시간 칸이 지워지면 함께 지운다
+-- ---
+CREATE TABLE IF NOT EXISTS slot_wishes (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '시간 칸 찜 PK',
+    user_id BIGINT NOT NULL COMMENT 'users.id',
+    reservation_slot_id BIGINT NOT NULL COMMENT 'reservation_slots.id. 시간 칸을 지우면 함께 지움',
+    created_at DATETIME(6) NOT NULL COMMENT '찜한 시각. 갤러리 최신순 기준',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_slot_wishes_user_slot UNIQUE (user_id, reservation_slot_id),
+    CONSTRAINT fk_slot_wishes_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_slot_wishes_slot FOREIGN KEY (reservation_slot_id) REFERENCES reservation_slots (id) ON DELETE CASCADE
+) COMMENT='회원의 예약 시간 칸 찜. 상품 찜과 섞어 나의 Glow 갤러리에 보임';
+
+-- ---
+-- comment_dislikes: 댓글 싫어요
+-- 같은 회원과 같은 댓글은 한 줄만 있고, 댓글이 지워지면 함께 지운다
+-- ---
+CREATE TABLE IF NOT EXISTS comment_dislikes (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '댓글 싫어요 PK',
+    user_id BIGINT NOT NULL COMMENT 'users.id',
+    comment_id BIGINT NOT NULL COMMENT 'content_comments.id. 댓글을 지우면 함께 지움',
+    created_at DATETIME(6) NOT NULL COMMENT '싫어요를 누른 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_comment_dislikes_user_comment UNIQUE (user_id, comment_id),
+    CONSTRAINT fk_comment_dislikes_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_comment_dislikes_comment FOREIGN KEY (comment_id) REFERENCES content_comments (id) ON DELETE CASCADE
+) COMMENT='회원의 댓글 싫어요. 좋아요는 content_likes 에 두고 한 회원은 한 댓글에 둘 중 하나만 둠';
+
+-- ---
+-- comment_reports: 댓글 신고
+-- 같은 회원과 같은 댓글은 한 줄만 있고, 댓글이 지워지면 함께 지운다
+-- ---
+CREATE TABLE IF NOT EXISTS comment_reports (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '댓글 신고 PK',
+    comment_id BIGINT NOT NULL COMMENT 'content_comments.id. 댓글을 지우면 함께 지움',
+    user_id BIGINT NOT NULL COMMENT '신고한 회원 users.id',
+    reason VARCHAR(200) NULL COMMENT '신고 사유. 앞뒤 공백을 뺀 뒤 200자 이하, 비면 NULL',
+    created_at DATETIME(6) NOT NULL COMMENT '신고 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_comment_reports_comment_user UNIQUE (comment_id, user_id),
+    CONSTRAINT fk_comment_reports_comment FOREIGN KEY (comment_id) REFERENCES content_comments (id) ON DELETE CASCADE,
+    CONSTRAINT fk_comment_reports_user FOREIGN KEY (user_id) REFERENCES users (id)
+) COMMENT='회원의 댓글 신고. 같은 회원은 같은 댓글을 한 번만 신고함';
+
+-- ---
+-- event_info_wishes, lucky_draw_wishes: 공연 찜과 응모 행사 찜
+-- 같은 회원과 같은 대상은 한 줄만 있다. 응모 행사가 지워지면 찜도 함께 지운다
+-- ---
+CREATE TABLE IF NOT EXISTS event_info_wishes (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '공연 찜 PK',
+    user_id BIGINT NOT NULL COMMENT 'users.id',
+    event_key VARCHAR(200) NOT NULL COMMENT '공연 키. 출처:콘텐츠ID 모양, 200자 이하',
+    title VARCHAR(200) NOT NULL COMMENT '찜할 때 받은 공연 제목. 앞뒤 공백을 뺀 1~200자',
+    image_url VARCHAR(500) NULL COMMENT '대표 이미지 주소. http 또는 https 500자 이하, 없으면 비움',
+    starts_on DATE NULL COMMENT '공연 시작일. 모르면 비움',
+    ends_on DATE NULL COMMENT '공연 종료일. 이 날짜까지 진행 중, 비면 끝나지 않은 공연으로 봄',
+    created_at DATETIME(6) NOT NULL COMMENT '찜한 시각. 갤러리 최신순 기준',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_event_info_wishes_user_event UNIQUE (user_id, event_key),
+    CONSTRAINT fk_event_info_wishes_user FOREIGN KEY (user_id) REFERENCES users (id)
+) COMMENT='회원의 공연 정보 찜. 찜할 때 받은 제목, 이미지, 기간을 그대로 남김';
+
+CREATE TABLE IF NOT EXISTS lucky_draw_wishes (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '응모 행사 찜 PK',
+    user_id BIGINT NOT NULL COMMENT 'users.id',
+    lucky_draw_id BIGINT NOT NULL COMMENT 'lucky_draws.id',
+    created_at DATETIME(6) NOT NULL COMMENT '찜한 시각. 갤러리 최신순 기준',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_lucky_draw_wishes_user_draw UNIQUE (user_id, lucky_draw_id),
+    CONSTRAINT fk_lucky_draw_wishes_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_lucky_draw_wishes_draw FOREIGN KEY (lucky_draw_id) REFERENCES lucky_draws (id) ON DELETE CASCADE
+) COMMENT='회원의 응모 행사 찜. 행사를 지우면 함께 지움';
+
+-- ---
+-- wish_categories, wish_category_tags: WISH 분류와 분류에 이은 상품 태그
+-- 같은 묶음 안에서 비교용 이름은 겹칠 수 없다. 분류를 지우면 이은 태그도 함께 지운다
+-- ---
+CREATE TABLE IF NOT EXISTS wish_categories (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT 'WISH 분류 PK',
+    group_code VARCHAR(20) NOT NULL COMMENT '묶음. TRAVEL 여행, BEAUTY K 뷰티 탐험',
+    filter_type VARCHAR(20) NOT NULL COMMENT '거르는 방식. TAG 이은 태그 중 하나, EVENT_SALE 할인 중, HOT 최근 30일 찜 많은 순',
+    name_ko VARCHAR(30) NOT NULL COMMENT '한국어 이름. 앞뒤 공백을 뺀 1~30자',
+    name_en VARCHAR(30) NULL COMMENT '영어 이름. 비면 한국어 이름을 보임',
+    name_ja VARCHAR(30) NULL COMMENT '일본어 이름. 비면 한국어 이름을 보임',
+    name_zh VARCHAR(30) NULL COMMENT '중국어 이름. 비면 한국어 이름을 보임',
+    name_key VARCHAR(60) NOT NULL COMMENT '겹침 비교용 이름. 공백 정리 뒤 영문 소문자',
+    sort_order INT NOT NULL DEFAULT 0 COMMENT '묶음 안 순서. 0 이상, 작을수록 앞',
+    visible BOOLEAN NOT NULL DEFAULT TRUE COMMENT '공개 여부. 숨기면 공개 조회와 상품 거르기에서 빠짐',
+    icon_url VARCHAR(500) NULL COMMENT '아이콘 주소. / 로 시작하는 사이트 경로 또는 https 주소',
+    created_at DATETIME(6) NOT NULL COMMENT '행 생성 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_wish_categories_group_name UNIQUE (group_code, name_key),
+    CONSTRAINT chk_wish_categories_group CHECK (group_code IN ('TRAVEL', 'BEAUTY')),
+    CONSTRAINT chk_wish_categories_filter CHECK (filter_type IN ('TAG', 'EVENT_SALE', 'HOT')),
+    CONSTRAINT chk_wish_categories_sort CHECK (sort_order >= 0),
+    INDEX idx_wish_categories_group_order (group_code, sort_order, id)
+) COMMENT='WISH 분류. 관리자가 추가, 수정, 숨김';
+
+CREATE TABLE IF NOT EXISTS wish_category_tags (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT 'WISH 분류 태그 PK',
+    category_id BIGINT NOT NULL COMMENT 'wish_categories.id',
+    tag_name VARCHAR(50) NOT NULL COMMENT '이은 상품 태그 이름. product_tag.tag_name 과 같은 값으로 거름',
+    CONSTRAINT uk_wish_category_tags_category_tag UNIQUE (category_id, tag_name),
+    CONSTRAINT fk_wish_category_tags_category FOREIGN KEY (category_id) REFERENCES wish_categories (id) ON DELETE CASCADE
+) COMMENT='WISH 분류에 이은 상품 태그. 분류를 지우면 함께 지움';
+
+-- ---
+-- product_qnas: 상품 Q&A 질문과 답변
+-- 질문 하나에 답변 하나. 비공개 질문은 작성자와 직원만 본다. 상품을 지우면 질문도 함께 지운다
+-- ---
+CREATE TABLE IF NOT EXISTS product_qnas (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '상품 Q&A PK',
+    product_id BIGINT NOT NULL COMMENT 'products.id. 상품을 지우면 질문도 함께 지움',
+    author_user_id BIGINT NOT NULL COMMENT '질문한 회원 users.id',
+    question VARCHAR(2000) NOT NULL COMMENT '질문 본문. 앞뒤 공백을 뺀 1~500자, 코드 포인트 기준',
+    secret BOOLEAN NOT NULL DEFAULT FALSE COMMENT '비공개 여부. 참이면 작성자와 OPERATOR, ADMIN 에게만 본문과 답변을 보냄',
+    answer VARCHAR(4000) NULL COMMENT '답변 본문. 앞뒤 공백을 뺀 1~1000자, 비어 있으면 답변 대기',
+    answered_by BIGINT NULL COMMENT '처음 답변한 직원 users.id',
+    answered_at DATETIME(6) NULL COMMENT '처음 답변한 시각',
+    answer_updated_by BIGINT NULL COMMENT '답변을 마지막으로 고친 직원 users.id',
+    answer_updated_at DATETIME(6) NULL COMMENT '답변을 마지막으로 고친 시각',
+    deleted_at DATETIME(6) NULL COMMENT '지운 시각. 차 있으면 목록과 대기 목록에서 빠짐',
+    deleted_by BIGINT NULL COMMENT '지운 사람 users.id. 작성자 또는 직원',
+    created_at DATETIME(6) NOT NULL COMMENT '질문한 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT fk_product_qnas_product FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE,
+    CONSTRAINT fk_product_qnas_author FOREIGN KEY (author_user_id) REFERENCES users (id),
+    CONSTRAINT ck_product_qnas_answer_pair CHECK (
+        (answer IS NULL AND answered_by IS NULL AND answered_at IS NULL)
+        OR (answer IS NOT NULL AND answered_by IS NOT NULL AND answered_at IS NOT NULL)
+    ),
+    INDEX idx_product_qnas_product_list (product_id, deleted_at, created_at DESC, id DESC),
+    INDEX idx_product_qnas_pending (answered_at, deleted_at, created_at)
+) COMMENT='상품 Q&A. 질문과 답변을 한 행에 둠, 질문 하나에 답변 하나';

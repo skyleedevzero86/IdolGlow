@@ -23,9 +23,13 @@ type Query {
         nearLatitude: String
         nearLongitude: String
         radiusMeters: Int
+        eventOnly: Boolean
+        wishCategoryId: ID
+        wishGroup: String
     ): ProductSlice!
     product(id: ID!): ProductDetail!
     popularProducts(size: Int = 10): [ProductRanking!]!
+    eventInfoFestivals(date: String, pageNo: Int = 1, numOfRows: Int = 20, lang: String): [FestivalEvent!]!
     recommendedProducts(size: Int = 10): [ProductRanking!]!
     productTourAttractions(
         productId: ID!
@@ -42,6 +46,11 @@ type Query {
     reservation(id: ID!): ReservationSummary!
     mySlotWaitlist: [SlotWaitlistEntry!]!
     wishes(lastWishId: ID, size: Int = 20): [WishProduct!]!
+    wishGallery(page: Int = 0, size: Int = 12): WishGalleryPage!
+    wishStatus(productId: ID!): WishStatus!
+    wishStatuses(productIds: [ID!], eventKeys: [String!], luckyDrawIds: [ID!]): WishStatuses!
+    myLikes: [MyLikedItem!]!
+    adminProductImages(productId: ID!): [ProductImage!]!
     productReviews(productId: ID!): [ProductReview!]!
     myReviews: [ProductReview!]!
     notifications: [Notification!]!
@@ -68,7 +77,24 @@ type Query {
     adminPaymentDetail(paymentId: ID!): AdminPaymentDetail!
     myPayments(size: Int = 100): [MyPaymentSummary!]!
     myPaymentDetail(paymentId: ID!): MyPaymentSummary!
+    myBillingChargeReceipt(chargeId: ID!): BillingChargeReceipt!
+    adminBillingStats: AdminBillingStats!
+    adminBillingSubscriptions(status: AdminBillingSubscriptionStatus, keyword: String, page: Int = 0, size: Int = 20): AdminBillingSubscriptionPage!
+    adminBillingSubscription(id: ID!): AdminBillingSubscriptionDetail!
+    adminBillingPlanChangePreview(subscriptionId: ID!, cycleMonths: Int!): AdminBillingPlanChangePreview!
+    adminBillingChargeReceipt(subscriptionId: ID!, chargeId: ID!): AdminBillingReceipt!
+    myGlowPassStats: MyGlowPassStats!
+    openReservationSlots(productId: ID!): [OpenReservationSlot!]!
+    mySurveyAutoPick: SurveyAutoPick!
+    myDashboard: MyDashboard!
+    adminDashboard: AdminDashboard!
+    adminSurveyParticipants(formId: ID!, page: Int = 0, size: Int = 20): SurveyParticipantPage!
     eventContent(globalId: ID!): EventContent
+    adminCommentReports(page: Int = 0, size: Int = 20): AdminCommentReportPage!
+    wishCategories: [WishCategory!]!
+    adminWishCategories: [WishCategory!]!
+    productQnas(productId: ID!, page: Int): ProductQnaPage!
+    adminPendingProductQnas(page: Int): AdminProductQnaPage!
 }
 
 type EventContent {
@@ -88,6 +114,14 @@ type Mutation {
     registerSlotWaitlist(productId: ID!, reservationSlotId: ID!): SlotWaitlistEntry!
     unregisterSlotWaitlist(productId: ID!, reservationSlotId: ID!): Boolean!
     toggleWish(productId: ID!): WishToggle!
+    toggleSlotWish(slotId: ID!): WishToggle!
+    toggleEventInfoWish(input: EventInfoWishInput!): WishToggle!
+    toggleLuckyDrawWish(luckyDrawId: ID!): WishToggle!
+    deleteAdminProductImage(productId: ID!, imageId: ID!): [ProductImage!]!
+    setCommentReaction(commentId: ID!, reaction: String!): CommentReaction!
+    reportComment(commentId: ID!, reason: String): CommentReport!
+    adminBlindComment(commentId: ID!): AdminCommentModeration!
+    adminUnblindComment(commentId: ID!): AdminCommentModeration!
     createProductReview(productId: ID!, input: CreateProductReviewInput!): ProductReview!
     updateProductReview(productId: ID!, reviewId: ID!, input: UpdateProductReviewInput!): ProductReview!
     deleteProductReview(productId: ID!, reviewId: ID!): Boolean!
@@ -114,12 +148,26 @@ type Mutation {
     mockPaymentWebhook(secret: String!, input: MockPaymentWebhookInput!): Payment!
     upsertAdminCurrentSurveyForm(input: UpsertAdminSurveyFormInput!): SurveyForm!
     submitCurrentSurveyForm(input: SubmitSurveyFormInput!): SurveySubmission!
+    adminCancelBillingCharge(subscriptionId: ID!, chargeId: ID!, reason: String!): AdminBillingAction!
+    adminScheduleBillingCancel(subscriptionId: ID!, reason: String!): AdminBillingAction!
+    adminWithdrawBillingCancel(subscriptionId: ID!, reason: String!): AdminBillingAction!
+    adminChangeBillingPlan(subscriptionId: ID!, input: AdminBillingPlanChangeInput!): AdminBillingAction!
+    adminRetryBillingCharge(subscriptionId: ID!, chargeId: ID!, methodId: ID!, reason: String!): AdminBillingAction!
+    createWishCategory(input: WishCategoryInput!): WishCategory!
+    updateWishCategory(id: ID!, input: WishCategoryInput!): WishCategory!
+    setWishCategoryVisible(id: ID!, visible: Boolean!): WishCategory!
+    createProductQna(productId: ID!, input: ProductQnaInput!): ProductQna!
+    updateProductQna(productId: ID!, id: ID!, input: ProductQnaInput!): ProductQna!
+    deleteProductQna(productId: ID!, id: ID!): Boolean!
+    answerProductQna(id: ID!, answer: String!): ProductQna!
+    updateProductQnaAnswer(id: ID!, answer: String!): ProductQna!
 }
 
 type ProductSlice {
     items: [ProductSummary!]!
     nextCursor: ID
     nextOffset: Int
+    totalCount: Int!
 }
 
 type ProductLocationSummary {
@@ -146,6 +194,15 @@ type ProductSummary {
     averageRating: String!
     reviewCount: Int!
     tourAttractionPickCount: Int!
+    saleStartsAt: String
+    saleEndsAt: String
+    saleStatus: ProductSaleStatus!
+}
+
+enum ProductSaleStatus {
+    BEFORE_SALE
+    ON_SALE
+    SALE_ENDED
 }
 
 type ProductDetail {
@@ -166,6 +223,34 @@ type ProductDetail {
     location: ProductLocationSummary
     thumbnailUrl: String
     imageUrls: [String!]!
+    saleStartsAt: String
+    saleEndsAt: String
+    saleStatus: ProductSaleStatus!
+    precautions: String
+}
+
+type FestivalEvent {
+    contentId: String!
+    title: String!
+    address: String
+    eventStartDate: String
+    eventEndDate: String
+    thumbnailImageUrl: String
+    imageUrl: String
+    mapX: Float
+    mapY: Float
+    phone: String
+    detailUrl: String
+    category: String
+    synopsis: String
+    source: String!
+    cast: String
+    runningTime: String
+    age: String
+    bookingPlaces: String
+    introImageUrls: [String!]!
+    resolvedLocale: String!
+    translationOrigin: String
 }
 
 type ProductRanking {
@@ -277,6 +362,8 @@ type ReservationCreatedPayload {
     status: String!
     expiresAt: String
     payment: Payment!
+    resumed: Boolean!
+    previousTotalPrice: String
 }
 
 type Payment {
@@ -301,6 +388,68 @@ type Payment {
 type WishToggle {
     id: ID!
     wished: Boolean!
+}
+
+type WishGalleryItem {
+    kind: String!
+    wishId: ID!
+    wishedAt: String!
+    productId: ID
+    productName: String
+    thumbnailUrl: String
+    minPrice: String
+    tagNames: [String!]!
+    ended: Boolean!
+    slotId: ID
+    reservationDate: String
+    startTime: String
+    endTime: String
+    eventKey: String
+    title: String
+    startDate: String
+    endDate: String
+    luckyDrawId: ID
+    prizeName: String
+    entryEndsAt: String
+}
+
+type WishGalleryPage {
+    items: [WishGalleryItem!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+}
+
+type WishStatus {
+    productWished: Boolean!
+    wishedSlotIds: [ID!]!
+    productEnded: Boolean!
+}
+
+type WishStatuses {
+    wishedProductIds: [ID!]!
+    endedProductIds: [ID!]!
+    wishedEventKeys: [String!]!
+    wishedLuckyDrawIds: [ID!]!
+    endedLuckyDrawIds: [ID!]!
+}
+
+input EventInfoWishInput {
+    source: String!
+    contentId: String!
+    title: String!
+    imageUrl: String
+    startDate: String
+    endDate: String
+}
+
+type MyLikedItem {
+    targetType: String!
+    targetKey: String!
+    title: String!
+    path: String!
+    imageUrl: String
 }
 
 type WishProduct {
@@ -755,6 +904,7 @@ type ProductReviewImage {
 input CreateReservationInput {
     reservationSlotId: ID!
     totalPrice: String!
+    quantity: Int
 }
 
 input CreateProductReviewInput {
@@ -826,6 +976,11 @@ input CreateProductInput {
     optionIds: [ID!]! = []
     tagNames: [String!]! = []
     location: ProductLocationInput
+    saleStartsAt: String
+    saleEndsAt: String
+    slotCapacity: Int
+    perMemberLimit: Int
+    precautions: String
 }
 
 input CreateAdminReservationSlotsInput {
@@ -876,4 +1031,440 @@ input SubscribeRecommendationMailInput {
     agreedToAdvertising: Boolean!
     preferredBasis: RecommendationMailPreferredBasis
     consentSource: RecommendationMailConsentSource
+}
+
+type AdminBillingStats {
+    activeCount: Int!
+    cancelScheduledCount: Int!
+    pausedCount: Int!
+    retryingCount: Int!
+    canceledThisMonthCount: Int!
+    byCycle: [BillingCycleCount!]!
+    monthlyRevenue: String!
+    renewalNotice: RenewalNoticeStats!
+}
+
+type BillingCycleCount {
+    cycleMonths: Int!
+    count: Int!
+}
+
+type RenewalNoticeStats {
+    sent: Int!
+    continued: Int!
+    stopped: Int!
+    noAnswer: Int!
+}
+
+enum AdminBillingSubscriptionStatus {
+    ACTIVE
+    PAUSED
+    CANCEL_SCHEDULED
+    CANCELED
+}
+
+type AdminBillingSubscriptionPage {
+    items: [AdminBillingSubscriptionRow!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+    hasNext: Boolean!
+}
+
+type AdminBillingSubscriptionRow {
+    subscriptionId: ID!
+    userId: ID!
+    nickname: String
+    email: String
+    cycleMonths: Int!
+    amount: String!
+    status: AdminBillingSubscriptionStatus!
+    failCount: Int!
+    startedAt: String
+    lastChargedAt: String
+    nextBillingAt: String
+    endsAt: String
+    creditAmount: String!
+}
+
+type AdminBillingSubscriptionDetail {
+    subscription: AdminBillingSubscriptionRow!
+    canScheduleCancel: Boolean!
+    canWithdrawCancel: Boolean!
+    charges: [AdminBillingCharge!]!
+    planChanges: [AdminBillingPlanChange!]!
+    cards: [AdminBillingCard!]!
+}
+
+type AdminBillingCharge {
+    chargeId: ID!
+    orderId: String!
+    amount: String!
+    creditUsed: String!
+    status: String!
+    approvedAt: String
+    canceledAt: String
+    failMessage: String
+    cancelable: Boolean!
+    retryable: Boolean!
+}
+
+type AdminBillingPlanChange {
+    changeId: ID!
+    fromCycleMonths: Int!
+    toCycleMonths: Int!
+    newAmount: String!
+    creditUsed: String!
+    creditAdded: String!
+    cardAmount: String!
+    status: String!
+    requestedAt: String
+}
+
+type AdminBillingCard {
+    methodId: ID!
+    cardCompany: String
+    cardLast4: String
+    isDefault: Boolean!
+    active: Boolean!
+}
+
+type AdminBillingReceipt {
+    url: String!
+}
+
+type BillingChargeReceipt {
+    url: String!
+}
+
+type AdminBillingPlanChangePreview {
+    currentCycleMonths: Int!
+    newCycleMonths: Int!
+    remainingDays: Int!
+    remainingValue: String!
+    newAmount: String!
+    creditUsed: String!
+    cardAmount: String!
+    creditAdded: String!
+    nextBillingAt: String
+}
+
+input AdminBillingPlanChangeInput {
+    cycleMonths: Int!
+    expectedCardAmount: String!
+    expectedCreditAdded: String!
+    reason: String!
+}
+
+type AdminBillingAction {
+    action: String!
+    resultStatus: String!
+    cardAmount: String
+    creditAdded: String
+    detail: AdminBillingSubscriptionDetail!
+}
+
+type MyGlowPassStats {
+    membershipSince: String
+    totalPaid: String!
+    paidCount: Int!
+    savedByDiscount: String!
+    earlyBookings: Int!
+    freeCancels: Int!
+}
+
+type OpenReservationSlot {
+    reservationSlotId: ID!
+    reservationDate: String!
+    startTime: String!
+    endTime: String!
+    available: Boolean!
+    heldByMe: Boolean!
+    memberOpenAt: String!
+    publicOpenAt: String!
+    totalPrice: String!
+}
+
+type SurveyAutoPick {
+    enabled: Boolean!
+    productIds: [ID!]!
+    maxPrice: String
+    monthlyLimit: Int!
+    bookedThisMonth: Int!
+    candidates: [SurveyAutoPickCandidate!]!
+}
+
+type SurveyAutoPickCandidate {
+    id: ID!
+    productId: ID!
+    reservationSlotId: ID!
+    status: String!
+    memberOpenAt: String!
+    scheduledChargeAt: String!
+    failReason: String
+    reservationId: ID
+}
+
+type MyDashboard {
+    unreadNotificationCount: Int!
+    reportCount: Int!
+    visitDays: Int!
+    postCount: Int!
+    reviewCount: Int!
+    subscription: MyDashboardSubscription
+    payments(size: Int = 100): [MyPaymentSummary!]!
+    recentNotifications(size: Int = 3): [DashboardNotification!]!
+}
+
+type MyDashboardSubscription {
+    status: String!
+    orderName: String!
+    amount: String!
+    nextBillingAt: String
+}
+
+type DashboardNotification {
+    id: ID!
+    type: String!
+    title: String!
+    message: String!
+    link: String
+    readAt: String
+    createdAt: String
+}
+
+type SurveyParticipantPage {
+    items: [SurveyParticipant!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+    hasNext: Boolean!
+}
+
+type SurveyParticipant {
+    submissionId: ID!
+    userId: ID!
+    name: String!
+    accessLabel: String!
+    loginId: String!
+    submittedAt: String
+}
+
+type AdminDashboard {
+    summary: AdminDashboardSummary!
+    serverMetrics(hours: Int = 24): AdminDashboardServerMetrics!
+    paymentOverview: AdminPaymentOverview!
+    paymentCharts: AdminPaymentCharts!
+    subscriptions: AdminDashboardSubscriptions!
+    recentMembers(limit: Int = 8): [AdminDashboardRecentMember!]!
+    surveyForms(size: Int = 3): [AdminDashboardSurveyForm!]!
+    reportedPosts(size: Int = 20): [AdminDashboardReportedPost!]!
+}
+
+type AdminDashboardSummary {
+    members: AdminDashboardMembers!
+    visitors: AdminDashboardVisitors!
+    revenue: AdminDashboardRevenue!
+}
+
+type AdminDashboardMembers {
+    total: Int!
+    joinedToday: Int!
+    joinedLast7Days: Int!
+}
+
+type AdminDashboardVisitors {
+    today: Int!
+    newToday: Int!
+    daily: [AdminDashboardDailyVisitors!]!
+}
+
+type AdminDashboardDailyVisitors {
+    date: String!
+    visitors: Int!
+    newVisitors: Int!
+}
+
+type AdminDashboardRevenue {
+    thisMonthNetAmount: String!
+    billingMonthlyAmount: String!
+    expectedMonthlyAmount: String!
+    activeBillingCount: Int!
+}
+
+type AdminDashboardServerMetrics {
+    hours: Int!
+    availabilityPercent: Float
+    successRatePercent: Float
+    averageResponseMs: Int
+    points: [AdminDashboardServerPoint!]!
+}
+
+type AdminDashboardServerPoint {
+    measuredAt: String!
+    overallStatus: String!
+    dbResponseMs: Int
+}
+
+type AdminDashboardSubscriptions {
+    totalSubscribers: Int!
+    totalActive: Int!
+    totalDispatches: Int!
+    activeScheduleCount: Int!
+    newsletterSubscriberCount: Int!
+    issueSubscriberCount: Int!
+}
+
+type AdminDashboardRecentMember {
+    userId: ID!
+    nickname: String!
+    profileImageUrl: String
+    joinedAt: String!
+}
+
+type AdminDashboardSurveyForm {
+    id: ID!
+    title: String!
+    status: String!
+    primaryCategory: String!
+    primaryCategoryLabel: String!
+    questionCount: Int!
+    createdAt: String
+    updatedAt: String
+}
+
+type AdminDashboardReportedPost {
+    postId: ID!
+    title: String!
+    authorName: String!
+    reportCount: Int!
+    blinded: Boolean!
+    lastReportedAt: String
+}
+
+type CommentReaction {
+    commentId: ID!
+    reaction: String!
+    likeCount: Int!
+    dislikeCount: Int!
+}
+
+type CommentReport {
+    commentId: ID!
+    reportCount: Int!
+    blinded: Boolean!
+}
+
+type AdminCommentModeration {
+    commentId: ID!
+    blinded: Boolean!
+    reportCount: Int!
+}
+
+type AdminCommentReport {
+    commentId: ID!
+    targetType: String!
+    targetKey: String!
+    targetTitle: String!
+    targetPath: String
+    authorId: ID!
+    authorName: String
+    contentMarkdown: String!
+    reportCount: Int!
+    blinded: Boolean!
+    deleted: Boolean!
+    lastReportedAt: String!
+    reasons: [String!]!
+}
+
+type AdminCommentReportPage {
+    items: [AdminCommentReport!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+}
+
+type ProductImage {
+    id: ID!
+    url: String!
+    sortOrder: Int!
+    originalFilename: String!
+    fileSize: String!
+}
+
+type WishCategory {
+    id: ID!
+    group: String!
+    filterType: String!
+    nameKo: String!
+    nameEn: String
+    nameJa: String
+    nameZh: String
+    tags: [String!]!
+    sortOrder: Int!
+    visible: Boolean!
+    iconUrl: String
+}
+
+input WishCategoryInput {
+    group: String!
+    filterType: String!
+    nameKo: String!
+    nameEn: String
+    nameJa: String
+    nameZh: String
+    tags: [String!]
+    sortOrder: Int
+    iconUrl: String
+}
+
+type ProductQna {
+    id: ID!
+    productId: ID!
+    question: String
+    answer: String
+    secret: Boolean!
+    answered: Boolean!
+    authorName: String
+    authorWithdrawn: Boolean!
+    mine: Boolean!
+    canEdit: Boolean!
+    canDelete: Boolean!
+    createdAt: String
+    answeredAt: String
+}
+
+type ProductQnaPage {
+    items: [ProductQna!]!
+    totalCount: Int!
+    page: Int!
+    size: Int!
+    hasNext: Boolean!
+}
+
+type AdminProductQna {
+    id: ID!
+    productId: ID!
+    productName: String!
+    question: String!
+    secret: Boolean!
+    authorName: String
+    authorWithdrawn: Boolean!
+    createdAt: String
+}
+
+type AdminProductQnaPage {
+    items: [AdminProductQna!]!
+    totalCount: Int!
+    page: Int!
+    size: Int!
+    hasNext: Boolean!
+}
+
+input ProductQnaInput {
+    question: String
+    secret: Boolean
 }
