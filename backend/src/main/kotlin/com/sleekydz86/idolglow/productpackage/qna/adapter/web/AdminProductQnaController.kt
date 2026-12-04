@@ -28,11 +28,16 @@ class AdminProductQnaController(
     private val productQnaCommandService: ProductQnaCommandService,
     private val productQnaViewerResolver: ProductQnaViewerResolver,
 ) {
-    @Operation(summary = "답변 대기 질문", description = "OPERATOR 또는 ADMIN. 모든 상품, 오래된 순 20개씩, 비공개 본문 포함")
+    @Operation(
+        summary = "답변 대기 질문",
+        description = "OPERATOR 또는 ADMIN. 모든 상품, 오래된 순 20개씩, 비공개 본문 포함. keyword 는 질문·상품 이름·닉네임 검색, 50자 이하",
+    )
     @GetMapping("/pending")
     fun findPending(
         @RequestParam(required = false) page: Int?,
-    ): ResponseEntity<AdminProductQnaPageResponse> = ResponseEntity.ok(productQnaQueryService.findPending(page))
+        @RequestParam(required = false) keyword: String?,
+    ): ResponseEntity<AdminProductQnaPageResponse> =
+        ResponseEntity.ok(productQnaQueryService.findPending(page, keyword))
 
     @Operation(summary = "답변 달기", description = "OPERATOR 또는 ADMIN. 1~1000자, 이미 답변했으면 409")
     @PostMapping("/{qnaId}/answer")

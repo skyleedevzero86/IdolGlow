@@ -7,6 +7,7 @@ import com.sleekydz86.idolglow.productpackage.qna.domain.ProductQnaRepository
 import com.sleekydz86.idolglow.productpackage.qna.domain.ProductQnaRow
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Repository
+import java.util.Locale
 
 @Repository
 class ProductQnaRepositoryImpl(
@@ -28,11 +29,29 @@ class ProductQnaRepositoryImpl(
     override fun countProduct(productId: Long): Long = jpaRepository.countByProductIdAndDeletedAtIsNull(productId)
 
     override fun findPendingRows(
+        keyword: String?,
         page: Int,
         size: Int,
-    ): List<ProductQnaPendingRow> = jpaRepository.findPendingRows(PageRequest.of(page, size))
+    ): List<ProductQnaPendingRow> {
+        val pageable = PageRequest.of(page, size)
+        if (keyword == null) return jpaRepository.findPendingRows(pageable)
+        return jpaRepository.findPendingRowsMatching(likePattern(keyword), pageable)
+    }
 
-    override fun countPending(): Long = jpaRepository.countByAnsweredAtIsNullAndDeletedAtIsNull()
+    override fun countPending(keyword: String?): Long {
+        if (keyword == null) return jpaRepository.countByAnsweredAtIsNullAndDeletedAtIsNull()
+        return jpaRepository.countPendingMatching(likePattern(keyword))
+    }
+
+    private fun likePattern(keyword: String): String {
+        val escaped =
+            keyword
+                .lowercase(Locale.ROOT)
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_")
+        return "%$escaped%"
+    }
 
     override fun existsProduct(productId: Long): Boolean = productJpaRepository.existsById(productId)
 }

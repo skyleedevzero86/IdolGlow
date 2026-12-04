@@ -94,7 +94,7 @@ type Query {
     wishCategories: [WishCategory!]!
     adminWishCategories: [WishCategory!]!
     productQnas(productId: ID!, page: Int): ProductQnaPage!
-    adminPendingProductQnas(page: Int): AdminProductQnaPage!
+    adminPendingProductQnas(page: Int, keyword: String): AdminProductQnaPage!
 }
 
 type EventContent {

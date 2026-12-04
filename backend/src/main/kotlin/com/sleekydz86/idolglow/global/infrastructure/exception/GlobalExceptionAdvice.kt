@@ -96,15 +96,7 @@ class GlobalExceptionAdvice {
             type.message,
         )
 
-        return ResponseEntity
-            .status(type.httpStatusCode)
-            .body(
-                ExceptionResponse(
-                    name = type::class.simpleName ?: type.errorCode,
-                    errorCode = type.errorCode,
-                    message = type.message,
-                ),
-            )
+        return ApiErrors.responseOf(exception)
     }
 
     @ExceptionHandler(IllegalArgumentException::class)
@@ -114,15 +106,7 @@ class GlobalExceptionAdvice {
     ): ResponseEntity<ExceptionResponse> {
         log.warn("잘못된 요청: {} {} | {}", request.method, request.requestURI, exception.message)
 
-        return ResponseEntity
-            .status(HttpStatus.BAD_REQUEST)
-            .body(
-                ExceptionResponse(
-                    name = "BAD_REQUEST",
-                    errorCode = "BAD_REQUEST",
-                    message = exception.message ?: "잘못된 요청입니다.",
-                ),
-            )
+        return ApiErrors.responseOf(exception)
     }
 
     @ExceptionHandler(IllegalStateException::class)
@@ -132,15 +116,7 @@ class GlobalExceptionAdvice {
     ): ResponseEntity<ExceptionResponse> {
         log.warn("충돌 발생: {} {} | {}", request.method, request.requestURI, exception.message)
 
-        return ResponseEntity
-            .status(HttpStatus.CONFLICT)
-            .body(
-                ExceptionResponse(
-                    name = "CONFLICT",
-                    errorCode = "CONFLICT",
-                    message = exception.message ?: "요청을 처리할 수 없습니다.",
-                ),
-            )
+        return ApiErrors.responseOf(exception)
     }
 
     @ExceptionHandler(ResponseStatusException::class)
@@ -148,19 +124,14 @@ class GlobalExceptionAdvice {
         request: HttpServletRequest,
         exception: ResponseStatusException,
     ): ResponseEntity<ExceptionResponse> {
-        val code = exception.statusCode.value()
-        val status = HttpStatus.values().find { it.value() == code } ?: HttpStatus.INTERNAL_SERVER_ERROR
-        val message = exception.reason ?: status.reasonPhrase
-        log.warn("HTTP 상태 예외: {} {} {} | {}", status.value(), request.method, request.requestURI, message)
-        return ResponseEntity
-            .status(status)
-            .body(
-                ExceptionResponse(
-                    name = status.name,
-                    errorCode = status.name,
-                    message = message,
-                ),
-            )
+        log.warn(
+            "HTTP 상태 예외: {} {} {} | {}",
+            exception.statusCode.value(),
+            request.method,
+            request.requestURI,
+            exception.reason,
+        )
+        return ApiErrors.responseOf(exception)
     }
 
     @ExceptionHandler(ErrorResponseException::class)
@@ -194,15 +165,7 @@ class GlobalExceptionAdvice {
     ): ResponseEntity<ExceptionResponse> {
         log.warn("대상을 찾을 수 없음: {} {} | {}", request.method, request.requestURI, exception.message)
 
-        return ResponseEntity
-            .status(HttpStatus.NOT_FOUND)
-            .body(
-                ExceptionResponse(
-                    name = "NOT_FOUND",
-                    errorCode = "NOT_FOUND",
-                    message = "대상을 찾을 수 없습니다.",
-                ),
-            )
+        return ApiErrors.responseOf(exception)
     }
 
     @ExceptionHandler(NoResourceFoundException::class)
@@ -229,26 +192,8 @@ class GlobalExceptionAdvice {
         exception: DataIntegrityViolationException,
     ): ResponseEntity<ExceptionResponse> {
         val detail = exception.mostSpecificCause.message ?: exception.message.orEmpty()
-        val tooLong =
-            detail.contains("too long", ignoreCase = true) ||
-                detail.contains("character varying", ignoreCase = true) ||
-                detail.contains("Data too long", ignoreCase = true)
-        val message =
-            if (tooLong) {
-                "저장할 텍스트가 DB 컬럼 길이를 초과했습니다. 백엔드 재기동으로 Flyway editor_documents.introduction 확장 적용됐는지 확인하세요."
-            } else {
-                "데이터 제약 조건으로 저장할 수 없습니다."
-            }
         log.warn("데이터 무결성 위반: {} {} | {}", request.method, request.requestURI, detail)
-        return ResponseEntity
-            .status(HttpStatus.BAD_REQUEST)
-            .body(
-                ExceptionResponse(
-                    name = "DATA_INTEGRITY_VIOLATION",
-                    errorCode = "BAD_REQUEST",
-                    message = message,
-                ),
-            )
+        return ApiErrors.responseOf(exception)
     }
 
     @ExceptionHandler(Exception::class)
@@ -274,14 +219,6 @@ class GlobalExceptionAdvice {
             exception.message,
             exception,
         )
-        return ResponseEntity
-            .status(HttpStatus.INTERNAL_SERVER_ERROR)
-            .body(
-                ExceptionResponse(
-                    name = "INTERNAL_SERVER_ERROR",
-                    errorCode = "INTERNAL_SERVER_ERROR",
-                    message = "서버 내부 오류가 발생했습니다.",
-                ),
-            )
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiErrors.unexpected.toResponse())
     }
 }

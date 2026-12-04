@@ -39,13 +39,17 @@ class ProductQnaQueryService(
         )
     }
 
-    fun findPending(page: Int?): AdminProductQnaPageResponse {
+    fun findPending(
+        page: Int?,
+        keyword: String? = null,
+    ): AdminProductQnaPageResponse {
         val pageIndex = pageOf(page)
+        val search = keywordOf(keyword)
         val items =
             productQnaRepository
-                .findPendingRows(pageIndex, PENDING_PAGE_SIZE)
+                .findPendingRows(search, pageIndex, PENDING_PAGE_SIZE)
                 .map(AdminProductQnaResponse::from)
-        val total = productQnaRepository.countPending()
+        val total = productQnaRepository.countPending(search)
         return AdminProductQnaPageResponse(
             items = items,
             totalCount = total,
@@ -61,6 +65,14 @@ class ProductQnaQueryService(
         return value
     }
 
+    private fun keywordOf(keyword: String?): String? {
+        val trimmed = keyword?.trim().orEmpty()
+        if (trimmed.isEmpty()) return null
+        val length = trimmed.codePointCount(0, trimmed.length)
+        require(length <= KEYWORD_MAX_LENGTH) { "검색어는 ${KEYWORD_MAX_LENGTH}자 이하여야 합니다. length=$length" }
+        return trimmed
+    }
+
     private fun hasNext(
         page: Int,
         size: Int,
@@ -70,5 +82,6 @@ class ProductQnaQueryService(
     companion object {
         const val PRODUCT_PAGE_SIZE = 10
         const val PENDING_PAGE_SIZE = 20
+        const val KEYWORD_MAX_LENGTH = 50
     }
 }

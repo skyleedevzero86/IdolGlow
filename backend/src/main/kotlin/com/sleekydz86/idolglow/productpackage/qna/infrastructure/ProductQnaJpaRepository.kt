@@ -62,4 +62,42 @@ interface ProductQnaJpaRepository : JpaRepository<ProductQna, Long> {
     fun findPendingRows(pageable: Pageable): List<ProductQnaPendingRow>
 
     fun countByAnsweredAtIsNullAndDeletedAtIsNull(): Long
+
+    @Query(
+        """
+        select new com.sleekydz86.idolglow.productpackage.qna.domain.ProductQnaPendingRow(
+            q, u.nickname.value, u.accountStatus, p.name
+        )
+        from ProductQna q, User u, Product p
+        where u.id = q.authorUserId
+          and p.id = q.productId
+          and q.answeredAt is null
+          and q.deletedAt is null
+          and (lower(q.question) like :pattern escape '!'
+            or lower(p.name) like :pattern escape '!'
+            or lower(u.nickname.value) like :pattern escape '!')
+        order by q.createdAt asc, q.id asc
+        """,
+    )
+    fun findPendingRowsMatching(
+        @Param("pattern") pattern: String,
+        pageable: Pageable,
+    ): List<ProductQnaPendingRow>
+
+    @Query(
+        """
+        select count(q)
+        from ProductQna q, User u, Product p
+        where u.id = q.authorUserId
+          and p.id = q.productId
+          and q.answeredAt is null
+          and q.deletedAt is null
+          and (lower(q.question) like :pattern escape '!'
+            or lower(p.name) like :pattern escape '!'
+            or lower(u.nickname.value) like :pattern escape '!')
+        """,
+    )
+    fun countPendingMatching(
+        @Param("pattern") pattern: String,
+    ): Long
 }

@@ -16,11 +16,12 @@ interface ProductQnaRepository {
     fun countProduct(productId: Long): Long
 
     fun findPendingRows(
+        keyword: String?,
         page: Int,
         size: Int,
     ): List<ProductQnaPendingRow>
 
-    fun countPending(): Long
+    fun countPending(keyword: String?): Long
 
     fun existsProduct(productId: Long): Boolean
 }
