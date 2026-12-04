@@ -22,6 +22,7 @@ object ProductBrowseRequestParser {
         nearLatitude: String?,
         nearLongitude: String?,
         radiusMeters: Int?,
+        eventOnly: Boolean? = null,
     ): ProductBrowseParams {
         val resolvedSort = parseSort(sort)
         return ProductBrowseParams(
@@ -44,6 +45,7 @@ object ProductBrowseRequestParser {
             nearLatitude = parseBigDecimal("nearLatitude", nearLatitude),
             nearLongitude = parseBigDecimal("nearLongitude", nearLongitude),
             radiusMeters = radiusMeters,
+            eventOnly = eventOnly == true,
         )
     }
 
@@ -96,6 +98,7 @@ object ProductBrowseRequestParser {
         nearLatitude: String?,
         nearLongitude: String?,
         radiusMeters: Int?,
+        eventOnly: Boolean? = null,
     ): ProductBrowseParams {
         val lastIdLong =
             when {
@@ -119,6 +122,7 @@ object ProductBrowseRequestParser {
             nearLatitude = nearLatitude,
             nearLongitude = nearLongitude,
             radiusMeters = radiusMeters,
+            eventOnly = eventOnly,
         )
     }
 }

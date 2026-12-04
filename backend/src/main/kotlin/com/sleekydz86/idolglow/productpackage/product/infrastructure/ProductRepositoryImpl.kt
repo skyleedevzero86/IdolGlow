@@ -46,6 +46,9 @@ class ProductRepositoryImpl(
             ),
         ).items
 
+    override fun countProducts(criteria: ProductSearchCriteria): Long =
+        productSearchQueryRepository.countProducts(criteria)
+
     override fun browseProducts(criteria: ProductSearchCriteria): ProductBrowseResult {
         val ids = productSearchQueryRepository.findOrderedProductIds(criteria)
         if (ids.isEmpty()) {

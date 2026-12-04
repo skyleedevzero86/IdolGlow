@@ -14,6 +14,8 @@ interface ProductRepository {
 
     fun browseProducts(criteria: ProductSearchCriteria): ProductBrowseResult
 
+    fun countProducts(criteria: ProductSearchCriteria): Long
+
     fun findProductSpecificById(productId: Long): ProductSpecificResponse?
 
     fun findById(productId: Long): Product?

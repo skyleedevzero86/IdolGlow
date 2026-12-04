@@ -68,11 +68,13 @@ class ProductQueryService(
                 radiusMeters = radius,
                 now = LocalDateTime.now(IdolGlowDateTimes.ZONE),
                 today = LocalDate.now(IdolGlowDateTimes.ZONE),
+                eventOnly = params.eventOnly,
             )
         val slice = productRepository.browseProducts(criteria)
         val thumbs = aggregateImageQueryService.firstProductImageUrlByProductIds(slice.items.map { it.id })
         return slice.copy(
             items = slice.items.map { it.copy(thumbnailUrl = thumbs[it.id]) },
+            totalCount = productRepository.countProducts(criteria),
         )
     }
 

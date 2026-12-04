@@ -19,4 +19,5 @@ data class ProductBrowseParams(
     val nearLatitude: BigDecimal?,
     val nearLongitude: BigDecimal?,
     val radiusMeters: Int?,
+    val eventOnly: Boolean = false,
 )

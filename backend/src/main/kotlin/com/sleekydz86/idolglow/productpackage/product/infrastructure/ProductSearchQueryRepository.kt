@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository
 import javax.sql.DataSource
 
 @Repository
+@Suppress("TooManyFunctions")
 class ProductSearchQueryRepository(
     private val entityManager: EntityManager,
     private val dataSource: DataSource,
@@ -28,20 +29,36 @@ class ProductSearchQueryRepository(
             }
 
         @Suppress("UNCHECKED_CAST")
-        val rows =
-            entityManager
-                .createNativeQuery(sql.sql)
-                .also { q ->
-
-                    val declaredParams = q.parameters.mapNotNull { it.name }.toSet()
-                    sql.params.forEach { (k, v) ->
-                        if (k in declaredParams) {
-                            bindIfPresent(q, k, v)
-                        }
-                    }
-                }.resultList as List<Number>
+        val rows = createBoundQuery(sql).resultList as List<Number>
         return rows.map { it.toLong() }
     }
+
+    fun countProducts(criteria: ProductSearchCriteria): Long {
+        val params = linkedMapOf<String, Any>()
+        val join = locationJoinClause(criteria)
+        val filter = filterWhereClause(criteria, params)
+        val geo = geoWhereClause(criteria, params)
+        val sql =
+            """
+            SELECT COUNT(*)
+            FROM products p
+            $join
+            WHERE 1 = 1
+            $filter
+            $geo
+            """.trimIndent()
+        return (createBoundQuery(BuiltSql(sql, params)).singleResult as Number).toLong()
+    }
+
+    private fun createBoundQuery(sql: BuiltSql): jakarta.persistence.Query =
+        entityManager.createNativeQuery(sql.sql).also { q ->
+            val declaredParams = q.parameters.mapNotNull { it.name }.toSet()
+            sql.params.forEach { (k, v) ->
+                if (k in declaredParams) {
+                    bindIfPresent(q, k, v)
+                }
+            }
+        }
 
     private fun bindIfPresent(
         query: jakarta.persistence.Query,
@@ -282,7 +299,17 @@ class ProductSearchQueryRepository(
                 """.trimIndent(),
             )
         }
+        sb.append(eventWhereClause(c, params))
         return sb.toString()
+    }
+
+    private fun eventWhereClause(
+        c: ProductSearchCriteria,
+        params: MutableMap<String, Any>,
+    ): String {
+        if (!c.eventOnly) return ""
+        params["eventToday"] = c.today
+        return " AND p.event_starts_on <= :eventToday AND p.event_ends_on >= :eventToday "
     }
 
     private fun distanceExpr(): String =

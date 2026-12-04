@@ -31,6 +31,7 @@ class ProductQueryServiceKoreaTimeTest {
         val criteria = slot<ProductSearchCriteria>()
         every { productRepository.browseProducts(capture(criteria)) } returns
             ProductBrowseResult(emptyList(), null, null)
+        every { productRepository.countProducts(any()) } returns 0L
         every { images.firstProductImageUrlByProductIds(any()) } returns emptyMap()
 
         // when

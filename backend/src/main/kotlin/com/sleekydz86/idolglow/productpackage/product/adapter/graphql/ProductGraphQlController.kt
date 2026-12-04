@@ -30,6 +30,7 @@ class ProductGraphQlController(
         @Argument nearLatitude: String?,
         @Argument nearLongitude: String?,
         @Argument radiusMeters: Int?,
+        @Argument eventOnly: Boolean?,
     ): ProductSliceGraphQlResponse {
         val pageSize = (size ?: DEFAULT_PAGE_SIZE).coerceIn(1, MAX_PAGE_SIZE)
         val params =
@@ -48,6 +49,7 @@ class ProductGraphQlController(
                 nearLatitude = nearLatitude,
                 nearLongitude = nearLongitude,
                 radiusMeters = radiusMeters,
+                eventOnly = eventOnly,
             )
         val slice = productQueryService.browseProducts(params)
         val items = slice.items.map(ProductSummaryGraphQlResponse::from)
@@ -56,6 +58,7 @@ class ProductGraphQlController(
             items = items,
             nextCursor = nextCursor,
             nextOffset = slice.nextOffset,
+            totalCount = slice.totalCount.toInt(),
         )
     }
 

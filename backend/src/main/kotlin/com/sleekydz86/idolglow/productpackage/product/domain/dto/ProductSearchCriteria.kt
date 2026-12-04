@@ -22,6 +22,7 @@ data class ProductSearchCriteria(
     val radiusMeters: Int?,
     val now: LocalDateTime,
     val today: LocalDate,
+    val eventOnly: Boolean = false,
 ) {
     val effectiveTagNames: List<String> =
         buildList {

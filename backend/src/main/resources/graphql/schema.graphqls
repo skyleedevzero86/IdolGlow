@@ -23,6 +23,7 @@ type Query {
         nearLatitude: String
         nearLongitude: String
         radiusMeters: Int
+        eventOnly: Boolean
     ): ProductSlice!
     product(id: ID!): ProductDetail!
     popularProducts(size: Int = 10): [ProductRanking!]!
@@ -152,6 +153,7 @@ type ProductSlice {
     items: [ProductSummary!]!
     nextCursor: ID
     nextOffset: Int
+    totalCount: Int!
 }
 
 type ProductLocationSummary {
