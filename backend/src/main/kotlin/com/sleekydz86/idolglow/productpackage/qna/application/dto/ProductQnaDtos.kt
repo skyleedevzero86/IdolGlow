@@ -60,7 +60,7 @@ data class ProductQnaResponse(
                 canEdit = mine && !qna.isAnswered(),
                 canDelete = viewer.staff || (mine && !qna.isAnswered()),
                 createdAt = qna.createdAt,
-                answeredAt = qna.answeredAt,
+                answeredAt = if (readable) qna.answeredAt else null,
             )
         }
 

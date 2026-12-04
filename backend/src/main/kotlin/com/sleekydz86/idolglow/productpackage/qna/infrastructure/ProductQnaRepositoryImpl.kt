@@ -32,7 +32,7 @@ class ProductQnaRepositoryImpl(
         size: Int,
     ): List<ProductQnaPendingRow> = jpaRepository.findPendingRows(PageRequest.of(page, size))
 
-    override fun countPending(): Long = jpaRepository.countByAnswerIsNullAndDeletedAtIsNull()
+    override fun countPending(): Long = jpaRepository.countByAnsweredAtIsNullAndDeletedAtIsNull()
 
     override fun existsProduct(productId: Long): Boolean = productJpaRepository.existsById(productId)
 }

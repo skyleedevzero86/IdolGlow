@@ -54,12 +54,12 @@ interface ProductQnaJpaRepository : JpaRepository<ProductQna, Long> {
         from ProductQna q, User u, Product p
         where u.id = q.authorUserId
           and p.id = q.productId
-          and q.answer is null
+          and q.answeredAt is null
           and q.deletedAt is null
         order by q.createdAt asc, q.id asc
         """,
     )
     fun findPendingRows(pageable: Pageable): List<ProductQnaPendingRow>
 
-    fun countByAnswerIsNullAndDeletedAtIsNull(): Long
+    fun countByAnsweredAtIsNullAndDeletedAtIsNull(): Long
 }

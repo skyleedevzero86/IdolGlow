@@ -98,6 +98,13 @@ class ProductQnaWebFixture(
     ): String? =
         jdbcTemplate.queryForObject("select $name::text from product_qnas where id = ?", String::class.java, qnaId)
 
+    fun auditDetail(qnaId: Long): String? =
+        jdbcTemplate.queryForObject(
+            "select detail from admin_audit_logs where action_code = 'PRODUCT_QNA_DELETE' and target_id = ?",
+            String::class.java,
+            qnaId,
+        )
+
     fun auditCount(qnaId: Long): Int =
         jdbcTemplate.queryForObject(
             "select count(*) from admin_audit_logs where action_code = 'PRODUCT_QNA_DELETE' and target_id = ?",

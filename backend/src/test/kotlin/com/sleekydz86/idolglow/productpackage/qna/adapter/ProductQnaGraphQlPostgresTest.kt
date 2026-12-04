@@ -98,6 +98,7 @@ class ProductQnaGraphQlPostgresTest : PostgresIntegrationTest() {
         val user = fixture.graphql(answer, fixture.member())
         val anonymous = fixture.graphql(answer, null)
         val userPending = fixture.graphql("{ adminPendingProductQnas { totalCount } }", fixture.member())
+        val anonymousPending = fixture.graphql("{ adminPendingProductQnas { totalCount } }", null)
         val adminAnswer = """mutation { answerProductQna(id: $qnaId, answer: "직원 답변") { answer } }"""
         val admin = fixture.graphql(adminAnswer, fixture.member(UserRole.ADMIN))
         val userEdit = fixture.graphql(edit, fixture.member())
@@ -106,6 +107,7 @@ class ProductQnaGraphQlPostgresTest : PostgresIntegrationTest() {
         assertTrue(hasErrors(user))
         assertTrue(hasErrors(anonymous))
         assertTrue(hasErrors(userPending))
+        assertTrue(hasErrors(anonymousPending))
         assertFalse(hasErrors(admin))
         assertTrue(hasErrors(userEdit))
         assertEquals("직원 답변", fixture.column(qnaId, "answer"))

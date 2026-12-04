@@ -110,12 +110,14 @@ class ProductQnaApiPostgresTest : PostgresIntegrationTest() {
             result
                 .andExpect(jsonPath("$.items[0].question").doesNotExist())
                 .andExpect(jsonPath("$.items[0].answered").value(true))
+                .andExpect(jsonPath("$.items[0].answeredAt").doesNotExist())
                 .andExpect(jsonPath("$.items[0].authorName").value("홍**"))
         }
         listOf(mine, staff).forEach { result ->
             result
                 .andExpect(jsonPath("$.items[0].question").value("비밀 본문"))
                 .andExpect(jsonPath("$.items[0].answer").value("비밀 답변"))
+                .andExpect(jsonPath("$.items[0].answeredAt").exists())
                 .andExpect(jsonPath("$.items[0].authorName").value(author.nickname.value))
         }
     }
@@ -181,7 +183,7 @@ class ProductQnaApiPostgresTest : PostgresIntegrationTest() {
         assertNull(fixture.column(qnaId, "deleted_at"))
     }
 
-    @DisplayName("Q-20 다른 상품 주소로 질문을 고치면 404 PRODUCT_QNA_NOT_FOUND 이다")
+    @DisplayName("Q-20 다른 상품 주소로 질문을 고치거나 지우면 404 PRODUCT_QNA_NOT_FOUND 이다")
     @Test
     fun wrongProductPathNotFound() {
         // given
@@ -191,10 +193,13 @@ class ProductQnaApiPostgresTest : PostgresIntegrationTest() {
 
         // when
         val result = fixture.perform(put("${path(otherProduct)}/$qnaId"), author, mapOf("question" to "바꿈"))
+        val remove = fixture.perform(delete("${path(otherProduct)}/$qnaId"), author)
 
         // then
         result.andExpect(status().isNotFound).andExpect(jsonPath("$.errorCode").value("PRODUCT_QNA_NOT_FOUND"))
+        remove.andExpect(status().isNotFound).andExpect(jsonPath("$.errorCode").value("PRODUCT_QNA_NOT_FOUND"))
         assertEquals("원래 질문", fixture.column(qnaId, "question"))
+        assertNull(fixture.column(qnaId, "deleted_at"))
     }
 
     @DisplayName("Q-6 USER 의 답변은 403 이고 Q-9 직원 답변 뒤 다시 답변은 409, Q-9-1 답변 고치기는 200, Q-21 대기 목록에서 빠진다")
@@ -245,7 +250,7 @@ class ProductQnaApiPostgresTest : PostgresIntegrationTest() {
         assertEquals("Q&A 시험 상품", item.get("productName").asString())
     }
 
-    @DisplayName("Q-19-1 직원은 답변 달린 남의 질문을 지우고 지운 사람과 관리자 기록을 남기며 목록에서 빠진다")
+    @DisplayName("Q-19-1 직원은 답변 달린 남의 질문을 지우고 본문 없는 관리자 기록 1줄을 남기며 다시 지우면 404 이다")
     @Test
     fun staffDeletesWithAudit() {
         // given
@@ -256,12 +261,15 @@ class ProductQnaApiPostgresTest : PostgresIntegrationTest() {
 
         // when
         val result = fixture.perform(delete("${path(productId)}/$qnaId"), operator)
+        val again = fixture.perform(delete("${path(productId)}/$qnaId"), operator)
         val list = fixture.readJson(fixture.perform(get(path(productId)), null))
 
         // then
         result.andExpect(status().isNoContent)
+        again.andExpect(status().isNotFound).andExpect(jsonPath("$.errorCode").value("PRODUCT_QNA_NOT_FOUND"))
         assertEquals(operator.id.toString(), fixture.column(qnaId, "deleted_by"))
         assertEquals(1, fixture.auditCount(qnaId))
+        assertEquals("productId=$productId", fixture.auditDetail(qnaId))
         assertEquals(0L, list.get("totalCount").asLong())
     }
 
