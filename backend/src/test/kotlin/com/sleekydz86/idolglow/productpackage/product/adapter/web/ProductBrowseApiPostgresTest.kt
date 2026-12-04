@@ -108,6 +108,7 @@ class ProductBrowseApiPostgresTest : PostgresIntegrationTest() {
         // then
         assertEquals(emptyList<Any>(), response.errors)
         val products = checkNotNull(response.field("products").getValue<Map<String, Any>>())
+
         @Suppress("UNCHECKED_CAST")
         val found = (products.getValue("items") as List<Map<String, Any>>).map { it.getValue("id").toString().toLong() }
         assertEquals(ProductBrowseCountScenario.ACTIVE_LABELS.size, products.getValue("totalCount"))

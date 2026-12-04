@@ -77,7 +77,12 @@ data class WishCategoryDraft(
             raw: List<String>?,
         ): List<String> {
             if (filterType != WishCategoryFilterType.TAG) return emptyList()
-            val tags = raw.orEmpty().map(::normalizeSpaces).filter { it.isNotEmpty() }.distinct()
+            val tags =
+                raw
+                    .orEmpty()
+                    .map(::normalizeSpaces)
+                    .filter { it.isNotEmpty() }
+                    .distinct()
             require(tags.size in 1..MAX_TAG_COUNT) {
                 "태그로 고르는 분류는 태그가 1개 이상 ${MAX_TAG_COUNT}개 이하여야 합니다. count=${tags.size}"
             }

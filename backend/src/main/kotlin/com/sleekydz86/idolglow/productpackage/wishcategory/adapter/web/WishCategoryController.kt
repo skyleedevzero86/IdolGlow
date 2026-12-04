@@ -47,8 +47,7 @@ class WishCategoryController(
     fun update(
         @PathVariable categoryId: Long,
         @RequestBody request: WishCategoryRequest,
-    ): ResponseEntity<WishCategoryResponse> =
-        ResponseEntity.ok(wishCategoryCommandService.update(categoryId, request))
+    ): ResponseEntity<WishCategoryResponse> = ResponseEntity.ok(wishCategoryCommandService.update(categoryId, request))
 
     @Operation(summary = "WISH 분류 숨기기·보이기", description = "OPERATOR 또는 ADMIN. 지우기 대신 숨긴다")
     @PreAuthorize("hasAnyRole('OPERATOR','ADMIN')")

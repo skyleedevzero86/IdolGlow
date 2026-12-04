@@ -50,7 +50,7 @@ class WishCategoryApiPostgresTest : PostgresIntegrationTest() {
     @BeforeEach
     fun setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-        token = UUID.randomUUID().toString().replace("-", "").take(8)
+        token = UUID.randomUUID().toString().take(8)
     }
 
     @DisplayName("K-11 로그인 안 한 분류 추가는 401, USER 는 403 이고 분류가 생기지 않는다")
@@ -258,7 +258,7 @@ class WishCategoryApiPostgresTest : PostgresIntegrationTest() {
         ) ?: 0
 
     private fun member(role: UserRole): User {
-        val suffix = UUID.randomUUID().toString().replace("-", "").take(8)
+        val suffix = UUID.randomUUID().toString().take(8)
         val user = User(email = "wc$suffix@test.com", nickname = Nickname.of("c$suffix"), role = role)
         return userJpaRepository.save(user)
     }

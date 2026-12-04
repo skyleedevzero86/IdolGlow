@@ -25,7 +25,7 @@ class WishCategoryProductScenario(
     private val productAggregateCounter: ProductAggregateCounter,
     private val jdbcTemplate: JdbcTemplate,
 ) {
-    private val token: String = UUID.randomUUID().toString().replace("-", "").take(8)
+    private val token: String = UUID.randomUUID().toString().take(8)
     val keyword: String = "wishcat$token"
     val firstTag: String = "첫태그$token"
     val secondTag: String = "둘째태그$token"

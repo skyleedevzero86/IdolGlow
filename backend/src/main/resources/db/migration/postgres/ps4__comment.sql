@@ -2096,3 +2096,19 @@ COMMENT ON COLUMN wish_categories.updated_at IS '행 수정 시각';
 COMMENT ON TABLE wish_category_tags IS 'WISH 분류에 이은 상품 태그. 분류를 지우면 함께 지움';
 COMMENT ON COLUMN wish_category_tags.category_id IS 'wish_categories.id';
 COMMENT ON COLUMN wish_category_tags.tag_name IS '이은 상품 태그 이름. product_tag.tag_name 과 같은 값으로 거름';
+
+-- 상품 Q&A
+COMMENT ON TABLE product_qnas IS '상품 Q&A. 질문과 답변을 한 행에 둠, 질문 하나에 답변 하나';
+COMMENT ON COLUMN product_qnas.product_id IS 'products.id. 상품을 지우면 질문도 함께 지움';
+COMMENT ON COLUMN product_qnas.author_user_id IS '질문한 회원 users.id';
+COMMENT ON COLUMN product_qnas.question IS '질문 본문. 앞뒤 공백을 뺀 1~500자, 코드 포인트 기준';
+COMMENT ON COLUMN product_qnas.secret IS '비공개 여부. 참이면 작성자와 OPERATOR, ADMIN 에게만 본문과 답변을 보냄';
+COMMENT ON COLUMN product_qnas.answer IS '답변 본문. 앞뒤 공백을 뺀 1~1000자, 비어 있으면 답변 대기';
+COMMENT ON COLUMN product_qnas.answered_by IS '처음 답변한 직원 users.id';
+COMMENT ON COLUMN product_qnas.answered_at IS '처음 답변한 시각';
+COMMENT ON COLUMN product_qnas.answer_updated_by IS '답변을 마지막으로 고친 직원 users.id';
+COMMENT ON COLUMN product_qnas.answer_updated_at IS '답변을 마지막으로 고친 시각';
+COMMENT ON COLUMN product_qnas.deleted_at IS '지운 시각. 차 있으면 목록과 대기 목록에서 빠짐';
+COMMENT ON COLUMN product_qnas.deleted_by IS '지운 사람 users.id. 작성자 또는 직원';
+COMMENT ON COLUMN product_qnas.created_at IS '질문한 시각';
+COMMENT ON COLUMN product_qnas.updated_at IS '행 수정 시각';

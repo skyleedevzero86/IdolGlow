@@ -2001,3 +2001,32 @@ CREATE TABLE IF NOT EXISTS wish_category_tags (
     CONSTRAINT uk_wish_category_tags_category_tag UNIQUE (category_id, tag_name),
     CONSTRAINT fk_wish_category_tags_category FOREIGN KEY (category_id) REFERENCES wish_categories (id) ON DELETE CASCADE
 ) COMMENT='WISH 분류에 이은 상품 태그. 분류를 지우면 함께 지움';
+
+-- ---
+-- product_qnas: 상품 Q&A 질문과 답변
+-- 질문 하나에 답변 하나. 비공개 질문은 작성자와 직원만 본다. 상품을 지우면 질문도 함께 지운다
+-- ---
+CREATE TABLE IF NOT EXISTS product_qnas (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '상품 Q&A PK',
+    product_id BIGINT NOT NULL COMMENT 'products.id. 상품을 지우면 질문도 함께 지움',
+    author_user_id BIGINT NOT NULL COMMENT '질문한 회원 users.id',
+    question VARCHAR(2000) NOT NULL COMMENT '질문 본문. 앞뒤 공백을 뺀 1~500자, 코드 포인트 기준',
+    secret BOOLEAN NOT NULL DEFAULT FALSE COMMENT '비공개 여부. 참이면 작성자와 OPERATOR, ADMIN 에게만 본문과 답변을 보냄',
+    answer VARCHAR(4000) NULL COMMENT '답변 본문. 앞뒤 공백을 뺀 1~1000자, 비어 있으면 답변 대기',
+    answered_by BIGINT NULL COMMENT '처음 답변한 직원 users.id',
+    answered_at DATETIME(6) NULL COMMENT '처음 답변한 시각',
+    answer_updated_by BIGINT NULL COMMENT '답변을 마지막으로 고친 직원 users.id',
+    answer_updated_at DATETIME(6) NULL COMMENT '답변을 마지막으로 고친 시각',
+    deleted_at DATETIME(6) NULL COMMENT '지운 시각. 차 있으면 목록과 대기 목록에서 빠짐',
+    deleted_by BIGINT NULL COMMENT '지운 사람 users.id. 작성자 또는 직원',
+    created_at DATETIME(6) NOT NULL COMMENT '질문한 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT fk_product_qnas_product FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE,
+    CONSTRAINT fk_product_qnas_author FOREIGN KEY (author_user_id) REFERENCES users (id),
+    CONSTRAINT ck_product_qnas_answer_pair CHECK (
+        (answer IS NULL AND answered_by IS NULL AND answered_at IS NULL)
+        OR (answer IS NOT NULL AND answered_by IS NOT NULL AND answered_at IS NOT NULL)
+    ),
+    INDEX idx_product_qnas_product_list (product_id, deleted_at, created_at DESC, id DESC),
+    INDEX idx_product_qnas_pending (answered_at, deleted_at, created_at)
+) COMMENT='상품 Q&A. 질문과 답변을 한 행에 둠, 질문 하나에 답변 하나';

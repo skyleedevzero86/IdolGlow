@@ -93,6 +93,8 @@ type Query {
     adminCommentReports(page: Int = 0, size: Int = 20): AdminCommentReportPage!
     wishCategories: [WishCategory!]!
     adminWishCategories: [WishCategory!]!
+    productQnas(productId: ID!, page: Int): ProductQnaPage!
+    adminPendingProductQnas(page: Int): AdminProductQnaPage!
 }
 
 type EventContent {
@@ -154,6 +156,11 @@ type Mutation {
     createWishCategory(input: WishCategoryInput!): WishCategory!
     updateWishCategory(id: ID!, input: WishCategoryInput!): WishCategory!
     setWishCategoryVisible(id: ID!, visible: Boolean!): WishCategory!
+    createProductQna(productId: ID!, input: ProductQnaInput!): ProductQna!
+    updateProductQna(productId: ID!, id: ID!, input: ProductQnaInput!): ProductQna!
+    deleteProductQna(productId: ID!, id: ID!): Boolean!
+    answerProductQna(id: ID!, answer: String!): ProductQna!
+    updateProductQnaAnswer(id: ID!, answer: String!): ProductQna!
 }
 
 type ProductSlice {
@@ -1410,4 +1417,52 @@ input WishCategoryInput {
     tags: [String!]
     sortOrder: Int
     iconUrl: String
+}
+
+type ProductQna {
+    id: ID!
+    productId: ID!
+    question: String
+    answer: String
+    secret: Boolean!
+    answered: Boolean!
+    authorName: String
+    authorWithdrawn: Boolean!
+    mine: Boolean!
+    canEdit: Boolean!
+    canDelete: Boolean!
+    createdAt: String
+    answeredAt: String
+}
+
+type ProductQnaPage {
+    items: [ProductQna!]!
+    totalCount: Int!
+    page: Int!
+    size: Int!
+    hasNext: Boolean!
+}
+
+type AdminProductQna {
+    id: ID!
+    productId: ID!
+    productName: String!
+    question: String!
+    secret: Boolean!
+    authorName: String
+    authorWithdrawn: Boolean!
+    createdAt: String
+}
+
+type AdminProductQnaPage {
+    items: [AdminProductQna!]!
+    totalCount: Int!
+    page: Int!
+    size: Int!
+    hasNext: Boolean!
+}
+
+input ProductQnaInput {
+    question: String
+    secret: Boolean
 }
