@@ -5,12 +5,15 @@ on:
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
+      - ".github/scripts/test_summary.py"
   push:
     branches:
       - main
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
+      - ".github/scripts/test_summary.py"
+  workflow_dispatch:
 
 jobs:
   backend-quality-gate:
@@ -38,5 +41,20 @@ jobs:
         run: ./gradlew test detekt runKtlintCheckOverMainSourceSet --build-cache --parallel --console=plain
 
       - name: Build and quality gate (main)
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         run: ./gradlew bootJar test detekt runKtlintCheckOverMainSourceSet --build-cache --parallel --console=plain
+
+      - name: Test result summary
+        if: always()
+        run: python3 ../.github/scripts/test_summary.py build/test-results/test "백엔드 테스트 결과" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-report-${{ github.run_number }}
+          path: |
+            backend/build/reports/tests/test
+            backend/build/test-results/test
+          retention-days: 90
+          if-no-files-found: warn
