@@ -41,6 +41,27 @@ class AuthControllerReissueCookieTest {
         verify(exactly = 1) { refreshTokenCookieSupporter.expireAuthenticationCookies(response) }
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(
+        value = AuthExceptionType::class,
+        names = ["ACCOUNT_WITHDRAWN", "ACCOUNT_SUSPENDED", "ACCOUNT_REJECTED"],
+    )
+    fun `N5 막힌 상태 회원의 로그인 연장이 거절되면 인증 쿠키를 만료한다`(type: AuthExceptionType) {
+        // given
+        every { authService.reissue(any()) } throws CustomException(type)
+        val response = MockHttpServletResponse()
+
+        // when
+        val thrown =
+            assertThrows(CustomException::class.java) {
+                controller.reissue("valid", "csrf", "csrf", response)
+            }
+
+        // then
+        org.junit.jupiter.api.Assertions.assertEquals(type, thrown.getExceptionType())
+        verify(exactly = 1) { refreshTokenCookieSupporter.expireAuthenticationCookies(response) }
+    }
+
     @Test
     fun `다른 인증 예외에서는 인증 쿠키를 지우지 않는다`() {
         // given

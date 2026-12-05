@@ -51,7 +51,13 @@ class ProductQnaPersistenceMysqlTest : MysqlIntegrationTest() {
     @Test
     fun searchesPendingOnMysql() {
         // given
-        val token = "qz" + UUID.randomUUID().toString().replace("-", "").take(6)
+        val suffix =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(6)
+        val token = "qz$suffix"
         val productId = productJpaRepository.saveAndFlush(Product(name = "MySQL 검색", description = "검색")).id
         val hit = ask(productId, "${token.uppercase()} 50%_할인")
         ask(productId, "${token.uppercase()} 50xx할인")

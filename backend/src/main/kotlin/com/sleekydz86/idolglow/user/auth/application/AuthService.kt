@@ -63,6 +63,7 @@ class AuthService(
             userRepository.findById(userId)
                 ?: throw CustomException(AuthExceptionType.USER_NOT_FOUND)
 
+        user.assertLoginAllowed()
         user.updateLastLoginTime()
 
         return jwtProvider.generateToken(user.id, user.role)
@@ -87,6 +88,7 @@ class AuthService(
             userRepository.findById(userId)
                 ?: throw CustomException(AuthExceptionType.USER_NOT_FOUND)
 
+        user.assertLoginAllowed()
         return jwtProvider.generateToken(user.id, user.role)
     }
 }

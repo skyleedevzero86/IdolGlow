@@ -56,6 +56,29 @@ class OAuth2SuccessHandlerKakaoTest {
         verify(exactly = 0) { cookies.addRefreshTokenCookie(any(), any()) }
     }
 
+    @DisplayName("L8 막힌 상태 회원이면 쿠키 없이 콜백 주소에 계정 오류 코드를 붙여 보낸다")
+    @org.junit.jupiter.params.ParameterizedTest(name = "{0} → {1}")
+    @org.junit.jupiter.params.provider.CsvSource(
+        "ACCOUNT_WITHDRAWN,account_withdrawn",
+        "ACCOUNT_SUSPENDED,account_suspended",
+        "ACCOUNT_REJECTED,account_rejected",
+    )
+    fun redirectsWithAccountError(
+        type: AuthExceptionType,
+        code: String,
+    ) {
+        // given
+        every { loginFacade.login(any(), any()) } throws CustomException(type)
+        val response = MockHttpServletResponse()
+
+        // when
+        handler.onAuthenticationSuccess(MockHttpServletRequest(), response, token)
+
+        // then
+        assertEquals("http://localhost:3000/auth/callback?oauth_error=$code", response.redirectedUrl)
+        verify(exactly = 0) { cookies.addRefreshTokenCookie(any(), any()) }
+    }
+
     @DisplayName("K11 다른 오류는 그대로 던진다")
     @Test
     fun otherErrorsPropagate() {

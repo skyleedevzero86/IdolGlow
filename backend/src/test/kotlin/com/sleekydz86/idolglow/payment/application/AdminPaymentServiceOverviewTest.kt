@@ -23,6 +23,7 @@ class AdminPaymentServiceOverviewTest {
             reservationCancelFacade = mockk(relaxed = true),
             paymentViewPolicyService = mockk(relaxed = true),
             paymentDocumentService = mockk(relaxed = true),
+            adminCancelAuditRecorder = mockk(relaxed = true),
             self = mockk(relaxed = true),
         )
 

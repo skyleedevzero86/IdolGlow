@@ -29,4 +29,9 @@ interface ReservationRepository {
         userId: Long,
         productId: Long,
     ): List<Long>
+
+    fun existsUpcomingByUserId(
+        userId: Long,
+        today: java.time.LocalDate,
+    ): Boolean
 }

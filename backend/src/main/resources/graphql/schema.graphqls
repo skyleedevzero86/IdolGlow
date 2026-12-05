@@ -129,6 +129,7 @@ type Mutation {
     reportProductReview(productId: ID!, reviewId: ID!, reason: String!): Boolean!
     markNotificationRead(notificationId: ID!): Notification!
     updateProfile(input: UpdateProfileInput!): UserProfile!
+    withdrawAccount: Boolean!
     upsertUserSurvey(input: UpsertUserSurveyInput!): UserSurveyUpsertPayload!
     subscribeRecommendationMail(input: SubscribeRecommendationMailInput!): RecommendationMailSetting!
     unsubscribeRecommendationMail: RecommendationMailSetting!

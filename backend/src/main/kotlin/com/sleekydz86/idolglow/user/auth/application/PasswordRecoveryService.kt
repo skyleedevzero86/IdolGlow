@@ -9,7 +9,6 @@ import com.sleekydz86.idolglow.subscription.application.port.out.OutboundMailMes
 import com.sleekydz86.idolglow.subscription.application.port.out.OutboundMailPort
 import com.sleekydz86.idolglow.subscription.domain.MailSendKind
 import com.sleekydz86.idolglow.user.user.domain.User
-import com.sleekydz86.idolglow.user.user.domain.UserAccountStatus
 import com.sleekydz86.idolglow.user.user.domain.UserRepository
 import org.slf4j.LoggerFactory
 import org.springframework.security.crypto.password.PasswordEncoder
@@ -114,9 +113,7 @@ class PasswordRecoveryService(
         if (!passwordEncoder.matches(password, hash)) {
             throw CustomException(AuthExceptionType.UNAUTHENTICATED)
         }
-        if (user.accountStatus == UserAccountStatus.SUSPENDED) {
-            throw IllegalArgumentException("정지된 계정입니다.")
-        }
+        user.assertLoginAllowed()
 
         user.updateLastLoginTime()
         userRepository.save(user)

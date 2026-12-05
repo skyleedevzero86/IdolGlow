@@ -7,6 +7,7 @@ import com.sleekydz86.idolglow.user.user.adapter.web.request.toCommand
 import com.sleekydz86.idolglow.user.user.application.UserService
 import com.sleekydz86.idolglow.user.user.application.UserSurveyCommandService
 import com.sleekydz86.idolglow.user.user.application.UserSurveyQueryService
+import com.sleekydz86.idolglow.user.user.application.UserWithdrawalService
 import jakarta.validation.Valid
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping
@@ -21,6 +22,7 @@ class UserGraphQlController(
     private val userSurveyCommandService: UserSurveyCommandService,
     private val userSurveyQueryService: UserSurveyQueryService,
     private val authenticatedUserIdResolver: AuthenticatedUserIdResolver,
+    private val userWithdrawalService: UserWithdrawalService,
 ) {
     @QueryMapping
     fun me(): UserProfileGraphQlResponse =
@@ -45,6 +47,12 @@ class UserGraphQlController(
                 profileImageUrl = input.profileImageUrl,
             ),
         )
+
+    @MutationMapping
+    fun withdrawAccount(): Boolean {
+        userWithdrawalService.withdraw(authenticatedUserIdResolver.resolveRequired())
+        return true
+    }
 
     @MutationMapping
     fun upsertUserSurvey(

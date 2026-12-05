@@ -57,7 +57,7 @@ class AuthController(
             try {
                 authService.reissue(refreshToken.orEmpty())
             } catch (exception: CustomException) {
-                if (exception.getExceptionType() == AuthExceptionType.INVALID_REFRESH_TOKEN) {
+                if (exception.getExceptionType() in COOKIE_CLEARING_ERRORS) {
                     refreshTokenCookieSupporter.expireAuthenticationCookies(response)
                 }
                 throw exception
@@ -118,5 +118,15 @@ class AuthController(
                 message = "입력한 이메일로 가입된 계정이 있으면 아이디 안내 메일을 보냈습니다.",
             ),
         )
+    }
+
+    companion object {
+        private val COOKIE_CLEARING_ERRORS =
+            setOf(
+                AuthExceptionType.INVALID_REFRESH_TOKEN,
+                AuthExceptionType.ACCOUNT_WITHDRAWN,
+                AuthExceptionType.ACCOUNT_SUSPENDED,
+                AuthExceptionType.ACCOUNT_REJECTED,
+            )
     }
 }

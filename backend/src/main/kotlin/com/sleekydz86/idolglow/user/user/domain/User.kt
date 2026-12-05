@@ -1,5 +1,7 @@
 package com.sleekydz86.idolglow.user.user.domain
 
+import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
+import com.sleekydz86.idolglow.global.infrastructure.exception.UserExceptionType
 import com.sleekydz86.idolglow.user.user.domain.vo.Nickname
 import com.sleekydz86.idolglow.user.user.domain.vo.UserRole
 import jakarta.persistence.Column
@@ -116,6 +118,16 @@ class User(
         accountLockedAt = null
         loginFailCount = 0
         log.info("플랫폼 계정이 승인되었습니다. id={}, approverId={}", id, approverId)
+    }
+
+    fun moveAccountStatus(next: UserAccountStatus) {
+        if (accountStatus == next) {
+            return
+        }
+        if (!accountStatus.canMoveTo(next)) {
+            throw CustomException(UserExceptionType.ACCOUNT_STATUS_TRANSITION_NOT_ALLOWED)
+        }
+        changeAccountStatus(next)
     }
 
     fun changeAccountStatus(status: UserAccountStatus) {

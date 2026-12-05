@@ -5,6 +5,7 @@ import com.sleekydz86.idolglow.admin.application.dto.AdminUserSummaryResult
 import com.sleekydz86.idolglow.admin.application.mapper.AdminUserResultMapper
 import com.sleekydz86.idolglow.productpackage.admin.application.AdminAuditService
 import com.sleekydz86.idolglow.user.auth.domain.UserOAuthRepository
+import com.sleekydz86.idolglow.user.user.application.UserWithdrawalGuard
 import com.sleekydz86.idolglow.user.user.domain.UserAccountStatus
 import com.sleekydz86.idolglow.user.user.domain.UserRepository
 import com.sleekydz86.idolglow.user.user.domain.vo.UserRole
@@ -18,6 +19,7 @@ class AdminUserService(
     private val userRepository: UserRepository,
     private val userOAuthRepository: UserOAuthRepository,
     private val adminAuditService: AdminAuditService,
+    private val userWithdrawalGuard: UserWithdrawalGuard,
 ) {
     fun findUsers(
         keyword: String?,
@@ -85,13 +87,20 @@ class AdminUserService(
         accountStatus: UserAccountStatus,
     ): AdminUserSummaryResult {
         val user = findUser(userId)
-        user.changeAccountStatus(accountStatus)
+        val previous = user.accountStatus
+        if (previous == accountStatus) {
+            return AdminUserResultMapper.toSummary(user, userOAuthRepository.findAllByUserId(user.id))
+        }
+        if (accountStatus == UserAccountStatus.WITHDRAWN && previous.canMoveTo(accountStatus)) {
+            userWithdrawalGuard.assertCanWithdraw(user)
+        }
+        user.moveAccountStatus(accountStatus)
         val saved = userRepository.save(user)
         adminAuditService.log(
             "USER_STATUS_UPDATE",
             "USER",
             saved.id,
-            "accountStatus=${saved.accountStatus.name}",
+            "from=${previous.name} to=${saved.accountStatus.name}",
         )
         return AdminUserResultMapper.toSummary(saved, userOAuthRepository.findAllByUserId(saved.id))
     }

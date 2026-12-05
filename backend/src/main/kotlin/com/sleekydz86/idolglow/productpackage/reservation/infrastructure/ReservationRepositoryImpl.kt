@@ -48,4 +48,14 @@ class ReservationRepositoryImpl(
         productId: Long,
     ): List<Long> =
         reservationJpaRepository.findIdsByUserIdAndProductIdAndStatus(userId, productId, ReservationStatus.PENDING)
+
+    override fun existsUpcomingByUserId(
+        userId: Long,
+        today: java.time.LocalDate,
+    ): Boolean =
+        reservationJpaRepository.existsByUserIdAndStatusInAndVisitDateGreaterThanEqual(
+            userId,
+            setOf(ReservationStatus.PENDING, ReservationStatus.BOOKED),
+            today,
+        )
 }

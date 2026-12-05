@@ -124,7 +124,13 @@ class ProductQnaPendingSearchPostgresTest : PostgresIntegrationTest() {
         // then
         val result = staffBody.get("data").get("adminPendingProductQnas")
         assertEquals(1, result.get("totalCount").asInt())
-        assertEquals(qnaId, result.get("items").get(0).get("id").asLong())
+        val firstId =
+            result
+                .get("items")
+                .get(0)
+                .get("id")
+                .asLong()
+        assertEquals(qnaId, firstId)
         assertEquals(ids(rest), listOf(qnaId))
         assertTrue(userBody.has("errors"))
         val error = tooLongBody.get("errors").get(0).get("extensions")
@@ -142,7 +148,15 @@ class ProductQnaPendingSearchPostgresTest : PostgresIntegrationTest() {
 
     private fun ids(body: JsonNode): List<Long> = fixture.items(body).map { it.get("id").asLong() }
 
-    private fun token(): String = "qz" + UUID.randomUUID().toString().replace("-", "").take(6)
+    private fun token(): String {
+        val suffix =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .take(6)
+        return "qz$suffix"
+    }
 
     private fun mixedCase(token: String): String = token.first().uppercase() + token.drop(1)
 

@@ -59,6 +59,33 @@ class GraphQlMutationBehaviorTest {
             .exists()
     }
 
+    @DisplayName("W1 인증 없이 withdrawAccount 를 부르면 오류를 반환하고 결과 값을 주지 않는다")
+    @Test
+    fun withdrawAccountWithoutAuthReturnsError() {
+        // given
+        val query =
+            """
+            {
+              "query": "mutation { withdrawAccount }"
+            }
+            """.trimIndent()
+
+        // when / then
+        webTestClient
+            .post()
+            .uri("/graphql")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(query)
+            .exchange()
+            .expectStatus()
+            .isOk
+            .expectBody()
+            .jsonPath("$.errors")
+            .exists()
+            .jsonPath("$.data.withdrawAccount")
+            .doesNotExist()
+    }
+
     @DisplayName("인증된 toggleWish 호출은 존재하지 않는 상품이면 오류를 반환한다")
     @Test
     fun toggleWishForMissingProductReturnsError() {
