@@ -25,7 +25,7 @@ class ProductReviewTrustCommandService(
         userId: Long,
     ): Long {
         val review =
-            productReviewRepository.findById(reviewId)
+            productReviewRepository.findPublicById(reviewId)
                 ?: throw IllegalArgumentException("리뷰를 찾을 수 없습니다.")
         require(review.product.id == productId) { "상품과 리뷰가 일치하지 않습니다." }
         require(review.userId != userId) { "본인 리뷰에는 도움돼요를 누를 수 없습니다." }
@@ -58,7 +58,7 @@ class ProductReviewTrustCommandService(
         require(trimmed.length in 1..200) { "신고 사유는 1~200자여야 합니다." }
 
         val review =
-            productReviewRepository.findById(reviewId)
+            productReviewRepository.findPublicById(reviewId)
                 ?: throw IllegalArgumentException("리뷰를 찾을 수 없습니다.")
         require(review.product.id == productId) { "상품과 리뷰가 일치하지 않습니다." }
         require(review.userId != reporterUserId) { "본인 리뷰는 신고할 수 없습니다." }

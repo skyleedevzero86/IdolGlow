@@ -71,7 +71,7 @@ class GlowPostModerationChangeHandler(
     private fun lockedPost(target: String): GlowCommunityPost? =
         rules
             .targetId(target)
-            .let(glowCommunityPostPort::findActiveByIdForUpdate)
+            .let { glowCommunityPostPort.findActiveByIdForUpdate(it) }
 
     companion object {
         const val TYPE: String = "GLOW_POST_MODERATION"

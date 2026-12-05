@@ -5,6 +5,8 @@ interface ProductReviewRepository {
 
     fun findById(reviewId: Long): ProductReview?
 
+    fun findPublicById(reviewId: Long): ProductReview?
+
     fun findByProductId(productId: Long): List<ProductReview>
 
     fun findByProductIdAndUserId(

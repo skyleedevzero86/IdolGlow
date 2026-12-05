@@ -30,8 +30,8 @@ class GlowCommunityCommentTargetPolicy(
         userId: Long,
     ) {
         val post =
-            activePost(targetKey)
-                ?.let { lockedPost(targetKey) }
+            postIdOf(targetKey)
+                ?.let { glowCommunityPostPort.findActiveByIdForUpdate(it, includeWithdrawnAuthor = false) }
                 ?.takeIf { it.visibleTo(userId, admin = false) }
                 ?: throw CustomException(GlowCommunityExceptionType.POST_NOT_FOUND)
         if (post.blinded) throw CustomException(GlowCommunityExceptionType.BLINDED_POST)
@@ -59,7 +59,7 @@ class GlowCommunityCommentTargetPolicy(
         postIdOf(targetKey)?.let { glowCommunityPostPort.findActiveById(it) }
 
     private fun lockedPost(targetKey: String): GlowCommunityPost? =
-        postIdOf(targetKey)?.let(glowCommunityPostPort::findActiveByIdForUpdate)
+        postIdOf(targetKey)?.let { glowCommunityPostPort.findActiveByIdForUpdate(it) }
 
     private fun postIdOf(targetKey: String): Long? = targetKey.trim().toLongOrNull()
 }

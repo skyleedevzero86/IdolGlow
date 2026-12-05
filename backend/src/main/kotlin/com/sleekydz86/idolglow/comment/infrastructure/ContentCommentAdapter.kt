@@ -15,8 +15,15 @@ class ContentCommentAdapter(
 ) : ContentCommentPort {
     override fun save(comment: ContentComment): ContentComment = contentCommentJpaRepository.save(comment)
 
-    override fun findById(commentId: Long): ContentComment? =
-        contentCommentJpaRepository.findById(commentId).orElse(null)
+    override fun findById(
+        commentId: Long,
+        includeWithdrawnAuthor: Boolean,
+    ): ContentComment? =
+        if (includeWithdrawnAuthor) {
+            contentCommentJpaRepository.findById(commentId).orElse(null)
+        } else {
+            contentCommentJpaRepository.findPublicById(commentId)
+        }
 
     override fun findByIdForUpdate(
         commentId: Long,

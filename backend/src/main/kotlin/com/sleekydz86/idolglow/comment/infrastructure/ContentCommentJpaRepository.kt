@@ -11,6 +11,21 @@ import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 
 interface ContentCommentJpaRepository : JpaRepository<ContentComment, Long> {
+    @Query(
+        """
+            select c from ContentComment c
+            where c.id = :id
+              and not exists (
+                select u.id from User u
+                where u.id = c.userId
+                  and u.accountStatus = com.sleekydz86.idolglow.user.user.domain.UserAccountStatus.WITHDRAWN
+              )
+        """,
+    )
+    fun findPublicById(
+        @Param("id") id: Long,
+    ): ContentComment?
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from ContentComment c where c.id = :id")
     fun findByIdForUpdate(

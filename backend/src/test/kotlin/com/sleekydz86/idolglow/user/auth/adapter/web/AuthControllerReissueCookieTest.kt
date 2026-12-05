@@ -9,13 +9,13 @@ import com.sleekydz86.idolglow.user.auth.infrastructure.support.RefreshTokenCook
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
-import org.springframework.mock.web.MockHttpServletResponse
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
-import org.junit.jupiter.api.Assertions.assertEquals
+import org.springframework.mock.web.MockHttpServletResponse
 
 @DisplayName("리프레시 재발급 쿠키")
 class AuthControllerReissueCookieTest {

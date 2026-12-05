@@ -160,7 +160,7 @@ class ContentCommentService(
         targetKey: String,
     ): ContentComment {
         val parent =
-            contentCommentPort.findById(parentId)
+            contentCommentPort.findById(parentId, includeWithdrawnAuthor = false)
                 ?: throw IllegalArgumentException("답글을 달 댓글을 찾을 수 없습니다.")
         require(parent.belongsTo(targetType, targetKey)) { "다른 콘텐츠의 댓글에는 답글을 달 수 없습니다." }
         return parent

@@ -14,7 +14,10 @@ interface GlowCommunityPostPort {
         includeWithdrawnAuthor: Boolean = false,
     ): GlowCommunityPost?
 
-    fun findActiveByIdForUpdate(postId: Long): GlowCommunityPost?
+    fun findActiveByIdForUpdate(
+        postId: Long,
+        includeWithdrawnAuthor: Boolean = true,
+    ): GlowCommunityPost?
 
     fun findAllByIds(postIds: Collection<Long>): List<GlowCommunityPost>
 

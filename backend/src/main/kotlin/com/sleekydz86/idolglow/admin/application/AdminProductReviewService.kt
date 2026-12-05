@@ -11,6 +11,7 @@ import com.sleekydz86.idolglow.productpackage.product.domain.ProductAggregateCou
 import com.sleekydz86.idolglow.review.application.applyReviewChange
 import com.sleekydz86.idolglow.review.application.dto.ProductReviewImageResponse
 import com.sleekydz86.idolglow.review.domain.ProductReview
+import com.sleekydz86.idolglow.review.domain.ReviewContribution
 import com.sleekydz86.idolglow.review.infrastructure.ProductReviewJpaRepository
 import jakarta.persistence.EntityNotFoundException
 import jakarta.persistence.criteria.JoinType
@@ -88,9 +89,10 @@ class AdminProductReviewService(
         val before = review.contribution()
         review.hide(LocalDateTime.now(IdolGlowDateTimes.ZONE), resolved)
         val saved = productReviewJpaRepository.save(review)
-        productAggregateCounter.applyReviewChange(saved.product.id, before, saved.contribution())
+        val result = toSummaryResponse(saved)
         adminAuditService.log("REVIEW_HIDE", "PRODUCT_REVIEW", saved.id, "reason=${saved.hiddenReason}")
-        return toSummaryResponse(saved)
+        applyAggregateChange(saved, before)
+        return result
     }
 
     @Transactional
@@ -102,9 +104,21 @@ class AdminProductReviewService(
         val before = review.contribution()
         review.unhide()
         val saved = productReviewJpaRepository.save(review)
-        productAggregateCounter.applyReviewChange(saved.product.id, before, saved.contribution())
+        val result = toSummaryResponse(saved)
         adminAuditService.log("REVIEW_UNHIDE", "PRODUCT_REVIEW", saved.id, null)
-        return toSummaryResponse(saved)
+        applyAggregateChange(saved, before)
+        return result
+    }
+
+    private fun applyAggregateChange(
+        review: ProductReview,
+        before: ReviewContribution,
+    ) {
+        if (productReviewJpaRepository.isWithdrawnAuthor(review.userId)) {
+            productAggregateCounter.recountReviewsOfAuthor(review.userId)
+            return
+        }
+        productAggregateCounter.applyReviewChange(review.product.id, before, review.contribution())
     }
 
     private fun toSummaryResponse(review: ProductReview): AdminProductReviewSummaryResult {

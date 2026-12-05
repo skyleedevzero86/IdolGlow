@@ -85,8 +85,9 @@ class ContentCommentWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         val page = page(key)
 
         // then
-        assertEquals(listOf("남은 회원 답글"), page.items.single().replies.map { it.contentMarkdown })
-        assertEquals(emptyList<ContentCommentResult>(), page.items.single().replies.single().replies)
+        val shown = page.items.single()
+        assertEquals(listOf("남은 회원 답글"), shown.replies.map { it.contentMarkdown })
+        assertEquals(emptyList<ContentCommentResult>(), shown.replies.single().replies)
         assertEquals(1L, page.totalElements)
     }
 
@@ -146,7 +147,8 @@ class ContentCommentWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
 
         // then
         assertEquals(listOf("떠난 회원 댓글"), page.items.map { it.contentMarkdown })
-        assertEquals(listOf("남은 회원 답글"), page.items.single().replies.map { it.contentMarkdown })
+        val shown = page.items.single()
+        assertEquals(listOf("남은 회원 답글"), shown.replies.map { it.contentMarkdown })
         assertEquals(1L, page.totalElements)
     }
 

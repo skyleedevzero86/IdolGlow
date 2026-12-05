@@ -5,8 +5,8 @@ import com.sleekydz86.idolglow.global.config.AppMailProperties
 import com.sleekydz86.idolglow.subscription.application.port.out.OutboundMailPort
 import com.sleekydz86.idolglow.user.auth.domain.SignupVerificationStatus
 import com.sleekydz86.idolglow.user.auth.domain.SignupVerificationToken
-import com.sleekydz86.idolglow.user.auth.infrastructure.SignupVerificationTokenRepository
 import com.sleekydz86.idolglow.user.auth.domain.SignupVerificationType
+import com.sleekydz86.idolglow.user.auth.infrastructure.SignupVerificationTokenRepository
 import com.sleekydz86.idolglow.user.user.domain.User
 import com.sleekydz86.idolglow.user.user.domain.UserAccountStatus
 import com.sleekydz86.idolglow.user.user.domain.UserRepository

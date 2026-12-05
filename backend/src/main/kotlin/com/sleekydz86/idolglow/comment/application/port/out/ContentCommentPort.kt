@@ -8,7 +8,10 @@ import com.sleekydz86.idolglow.global.support.OffsetSlice
 interface ContentCommentPort {
     fun save(comment: ContentComment): ContentComment
 
-    fun findById(commentId: Long): ContentComment?
+    fun findById(
+        commentId: Long,
+        includeWithdrawnAuthor: Boolean = true,
+    ): ContentComment?
 
     fun findByIdForUpdate(
         commentId: Long,

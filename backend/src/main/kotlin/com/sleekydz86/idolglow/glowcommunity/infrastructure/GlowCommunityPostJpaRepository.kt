@@ -36,6 +36,23 @@ interface GlowCommunityPostJpaRepository :
         @Param("postId") postId: Long,
     ): GlowCommunityPost?
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query(
+        """
+        select p from GlowCommunityPost p
+        where p.id = :postId
+          and p.deletedAt is null
+          and not exists (
+            select u.id from User u
+            where u.id = p.userId
+              and u.accountStatus = com.sleekydz86.idolglow.user.user.domain.UserAccountStatus.WITHDRAWN
+          )
+        """,
+    )
+    fun findPublicByIdForUpdate(
+        @Param("postId") postId: Long,
+    ): GlowCommunityPost?
+
     @Query(
         """
         select p from GlowCommunityPost p
