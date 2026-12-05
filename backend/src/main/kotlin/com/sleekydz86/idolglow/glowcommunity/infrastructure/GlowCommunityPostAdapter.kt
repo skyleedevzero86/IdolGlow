@@ -18,8 +18,15 @@ class GlowCommunityPostAdapter(
 ) : GlowCommunityPostPort {
     override fun save(post: GlowCommunityPost): GlowCommunityPost = glowCommunityPostJpaRepository.save(post)
 
-    override fun findActiveById(postId: Long): GlowCommunityPost? =
-        glowCommunityPostJpaRepository.findActiveById(postId)
+    override fun findActiveById(
+        postId: Long,
+        includeWithdrawnAuthor: Boolean,
+    ): GlowCommunityPost? =
+        if (includeWithdrawnAuthor) {
+            glowCommunityPostJpaRepository.findActiveById(postId)
+        } else {
+            glowCommunityPostJpaRepository.findPublicById(postId)
+        }
 
     override fun findActiveByIdForUpdate(postId: Long): GlowCommunityPost? =
         glowCommunityPostJpaRepository.findActiveByIdForUpdate(postId)

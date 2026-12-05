@@ -18,6 +18,18 @@ interface GlowCommunityPostJpaRepository :
         @Param("postId") postId: Long,
     ): GlowCommunityPost?
 
+    @Query(
+        """
+        select p from GlowCommunityPost p
+        where p.id = :postId
+          and p.deletedAt is null
+          and not exists (select u.id from User u where u.id = p.userId and u.accountStatus = com.sleekydz86.idolglow.user.user.domain.UserAccountStatus.WITHDRAWN)
+        """,
+    )
+    fun findPublicById(
+        @Param("postId") postId: Long,
+    ): GlowCommunityPost?
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from GlowCommunityPost p where p.id = :postId and p.deletedAt is null")
     fun findActiveByIdForUpdate(
@@ -30,6 +42,7 @@ interface GlowCommunityPostJpaRepository :
         where p.deletedAt is null
           and p.blinded = false
           and (p.likeCount > 0 or p.commentCount > 0)
+          and not exists (select u.id from User u where u.id = p.userId and u.accountStatus = com.sleekydz86.idolglow.user.user.domain.UserAccountStatus.WITHDRAWN)
         order by
           case when p.likeCount >= p.commentCount then p.likeCount else p.commentCount end desc,
           case when p.likeCount >= p.commentCount then p.commentCount else p.likeCount end desc,
@@ -67,13 +80,20 @@ interface GlowCommunityPostJpaRepository :
         pageable: Pageable,
     ): List<GlowCommunityPost>
 
-    @Query("select p from GlowCommunityPost p where p.deletedAt is null and p.blinded = false")
+    @Query(
+        """
+        select p from GlowCommunityPost p
+        where p.deletedAt is null and p.blinded = false
+          and not exists (select u.id from User u where u.id = p.userId and u.accountStatus = com.sleekydz86.idolglow.user.user.domain.UserAccountStatus.WITHDRAWN)
+        """,
+    )
     fun findVisible(pageable: Pageable): List<GlowCommunityPost>
 
     @Query(
         """
         select p from GlowCommunityPost p
         where p.deletedAt is null and p.blinded = false
+          and not exists (select u.id from User u where u.id = p.userId and u.accountStatus = com.sleekydz86.idolglow.user.user.domain.UserAccountStatus.WITHDRAWN)
         order by (p.likeCount + p.commentCount) desc, p.createdAt desc, p.id desc
         """,
     )

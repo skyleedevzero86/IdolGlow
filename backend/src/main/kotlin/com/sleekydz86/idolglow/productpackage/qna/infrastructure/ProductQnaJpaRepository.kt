@@ -36,6 +36,7 @@ interface ProductQnaJpaRepository : JpaRepository<ProductQna, Long> {
         where u.id = q.authorUserId
           and q.productId = :productId
           and q.deletedAt is null
+          and u.accountStatus <> com.sleekydz86.idolglow.user.user.domain.UserAccountStatus.WITHDRAWN
         order by q.createdAt desc, q.id desc
         """,
     )
@@ -44,7 +45,19 @@ interface ProductQnaJpaRepository : JpaRepository<ProductQna, Long> {
         pageable: Pageable,
     ): List<ProductQnaRow>
 
-    fun countByProductIdAndDeletedAtIsNull(productId: Long): Long
+    @Query(
+        """
+        select count(q)
+        from ProductQna q, User u
+        where u.id = q.authorUserId
+          and q.productId = :productId
+          and q.deletedAt is null
+          and u.accountStatus <> com.sleekydz86.idolglow.user.user.domain.UserAccountStatus.WITHDRAWN
+        """,
+    )
+    fun countProductRows(
+        @Param("productId") productId: Long,
+    ): Long
 
     @Query(
         """

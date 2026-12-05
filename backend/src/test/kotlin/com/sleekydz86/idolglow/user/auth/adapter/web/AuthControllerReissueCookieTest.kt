@@ -13,6 +13,9 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.mock.web.MockHttpServletResponse
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.api.Assertions.assertEquals
 
 @DisplayName("리프레시 재발급 쿠키")
 class AuthControllerReissueCookieTest {
@@ -41,8 +44,8 @@ class AuthControllerReissueCookieTest {
         verify(exactly = 1) { refreshTokenCookieSupporter.expireAuthenticationCookies(response) }
     }
 
-    @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.EnumSource(
+    @ParameterizedTest
+    @EnumSource(
         value = AuthExceptionType::class,
         names = ["ACCOUNT_WITHDRAWN", "ACCOUNT_SUSPENDED", "ACCOUNT_REJECTED"],
     )
@@ -58,7 +61,7 @@ class AuthControllerReissueCookieTest {
             }
 
         // then
-        org.junit.jupiter.api.Assertions.assertEquals(type, thrown.getExceptionType())
+        assertEquals(type, thrown.getExceptionType())
         verify(exactly = 1) { refreshTokenCookieSupporter.expireAuthenticationCookies(response) }
     }
 

@@ -62,5 +62,7 @@ internal fun lockActiveComment(
     contentCommentPort: ContentCommentPort,
     commentId: Long,
 ): ContentComment =
-    contentCommentPort.findByIdForUpdate(commentId)?.takeUnless { it.isDeleted() }
+    contentCommentPort
+        .findByIdForUpdate(commentId, includeWithdrawnAuthor = false)
+        ?.takeUnless { it.isDeleted() }
         ?: throw CustomException(ContentCommentExceptionType.COMMENT_NOT_FOUND)

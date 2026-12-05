@@ -23,6 +23,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 
 @DisplayName("비밀번호 찾기")
 class PasswordRecoveryServiceTest {
@@ -102,4 +104,60 @@ class PasswordRecoveryServiceTest {
             }
         assertEquals(AuthExceptionType.UNAUTHENTICATED, exception.getExceptionType())
     }
+
+    @DisplayName("L2·N3 막힌 상태 회원은 비밀번호가 맞아도 상태별 오류로 거절하고 저장하지 않는다")
+    @ParameterizedTest(name = "{0} → {1}")
+    @CsvSource(
+        "WITHDRAWN,ACCOUNT_WITHDRAWN",
+        "SUSPENDED,ACCOUNT_SUSPENDED",
+        "REJECTED,ACCOUNT_REJECTED",
+    )
+    fun blockedAccountIsRejectedAfterPasswordMatches(
+        status: UserAccountStatus,
+        expected: AuthExceptionType,
+    ) {
+        // given
+        val rawPassword = "ValidPass!234"
+        val user = blockedUser(status, rawPassword)
+        every { userRepository.findByEmail("blocked@example.com") } returns user
+
+        // when
+        val exception =
+            assertThrows(CustomException::class.java) {
+                service.loginWithPassword("blocked@example.com", rawPassword)
+            }
+
+        // then
+        assertEquals(expected, exception.getExceptionType())
+        verify(exactly = 0) { userRepository.save(any()) }
+    }
+
+    @DisplayName("N3 탈퇴한 회원도 비밀번호가 틀리면 계정 오류가 아니라 UNAUTHENTICATED 다")
+    @Test
+    fun blockedAccountWithWrongPasswordIsUnauthenticated() {
+        // given
+        val user = blockedUser(UserAccountStatus.WITHDRAWN, "ValidPass!234")
+        every { userRepository.findByEmail("blocked@example.com") } returns user
+
+        // when
+        val exception =
+            assertThrows(CustomException::class.java) {
+                service.loginWithPassword("blocked@example.com", "WrongPass!234")
+            }
+
+        // then
+        assertEquals(AuthExceptionType.UNAUTHENTICATED, exception.getExceptionType())
+    }
+
+    private fun blockedUser(
+        status: UserAccountStatus,
+        rawPassword: String,
+    ) = User(
+        id = 12L,
+        email = "blocked@example.com",
+        nickname = Nickname.of("blocked"),
+        passwordHash = passwordEncoder.encode(rawPassword),
+        role = UserRole.USER,
+        accountStatus = status,
+    )
 }

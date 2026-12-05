@@ -17,22 +17,50 @@ interface ContentCommentJpaRepository : JpaRepository<ContentComment, Long> {
         @Param("id") id: Long,
     ): ContentComment?
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query(
+        """
+            select c from ContentComment c
+            where c.id = :id
+              and not exists (
+                select u.id from User u
+                where u.id = c.userId
+                  and u.accountStatus = com.sleekydz86.idolglow.user.user.domain.UserAccountStatus.WITHDRAWN
+              )
+        """,
+    )
+    fun findPublicByIdForUpdate(
+        @Param("id") id: Long,
+    ): ContentComment?
+
     @Query(
         value = """
             select c from ContentComment c
             where c.targetType = :targetType
               and c.targetKey = :targetKey
               and c.parentId is null
+              and not exists (select u.id from User u where u.id = c.userId and u.accountStatus = com.sleekydz86.idolglow.user.user.domain.UserAccountStatus.WITHDRAWN)
               and (c.deletedAt is null
-                or exists (select r.id from ContentComment r where r.rootId = c.id and r.deletedAt is null))
+                or exists (
+                  select r.id from ContentComment r
+                  where r.rootId = c.id
+                    and r.deletedAt is null
+                    and not exists (select ru.id from User ru where ru.id = r.userId and ru.accountStatus = com.sleekydz86.idolglow.user.user.domain.UserAccountStatus.WITHDRAWN)
+                ))
         """,
         countQuery = """
             select count(c) from ContentComment c
             where c.targetType = :targetType
               and c.targetKey = :targetKey
               and c.parentId is null
+              and not exists (select u.id from User u where u.id = c.userId and u.accountStatus = com.sleekydz86.idolglow.user.user.domain.UserAccountStatus.WITHDRAWN)
               and (c.deletedAt is null
-                or exists (select r.id from ContentComment r where r.rootId = c.id and r.deletedAt is null))
+                or exists (
+                  select r.id from ContentComment r
+                  where r.rootId = c.id
+                    and r.deletedAt is null
+                    and not exists (select ru.id from User ru where ru.id = r.userId and ru.accountStatus = com.sleekydz86.idolglow.user.user.domain.UserAccountStatus.WITHDRAWN)
+                ))
         """,
     )
     fun findThreadRoots(
@@ -41,7 +69,17 @@ interface ContentCommentJpaRepository : JpaRepository<ContentComment, Long> {
         pageable: Pageable,
     ): Page<ContentComment>
 
-    @Query("select c from ContentComment c where c.rootId in :rootIds")
+    @Query(
+        """
+            select c from ContentComment c
+            where c.rootId in :rootIds
+              and not exists (
+                select u.id from User u
+                where u.id = c.userId
+                  and u.accountStatus = com.sleekydz86.idolglow.user.user.domain.UserAccountStatus.WITHDRAWN
+              )
+        """,
+    )
     fun findAllByRootIdIn(
         @Param("rootIds") rootIds: Collection<Long>,
     ): List<ContentComment>

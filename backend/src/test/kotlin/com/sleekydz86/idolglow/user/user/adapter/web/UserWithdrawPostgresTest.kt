@@ -63,21 +63,18 @@ class UserWithdrawPostgresTest : PostgresIntegrationTest() {
 
     private fun bearer(user: User): String = "Bearer ${jwtProvider.generateToken(user.id, user.role).accessToken}"
 
-    @DisplayName("W1 토큰 없이 탈퇴를 요청하면 401 이다")
+    @DisplayName("W5 토큰 없이 탈퇴를 요청하면 401 UNAUTHENTICATED 다")
     @Test
     fun withdrawRequiresLogin() {
         // given
         val request = post("/users/withdraw")
 
         // when
-        val status =
-            mockMvc
-                .perform(request)
-                .andReturn()
-                .response.status
+        val result = mockMvc.perform(request)
 
         // then
-        assertEquals(UNAUTHORIZED, status)
+        result.andExpect(jsonPath("$.errorCode").value("UNAUTHENTICATED"))
+        assertEquals(UNAUTHORIZED, result.andReturn().response.status)
     }
 
     @DisplayName("W2·W5 사용 상태 회원이 탈퇴하면 204 이고 저장된 상태가 WITHDRAWN 이며 로그인 쿠키를 지운다")
@@ -168,10 +165,15 @@ class UserWithdrawPostgresTest : PostgresIntegrationTest() {
     fun lastActiveAdminGetsConflict() {
         // given
         val admin = persist(role = UserRole.ADMIN)
-        suspendOtherActiveAdmins(admin.id)
+        val suspended = suspendOtherActiveAdmins(admin.id)
 
         // when
-        val result = mockMvc.perform(post("/users/withdraw").header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+        val result =
+            try {
+                mockMvc.perform(post("/users/withdraw").header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+            } finally {
+                reapprove(suspended)
+            }
 
         // then
         result.andExpect(jsonPath("$.errorCode").value("WITHDRAW_BLOCKED_LAST_ADMIN"))
@@ -198,18 +200,27 @@ class UserWithdrawPostgresTest : PostgresIntegrationTest() {
         assertEquals(UserAccountStatus.WITHDRAWN, userRepository.findById(admin.id)?.accountStatus)
     }
 
-    private fun suspendOtherActiveAdmins(keepId: Long) {
+    private fun suspendOtherActiveAdmins(keepId: Long): List<Long> {
+        val suspended = mutableListOf<Long>()
         while (true) {
             val others =
                 userRepository
                     .findAllByAdminSearch(null, UserRole.ADMIN, UserAccountStatus.APPROVED, 0, ADMIN_PAGE)
                     .items
                     .filter { it.id != keepId }
-            if (others.isEmpty()) return
+            if (others.isEmpty()) return suspended
             others.forEach {
                 it.changeAccountStatus(UserAccountStatus.SUSPENDED)
                 userRepository.save(it)
+                suspended += it.id
             }
+        }
+    }
+
+    private fun reapprove(userIds: List<Long>) {
+        userIds.mapNotNull(userRepository::findById).forEach {
+            it.changeAccountStatus(UserAccountStatus.APPROVED)
+            userRepository.save(it)
         }
     }
 

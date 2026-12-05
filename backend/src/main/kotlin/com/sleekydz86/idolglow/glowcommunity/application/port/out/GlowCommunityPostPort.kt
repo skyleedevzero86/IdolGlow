@@ -9,7 +9,10 @@ import com.sleekydz86.idolglow.glowcommunity.domain.GlowCommunityPost
 interface GlowCommunityPostPort {
     fun save(post: GlowCommunityPost): GlowCommunityPost
 
-    fun findActiveById(postId: Long): GlowCommunityPost?
+    fun findActiveById(
+        postId: Long,
+        includeWithdrawnAuthor: Boolean = false,
+    ): GlowCommunityPost?
 
     fun findActiveByIdForUpdate(postId: Long): GlowCommunityPost?
 

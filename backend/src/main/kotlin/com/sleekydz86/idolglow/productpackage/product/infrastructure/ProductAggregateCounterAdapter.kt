@@ -29,4 +29,8 @@ class ProductAggregateCounterAdapter(
     override fun decreaseWishCountsOfUser(userId: Long) {
         productJpaRepository.subtractWishCountsOfUser(userId)
     }
+
+    override fun recountReviewsOfAuthor(userId: Long) {
+        productJpaRepository.recountReviewAggregatesOfAuthor(userId)
+    }
 }

@@ -26,7 +26,7 @@ class ProductQnaRepositoryImpl(
         size: Int,
     ): List<ProductQnaRow> = jpaRepository.findProductRows(productId, PageRequest.of(page, size))
 
-    override fun countProduct(productId: Long): Long = jpaRepository.countByProductIdAndDeletedAtIsNull(productId)
+    override fun countProduct(productId: Long): Long = jpaRepository.countProductRows(productId)
 
     override fun findPendingRows(
         keyword: String?,

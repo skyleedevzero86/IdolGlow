@@ -10,7 +10,10 @@ interface ContentCommentPort {
 
     fun findById(commentId: Long): ContentComment?
 
-    fun findByIdForUpdate(commentId: Long): ContentComment?
+    fun findByIdForUpdate(
+        commentId: Long,
+        includeWithdrawnAuthor: Boolean = true,
+    ): ContentComment?
 
     fun findAllByIds(commentIds: Collection<Long>): List<ContentComment>
 

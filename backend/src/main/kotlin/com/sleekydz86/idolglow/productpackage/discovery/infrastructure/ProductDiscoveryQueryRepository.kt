@@ -19,6 +19,9 @@ class ProductDiscoveryQueryRepository(
                 from products p
                 left join wishes w on w.product_id = p.id
                 left join product_reviews r on r.product_id = p.id and r.hidden_at is null
+                    and not exists (
+                        select 1 from users u where u.id = r.user_id and u.account_status = 'WITHDRAWN'
+                    )
                 group by p.id
                 order by count(distinct w.id) desc, coalesce(avg(r.rating), 0) desc, count(distinct r.id) desc, p.id desc
                 """.trimIndent(),
@@ -280,6 +283,11 @@ class ProductDiscoveryQueryRepository(
                     from ProductReview r
                     where r.product.id in :ids
                     and r.hiddenAt is null
+                    and not exists (
+                        select u.id from User u
+                        where u.id = r.userId
+                        and u.accountStatus = com.sleekydz86.idolglow.user.user.domain.UserAccountStatus.WITHDRAWN
+                    )
                     group by r.product.id
                     """.trimIndent(),
                 ).setParameter("ids", productIds)

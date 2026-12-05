@@ -191,4 +191,21 @@ class UserWithdrawalTest {
         assertEquals(UserExceptionType.ACCOUNT_STATUS_TRANSITION_NOT_ALLOWED, thrown.getExceptionType())
         assertEquals(UserAccountStatus.SUSPENDED, user.accountStatus)
     }
+
+    @DisplayName("S5 정지 상태 회원은 남은 예약이 있어도 예약 오류가 아니라 ACCOUNT_STATUS_TRANSITION_NOT_ALLOWED 다")
+    @Test
+    fun transitionIsCheckedBeforeWithdrawConditions() {
+        // given
+        val user = member(status = UserAccountStatus.SUSPENDED)
+        nothingBlocks()
+        every { reservationRepository.existsUpcomingByUserId(7L, any()) } returns true
+        every { userRepository.findById(7L) } returns user
+
+        // when
+        val thrown = assertThrows(CustomException::class.java) { service.withdraw(7L) }
+
+        // then
+        assertEquals(UserExceptionType.ACCOUNT_STATUS_TRANSITION_NOT_ALLOWED, thrown.getExceptionType())
+        assertEquals(UserAccountStatus.SUSPENDED, user.accountStatus)
+    }
 }

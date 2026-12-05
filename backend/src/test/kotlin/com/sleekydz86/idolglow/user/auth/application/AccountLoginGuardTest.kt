@@ -93,6 +93,35 @@ class AccountLoginGuardTest {
         verify(exactly = 0) { jwtProvider.generateToken(any(), any()) }
     }
 
+    @DisplayName("N4 이어진 소셜 계정이 없어도 이메일이 막힌 회원의 것이면 새 회원을 만들지 않고 거절한다")
+    @ParameterizedTest(name = "{0} → {1}")
+    @CsvSource(
+        "WITHDRAWN,ACCOUNT_WITHDRAWN",
+        "SUSPENDED,ACCOUNT_SUSPENDED",
+        "REJECTED,ACCOUNT_REJECTED",
+    )
+    fun emailOfBlockedMemberIsRejected(
+        status: UserAccountStatus,
+        expected: AuthExceptionType,
+    ) {
+        // given
+        every { userOAuthRepository.findByProviderAndProviderId(AuthProvider.GOOGLE, "g-new") } returns null
+        every { userRepository.findByEmail("b@test.com") } returns userIn(status)
+        every { userOAuthRepository.save(any()) } answers { firstArg() }
+        every { userRepository.findById(3L) } returns userIn(status)
+
+        // when
+        val thrown =
+            assertThrows(CustomException::class.java) {
+                authService.login(AuthProvider.GOOGLE, "g-new", "b@test.com")
+            }
+
+        // then
+        assertEquals(expected, thrown.getExceptionType())
+        verify(exactly = 0) { userRepository.saveAndFlush(any()) }
+        verify(exactly = 0) { jwtProvider.generateToken(any(), any()) }
+    }
+
     @DisplayName("N7 승인 대기와 사용 상태는 로그인 검사를 통과한다")
     @ParameterizedTest
     @EnumSource(value = UserAccountStatus::class, names = ["PENDING", "APPROVED"])

@@ -53,14 +53,16 @@ class LikeTargetAdapter(
     ): Long = jdbcTemplate.queryForObject(sql, params, Long::class.java) ?: 0L
 
     companion object {
+        private const val AUTHOR_NOT_WITHDRAWN =
+            "AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = t.user_id AND u.account_status = 'WITHDRAWN')"
         private const val PUBLISHED_ARTICLE_SQL =
             "SELECT COUNT(*) FROM idolglow_articles a JOIN idolglow_issues i ON i.id = a.issue_id " +
                 "WHERE i.slug = :issueSlug AND a.slug = :articleSlug AND i.issue_date <= :today"
         private const val EVENT_SQL =
             "SELECT COUNT(*) FROM event_source_ref WHERE source = :source AND source_id = :sourceId"
         private const val VISIBLE_REVIEW_SQL =
-            "SELECT COUNT(*) FROM product_reviews WHERE id = :id AND hidden_at IS NULL"
+            "SELECT COUNT(*) FROM product_reviews t WHERE t.id = :id AND t.hidden_at IS NULL $AUTHOR_NOT_WITHDRAWN"
         private const val ACTIVE_COMMENT_SQL =
-            "SELECT COUNT(*) FROM content_comments WHERE id = :id AND deleted_at IS NULL"
+            "SELECT COUNT(*) FROM content_comments t WHERE t.id = :id AND t.deleted_at IS NULL $AUTHOR_NOT_WITHDRAWN"
     }
 }

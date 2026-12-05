@@ -15,6 +15,8 @@ import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 
 @DisplayName("OAuth 로그인 성공 처리: 카카오 이메일 거절")
 class OAuth2SuccessHandlerKakaoTest {
@@ -57,8 +59,8 @@ class OAuth2SuccessHandlerKakaoTest {
     }
 
     @DisplayName("L8 막힌 상태 회원이면 쿠키 없이 콜백 주소에 계정 오류 코드를 붙여 보낸다")
-    @org.junit.jupiter.params.ParameterizedTest(name = "{0} → {1}")
-    @org.junit.jupiter.params.provider.CsvSource(
+    @ParameterizedTest(name = "{0} → {1}")
+    @CsvSource(
         "ACCOUNT_WITHDRAWN,account_withdrawn",
         "ACCOUNT_SUSPENDED,account_suspended",
         "ACCOUNT_REJECTED,account_rejected",
