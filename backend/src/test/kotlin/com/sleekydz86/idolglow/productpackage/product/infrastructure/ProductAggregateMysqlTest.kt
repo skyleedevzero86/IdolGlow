@@ -3,6 +3,7 @@ package com.sleekydz86.idolglow.productpackage.product.infrastructure
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
 import com.sleekydz86.idolglow.productpackage.product.domain.ProductAggregateCounter
 import com.sleekydz86.idolglow.productpackage.product.domain.ProductSort
+import com.sleekydz86.idolglow.review.domain.ProductReview
 import com.sleekydz86.idolglow.review.infrastructure.ProductReviewJpaRepository
 import com.sleekydz86.idolglow.support.MysqlIntegrationTest
 import com.sleekydz86.idolglow.user.user.domain.User
@@ -135,11 +136,43 @@ class ProductAggregateMysqlTest : MysqlIntegrationTest() {
         assertEquals(0L, wishCount(product.id))
     }
 
+    @DisplayName("V7 MySQL에서도 탈퇴 회원의 리뷰를 뺀 리뷰 수와 별점 합계로 다시 세고 되돌리면 원래 값이 된다")
+    @Test
+    fun recountExcludesWithdrawnAuthorOnMysql() {
+        // given
+        val product = productJpaRepository.saveAndFlush(Product(name = "다시 세기 $token", description = "집계 시험"))
+        val leaver = userJpaRepository.save(User.of(email = "lv$token@idolglow.test", nickname = "l${token.take(6)}"))
+        val stayer = userJpaRepository.save(User.of(email = "st$token@idolglow.test", nickname = "s${token.take(6)}"))
+        productReviewJpaRepository.save(ProductReview.of(product, leaver.id, LEAVER_RATING, "떠난 회원 리뷰 본문"))
+        productReviewJpaRepository.save(ProductReview.of(product, stayer.id, STAYER_RATING, "남은 회원 리뷰 본문"))
+
+        // when
+        jdbcTemplate.update("update users set account_status = 'WITHDRAWN' where id = ?", leaver.id)
+        transactionTemplate.executeWithoutResult { productAggregateCounter.recountReviewsOfAuthor(leaver.id) }
+        val hidden = reviewAggregate(product.id)
+        jdbcTemplate.update("update users set account_status = 'APPROVED' where id = ?", leaver.id)
+        transactionTemplate.executeWithoutResult { productAggregateCounter.recountReviewsOfAuthor(leaver.id) }
+        val restored = reviewAggregate(product.id)
+
+        // then
+        assertEquals(1L to STAYER_RATING.toLong(), hidden)
+        assertEquals(2L to (LEAVER_RATING + STAYER_RATING).toLong(), restored)
+    }
+
+    private fun reviewAggregate(productId: Long): Pair<Long, Long> =
+        jdbcTemplate.queryForObject(
+            "select review_count, rating_sum from products where id = ?",
+            { row, _ -> row.getLong(1) to row.getLong(2) },
+            productId,
+        )!!
+
     private fun wishCount(productId: Long): Long =
         jdbcTemplate.queryForObject("select wish_count from products where id = ?", Long::class.java, productId)!!
 
     companion object {
         private const val USERS: Int = 20
+        private const val LEAVER_RATING: Int = 5
+        private const val STAYER_RATING: Int = 4
         private const val WAIT_SECONDS: Long = 60
         private const val WISH_ROWS_SQL: String = "select count(*) from wishes where product_id = ?"
     }

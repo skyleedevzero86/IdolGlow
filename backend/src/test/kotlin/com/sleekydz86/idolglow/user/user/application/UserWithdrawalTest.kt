@@ -3,6 +3,7 @@ package com.sleekydz86.idolglow.user.user.application
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.UserExceptionType
 import com.sleekydz86.idolglow.payment.application.MembershipQuery
+import com.sleekydz86.idolglow.productpackage.product.domain.ProductAggregateCounter
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationRepository
 import com.sleekydz86.idolglow.user.user.domain.User
 import com.sleekydz86.idolglow.user.user.domain.UserAccountStatus
@@ -24,7 +25,8 @@ class UserWithdrawalTest {
     private val reservationRepository = mockk<ReservationRepository>()
     private val membershipQuery = mockk<MembershipQuery>()
     private val guard = UserWithdrawalGuard(userRepository, reservationRepository, membershipQuery)
-    private val service = UserWithdrawalService(userRepository, guard)
+    private val aggregateCounter = mockk<ProductAggregateCounter>(relaxed = true)
+    private val service = UserWithdrawalService(userRepository, guard, aggregateCounter)
 
     private fun member(
         role: UserRole = UserRole.USER,
@@ -58,6 +60,7 @@ class UserWithdrawalTest {
         // then
         assertEquals(UserAccountStatus.WITHDRAWN, user.accountStatus)
         verify(exactly = 1) { userRepository.save(user) }
+        verify(exactly = 1) { aggregateCounter.recountReviewsOfAuthor(7L) }
     }
 
     @DisplayName("W7·G1 앞으로 이용할 예약이 있으면 WITHDRAW_BLOCKED_BY_RESERVATION 이고 상태는 그대로다")
@@ -207,5 +210,20 @@ class UserWithdrawalTest {
         // then
         assertEquals(UserExceptionType.ACCOUNT_STATUS_TRANSITION_NOT_ALLOWED, thrown.getExceptionType())
         assertEquals(UserAccountStatus.SUSPENDED, user.accountStatus)
+    }
+
+    @DisplayName("V7 G6 조건에 걸려 탈퇴가 거절되면 리뷰 집계를 다시 세지 않는다")
+    @Test
+    fun blockedWithdrawalDoesNotRecount() {
+        // given
+        nothingBlocks()
+        every { reservationRepository.existsUpcomingByUserId(7L, any()) } returns true
+        every { userRepository.findById(7L) } returns member()
+
+        // when
+        assertThrows(CustomException::class.java) { service.withdraw(7L) }
+
+        // then
+        verify(exactly = 0) { aggregateCounter.recountReviewsOfAuthor(any()) }
     }
 }

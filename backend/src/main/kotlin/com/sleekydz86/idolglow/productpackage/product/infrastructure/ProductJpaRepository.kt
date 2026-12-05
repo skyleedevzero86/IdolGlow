@@ -52,10 +52,14 @@ interface ProductJpaRepository : JpaRepository<Product, Long> {
     @Query(
         value =
             "UPDATE products SET " +
-                "review_count = (SELECT COUNT(*) FROM product_reviews r WHERE r.product_id = products.id AND r.hidden_at IS NULL " +
-                "AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = r.user_id AND u.account_status = 'WITHDRAWN')), " +
-                "rating_sum = (SELECT COALESCE(SUM(r.rating), 0) FROM product_reviews r WHERE r.product_id = products.id AND r.hidden_at IS NULL " +
-                "AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = r.user_id AND u.account_status = 'WITHDRAWN')) " +
+                "review_count = (SELECT COUNT(*) FROM product_reviews r " +
+                "WHERE r.product_id = products.id AND r.hidden_at IS NULL " +
+                "AND NOT EXISTS (SELECT 1 FROM users u " +
+                "WHERE u.id = r.user_id AND u.account_status = 'WITHDRAWN')), " +
+                "rating_sum = (SELECT COALESCE(SUM(r.rating), 0) FROM product_reviews r " +
+                "WHERE r.product_id = products.id AND r.hidden_at IS NULL " +
+                "AND NOT EXISTS (SELECT 1 FROM users u " +
+                "WHERE u.id = r.user_id AND u.account_status = 'WITHDRAWN')) " +
                 "WHERE id IN (SELECT pr.product_id FROM product_reviews pr WHERE pr.user_id = :userId)",
         nativeQuery = true,
     )
