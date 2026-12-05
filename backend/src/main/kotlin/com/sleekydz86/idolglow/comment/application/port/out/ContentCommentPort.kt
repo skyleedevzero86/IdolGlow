@@ -18,7 +18,10 @@ interface ContentCommentPort {
         includeWithdrawnAuthor: Boolean = true,
     ): ContentComment?
 
-    fun findAllByIds(commentIds: Collection<Long>): List<ContentComment>
+    fun findAllByIds(
+        commentIds: Collection<Long>,
+        includeWithdrawnAuthor: Boolean = true,
+    ): List<ContentComment>
 
     fun findThreadRoots(
         target: ContentCommentTarget,

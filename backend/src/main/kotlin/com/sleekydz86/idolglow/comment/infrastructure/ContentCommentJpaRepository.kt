@@ -26,6 +26,21 @@ interface ContentCommentJpaRepository : JpaRepository<ContentComment, Long> {
         @Param("id") id: Long,
     ): ContentComment?
 
+    @Query(
+        """
+            select c from ContentComment c
+            where c.id in :ids
+              and not exists (
+                select u.id from User u
+                where u.id = c.userId
+                  and u.accountStatus = com.sleekydz86.idolglow.user.user.domain.UserAccountStatus.WITHDRAWN
+              )
+        """,
+    )
+    fun findPublicByIdIn(
+        @Param("ids") ids: Collection<Long>,
+    ): List<ContentComment>
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from ContentComment c where c.id = :id")
     fun findByIdForUpdate(

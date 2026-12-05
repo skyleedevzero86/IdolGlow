@@ -152,6 +152,27 @@ class ContentCommentWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(1L, page.totalElements)
     }
 
+    @DisplayName("V16 내 댓글 목록에서 탈퇴 회원인 부모 댓글의 내용은 지워진 댓글 문구로 바뀌고 되돌리면 다시 나온다")
+    @Test
+    fun myReviewsHideWithdrawnParentExcerpt() {
+        // given
+        val key = key()
+        val leaver = member()
+        val stayer = member()
+        val root = write(leaver, key, "떠난 회원 댓글")
+        write(stayer, key, "남은 회원 답글", root.id)
+
+        // when
+        setStatus(leaver, "WITHDRAWN")
+        val hidden = commentUseCase.findMyReviews(stayer.id, OffsetPageRequest.of(0, PAGE_SIZE)).items.single()
+        setStatus(leaver, "APPROVED")
+        val restored = commentUseCase.findMyReviews(stayer.id, OffsetPageRequest.of(0, PAGE_SIZE)).items.single()
+
+        // then
+        assertEquals(listOf("삭제된 댓글입니다", true), listOf(hidden.parentExcerpt, hidden.parentDeleted))
+        assertEquals(listOf("떠난 회원 댓글", false), listOf(restored.parentExcerpt, restored.parentDeleted))
+    }
+
     private fun page(key: String): OffsetPageResult<ContentCommentResult> =
         commentUseCase.findComments(
             ContentCommentTarget(ContentTargetType.ARTICLE, key),

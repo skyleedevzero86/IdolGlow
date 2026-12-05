@@ -35,8 +35,15 @@ class ContentCommentAdapter(
             contentCommentJpaRepository.findPublicByIdForUpdate(commentId)
         }
 
-    override fun findAllByIds(commentIds: Collection<Long>): List<ContentComment> =
-        if (commentIds.isEmpty()) emptyList() else contentCommentJpaRepository.findAllById(commentIds)
+    override fun findAllByIds(
+        commentIds: Collection<Long>,
+        includeWithdrawnAuthor: Boolean,
+    ): List<ContentComment> =
+        when {
+            commentIds.isEmpty() -> emptyList()
+            includeWithdrawnAuthor -> contentCommentJpaRepository.findAllById(commentIds)
+            else -> contentCommentJpaRepository.findPublicByIdIn(commentIds)
+        }
 
     override fun findThreadRoots(
         target: ContentCommentTarget,
