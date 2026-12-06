@@ -1187,6 +1187,8 @@ type OpenReservationSlot {
     memberOpenAt: String!
     publicOpenAt: String!
     totalPrice: String!
+    memberPrice: String!
+    membershipApplied: Boolean!
 }
 
 type SurveyAutoPick {

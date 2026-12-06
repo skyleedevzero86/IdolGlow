@@ -38,15 +38,17 @@ class TranslationQueryService(
                 .groupBy { it.type }
                 .flatMap { (type, items) -> contentTranslationPort.findByTargets(type, items.map { it.key }) }
                 .groupBy { TranslationTarget(it.contentType, it.contentKey) }
+        val hidden = hiddenTargets(distinct.filter { it in rows })
         var enqueueBudget = props.lazyEnqueueLimit
         return distinct.map { target ->
             val targetRows = rows[target].orEmpty()
             val served =
                 order.firstNotNullOfOrNull { locale -> targetRows.firstOrNull { it.locale == locale && it.servable } }
             when {
+                target in hidden -> original(target, requestedLocale)
                 served != null -> translated(target, requestedLocale, served)
                 targetRows.any { it.status == TranslationStatus.PENDING } -> pending(target, requestedLocale)
-                targetRows.isEmpty() && enqueueBudget > 0 -> {
+                targetRows.all { it.retiredForSource } && enqueueBudget > 0 -> {
                     enqueueBudget -= 1
                     if (enqueueFromView(target)) pending(target, requestedLocale) else original(target, requestedLocale)
                 }
@@ -54,6 +56,12 @@ class TranslationQueryService(
             }
         }
     }
+
+    private fun hiddenTargets(targets: List<TranslationTarget>): Set<TranslationTarget> =
+        targets
+            .filterNot { it.type.official }
+            .filter { sourcePort.load(it.type, it.key)?.publicVisible != true }
+            .toSet()
 
     private fun enqueueFromView(target: TranslationTarget): Boolean {
         val source =

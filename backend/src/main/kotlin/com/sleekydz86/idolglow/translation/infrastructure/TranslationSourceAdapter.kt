@@ -146,14 +146,14 @@ class TranslationSourceAdapter(
                     type,
                     key,
                     mapOf("title" to rs.getString("title"), "content" to rs.getString("content_markdown")),
-                    !rs.getBoolean("blinded") && rs.getTimestamp("deleted_at") == null,
+                    rs.openToPublic(),
                 )
             TranslationContentType.CONTENT_COMMENT ->
                 SourceContent.of(
                     type,
                     key,
                     mapOf("content" to rs.getString("content_markdown")),
-                    !rs.getBoolean("blinded") && rs.getTimestamp("deleted_at") == null,
+                    rs.openToPublic(),
                 )
             TranslationContentType.NOTICE, TranslationContentType.EVENT ->
                 throw IllegalStateException("문서 원문은 문서 저장소에서 읽어야 합니다. type=$type")
@@ -165,9 +165,11 @@ class TranslationSourceAdapter(
             TranslationContentType.PRODUCT -> "SELECT id, name, description, precautions FROM products WHERE id = :id"
             TranslationContentType.ARTICLE -> ARTICLE_SELECT + ARTICLE_BY_SLUG
             TranslationContentType.GLOW_COMMUNITY_POST ->
-                "SELECT id, title, content_markdown, blinded, deleted_at FROM glow_community_posts WHERE id = :id"
+                "SELECT c.id, c.title, c.content_markdown, c.blinded, c.deleted_at, $AUTHOR_STATUS " +
+                    "FROM glow_community_posts c WHERE c.id = :id"
             TranslationContentType.CONTENT_COMMENT ->
-                "SELECT id, content_markdown, blinded, deleted_at FROM content_comments WHERE id = :id"
+                "SELECT c.id, c.content_markdown, c.blinded, c.deleted_at, $AUTHOR_STATUS " +
+                    "FROM content_comments c WHERE c.id = :id"
             TranslationContentType.NOTICE, TranslationContentType.EVENT ->
                 throw IllegalStateException("문서 원문은 문서 저장소에서 읽어야 합니다. type=$type")
         }
@@ -196,6 +198,8 @@ class TranslationSourceAdapter(
 
     companion object {
         private const val NOTICE_MARKER = "notice-board"
+        private const val AUTHOR_STATUS =
+            "(SELECT u.account_status FROM users u WHERE u.id = c.user_id) AS author_status"
         private val TAGS_TYPE = object : TypeReference<List<String>>() {}
         private const val ARTICLE_SELECT =
             "SELECT a.id, i.slug AS issue_slug, a.slug AS article_slug, a.title, a.kicker, a.summary, i.issue_date " +
@@ -207,3 +211,10 @@ class TranslationSourceAdapter(
                 "WHERE publication_status = :published ORDER BY updated_at DESC, id LIMIT :limit OFFSET :offset"
     }
 }
+
+private const val WITHDRAWN_STATUS = "WITHDRAWN"
+
+private fun ResultSet.openToPublic(): Boolean =
+    !getBoolean("blinded") &&
+        getTimestamp("deleted_at") == null &&
+        getString("author_status") != WITHDRAWN_STATUS

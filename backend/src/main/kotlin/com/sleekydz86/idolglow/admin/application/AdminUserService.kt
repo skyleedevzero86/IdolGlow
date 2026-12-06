@@ -4,7 +4,6 @@ import com.sleekydz86.idolglow.admin.application.dto.AdminUserPageResult
 import com.sleekydz86.idolglow.admin.application.dto.AdminUserSummaryResult
 import com.sleekydz86.idolglow.admin.application.mapper.AdminUserResultMapper
 import com.sleekydz86.idolglow.productpackage.admin.application.AdminAuditService
-import com.sleekydz86.idolglow.productpackage.product.domain.ProductAggregateCounter
 import com.sleekydz86.idolglow.user.auth.domain.UserOAuthRepository
 import com.sleekydz86.idolglow.user.user.application.UserWithdrawalGuard
 import com.sleekydz86.idolglow.user.user.domain.UserAccountStatus
@@ -21,7 +20,7 @@ class AdminUserService(
     private val userOAuthRepository: UserOAuthRepository,
     private val adminAuditService: AdminAuditService,
     private val userWithdrawalGuard: UserWithdrawalGuard,
-    private val productAggregateCounter: ProductAggregateCounter,
+    private val accountStatusChangeEffects: AccountStatusChangeEffects,
 ) {
     fun findUsers(
         keyword: String?,
@@ -98,14 +97,12 @@ class AdminUserService(
         }
         user.moveAccountStatus(accountStatus)
         val saved = userRepository.save(user)
-        if (UserAccountStatus.WITHDRAWN in setOf(previous, accountStatus)) {
-            productAggregateCounter.recountReviewsOfAuthor(saved.id)
-        }
+        val effects = accountStatusChangeEffects.apply(saved.id, previous, accountStatus)
         adminAuditService.log(
             "USER_STATUS_UPDATE",
             "USER",
             saved.id,
-            "from=${previous.name} to=${saved.accountStatus.name}",
+            "from=${previous.name} to=${saved.accountStatus.name}$effects",
         )
         return AdminUserResultMapper.toSummary(saved, userOAuthRepository.findAllByUserId(saved.id))
     }

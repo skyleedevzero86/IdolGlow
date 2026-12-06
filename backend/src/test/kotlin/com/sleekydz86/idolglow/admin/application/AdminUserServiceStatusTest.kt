@@ -2,6 +2,8 @@ package com.sleekydz86.idolglow.admin.application
 
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.UserExceptionType
+import com.sleekydz86.idolglow.glowcommunity.domain.CommunityCommentCounter
+import com.sleekydz86.idolglow.payment.domain.BlockedAccountBilling
 import com.sleekydz86.idolglow.productpackage.admin.application.AdminAuditService
 import com.sleekydz86.idolglow.productpackage.product.domain.ProductAggregateCounter
 import com.sleekydz86.idolglow.user.auth.domain.UserOAuthRepository
@@ -27,8 +29,16 @@ class AdminUserServiceStatusTest {
     private val adminAuditService = mockk<AdminAuditService>(relaxed = true)
     private val guard = mockk<UserWithdrawalGuard>(relaxed = true)
     private val aggregateCounter = mockk<ProductAggregateCounter>(relaxed = true)
+    private val commentCounter = mockk<CommunityCommentCounter>(relaxed = true)
+    private val blockedAccountBilling = mockk<BlockedAccountBilling>(relaxed = true)
     private val service =
-        AdminUserService(userRepository, userOAuthRepository, adminAuditService, guard, aggregateCounter)
+        AdminUserService(
+            userRepository,
+            userOAuthRepository,
+            adminAuditService,
+            guard,
+            AccountStatusChangeEffects(aggregateCounter, commentCounter, blockedAccountBilling),
+        )
 
     private fun stored(status: UserAccountStatus): User {
         val user = User(id = 9L, email = "u@test.com", nickname = Nickname.of("target"), accountStatus = status)
@@ -38,7 +48,7 @@ class AdminUserServiceStatusTest {
         return user
     }
 
-    @DisplayName("M2·R1 상태를 바꾸면 USER_STATUS_UPDATE 기록에 이전 상태와 새 상태를 남긴다")
+    @DisplayName("M2·R1·B6 정지로 바꾸면 USER_STATUS_UPDATE 기록에 이전 상태와 새 상태, 구독 멈춤 여부를 남긴다")
     @Test
     fun recordsFromAndTo() {
         // given
@@ -50,7 +60,9 @@ class AdminUserServiceStatusTest {
         // then
         assertEquals(UserAccountStatus.SUSPENDED, user.accountStatus)
         assertEquals(UserAccountStatus.SUSPENDED, result.accountStatus)
-        verify(exactly = 1) { adminAuditService.log("USER_STATUS_UPDATE", "USER", 9L, "from=APPROVED to=SUSPENDED") }
+        val detail = "from=APPROVED to=SUSPENDED subscriptionPaused=false"
+        verify(exactly = 1) { adminAuditService.log("USER_STATUS_UPDATE", "USER", 9L, detail) }
+        verify(exactly = 1) { blockedAccountBilling.pauseAutoRenewal(9L) }
     }
 
     @DisplayName("S3·R3 같은 상태로 바꾸면 저장도 기록도 하지 않는다")
@@ -137,5 +149,6 @@ class AdminUserServiceStatusTest {
 
         // then
         verify(exactly = times) { aggregateCounter.recountReviewsOfAuthor(9L) }
+        verify(exactly = times) { commentCounter.recountCommentsOfAuthor(9L) }
     }
 }

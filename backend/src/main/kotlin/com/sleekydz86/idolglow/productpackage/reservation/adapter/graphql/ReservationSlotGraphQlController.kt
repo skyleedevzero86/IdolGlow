@@ -36,6 +36,8 @@ data class OpenReservationSlotGraphQlResponse(
     val memberOpenAt: String,
     val publicOpenAt: String,
     val totalPrice: String,
+    val memberPrice: String,
+    val membershipApplied: Boolean,
 ) {
     companion object {
         fun from(slot: OpenReservationSlotResponse) =
@@ -49,6 +51,8 @@ data class OpenReservationSlotGraphQlResponse(
                 memberOpenAt = slot.memberOpenAt.toString(),
                 publicOpenAt = slot.publicOpenAt.toString(),
                 totalPrice = slot.totalPrice.asGraphQlNumber(),
+                memberPrice = slot.memberPrice.asGraphQlNumber(),
+                membershipApplied = slot.membershipApplied,
             )
     }
 }

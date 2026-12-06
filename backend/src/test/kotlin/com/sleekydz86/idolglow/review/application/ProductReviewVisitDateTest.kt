@@ -43,6 +43,7 @@ class ProductReviewVisitDateTest {
             imageEventPublisher,
             productAggregateCounter,
             earlyMorningInSeoul,
+            mockk(relaxed = true),
         )
 
     @DisplayName("한국 시간 새벽 3시 30분에 어제 방문한 예약의 리뷰를 받는다 (R17)")

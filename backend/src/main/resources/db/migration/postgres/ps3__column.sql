@@ -1151,6 +1151,9 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS joined_at TIMESTAMP(6) NULL;
 -- 최근 가입 회원과 기간별 신규 가입 수를 찾을 때 쓴다
 CREATE INDEX IF NOT EXISTS idx_users_joined_at ON users (joined_at);
 
+-- 사용 상태 관리자 수를 셀 때 관리자 행만 잠그려고 쓴다
+CREATE INDEX IF NOT EXISTS idx_users_role_account_status ON users (role, account_status);
+
 -- 신규 방문자 수를 날짜로 셀 때 쓴다
 CREATE INDEX IF NOT EXISTS idx_site_visitors_first_visit ON site_visitors (first_visit_date);
 

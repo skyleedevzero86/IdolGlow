@@ -86,7 +86,8 @@ enum class UserExceptionType(
 
     WITHDRAW_BLOCKED_BY_SUBSCRIPTION(
         "WITHDRAW_BLOCKED_BY_SUBSCRIPTION",
-        "이용 중인 이용권이 있어 탈퇴할 수 없습니다. 이용 기간이 끝난 뒤 다시 시도해 주세요.",
+        "이용 중인 이용권이 있어 탈퇴할 수 없습니다. " +
+            "자동 갱신 중이면 먼저 해지 예약을 하고, 이용 기간이 끝난 뒤 다시 시도해 주세요.",
         CONFLICT,
     ),
 

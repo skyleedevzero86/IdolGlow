@@ -24,6 +24,7 @@ import com.sleekydz86.idolglow.payment.infrastructure.TossBillingDueClaimReposit
 import com.sleekydz86.idolglow.payment.infrastructure.TossBillingMethodJpaRepository
 import com.sleekydz86.idolglow.payment.infrastructure.TossBillingSubscriptionJpaRepository
 import com.sleekydz86.idolglow.payment.infrastructure.TossPaymentsApiClient
+import com.sleekydz86.idolglow.user.user.application.ActiveAccountGuard
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Lazy
 import org.springframework.dao.DataIntegrityViolationException
@@ -46,6 +47,7 @@ class TossBillingService(
     private val dueClaimRepository: TossBillingDueClaimRepository,
     private val billingChargeExecutor: BillingChargeExecutor,
     private val billingKeyDeletionService: BillingKeyDeletionService,
+    private val activeAccountGuard: ActiveAccountGuard,
     @Lazy private val self: TossBillingService,
     @param:Value("\${app.frontend-base-url:http://localhost:3000}")
     private val frontendBaseUrl: String,
@@ -97,6 +99,7 @@ class TossBillingService(
         userId: Long,
         request: IssueTossBillingKeyRequest,
     ): TossBillingMethodResponse {
+        activeAccountGuard.assertActive(userId)
         val saved = self.persistBillingKey(userId, request)
         val resumedId = self.resumePausedSubscription(userId, saved.id)
         if (resumedId != null) {
@@ -225,6 +228,7 @@ class TossBillingService(
         userId: Long,
         request: StartTossBillingSubscriptionRequest,
     ): Long {
+        activeAccountGuard.assertActive(userId)
         requireEnabled()
         val method =
             resolveDefaultMethod(userId)
@@ -290,6 +294,7 @@ class TossBillingService(
 
     @Transactional
     fun withdrawCancelSubscription(userId: Long): TossBillingSubscriptionResponse {
+        activeAccountGuard.assertActive(userId)
         val subscription =
             subscriptionRepository.findByUserIdAndPlanCode(userId, PLAN_MONTHLY)
                 ?: throw IllegalArgumentException("구독 정보가 없습니다.")
@@ -317,6 +322,7 @@ class TossBillingService(
         chargeId: Long,
         request: RetryTossBillingChargeRequest,
     ): TossBillingChargeResponse {
+        activeAccountGuard.assertActive(userId)
         val method = self.prepareRetryContext(userId, chargeId, request)
         billingChargeExecutor.retryFailedCharge(chargeId, method)
         return self.chargeResponse(chargeId)

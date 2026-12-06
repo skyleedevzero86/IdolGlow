@@ -16,6 +16,7 @@ import com.sleekydz86.idolglow.review.domain.ProductReview
 import com.sleekydz86.idolglow.review.domain.ProductReviewRepository
 import com.sleekydz86.idolglow.review.domain.ReviewContribution
 import com.sleekydz86.idolglow.review.domain.ReviewRating
+import com.sleekydz86.idolglow.user.user.application.ActiveAccountGuard
 import jakarta.persistence.EntityNotFoundException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -30,11 +31,13 @@ class ProductReviewCommandService(
     private val imageEventPublisher: ImageEventPublisher,
     private val productAggregateCounter: ProductAggregateCounter,
     private val productEventCalendar: ProductEventCalendar,
+    private val activeAccountGuard: ActiveAccountGuard,
 ) {
     fun createReview(
         command: CreateProductReviewCommand,
         images: List<ReviewImageFile> = emptyList(),
     ): ProductReview {
+        activeAccountGuard.assertActive(command.userId)
         val product = loadProduct(command.productId)
         ensureNotReviewed(product.id, command.userId)
 
@@ -96,6 +99,7 @@ class ProductReviewCommandService(
         command: UpdateProductReviewCommand,
         images: List<ReviewImageFile>? = null,
     ): ProductReview {
+        activeAccountGuard.assertActive(command.userId)
         val review = findProductByReviewId(command.reviewId)
         review.validateOwner(userId = command.userId, productId = command.productId)
         val before = review.contribution()
@@ -121,6 +125,7 @@ class ProductReviewCommandService(
         reviewId: Long,
         userId: Long,
     ) {
+        activeAccountGuard.assertActive(userId)
         val review = findProductByReviewId(reviewId)
         review.validateOwner(userId = userId, productId = productId)
         deleteImages(reviewId)

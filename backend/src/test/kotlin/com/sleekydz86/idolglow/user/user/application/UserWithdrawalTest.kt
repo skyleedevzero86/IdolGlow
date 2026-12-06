@@ -2,12 +2,13 @@ package com.sleekydz86.idolglow.user.user.application
 
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.UserExceptionType
+import com.sleekydz86.idolglow.glowcommunity.domain.CommunityCommentCounter
 import com.sleekydz86.idolglow.payment.application.MembershipQuery
 import com.sleekydz86.idolglow.productpackage.product.domain.ProductAggregateCounter
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationRepository
 import com.sleekydz86.idolglow.user.user.domain.User
 import com.sleekydz86.idolglow.user.user.domain.UserAccountStatus
-import com.sleekydz86.idolglow.user.user.domain.UserAdminPage
+import com.sleekydz86.idolglow.user.user.domain.UserHeadcountLock
 import com.sleekydz86.idolglow.user.user.domain.UserRepository
 import com.sleekydz86.idolglow.user.user.domain.vo.Nickname
 import com.sleekydz86.idolglow.user.user.domain.vo.UserRole
@@ -24,19 +25,21 @@ class UserWithdrawalTest {
     private val userRepository = mockk<UserRepository>()
     private val reservationRepository = mockk<ReservationRepository>()
     private val membershipQuery = mockk<MembershipQuery>()
-    private val guard = UserWithdrawalGuard(userRepository, reservationRepository, membershipQuery)
+    private val headcountLock = mockk<UserHeadcountLock>()
+    private val guard = UserWithdrawalGuard(reservationRepository, membershipQuery, headcountLock)
     private val aggregateCounter = mockk<ProductAggregateCounter>(relaxed = true)
-    private val service = UserWithdrawalService(userRepository, guard, aggregateCounter)
+    private val commentCounter = mockk<CommunityCommentCounter>(relaxed = true)
+    private val service = UserWithdrawalService(userRepository, guard, aggregateCounter, commentCounter)
 
     private fun member(
         role: UserRole = UserRole.USER,
         status: UserAccountStatus = UserAccountStatus.APPROVED,
     ) = User(id = 7L, email = "m@test.com", nickname = Nickname.of("member"), role = role, accountStatus = status)
 
-    private fun activeAdmins(count: Long) {
+    private fun activeAdmins(count: Int) {
         every {
-            userRepository.findAllByAdminSearch(null, UserRole.ADMIN, UserAccountStatus.APPROVED, 0, 1)
-        } returns UserAdminPage(items = emptyList(), totalElements = count, totalPages = 1, hasNext = false)
+            headcountLock.lockIdsByRoleAndAccountStatus(UserRole.ADMIN, UserAccountStatus.APPROVED)
+        } returns List(count) { 7L + it }
     }
 
     private fun nothingBlocks() {
@@ -61,6 +64,7 @@ class UserWithdrawalTest {
         assertEquals(UserAccountStatus.WITHDRAWN, user.accountStatus)
         verify(exactly = 1) { userRepository.save(user) }
         verify(exactly = 1) { aggregateCounter.recountReviewsOfAuthor(7L) }
+        verify(exactly = 1) { commentCounter.recountCommentsOfAuthor(7L) }
     }
 
     @DisplayName("W7·G1 앞으로 이용할 예약이 있으면 WITHDRAW_BLOCKED_BY_RESERVATION 이고 상태는 그대로다")
@@ -225,5 +229,6 @@ class UserWithdrawalTest {
 
         // then
         verify(exactly = 0) { aggregateCounter.recountReviewsOfAuthor(any()) }
+        verify(exactly = 0) { commentCounter.recountCommentsOfAuthor(any()) }
     }
 }

@@ -6,16 +6,16 @@ import com.sleekydz86.idolglow.payment.application.MembershipQuery
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationRepository
 import com.sleekydz86.idolglow.user.user.domain.User
 import com.sleekydz86.idolglow.user.user.domain.UserAccountStatus
-import com.sleekydz86.idolglow.user.user.domain.UserRepository
+import com.sleekydz86.idolglow.user.user.domain.UserHeadcountLock
 import com.sleekydz86.idolglow.user.user.domain.vo.UserRole
 import org.springframework.stereotype.Component
 import java.time.LocalDate
 
 @Component
 class UserWithdrawalGuard(
-    private val userRepository: UserRepository,
     private val reservationRepository: ReservationRepository,
     private val membershipQuery: MembershipQuery,
+    private val userHeadcountLock: UserHeadcountLock,
 ) {
     fun assertCanWithdraw(
         user: User,
@@ -41,10 +41,8 @@ class UserWithdrawalGuard(
         if (user.role != UserRole.ADMIN || user.accountStatus != UserAccountStatus.APPROVED) {
             return false
         }
-        val activeAdmins =
-            userRepository
-                .findAllByAdminSearch(null, UserRole.ADMIN, UserAccountStatus.APPROVED, 0, 1)
-                .totalElements
-        return activeAdmins <= 1
+        val activeAdminIds =
+            userHeadcountLock.lockIdsByRoleAndAccountStatus(UserRole.ADMIN, UserAccountStatus.APPROVED)
+        return user.id in activeAdminIds && activeAdminIds.size <= 1
     }
 }

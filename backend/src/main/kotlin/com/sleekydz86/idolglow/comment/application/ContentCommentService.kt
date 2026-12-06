@@ -105,9 +105,10 @@ class ContentCommentService(
         if (!comment.isOwnedBy(viewer.userId) && !viewer.admin) {
             throw CustomException(ContentCommentExceptionType.NOT_COMMENT_OWNER)
         }
+        val counted = contentCommentPort.findById(commentId, includeWithdrawnAuthor = false) != null
         comment.delete(LocalDateTime.now())
         contentCommentPort.save(comment)
-        policies[comment.targetType]?.commentRemoved(comment.targetKey)
+        if (counted) policies[comment.targetType]?.commentRemoved(comment.targetKey)
     }
 
     @Transactional(readOnly = true)

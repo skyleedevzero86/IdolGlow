@@ -1680,6 +1680,25 @@ EXECUTE users_joined_at_index_stmt;
 
 DEALLOCATE PREPARE users_joined_at_index_stmt;
 
+-- 사용 상태 관리자 수를 셀 때 관리자 행만 잠그려고 쓴다
+SET @add_users_role_status_index := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_users_role_account_status ON users (role, account_status)',
+        'SELECT 1'
+    )
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'users'
+      AND index_name = 'idx_users_role_account_status'
+);
+
+PREPARE users_role_status_index_stmt FROM @add_users_role_status_index;
+
+EXECUTE users_role_status_index_stmt;
+
+DEALLOCATE PREPARE users_role_status_index_stmt;
+
 -- ----------------------------------------------------------------------------
 -- [A3] products — 이벤트 예약 판매
 -- ----------------------------------------------------------------------------
