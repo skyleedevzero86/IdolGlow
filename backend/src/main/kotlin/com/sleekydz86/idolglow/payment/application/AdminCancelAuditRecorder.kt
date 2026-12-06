@@ -35,6 +35,28 @@ class AdminCancelAuditRecorder(
         }
     }
 
+    fun recordRefundRetry(
+        paymentId: Long,
+        refund: PaymentRefund,
+    ) {
+        guarded(ACTION_REFUND_RETRY, paymentId) {
+            val detail = "refundId=${refund.id} ${refundResult(refund)}"
+            adminAuditService.log(ACTION_REFUND_RETRY, TARGET_PAYMENT, paymentId, detail)
+        }
+    }
+
+    fun recordRefundRetryFailed(
+        paymentId: Long,
+        error: RuntimeException,
+    ) {
+        guarded(ACTION_REFUND_RETRY_FAILED, paymentId) {
+            val refund = paymentRefundJpaRepository.findAllByPaymentIdOrderByCreatedAtDesc(paymentId).firstOrNull()
+            val refundId = refund?.id ?: REFUND_NONE
+            val detail = "refundId=$refundId ${refundResult(refund)} reason=${error.message.orEmpty()}"
+            adminAuditService.log(ACTION_REFUND_RETRY_FAILED, TARGET_PAYMENT, paymentId, detail)
+        }
+    }
+
     private fun guarded(
         actionCode: String,
         targetId: Long,
@@ -64,6 +86,8 @@ class AdminCancelAuditRecorder(
     companion object {
         const val ACTION_PAYMENT_CANCEL = "PAYMENT_CANCEL"
         const val ACTION_RESERVATION_CANCEL = "RESERVATION_CANCEL"
+        const val ACTION_REFUND_RETRY = "PAYMENT_REFUND_RETRY"
+        const val ACTION_REFUND_RETRY_FAILED = "PAYMENT_REFUND_RETRY_FAILED"
         const val TARGET_PAYMENT = "PAYMENT"
         const val TARGET_RESERVATION = "RESERVATION"
         const val REFUND_NONE = "NONE"

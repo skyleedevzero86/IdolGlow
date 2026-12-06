@@ -2,6 +2,7 @@ package com.sleekydz86.idolglow.review.application
 
 import com.sleekydz86.idolglow.image.application.ImageEventPublisher
 import com.sleekydz86.idolglow.image.domain.vo.ImageAggregateType
+import com.sleekydz86.idolglow.productpackage.product.application.ProductEventCalendar
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
 import com.sleekydz86.idolglow.productpackage.product.domain.ProductAggregateCounter
 import com.sleekydz86.idolglow.productpackage.product.domain.ProductRepository
@@ -19,7 +20,6 @@ import jakarta.persistence.EntityNotFoundException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 @Transactional
 @Service
@@ -29,6 +29,7 @@ class ProductReviewCommandService(
     private val reservationRepository: ReservationRepository,
     private val imageEventPublisher: ImageEventPublisher,
     private val productAggregateCounter: ProductAggregateCounter,
+    private val productEventCalendar: ProductEventCalendar,
 ) {
     fun createReview(
         command: CreateProductReviewCommand,
@@ -42,16 +43,17 @@ class ProductReviewCommandService(
                 reservationId = command.reservationId,
                 productId = command.productId,
                 userId = command.userId,
+                today = productEventCalendar.today(),
             )
         require(!productReviewRepository.existsByReservationId(reservation.id)) {
             "이 예약으로 이미 리뷰가 등록되었습니다."
         }
 
         val review =
-            ProductReview(
+            ProductReview.of(
                 product = product,
                 userId = command.userId,
-                rating = ReviewRating.of(command.rating),
+                ratingScore = command.rating,
                 content = command.content,
                 reservationId = reservation.id,
             )
@@ -66,11 +68,11 @@ class ProductReviewCommandService(
         reservationId: Long,
         productId: Long,
         userId: Long,
+        today: LocalDate,
     ): Reservation {
         val r =
             reservationRepository.findByIdWithSlotAndProduct(reservationId)
                 ?: throw EntityNotFoundException("예약을 찾을 수 없습니다: $reservationId")
-        val today = LocalDate.now(ZoneOffset.UTC)
         r.validateOwner(userId)
         require(r.reservationSlot.product.id == productId) { "예약이 해당 상품과 일치하지 않습니다." }
         require(r.status == ReservationStatus.BOOKED) { "확정된 예약만 리뷰를 작성할 수 있습니다." }

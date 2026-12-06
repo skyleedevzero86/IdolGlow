@@ -95,6 +95,8 @@ type Query {
     adminWishCategories: [WishCategory!]!
     productQnas(productId: ID!, page: Int): ProductQnaPage!
     adminPendingProductQnas(page: Int, keyword: String): AdminProductQnaPage!
+    adminEventMatchConflicts(page: Int = 1): AdminEventMatchConflictPage!
+    adminEventMatchComparison(left: String!, right: String!): AdminEventMatchComparison!
 }
 
 type EventContent {
@@ -1378,6 +1380,33 @@ type AdminCommentReport {
     deleted: Boolean!
     lastReportedAt: String!
     reasons: [String!]!
+}
+
+type AdminEventMatchConflict {
+    source: String!
+    contentId: String!
+    title: String!
+    startDate: String
+    endDate: String
+    venue: String
+    matchStatus: String!
+    globalId: String
+}
+
+type AdminEventMatchConflictPage {
+    items: [AdminEventMatchConflict!]!
+    totalCount: Int!
+    page: Int!
+    size: Int!
+}
+
+type AdminEventMatchComparison {
+    left: AdminEventMatchConflict!
+    right: AdminEventMatchConflict!
+    sameNormalizedTitle: Boolean!
+    periodsOverlap: Boolean!
+    sameVenue: Boolean!
+    reason: String!
 }
 
 type AdminCommentReportPage {

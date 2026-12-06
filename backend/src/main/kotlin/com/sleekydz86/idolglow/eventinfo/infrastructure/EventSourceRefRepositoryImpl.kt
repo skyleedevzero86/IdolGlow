@@ -3,6 +3,7 @@ package com.sleekydz86.idolglow.eventinfo.infrastructure
 import com.sleekydz86.idolglow.eventinfo.application.port.out.EventSourceRefPort
 import com.sleekydz86.idolglow.eventinfo.domain.EventMatchStatus
 import com.sleekydz86.idolglow.eventinfo.domain.EventSourceRef
+import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Repository
 
 @Repository
@@ -38,6 +39,19 @@ class EventSourceRefRepositoryImpl(
         } else {
             eventSourceRefJpaRepository.findByMatchStatusIn(statuses)
         }
+
+    override fun countByMatchStatusIn(statuses: Collection<EventMatchStatus>): Long =
+        eventSourceRefJpaRepository.countByMatchStatusIn(statuses)
+
+    override fun findPageByMatchStatusIn(
+        statuses: Collection<EventMatchStatus>,
+        pageIndex: Int,
+        size: Int,
+    ): List<EventSourceRef> =
+        eventSourceRefJpaRepository.findByMatchStatusInOrderBySourceAscSourceIdAsc(
+            statuses,
+            PageRequest.of(pageIndex, size),
+        )
 
     override fun findAll(): List<EventSourceRef> = eventSourceRefJpaRepository.findAll()
 }

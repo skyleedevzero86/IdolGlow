@@ -26,5 +26,13 @@ interface EventSourceRefPort {
 
     fun findByMatchStatusIn(statuses: Collection<EventMatchStatus>): List<EventSourceRef>
 
+    fun countByMatchStatusIn(statuses: Collection<EventMatchStatus>): Long
+
+    fun findPageByMatchStatusIn(
+        statuses: Collection<EventMatchStatus>,
+        pageIndex: Int,
+        size: Int,
+    ): List<EventSourceRef>
+
     fun findAll(): List<EventSourceRef>
 }

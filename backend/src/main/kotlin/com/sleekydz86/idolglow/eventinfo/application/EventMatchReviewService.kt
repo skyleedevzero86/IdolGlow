@@ -33,6 +33,18 @@ class EventMatchReviewService(
         return eventSourceRefPort.findByMatchStatusIn(OPEN).map(::view)
     }
 
+    fun listConflictPage(page: Int): EventMatchConflictPage {
+        requireAdmin()
+        require(page >= 1) { "쪽 번호는 1 이상이어야 합니다. page=$page" }
+        val items = eventSourceRefPort.findPageByMatchStatusIn(OPEN, page - 1, PAGE_SIZE).map(::view)
+        return EventMatchConflictPage(
+            items = items,
+            totalCount = eventSourceRefPort.countByMatchStatusIn(OPEN),
+            page = page,
+            size = PAGE_SIZE,
+        )
+    }
+
     fun compare(
         leftTarget: String,
         rightTarget: String,
@@ -133,6 +145,7 @@ class EventMatchReviewService(
 
     companion object {
         private val OPEN = listOf(EventMatchStatus.CANDIDATE, EventMatchStatus.CONFLICT)
+        private const val PAGE_SIZE = 20
 
         private fun clipLimit(): Int = (2 shl 2) * (2 shl 2) * (2 shl 1)
     }

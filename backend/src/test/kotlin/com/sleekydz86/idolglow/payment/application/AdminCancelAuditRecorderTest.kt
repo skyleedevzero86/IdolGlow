@@ -2,6 +2,8 @@ package com.sleekydz86.idolglow.payment.application
 
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.auth.AuthExceptionType
+import com.sleekydz86.idolglow.payment.domain.PaymentRefund
+import com.sleekydz86.idolglow.payment.domain.PaymentRefundStatus
 import com.sleekydz86.idolglow.payment.infrastructure.PaymentRefundJpaRepository
 import com.sleekydz86.idolglow.productpackage.admin.application.AdminAuditService
 import io.mockk.every
@@ -76,5 +78,62 @@ class AdminCancelAuditRecorderTest {
 
         // then
         verify(exactly = 0) { adminAuditService.log(any(), any(), any(), any()) }
+    }
+
+    @DisplayName("K4 환불 재시도 기록은 내용에 환불 ID 와 재시도 뒤 환불 상태를 담는다")
+    @Test
+    fun refundRetryAuditContainsRefundIdAndStatus() {
+        // given
+        val refund = mockk<PaymentRefund>()
+        every { refund.id } returns 5L
+        every { refund.status } returns PaymentRefundStatus.PENDING
+        every { adminAuditService.log(any(), any(), any(), any()) } returns Unit
+
+        // when
+        recorder.recordRefundRetry(7L, refund)
+
+        // then
+        verify(exactly = 1) {
+            adminAuditService.log("PAYMENT_REFUND_RETRY", "PAYMENT", 7L, "refundId=5 refund=PENDING")
+        }
+    }
+
+    @DisplayName("K5 환불 재시도 실패 기록은 내용에 거절 사유를 담는다")
+    @Test
+    fun refundRetryFailureAuditContainsReason() {
+        // given
+        every { paymentRefundJpaRepository.findAllByPaymentIdOrderByCreatedAtDesc(7L) } returns emptyList()
+        every { adminAuditService.log(any(), any(), any(), any()) } returns Unit
+
+        // when
+        recorder.recordRefundRetryFailed(7L, IllegalStateException("재시도할 실패 환불 이력이 없습니다."))
+
+        // then
+        verify(exactly = 1) {
+            adminAuditService.log(
+                "PAYMENT_REFUND_RETRY_FAILED",
+                "PAYMENT",
+                7L,
+                "refundId=NONE refund=NONE reason=재시도할 실패 환불 이력이 없습니다.",
+            )
+        }
+    }
+
+    @DisplayName("K7 환불 재시도 기록 저장이 실패해도 예외를 올리지 않는다")
+    @Test
+    fun refundRetryAuditFailureIsSwallowed() {
+        // given
+        val refund = mockk<PaymentRefund>()
+        every { refund.id } returns 5L
+        every { refund.status } returns PaymentRefundStatus.SUCCEEDED
+        every { paymentRefundJpaRepository.findAllByPaymentIdOrderByCreatedAtDesc(7L) } returns emptyList()
+        every { adminAuditService.log(any(), any(), any(), any()) } throws DataAccessResourceFailureException("저장 실패")
+
+        // when
+        assertDoesNotThrow { recorder.recordRefundRetry(7L, refund) }
+        assertDoesNotThrow { recorder.recordRefundRetryFailed(7L, IllegalStateException("거절")) }
+
+        // then
+        verify(exactly = 2) { adminAuditService.log(any(), any(), any(), any()) }
     }
 }

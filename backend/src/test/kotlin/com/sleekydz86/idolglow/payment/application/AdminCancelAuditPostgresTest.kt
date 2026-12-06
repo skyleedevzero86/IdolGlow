@@ -1,7 +1,9 @@
 package com.sleekydz86.idolglow.payment.application
 
 import com.ninjasquad.springmockk.MockkBean
+import com.sleekydz86.idolglow.payment.domain.PaymentRefundStatus
 import com.sleekydz86.idolglow.payment.domain.PaymentStatus
+import com.sleekydz86.idolglow.payment.infrastructure.TossApiResponse
 import com.sleekydz86.idolglow.payment.infrastructure.TossPaymentsApiClient
 import com.sleekydz86.idolglow.productpackage.admin.application.AdminReservationService
 import com.sleekydz86.idolglow.productpackage.reservation.application.ReservationCancelFacade
@@ -33,6 +35,9 @@ class AdminCancelAuditPostgresTest : PostgresIntegrationTest() {
 
     @Autowired
     private lateinit var adminReservationService: AdminReservationService
+
+    @Autowired
+    private lateinit var adminPaymentRefundRetryService: AdminPaymentRefundRetryService
 
     @Autowired
     private lateinit var reservationCancelFacade: ReservationCancelFacade
@@ -130,6 +135,112 @@ class AdminCancelAuditPostgresTest : PostgresIntegrationTest() {
         assertEquals(emptyList<String>(), auditDetails("RESERVATION_CANCEL", "RESERVATION", paid.reservationId))
         assertEquals(emptyList<String>(), auditDetails("PAYMENT_CANCEL", "PAYMENT", paid.paymentId))
     }
+
+    @DisplayName("K4·K8 실패한 환불을 관리자가 재시도하면 PAYMENT_REFUND_RETRY 를 남기고 내용에 새 환불 ID 와 상태만 담는다")
+    @Test
+    fun adminRefundRetryWritesAudit() {
+        // given
+        val paid = paidReservation()
+        every { tossPaymentsApiClient.cancel(any(), any(), any(), any()) } throws IllegalStateException("환불 호출 실패")
+        loginAsAdmin(paid.userId)
+        adminPaymentService.cancelPayment(paid.paymentId, "첫 취소")
+        jdbcTemplate.update("update payment_refunds set status = 'FAILED' where payment_id = ?", paid.paymentId)
+        every { tossPaymentsApiClient.getPayment(paid.paymentKey) } returns TossApiResponse(0, null, null)
+
+        // when
+        val retried = adminPaymentRefundRetryService.retry(paid.paymentId)
+
+        // then
+        assertEquals(PaymentRefundStatus.PENDING, retried.status)
+        assertEquals(listOf("FAILED", "PENDING"), refundStatuses(paid.paymentId))
+        assertEquals(
+            listOf("refundId=${retried.id} refund=PENDING"),
+            auditDetails("PAYMENT_REFUND_RETRY", "PAYMENT", paid.paymentId),
+        )
+        assertEquals(emptyList<String>(), auditDetails("PAYMENT_REFUND_RETRY_FAILED", "PAYMENT", paid.paymentId))
+        assertFalse(auditDetails("PAYMENT_REFUND_RETRY", "PAYMENT", paid.paymentId).single().contains(paid.paymentKey))
+    }
+
+    @DisplayName("K5 환불 이력이 없는 결제를 재시도하면 거절하고 PAYMENT_REFUND_RETRY_FAILED 를 남기며 결제는 그대로다")
+    @Test
+    fun adminRefundRetryWithoutRefundWritesFailureAudit() {
+        // given
+        val paid = paidReservation()
+        loginAsAdmin(paid.userId)
+
+        // when
+        val error = assertThrows<IllegalStateException> { adminPaymentRefundRetryService.retry(paid.paymentId) }
+
+        // then
+        assertEquals("재시도할 실패 환불 이력이 없습니다.", error.message)
+        assertEquals(PaymentStatus.SUCCEEDED.name, paymentStatus(paid.paymentId))
+        assertEquals(emptyList<String>(), refundStatuses(paid.paymentId))
+        assertEquals(
+            listOf("refundId=NONE refund=NONE reason=재시도할 실패 환불 이력이 없습니다."),
+            auditDetails("PAYMENT_REFUND_RETRY_FAILED", "PAYMENT", paid.paymentId),
+        )
+        assertEquals(emptyList<String>(), auditDetails("PAYMENT_REFUND_RETRY", "PAYMENT", paid.paymentId))
+    }
+
+    @DisplayName("K5 재시도 준비가 끝난 뒤 예외가 나면 실패 기록에 새 환불 ID 와 그 상태를 담는다")
+    @Test
+    fun adminRefundRetryFailingAfterPrepareWritesRefundState() {
+        // given
+        val paid = paidReservation()
+        every { tossPaymentsApiClient.cancel(any(), any(), any(), any()) } throws IllegalStateException("환불 호출 실패")
+        loginAsAdmin(paid.userId)
+        adminPaymentService.cancelPayment(paid.paymentId, "첫 취소")
+        jdbcTemplate.update("update payment_refunds set status = 'FAILED' where payment_id = ?", paid.paymentId)
+        every { tossPaymentsApiClient.getPayment(paid.paymentKey) } throws IllegalStateException("조회 실패")
+
+        // when
+        val error = assertThrows<IllegalStateException> { adminPaymentRefundRetryService.retry(paid.paymentId) }
+
+        // then
+        assertEquals("조회 실패", error.message)
+        assertEquals(listOf("FAILED", "PENDING"), refundStatuses(paid.paymentId))
+        assertEquals(
+            listOf("refundId=${latestRefundId(paid.paymentId)} refund=PENDING reason=조회 실패"),
+            auditDetails("PAYMENT_REFUND_RETRY_FAILED", "PAYMENT", paid.paymentId),
+        )
+        assertEquals(emptyList<String>(), auditDetails("PAYMENT_REFUND_RETRY", "PAYMENT", paid.paymentId))
+    }
+
+    @DisplayName("K5 환불 결과를 기다리는 결제를 재시도하면 거절하고 환불을 더 만들지 않으며 실패 기록에 기다리는 환불을 담는다")
+    @Test
+    fun adminRefundRetryWhilePendingIsRejected() {
+        // given
+        val paid = paidReservation()
+        every { tossPaymentsApiClient.cancel(any(), any(), any(), any()) } throws IllegalStateException("환불 호출 실패")
+        loginAsAdmin(paid.userId)
+        adminPaymentService.cancelPayment(paid.paymentId, "첫 취소")
+
+        // when
+        val error = assertThrows<IllegalStateException> { adminPaymentRefundRetryService.retry(paid.paymentId) }
+
+        // then
+        assertEquals("이미 환불 결과를 기다리는 중입니다.", error.message)
+        assertEquals(listOf("PENDING"), refundStatuses(paid.paymentId))
+        assertEquals(PaymentStatus.REFUNDING.name, paymentStatus(paid.paymentId))
+        assertEquals(
+            listOf("refundId=${latestRefundId(paid.paymentId)} refund=PENDING reason=이미 환불 결과를 기다리는 중입니다."),
+            auditDetails("PAYMENT_REFUND_RETRY_FAILED", "PAYMENT", paid.paymentId),
+        )
+    }
+
+    private fun latestRefundId(paymentId: Long): Long =
+        jdbcTemplate.queryForObject(
+            "select max(id) from payment_refunds where payment_id = ?",
+            Long::class.java,
+            paymentId,
+        )!!
+
+    private fun refundStatuses(paymentId: Long): List<String> =
+        jdbcTemplate.queryForList(
+            "select status from payment_refunds where payment_id = ? order by id",
+            String::class.java,
+            paymentId,
+        )
 
     private fun paidReservation(): PaidReservation {
         val user = fixture.persistUser()
