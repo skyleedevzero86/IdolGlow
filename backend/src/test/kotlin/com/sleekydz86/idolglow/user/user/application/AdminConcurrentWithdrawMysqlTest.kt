@@ -89,7 +89,11 @@ class AdminConcurrentWithdrawMysqlTest : MysqlIntegrationTest() {
         assertEquals(1, activeAdminCount())
         assertEquals(
             "WITHDRAWN",
-            jdbcTemplate.queryForObject("select account_status from users where id = ?", String::class.java, leaving.id),
+            jdbcTemplate.queryForObject(
+                "select account_status from users where id = ?",
+                String::class.java,
+                leaving.id,
+            ),
         )
     }
 

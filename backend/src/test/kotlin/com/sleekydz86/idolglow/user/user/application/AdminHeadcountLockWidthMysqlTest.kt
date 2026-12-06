@@ -41,7 +41,11 @@ class AdminHeadcountLockWidthMysqlTest : MysqlIntegrationTest() {
         val holder =
             pool.submit<List<Long>> {
                 transactionTemplate.execute {
-                    val ids = userHeadcountLock.lockIdsByRoleAndAccountStatus(UserRole.ADMIN, UserAccountStatus.APPROVED)
+                    val ids =
+                        userHeadcountLock.lockIdsByRoleAndAccountStatus(
+                            UserRole.ADMIN,
+                            UserAccountStatus.APPROVED,
+                        )
                     locked.countDown()
                     release.await(WAIT_SECONDS, TimeUnit.SECONDS)
                     ids
