@@ -1,5 +1,7 @@
 package com.sleekydz86.idolglow.idolglowissue.application.dto
 
+import com.sleekydz86.idolglow.idolglowissue.domain.ArchiveGroup
+import com.sleekydz86.idolglow.idolglowissue.domain.ArchiveSubMenu
 import com.sleekydz86.idolglow.idolglowissue.domain.IssueCategory
 import java.time.LocalDate
 
@@ -16,6 +18,9 @@ data class RankedIdolGlowArticle(
     val tags: List<String>,
     val likeCount: Long,
     val viewerCount: Long,
+    val archiveGroup: ArchiveGroup? = null,
+    val archiveSubMenu: ArchiveSubMenu? = null,
+    val archiveMembersOnly: Boolean = false,
 ) {
     val contentKey: String
         get() = "$issueSlug/$articleSlug"

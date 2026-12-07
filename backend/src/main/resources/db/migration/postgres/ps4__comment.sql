@@ -2190,3 +2190,19 @@ COMMENT ON COLUMN archive_dead_letter.reprocessed_at IS '다시 처리한 시각
 COMMENT ON COLUMN archive_dead_letter.created_at IS '행 생성 시각';
 COMMENT ON COLUMN archive_dead_letter.updated_at IS '행 수정 시각';
 COMMENT ON INDEX idx_archive_dead_letter_pending IS '다시 처리하지 않은 실패 건 조회용';
+
+COMMENT ON TABLE archive_course_details IS '아카이브 추천 강좌 상세. 글 하나에 하나이고 글을 지우면 함께 지움';
+COMMENT ON COLUMN archive_course_details.id IS '아카이브 추천 강좌 상세 PK';
+COMMENT ON COLUMN archive_course_details.article_id IS 'idolglow_articles.id. 글 하나에 하나';
+COMMENT ON COLUMN archive_course_details.fee IS '수강료(원). 0 이상 2,000,000,000 이하';
+COMMENT ON COLUMN archive_course_details.capacity IS '정원. 앞뒤 공백을 뺀 1~200자';
+COMMENT ON COLUMN archive_course_details.class_time IS '시간. 앞뒤 공백을 뺀 1~200자';
+COMMENT ON COLUMN archive_course_details.place IS '장소. 앞뒤 공백을 뺀 1~200자';
+COMMENT ON COLUMN archive_course_details.supplies IS '준비물. 앞뒤 공백을 뺀 1~200자';
+COMMENT ON COLUMN archive_course_details.intro IS '소개. 마크다운, 20,000자 이하';
+COMMENT ON COLUMN archive_course_details.weeks IS '주차별 구성. JSON 배열, 1~24개';
+COMMENT ON COLUMN archive_course_details.cautions IS '주의사항. JSON 배열, 0~20개';
+COMMENT ON COLUMN archive_course_details.tips IS '팁. JSON 배열, 0~20개';
+COMMENT ON COLUMN archive_course_details.faqs IS '자주 묻는 질문. 질문과 답의 JSON 배열, 0~20개';
+COMMENT ON COLUMN archive_course_details.created_at IS '행 생성 시각';
+COMMENT ON COLUMN archive_course_details.updated_at IS '행 수정 시각';

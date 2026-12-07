@@ -97,6 +97,12 @@ class IdolGlowArticle(
         return true
     }
 
+    fun touchArchive(): Boolean {
+        if (archiveGroup == null) return false
+        archiveVersion += 1
+        return true
+    }
+
     fun removeFromArchive(): Boolean {
         if (archiveGroup == null) return false
         archiveGroup = null

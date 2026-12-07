@@ -2149,3 +2149,24 @@ CREATE TABLE IF NOT EXISTS archive_dead_letter (
     updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
     CONSTRAINT uk_archive_dead_letter_consumer_event UNIQUE (consumer_name, event_id)
 ) COMMENT='아카이브 변경 실패 목록. 처리기가 반영하지 못한 변경';
+
+-- 아카이브 추천 강좌 상세. 글 하나에 하나이고 글을 지우면 함께 지움
+CREATE TABLE IF NOT EXISTS archive_course_details (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '아카이브 추천 강좌 상세 PK',
+    article_id BIGINT NOT NULL COMMENT 'idolglow_articles.id. 글 하나에 하나',
+    fee BIGINT NOT NULL COMMENT '수강료(원). 0 이상 2,000,000,000 이하',
+    capacity VARCHAR(200) NOT NULL COMMENT '정원. 앞뒤 공백을 뺀 1~200자',
+    class_time VARCHAR(200) NOT NULL COMMENT '시간. 앞뒤 공백을 뺀 1~200자',
+    place VARCHAR(200) NOT NULL COMMENT '장소. 앞뒤 공백을 뺀 1~200자',
+    supplies VARCHAR(200) NOT NULL COMMENT '준비물. 앞뒤 공백을 뺀 1~200자',
+    intro MEDIUMTEXT NOT NULL COMMENT '소개. 마크다운, 20,000자 이하',
+    weeks MEDIUMTEXT NOT NULL COMMENT '주차별 구성. JSON 배열, 1~24개',
+    cautions MEDIUMTEXT NOT NULL COMMENT '주의사항. JSON 배열, 0~20개',
+    tips MEDIUMTEXT NOT NULL COMMENT '팁. JSON 배열, 0~20개',
+    faqs MEDIUMTEXT NOT NULL COMMENT '자주 묻는 질문. 질문과 답의 JSON 배열, 0~20개',
+    created_at DATETIME(6) NOT NULL COMMENT '행 생성 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_archive_course_details_article UNIQUE (article_id),
+    CONSTRAINT fk_archive_course_details_article FOREIGN KEY (article_id) REFERENCES idolglow_articles (id) ON DELETE CASCADE,
+    CONSTRAINT chk_archive_course_details_fee CHECK (fee BETWEEN 0 AND 2000000000)
+) COMMENT='아카이브 추천 강좌 상세. 글 하나에 하나이고 글을 지우면 함께 지움';

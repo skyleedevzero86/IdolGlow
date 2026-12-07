@@ -5,6 +5,7 @@ import com.sleekydz86.idolglow.global.support.OffsetPageRequest
 import com.sleekydz86.idolglow.global.support.OffsetPageResult
 import com.sleekydz86.idolglow.idolglowissue.application.IdolGlowArticleRankingUseCase
 import com.sleekydz86.idolglow.idolglowissue.application.dto.PublicRankedArticleResponse
+import com.sleekydz86.idolglow.idolglowissue.domain.ArchiveArticleFilter
 import com.sleekydz86.idolglow.idolglowissue.domain.IdolGlowArticleSort
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -24,18 +25,22 @@ class IdolGlowArticleController(
         summary = "발행된 웹진 기사 카드 목록",
         description =
             "로그인 없이 볼 수 있습니다. sort 는 latest(발행일 최신), popular(좋아요 수 + 본 회원 수), " +
-                "likes(좋아요 수) 입니다.",
+                "likes(좋아요 수) 입니다. archiveGroup 을 주면 그 아카이브 묶음의 글만, " +
+                "archiveSubMenu 까지 주면 그 하위 메뉴의 글만 줍니다.",
     )
     @GetMapping
     fun findArticles(
         @RequestParam(defaultValue = "latest") sort: String,
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "$DEFAULT_PAGE_SIZE") size: Int,
+        @RequestParam(required = false) archiveGroup: String?,
+        @RequestParam(required = false) archiveSubMenu: String?,
     ): OffsetPageResult<PublicRankedArticleResponse> =
         idolglowArticleRankingUseCase.findArticles(
             IdolGlowArticleSort.fromCode(sort),
             OffsetPageRequest.of(page, size),
             authenticatedPrincipalResolver.resolveOrNull()?.userId,
+            ArchiveArticleFilter.of(archiveGroup, archiveSubMenu),
         )
 
     companion object {

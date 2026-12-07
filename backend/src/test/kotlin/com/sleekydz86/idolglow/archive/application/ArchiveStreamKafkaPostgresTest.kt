@@ -149,6 +149,31 @@ class ArchiveStreamKafkaPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, deadLetterCount())
     }
 
+    @DisplayName("V6 정리는 보낸 지 7일이 지난 변경 기록만 지우고 보내지 못한 기록은 오래돼도 남긴다")
+    @Test
+    fun cleanupRemovesOnlyOldSentRows() {
+        // given
+        jdbcTemplate.execute(SHEDLOCK_DDL)
+        val old = sentOutboxId("오래전에 보낸 학교")
+        val recent = sentOutboxId("엿새 전에 보낸 학교")
+        val unsent = sentOutboxId("보내지 못한 학교")
+        jdbcTemplate.update("update archive_outbox set sent_at = now() - interval '8 days' where id = ?", old)
+        jdbcTemplate.update("update archive_outbox set sent_at = now() - interval '6 days' where id = ?", recent)
+        jdbcTemplate.update(
+            "update archive_outbox set sent_at = null, created_at = now() - interval '30 days' where id = ?",
+            unsent,
+        )
+
+        // when
+        archiveOutboxRelay.cleanup()
+
+        // then
+        assertEquals(
+            listOf(recent, unsent),
+            jdbcTemplate.queryForList("select id from archive_outbox order by id", Long::class.java),
+        )
+    }
+
     @DisplayName("O1 Kafka 가 내려가 있어도 등록은 성공하고 변경 기록은 남았다가 다시 올라오면 전달된다")
     @Test
     fun keepsChangesWhileKafkaIsDown() {
@@ -239,6 +264,17 @@ class ArchiveStreamKafkaPostgresTest : PostgresIntegrationTest() {
         // then
         assertEquals(1, unsentWhileLocked)
         assertEquals(0, unsentCount())
+    }
+
+    private fun sentOutboxId(schoolName: String): Long {
+        val schoolId = archiveSchoolAdminService.createSchool(ArchiveSchoolFixtures.input().copy(name = schoolName)).id
+        archiveOutboxRelay.relayOnce()
+        awaitProjection(schoolId, version = 1)
+        return jdbcTemplate.queryForObject(
+            "select id from archive_outbox where target_type = 'SCHOOL' and target_id = ?",
+            Long::class.java,
+            schoolId,
+        )!!
     }
 
     private fun clean() {
