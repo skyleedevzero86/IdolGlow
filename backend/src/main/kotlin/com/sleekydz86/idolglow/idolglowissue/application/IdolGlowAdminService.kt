@@ -29,6 +29,7 @@ class IdolGlowAdminService(
     private val idolglowIssueRepository: IdolGlowIssueRepository,
     private val idolglowArticleRepository: IdolGlowArticleRepository,
     private val adminAuditService: AdminAuditService,
+    private val idolGlowArticleChangeTracker: IdolGlowArticleChangeTracker,
 ) : IdolGlowAdminUseCase {
     override fun findIssues(
         page: Int,
@@ -145,6 +146,9 @@ class IdolGlowAdminService(
         val issue = getIssueEntity(issueSlug)
         val issueId = issue.id
         val detail = "slug=${issue.slug}, volume=${issue.volume}"
+        issue.articles.forEach { article ->
+            idolGlowArticleChangeTracker.track(article) { article.removeFromArchive() }
+        }
         idolglowIssueRepository.delete(issue)
 
         adminAuditService.log(
@@ -191,10 +195,12 @@ class IdolGlowAdminService(
         val article = getArticleEntity(issue, articleSlug)
         val nextSlug = generateArticleSlug(issue, command.title, article.id)
 
-        article.update(
-            slug = nextSlug,
-            draft = command.toDraft(issue),
-        )
+        idolGlowArticleChangeTracker.track(article) {
+            article.update(
+                slug = nextSlug,
+                draft = command.toDraft(issue),
+            )
+        }
 
         adminAuditService.log(
             actionCode = "IDOLGLOW_ARTICLE_UPDATE",
@@ -213,6 +219,7 @@ class IdolGlowAdminService(
     ) {
         val issue = getIssueEntity(issueSlug)
         val article = getArticleEntity(issue, articleSlug)
+        idolGlowArticleChangeTracker.track(article) { article.removeFromArchive() }
         idolglowArticleRepository.delete(article)
 
         adminAuditService.log(

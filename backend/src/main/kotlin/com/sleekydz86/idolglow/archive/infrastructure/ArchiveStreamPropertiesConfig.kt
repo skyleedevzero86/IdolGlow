@@ -1,0 +1,9 @@
+package com.sleekydz86.idolglow.archive.infrastructure
+
+import com.sleekydz86.idolglow.archive.application.ArchiveStreamProperties
+import org.springframework.boot.context.properties.EnableConfigurationProperties
+import org.springframework.context.annotation.Configuration
+
+@Configuration
+@EnableConfigurationProperties(ArchiveStreamProperties::class)
+class ArchiveStreamPropertiesConfig

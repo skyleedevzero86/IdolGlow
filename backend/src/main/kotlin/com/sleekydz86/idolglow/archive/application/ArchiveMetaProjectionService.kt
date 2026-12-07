@@ -1,0 +1,92 @@
+package com.sleekydz86.idolglow.archive.application
+
+import com.sleekydz86.idolglow.archive.application.port.out.ArchiveMetaProjectionPort
+import com.sleekydz86.idolglow.archive.domain.ArchiveChangeMessage
+import com.sleekydz86.idolglow.archive.domain.ArchiveChangeType
+import com.sleekydz86.idolglow.archive.domain.ArchiveMetaProjection
+import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
+import com.sleekydz86.idolglow.eventinfo.application.ConsumedEventGuard
+import com.sleekydz86.idolglow.eventinfo.domain.EventMetaApplyResult
+import org.slf4j.LoggerFactory
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+
+@Service
+class ArchiveMetaProjectionService(
+    private val consumedEventGuard: ConsumedEventGuard,
+    private val archiveMetaProjectionPort: ArchiveMetaProjectionPort,
+) : ArchiveChangeHandler {
+    private val log = LoggerFactory.getLogger(javaClass)
+
+    override val consumerName: String = CONSUMER
+
+    @Transactional
+    override fun handle(message: ArchiveChangeMessage): EventMetaApplyResult {
+        val consumed =
+            consumedEventGuard.firstDelivery(CONSUMER, message.eventId) ?: return EventMetaApplyResult.DUPLICATE
+        val result = project(message)
+        consumed.markResult(result)
+        return result
+    }
+
+    private fun project(message: ArchiveChangeMessage): EventMetaApplyResult {
+        val targetType = ArchiveTargetType.valueOf(message.targetType)
+        val changeType = ArchiveChangeType.valueOf(message.changeType)
+        val current = archiveMetaProjectionPort.find(targetType, message.targetId)
+        if (current != null && current.isNewerThanOrSame(message.version)) {
+            logStale(current, message)
+            return EventMetaApplyResult.STALE
+        }
+        if (changeType == ArchiveChangeType.DELETED) {
+            delete(current, targetType, message)
+        } else {
+            upsert(current, targetType, message)
+        }
+        return EventMetaApplyResult.APPLIED
+    }
+
+    private fun delete(
+        current: ArchiveMetaProjection?,
+        targetType: ArchiveTargetType,
+        message: ArchiveChangeMessage,
+    ) {
+        if (current != null) {
+            current.markDeleted(message.version)
+            return
+        }
+        archiveMetaProjectionPort.save(
+            ArchiveMetaProjection.deletedMark(targetType, message.targetId, message.version),
+        )
+    }
+
+    private fun upsert(
+        current: ArchiveMetaProjection?,
+        targetType: ArchiveTargetType,
+        message: ArchiveChangeMessage,
+    ) {
+        val snapshot = requireNotNull(message.snapshot) { "아카이브 변경에 내용이 없습니다. eventId=${message.eventId}" }
+        if (current != null) {
+            current.apply(message.version, snapshot)
+            return
+        }
+        archiveMetaProjectionPort.save(
+            ArchiveMetaProjection.from(targetType, message.targetId, message.version, snapshot),
+        )
+    }
+
+    private fun logStale(
+        current: ArchiveMetaProjection,
+        message: ArchiveChangeMessage,
+    ) {
+        log.info(
+            "이미 같거나 더 새 버전이 반영돼 아카이브 변경을 넘깁니다. target={} applied={} received={}",
+            message.messageKey(),
+            current.version,
+            message.version,
+        )
+    }
+
+    companion object {
+        const val CONSUMER: String = "archive-meta-projection"
+    }
+}

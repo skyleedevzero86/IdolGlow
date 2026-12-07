@@ -29,5 +29,9 @@ class IdolGlowArticleGalleryImage(
     @Column(name = "display_order", nullable = false)
     val displayOrder: Int,
     @Column(name = "image_url", nullable = false, length = 500)
-    val imageUrl: String,
-) : BaseEntity()
+    var imageUrl: String,
+) : BaseEntity() {
+    fun replaceImage(imageUrl: String) {
+        this.imageUrl = imageUrl
+    }
+}

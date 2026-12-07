@@ -1,0 +1,16 @@
+package com.sleekydz86.idolglow.archive.domain
+
+interface ArchiveSchoolRepository {
+    fun save(school: ArchiveSchool): ArchiveSchool
+
+    fun findById(id: Long): ArchiveSchool?
+
+    fun findPage(
+        page: Int,
+        size: Int,
+    ): List<ArchiveSchool>
+
+    fun count(): Long
+
+    fun delete(school: ArchiveSchool)
+}

@@ -2640,3 +2640,161 @@ PREPARE precautions_stmt FROM @add_precautions;
 EXECUTE precautions_stmt;
 
 DEALLOCATE PREPARE precautions_stmt;
+
+-- ----------------------------------------------------------------------------
+-- idolglow_articles — 웹진 기사의 아카이브 분류
+-- ----------------------------------------------------------------------------
+
+-- 기존 기사는 묶음이 비어 있어 아카이브에 나오지 않는다
+
+SET @add_archive_group := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE idolglow_articles ADD COLUMN archive_group VARCHAR(20) NULL COMMENT ''아카이브 묶음. NEWS, TRAVEL, GLOW, GUIDE. 비어 있으면 아카이브에 나오지 않음''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'idolglow_articles'
+      AND column_name = 'archive_group'
+);
+
+PREPARE archive_group_stmt FROM @add_archive_group;
+
+EXECUTE archive_group_stmt;
+
+DEALLOCATE PREPARE archive_group_stmt;
+
+SET @add_archive_sub_menu := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE idolglow_articles ADD COLUMN archive_sub_menu VARCHAR(40) NULL COMMENT ''아카이브 하위 메뉴. 묶음이 TRAVEL, GLOW 일 때만 있음''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'idolglow_articles'
+      AND column_name = 'archive_sub_menu'
+);
+
+PREPARE archive_sub_menu_stmt FROM @add_archive_sub_menu;
+
+EXECUTE archive_sub_menu_stmt;
+
+DEALLOCATE PREPARE archive_sub_menu_stmt;
+
+SET @add_archive_members_only := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE idolglow_articles ADD COLUMN archive_members_only BOOLEAN NOT NULL DEFAULT FALSE COMMENT ''회원 전용 여부. 참이면 이용권 회원만 본문을 봄''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'idolglow_articles'
+      AND column_name = 'archive_members_only'
+);
+
+PREPARE archive_members_only_stmt FROM @add_archive_members_only;
+
+EXECUTE archive_members_only_stmt;
+
+DEALLOCATE PREPARE archive_members_only_stmt;
+
+SET @add_archive_version := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'ALTER TABLE idolglow_articles ADD COLUMN archive_version BIGINT NOT NULL DEFAULT 0 COMMENT ''아카이브 분류가 바뀔 때마다 1씩 커지는 수. 분류한 적이 없으면 0''',
+        'SELECT 1'
+    )
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'idolglow_articles'
+      AND column_name = 'archive_version'
+);
+
+PREPARE archive_version_stmt FROM @add_archive_version;
+
+EXECUTE archive_version_stmt;
+
+DEALLOCATE PREPARE archive_version_stmt;
+
+-- 아카이브 글 목록을 묶음과 하위 메뉴로 거르는 조회
+
+SET @add_idolglow_articles_archive_index := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_idolglow_articles_archive ON idolglow_articles (archive_group, archive_sub_menu)',
+        'SELECT 1'
+    )
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'idolglow_articles'
+      AND index_name = 'idx_idolglow_articles_archive'
+);
+
+PREPARE idolglow_articles_archive_index_stmt FROM @add_idolglow_articles_archive_index;
+
+EXECUTE idolglow_articles_archive_index_stmt;
+
+DEALLOCATE PREPARE idolglow_articles_archive_index_stmt;
+
+-- 중계기가 아직 안 보낸 아카이브 변경 기록을 순서대로 읽는 조회
+
+SET @add_archive_outbox_unsent_index := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_archive_outbox_unsent ON archive_outbox (sent_at, id)',
+        'SELECT 1'
+    )
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'archive_outbox'
+      AND index_name = 'idx_archive_outbox_unsent'
+);
+
+PREPARE archive_outbox_unsent_index_stmt FROM @add_archive_outbox_unsent_index;
+
+EXECUTE archive_outbox_unsent_index_stmt;
+
+DEALLOCATE PREPARE archive_outbox_unsent_index_stmt;
+
+-- 조회용 메타를 묶음과 하위 메뉴로 거르는 조회
+
+SET @add_archive_meta_projection_group_index := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_archive_meta_projection_group ON archive_meta_projection (archive_group, archive_sub_menu, deleted)',
+        'SELECT 1'
+    )
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'archive_meta_projection'
+      AND index_name = 'idx_archive_meta_projection_group'
+);
+
+PREPARE archive_meta_projection_group_index_stmt FROM @add_archive_meta_projection_group_index;
+
+EXECUTE archive_meta_projection_group_index_stmt;
+
+DEALLOCATE PREPARE archive_meta_projection_group_index_stmt;
+
+-- 아직 다시 처리하지 않은 실패 건을 최근 순으로 읽는 조회
+
+SET @add_archive_dead_letter_pending_index := (
+    SELECT IF(
+        COUNT(*) = 0,
+        'CREATE INDEX idx_archive_dead_letter_pending ON archive_dead_letter (reprocessed_at, id)',
+        'SELECT 1'
+    )
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'archive_dead_letter'
+      AND index_name = 'idx_archive_dead_letter_pending'
+);
+
+PREPARE archive_dead_letter_pending_index_stmt FROM @add_archive_dead_letter_pending_index;
+
+EXECUTE archive_dead_letter_pending_index_stmt;
+
+DEALLOCATE PREPARE archive_dead_letter_pending_index_stmt;

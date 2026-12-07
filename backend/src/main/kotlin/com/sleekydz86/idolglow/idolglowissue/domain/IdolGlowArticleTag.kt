@@ -27,7 +27,11 @@ class IdolGlowArticleTag(
     @JoinColumn(name = "article_id", nullable = false)
     val article: IdolGlowArticle,
     @Column(name = "display_order", nullable = false)
-    val displayOrder: Int,
+    var displayOrder: Int,
     @Column(name = "tag_name", nullable = false, length = 80)
     val tagName: String,
-) : BaseEntity()
+) : BaseEntity() {
+    fun moveTo(displayOrder: Int) {
+        this.displayOrder = displayOrder
+    }
+}

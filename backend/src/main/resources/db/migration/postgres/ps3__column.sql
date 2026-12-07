@@ -1675,3 +1675,38 @@ CREATE INDEX IF NOT EXISTS idx_ops_change_request_type_target
 
 -- 주의사항이 없는 상품은 비어 있다
 ALTER TABLE products ADD COLUMN IF NOT EXISTS precautions TEXT;
+
+-- =============================================================================
+-- 웹진 기사의 아카이브 분류
+-- -----
+-- 목적
+-- - 관리자가 기사를 아카이브의 묶음과 하위 메뉴에 넣고 회원 전용 여부를 정한다
+-- 대상
+-- - 포스트그레스 / idolglow_articles.archive_group, archive_sub_menu, archive_members_only, archive_version
+-- 주의
+-- - 기존 기사는 묶음이 비어 있어 아카이브에 나오지 않는다
+-- - 묶음과 하위 메뉴의 짝은 앱에서 검사한다
+-- 연관
+-- - IdolGlowArticle, ArchiveClassification, IdolGlowArchiveClassificationService
+-- =============================================================================
+
+ALTER TABLE idolglow_articles ADD COLUMN IF NOT EXISTS archive_group VARCHAR(20);
+ALTER TABLE idolglow_articles ADD COLUMN IF NOT EXISTS archive_sub_menu VARCHAR(40);
+ALTER TABLE idolglow_articles ADD COLUMN IF NOT EXISTS archive_members_only BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE idolglow_articles ADD COLUMN IF NOT EXISTS archive_version BIGINT NOT NULL DEFAULT 0;
+
+-- 아카이브 글 목록을 묶음과 하위 메뉴로 거르는 조회
+CREATE INDEX IF NOT EXISTS idx_idolglow_articles_archive
+    ON idolglow_articles (archive_group, archive_sub_menu);
+
+-- 중계기가 아직 안 보낸 아카이브 변경 기록을 순서대로 읽는 조회
+CREATE INDEX IF NOT EXISTS idx_archive_outbox_unsent
+    ON archive_outbox (sent_at, id);
+
+-- 조회용 메타를 묶음과 하위 메뉴로 거르는 조회
+CREATE INDEX IF NOT EXISTS idx_archive_meta_projection_group
+    ON archive_meta_projection (archive_group, archive_sub_menu, deleted);
+
+-- 아직 다시 처리하지 않은 실패 건을 최근 순으로 읽는 조회
+CREATE INDEX IF NOT EXISTS idx_archive_dead_letter_pending
+    ON archive_dead_letter (reprocessed_at, id);

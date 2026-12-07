@@ -1,0 +1,38 @@
+package com.sleekydz86.idolglow.global.infrastructure.exception.archive
+
+import com.sleekydz86.idolglow.global.infrastructure.exception.CustomExceptionType
+
+enum class ArchiveExceptionType(
+    override val errorCode: String,
+    override val message: String,
+    override val httpStatusCode: Int,
+) : CustomExceptionType {
+    CLASSIFICATION_INVALID(
+        "ARCHIVE_CLASSIFICATION_INVALID",
+        "아카이브 묶음과 하위 메뉴가 맞지 않습니다.",
+        BAD_REQUEST_STATUS,
+    ),
+    ARTICLE_NOT_FOUND("ARCHIVE_ARTICLE_NOT_FOUND", "기사를 찾을 수 없습니다.", NOT_FOUND_STATUS),
+    SCHOOL_INVALID("ARCHIVE_SCHOOL_INVALID", "학교 정보가 올바르지 않습니다.", BAD_REQUEST_STATUS),
+    SCHOOL_NOT_FOUND("ARCHIVE_SCHOOL_NOT_FOUND", "학교를 찾을 수 없습니다.", NOT_FOUND_STATUS),
+    DEAD_LETTER_NOT_FOUND("ARCHIVE_DEAD_LETTER_NOT_FOUND", "실패한 아카이브 변경을 찾을 수 없습니다.", NOT_FOUND_STATUS),
+    DEAD_LETTER_ALREADY_REPROCESSED(
+        "ARCHIVE_DEAD_LETTER_ALREADY_REPROCESSED",
+        "이미 다시 처리한 변경입니다.",
+        CONFLICT_STATUS,
+    ),
+    DEAD_LETTER_UNKNOWN_CONSUMER(
+        "ARCHIVE_DEAD_LETTER_UNKNOWN_CONSUMER",
+        "다시 처리할 처리기를 알 수 없는 변경입니다.",
+        CONFLICT_STATUS,
+    ),
+    DEAD_LETTER_REPROCESS_FAILED(
+        "ARCHIVE_DEAD_LETTER_REPROCESS_FAILED",
+        "다시 처리에 실패했습니다. 원인을 고친 뒤 다시 시도해 주세요.",
+        CONFLICT_STATUS,
+    ),
+}
+
+private const val BAD_REQUEST_STATUS = 400
+private const val NOT_FOUND_STATUS = 404
+private const val CONFLICT_STATUS = 409

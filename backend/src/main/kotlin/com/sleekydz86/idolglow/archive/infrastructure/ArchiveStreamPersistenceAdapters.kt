@@ -1,0 +1,95 @@
+package com.sleekydz86.idolglow.archive.infrastructure
+
+import com.sleekydz86.idolglow.archive.application.port.out.ArchiveDeadLetterPort
+import com.sleekydz86.idolglow.archive.application.port.out.ArchiveMetaProjectionPort
+import com.sleekydz86.idolglow.archive.application.port.out.ArchiveOutboxPort
+import com.sleekydz86.idolglow.archive.domain.ArchiveDeadLetter
+import com.sleekydz86.idolglow.archive.domain.ArchiveMetaProjection
+import com.sleekydz86.idolglow.archive.domain.ArchiveOutbox
+import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Pageable
+import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Modifying
+import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.findByIdOrNull
+import org.springframework.data.repository.query.Param
+import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDateTime
+
+interface ArchiveOutboxJpaRepository : JpaRepository<ArchiveOutbox, Long> {
+    @Query("select o from ArchiveOutbox o where o.sentAt is null order by o.id asc")
+    fun findUnsent(pageable: Pageable): List<ArchiveOutbox>
+
+    @Modifying
+    @Query("delete from ArchiveOutbox o where o.sentAt is not null and o.sentAt < :threshold")
+    fun deleteSentBefore(
+        @Param("threshold") threshold: LocalDateTime,
+    ): Int
+}
+
+interface ArchiveMetaProjectionJpaRepository : JpaRepository<ArchiveMetaProjection, Long> {
+    fun findByTargetTypeAndTargetId(
+        targetType: ArchiveTargetType,
+        targetId: Long,
+    ): ArchiveMetaProjection?
+}
+
+interface ArchiveDeadLetterJpaRepository : JpaRepository<ArchiveDeadLetter, Long> {
+    fun existsByConsumerNameAndEventId(
+        consumerName: String,
+        eventId: String,
+    ): Boolean
+
+    fun findTop100ByOrderByIdDesc(): List<ArchiveDeadLetter>
+
+    fun findTop100ByReprocessedAtIsNullOrderByIdDesc(): List<ArchiveDeadLetter>
+}
+
+@Repository
+class ArchiveOutboxAdapter(
+    private val repository: ArchiveOutboxJpaRepository,
+) : ArchiveOutboxPort {
+    override fun save(outbox: ArchiveOutbox): ArchiveOutbox = repository.save(outbox)
+
+    override fun findUnsent(limit: Int): List<ArchiveOutbox> = repository.findUnsent(PageRequest.of(0, limit))
+
+    override fun findById(id: Long): ArchiveOutbox? = repository.findByIdOrNull(id)
+
+    @Transactional
+    override fun deleteSentBefore(threshold: LocalDateTime): Int = repository.deleteSentBefore(threshold)
+}
+
+@Repository
+class ArchiveMetaProjectionAdapter(
+    private val repository: ArchiveMetaProjectionJpaRepository,
+) : ArchiveMetaProjectionPort {
+    override fun find(
+        targetType: ArchiveTargetType,
+        targetId: Long,
+    ): ArchiveMetaProjection? = repository.findByTargetTypeAndTargetId(targetType, targetId)
+
+    override fun save(projection: ArchiveMetaProjection): ArchiveMetaProjection = repository.save(projection)
+}
+
+@Repository
+class ArchiveDeadLetterAdapter(
+    private val repository: ArchiveDeadLetterJpaRepository,
+) : ArchiveDeadLetterPort {
+    override fun save(deadLetter: ArchiveDeadLetter): ArchiveDeadLetter = repository.save(deadLetter)
+
+    override fun findById(id: Long): ArchiveDeadLetter? = repository.findByIdOrNull(id)
+
+    override fun exists(
+        consumerName: String,
+        eventId: String,
+    ): Boolean = repository.existsByConsumerNameAndEventId(consumerName, eventId)
+
+    override fun findRecent(pendingOnly: Boolean): List<ArchiveDeadLetter> =
+        if (pendingOnly) {
+            repository.findTop100ByReprocessedAtIsNullOrderByIdDesc()
+        } else {
+            repository.findTop100ByOrderByIdDesc()
+        }
+}
