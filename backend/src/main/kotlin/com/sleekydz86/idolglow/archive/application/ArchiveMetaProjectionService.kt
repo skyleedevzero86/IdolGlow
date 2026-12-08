@@ -23,6 +23,7 @@ class ArchiveMetaProjectionService(
 
     @Transactional
     override fun handle(message: ArchiveChangeMessage): EventMetaApplyResult {
+        require(message.eventId.isNotBlank()) { "아카이브 변경에 변경 ID 가 없습니다. target=${message.messageKey()}" }
         val consumed =
             consumedEventGuard.firstDelivery(CONSUMER, message.eventId) ?: return EventMetaApplyResult.DUPLICATE
         val result = project(message)
@@ -36,7 +37,7 @@ class ArchiveMetaProjectionService(
     private fun project(message: ArchiveChangeMessage): EventMetaApplyResult {
         val targetType = ArchiveTargetType.valueOf(message.targetType)
         val changeType = ArchiveChangeType.valueOf(message.changeType)
-        val current = archiveMetaProjectionPort.find(targetType, message.targetId)
+        val current = archiveMetaProjectionPort.findForUpdate(targetType, message.targetId)
         if (current != null && current.isNewerThanOrSame(message.version)) {
             logStale(current, message)
             return EventMetaApplyResult.STALE

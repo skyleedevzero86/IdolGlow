@@ -18,6 +18,9 @@ import java.sql.Timestamp
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import java.util.UUID
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 @DisplayName("아카이브 조회용 메타 반영 (Postgres)")
@@ -167,6 +170,58 @@ class ArchiveMetaProjectionPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, consumedCount(message.eventId))
     }
 
+    @DisplayName("L1 같은 대상의 버전 2 와 3 을 같은 순간에 받아도 3 이 남는다")
+    @Test
+    fun concurrentVersionsKeepNewest() {
+        // given
+        val targets = (1..CONCURRENT_ROUNDS).map { targetId + it }
+        targets.forEach { archiveMetaProjectionService.handle(change(version = 1, title = "첫 제목").copy(targetId = it)) }
+        val pool = Executors.newFixedThreadPool(2)
+
+        // when
+        targets.forEach { target ->
+            val barrier = CyclicBarrier(2)
+            val tasks =
+                listOf(2L, 3L).map { version ->
+                    pool.submit {
+                        barrier.await(WAIT_SECONDS, TimeUnit.SECONDS)
+                        val title = "버전 %d".format(version)
+                        archiveMetaProjectionService.handle(
+                            change(version = version, title = title, type = "UPDATED").copy(targetId = target),
+                        )
+                    }
+                }
+            tasks.forEach { it.get(WAIT_SECONDS, TimeUnit.SECONDS) }
+        }
+        pool.shutdown()
+
+        // then
+        val versions =
+            jdbcTemplate.queryForList(
+                "select version from archive_meta_projection where target_id > ? order by target_id",
+                Long::class.java,
+                targetId,
+            )
+        assertEquals(List(CONCURRENT_ROUNDS) { 3L }, versions)
+    }
+
+    @DisplayName("L4 변경 ID 가 빈 변경은 오류가 나고 아무것도 남기지 않는다")
+    @Test
+    fun blankEventIdLeavesNothing() {
+        // given
+        val blank = change(version = 1, title = "첫 제목").copy(eventId = "")
+        val spaces = change(version = 1, title = "둘째 제목").copy(eventId = "   ", targetId = targetId + 1)
+
+        // when
+        assertThrows<IllegalArgumentException> { archiveMetaProjectionService.handle(blank) }
+        assertThrows<IllegalArgumentException> { archiveMetaProjectionService.handle(spaces) }
+
+        // then
+        assertEquals(0, rowCount())
+        assertEquals(0, consumedCount(""))
+        assertEquals(0, consumedCount("   "))
+    }
+
     @DisplayName("내용이 없는 등록은 오류가 나고 아무것도 남기지 않는다")
     @Test
     fun creationWithoutSnapshotLeavesNothing() {
@@ -278,6 +333,8 @@ class ArchiveMetaProjectionPostgresTest : PostgresIntegrationTest() {
 
     companion object {
         private const val TARGET_BASE = 5_000_000L
+        private const val CONCURRENT_ROUNDS = 20
+        private const val WAIT_SECONDS = 20L
         private const val TARGET_RANGE = 1_000_000L
     }
 }

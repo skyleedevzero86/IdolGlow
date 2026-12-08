@@ -5,6 +5,8 @@ interface ArchiveSchoolRepository {
 
     fun findById(id: Long): ArchiveSchool?
 
+    fun findByIdForUpdate(id: Long): ArchiveSchool?
+
     fun findPage(
         page: Int,
         size: Int,

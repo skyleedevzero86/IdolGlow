@@ -13,6 +13,11 @@ class IdolGlowArticleRepositoryImpl(
         slug: String,
     ): IdolGlowArticle? = idolglowArticleJpaRepository.findByIssueIdAndSlug(issueId, slug)
 
+    override fun findByIssueIdAndSlugForUpdate(
+        issueId: Long,
+        slug: String,
+    ): IdolGlowArticle? = idolglowArticleJpaRepository.findLockedByIssueIdAndSlug(issueId, slug)
+
     override fun save(article: IdolGlowArticle): IdolGlowArticle = idolglowArticleJpaRepository.save(article)
 
     override fun delete(article: IdolGlowArticle) {

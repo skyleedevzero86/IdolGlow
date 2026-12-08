@@ -6,6 +6,7 @@ import com.sleekydz86.idolglow.subway.application.port.incoming.SubwayStationPag
 import com.sleekydz86.idolglow.subway.application.port.out.SubwayExternalStationSearchPort
 import com.sleekydz86.idolglow.subway.application.port.out.SubwayLineCatalogPort
 import com.sleekydz86.idolglow.subway.application.port.out.SubwayPageEnrichmentPort
+import com.sleekydz86.idolglow.subway.application.port.out.SubwayStationLocationPort
 import com.sleekydz86.idolglow.subway.application.port.out.SubwayStationOrderPort
 import com.sleekydz86.idolglow.subway.domain.SeoulMetroLineName
 import com.sleekydz86.idolglow.subway.domain.SubwayLine
@@ -21,6 +22,7 @@ class SubwayQueryApplicationService(
     private val stationOrderPort: SubwayStationOrderPort,
     private val externalStationSearchPort: SubwayExternalStationSearchPort,
     private val pageEnrichmentPort: SubwayPageEnrichmentPort,
+    private val stationLocationPort: SubwayStationLocationPort,
 ) : SubwayQueryUseCase {
     private val linesById: Map<String, SubwayLine> by lazy {
         lineCatalogPort.loadAllLines().associateBy { it.id }
@@ -89,6 +91,7 @@ class SubwayQueryApplicationService(
             prevStation = ring.previous(idx),
             nextStation = ring.next(idx),
             enrichment = enrichment,
+            location = stationLocationPort.locate(current.name),
         )
     }
 }

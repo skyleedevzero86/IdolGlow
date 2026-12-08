@@ -192,7 +192,7 @@ class IdolGlowAdminService(
         command: UpsertIdolGlowArticleCommand,
     ): AdminIssueArticleResponse {
         val issue = getIssueEntity(issueSlug)
-        val article = getArticleEntity(issue, articleSlug)
+        val article = getArticleEntityForUpdate(issue, articleSlug)
         val nextSlug = generateArticleSlug(issue, command.title, article.id)
 
         idolGlowArticleChangeTracker.track(article) {
@@ -218,7 +218,7 @@ class IdolGlowAdminService(
         articleSlug: String,
     ) {
         val issue = getIssueEntity(issueSlug)
-        val article = getArticleEntity(issue, articleSlug)
+        val article = getArticleEntityForUpdate(issue, articleSlug)
         idolGlowArticleChangeTracker.track(article) { article.removeFromArchive() }
         idolglowArticleRepository.delete(article)
 
@@ -239,6 +239,15 @@ class IdolGlowAdminService(
         articleSlug: String,
     ): IdolGlowArticle =
         idolglowArticleRepository.findByIssueIdAndSlug(issue.id, articleSlug)
+            ?: throw EntityNotFoundException(
+                "웹진 기사를 찾을 수 없습니다. issueSlug=${issue.slug}, articleSlug=$articleSlug",
+            )
+
+    private fun getArticleEntityForUpdate(
+        issue: IdolGlowIssue,
+        articleSlug: String,
+    ): IdolGlowArticle =
+        idolglowArticleRepository.findByIssueIdAndSlugForUpdate(issue.id, articleSlug)
             ?: throw EntityNotFoundException(
                 "웹진 기사를 찾을 수 없습니다. issueSlug=${issue.slug}, articleSlug=$articleSlug",
             )

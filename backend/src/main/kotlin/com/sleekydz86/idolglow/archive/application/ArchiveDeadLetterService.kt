@@ -9,6 +9,7 @@ import com.sleekydz86.idolglow.global.infrastructure.exception.archive.ArchiveEx
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DataAccessException
 import org.springframework.stereotype.Service
+import org.springframework.transaction.TransactionException
 import org.springframework.transaction.annotation.Transactional
 import tools.jackson.core.JacksonException
 import tools.jackson.databind.ObjectMapper
@@ -17,7 +18,6 @@ import java.time.LocalDateTime
 @Service
 class ArchiveDeadLetterService(
     private val archiveDeadLetterPort: ArchiveDeadLetterPort,
-    private val archiveChangeHandlers: List<ArchiveChangeHandler>,
     private val archiveDeadLetterTxService: ArchiveDeadLetterTxService,
     private val objectMapper: ObjectMapper,
 ) {
@@ -49,50 +49,20 @@ class ArchiveDeadLetterService(
     fun list(pendingOnly: Boolean): List<ArchiveDeadLetterView> =
         archiveDeadLetterPort.findRecent(pendingOnly).map(ArchiveDeadLetterView::from)
 
-    fun reprocess(id: Long): ArchiveDeadLetterReprocessed {
-        val deadLetter = pending(id)
-        val handler =
-            archiveChangeHandlers.firstOrNull { it.consumerName == deadLetter.consumerName }
-                ?: throw CustomException(ArchiveExceptionType.DEAD_LETTER_UNKNOWN_CONSUMER)
-        val result = runHandler(deadLetter, handler)
-        return ArchiveDeadLetterReprocessed(archiveDeadLetterTxService.markReprocessed(id), result)
-    }
-
-    private fun pending(id: Long): ArchiveDeadLetter {
-        val deadLetter =
-            archiveDeadLetterPort.findById(id)
-                ?: throw CustomException(ArchiveExceptionType.DEAD_LETTER_NOT_FOUND)
-        if (deadLetter.isReprocessed()) throw CustomException(ArchiveExceptionType.DEAD_LETTER_ALREADY_REPROCESSED)
-        return deadLetter
-    }
-
-    private fun runHandler(
-        deadLetter: ArchiveDeadLetter,
-        handler: ArchiveChangeHandler,
-    ): EventMetaApplyResult =
+    fun reprocess(id: Long): ArchiveDeadLetterReprocessed =
         try {
-            handler.handle(objectMapper.readValue(deadLetter.payload, ArchiveChangeMessage::class.java))
+            archiveDeadLetterTxService.reprocess(id)
         } catch (e: DataAccessException) {
-            throw reprocessFailed(deadLetter, e)
-        } catch (e: JacksonException) {
-            throw reprocessFailed(deadLetter, e)
-        } catch (e: IllegalArgumentException) {
-            throw reprocessFailed(deadLetter, e)
-        } catch (e: IllegalStateException) {
-            throw reprocessFailed(deadLetter, e)
+            throw reprocessFailed(id, e)
+        } catch (e: TransactionException) {
+            throw reprocessFailed(id, e)
         }
 
     private fun reprocessFailed(
-        deadLetter: ArchiveDeadLetter,
+        id: Long,
         cause: RuntimeException,
     ): CustomException {
-        log.warn(
-            "실패한 아카이브 변경을 다시 처리하지 못했습니다. id={} consumer={} eventId={}",
-            deadLetter.id,
-            deadLetter.consumerName,
-            deadLetter.eventId,
-            cause,
-        )
+        log.warn("실패한 아카이브 변경을 다시 처리하는 트랜잭션이 실패했습니다. id={}", id, cause)
         return CustomException(ArchiveExceptionType.DEAD_LETTER_REPROCESS_FAILED)
     }
 

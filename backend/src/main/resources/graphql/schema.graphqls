@@ -97,6 +97,8 @@ type Query {
     adminPendingProductQnas(page: Int, keyword: String): AdminProductQnaPage!
     adminEventMatchConflicts(page: Int = 1): AdminEventMatchConflictPage!
     adminEventMatchComparison(left: String!, right: String!): AdminEventMatchComparison!
+    archiveSchools(page: Int = 1, size: Int = 20): ArchiveSchoolPage!
+    archiveSchool(id: ID!): ArchiveSchool!
 }
 
 type EventContent {
@@ -1499,4 +1501,42 @@ type AdminProductQnaPage {
 input ProductQnaInput {
     question: String
     secret: Boolean
+}
+
+type ArchiveSchoolPage {
+    items: [ArchiveSchool!]!
+    totalCount: Int!
+    page: Int!
+    size: Int!
+}
+
+type ArchiveSchool {
+    id: ID!
+    name: String!
+    region: String!
+    course: String!
+    classTime: String!
+    tuition: Int!
+    applicationFee: Int!
+    applyStartsAt: String!
+    applyEndsAt: String!
+    status: String!
+    terms: [ArchiveSchoolTerm!]!
+    perks: [String!]!
+    features: [String!]!
+    benefits: [String!]!
+    imageUrls: [String!]!
+    partner: Boolean!
+    intro: String!
+    curriculum: String!
+    strengths: String!
+    cautions: String!
+    version: Int!
+}
+
+type ArchiveSchoolTerm {
+    year: Int!
+    season: String!
+    startsAt: String!
+    endsAt: String!
 }

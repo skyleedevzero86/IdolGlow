@@ -22,6 +22,11 @@ interface ArchiveMetaProjectionPort {
         targetId: Long,
     ): ArchiveMetaProjection?
 
+    fun findForUpdate(
+        targetType: ArchiveTargetType,
+        targetId: Long,
+    ): ArchiveMetaProjection?
+
     fun save(projection: ArchiveMetaProjection): ArchiveMetaProjection
 
     fun deleteDeletedBefore(threshold: LocalDateTime): Int
@@ -31,6 +36,8 @@ interface ArchiveDeadLetterPort {
     fun save(deadLetter: ArchiveDeadLetter): ArchiveDeadLetter
 
     fun findById(id: Long): ArchiveDeadLetter?
+
+    fun findByIdForUpdate(id: Long): ArchiveDeadLetter?
 
     fun exists(
         consumerName: String,

@@ -53,7 +53,7 @@ class ArchiveSchoolAdminService(
         input: ArchiveSchoolInput,
     ): ArchiveSchoolResponse {
         val draft = input.toDraft()
-        val school = getSchool(schoolId)
+        val school = getSchoolForUpdate(schoolId)
         if (!school.update(draft)) return ArchiveSchoolResponse.from(school, today())
         record(school, ArchiveChangeType.UPDATED)
         audit("ARCHIVE_SCHOOL_UPDATE", school)
@@ -62,7 +62,7 @@ class ArchiveSchoolAdminService(
 
     @Transactional
     fun deleteSchool(schoolId: Long) {
-        val school = getSchool(schoolId)
+        val school = getSchoolForUpdate(schoolId)
         val deletedVersion = school.retire()
         archiveSchoolRepository.delete(school)
         archiveOutboxRecorder.recordSchool(school.id, ArchiveChangeType.DELETED, deletedVersion, null)
@@ -71,6 +71,10 @@ class ArchiveSchoolAdminService(
 
     private fun getSchool(schoolId: Long): ArchiveSchool =
         archiveSchoolRepository.findById(schoolId)
+            ?: throw CustomException(ArchiveExceptionType.SCHOOL_NOT_FOUND)
+
+    private fun getSchoolForUpdate(schoolId: Long): ArchiveSchool =
+        archiveSchoolRepository.findByIdForUpdate(schoolId)
             ?: throw CustomException(ArchiveExceptionType.SCHOOL_NOT_FOUND)
 
     private fun record(

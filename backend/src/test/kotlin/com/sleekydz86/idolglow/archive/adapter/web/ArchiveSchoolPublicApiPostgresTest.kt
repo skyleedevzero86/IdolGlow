@@ -12,6 +12,8 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.ResultActions
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
@@ -113,6 +115,64 @@ class ArchiveSchoolPublicApiPostgresTest : PostgresIntegrationTest() {
         adminList.andExpect(status().isUnauthorized)
         adminRemoved.andExpect(status().isUnauthorized)
         assertEquals(listOf("한빛예술학교 정규 과정"), storedNames())
+    }
+
+    @DisplayName("M4 로그인하지 않아도 GraphQL 로 학교 목록과 학교 하나를 읽는다")
+    @Test
+    fun anonymousReadsSchoolsByGraphQl() {
+        // given
+        val firstId = createdId(body(name = "한빛예술학교 정규 과정 😀 日本語 中文"))
+        createdId(body(name = "두 번째 학교", region = "busan"))
+
+        // when
+        val list = graphql("{ archiveSchools(page: 1, size: 1) { totalCount page size items { name } } }")
+        val one =
+            graphql(
+                "{ archiveSchool(id: \"$firstId\") { id name region tuition applyStartsAt status partner " +
+                    "terms { year season startsAt endsAt } perks imageUrls intro version } }",
+            )
+
+        // then
+        list
+            .andExpect(jsonPath("$.errors").doesNotExist())
+            .andExpect(jsonPath("$.data.archiveSchools.totalCount").value(2))
+            .andExpect(jsonPath("$.data.archiveSchools.size").value(1))
+            .andExpect(jsonPath("$.data.archiveSchools.items.length()").value(1))
+        one
+            .andExpect(jsonPath("$.errors").doesNotExist())
+            .andExpect(jsonPath("$.data.archiveSchool.id").value(firstId.toString()))
+            .andExpect(jsonPath("$.data.archiveSchool.name").value("한빛예술학교 정규 과정 😀 日本語 中文"))
+            .andExpect(jsonPath("$.data.archiveSchool.region").value("seoul"))
+            .andExpect(jsonPath("$.data.archiveSchool.tuition").value(1_800_000))
+            .andExpect(jsonPath("$.data.archiveSchool.applyStartsAt").value("2027-01-10"))
+            .andExpect(jsonPath("$.data.archiveSchool.partner").value(true))
+            .andExpect(jsonPath("$.data.archiveSchool.terms[0].season").value("spring"))
+            .andExpect(jsonPath("$.data.archiveSchool.terms[0].startsAt").value("2027-03-02"))
+            .andExpect(jsonPath("$.data.archiveSchool.perks[0]").value("housing"))
+            .andExpect(jsonPath("$.data.archiveSchool.intro").value("소개"))
+    }
+
+    @DisplayName("M5 GraphQL 로 없는 학교를 읽으면 ARCHIVE_SCHOOL_NOT_FOUND 오류다")
+    @Test
+    fun missingSchoolIsNotFoundByGraphQl() {
+        // given
+        val missingId = createdId() + 1
+
+        // when
+        val result = graphql("{ archiveSchool(id: \"$missingId\") { id } }")
+
+        // then
+        result
+            .andExpect(jsonPath("$.errors[0].extensions.errorCode").value("ARCHIVE_SCHOOL_NOT_FOUND"))
+            .andExpect(jsonPath("$.errors[0].extensions.status").value(404))
+            .andExpect(jsonPath("$.data.archiveSchool").doesNotExist())
+    }
+
+    private fun graphql(query: String): ResultActions {
+        val content = objectMapper.writeValueAsString(mapOf("query" to query))
+        val result = mockMvc.perform(post("/graphql").contentType(MediaType.APPLICATION_JSON).content(content))
+        val mvcResult = result.andReturn()
+        return if (mvcResult.request.isAsyncStarted) mockMvc.perform(asyncDispatch(mvcResult)) else result
     }
 
     private fun createdId(body: String = body()): Long {

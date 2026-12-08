@@ -3,6 +3,7 @@ package com.sleekydz86.idolglow.subway.adapter.web
 import com.sleekydz86.idolglow.subway.adapter.web.dto.SubwayLineDto
 import com.sleekydz86.idolglow.subway.adapter.web.dto.SubwayNearbyDto
 import com.sleekydz86.idolglow.subway.adapter.web.dto.SubwayPageDto
+import com.sleekydz86.idolglow.subway.adapter.web.dto.SubwayPageStationDto
 import com.sleekydz86.idolglow.subway.adapter.web.dto.SubwayStationDto
 import com.sleekydz86.idolglow.subway.adapter.web.dto.SubwayStationRefDto
 import com.sleekydz86.idolglow.subway.adapter.web.dto.SubwaySummaryDto
@@ -25,6 +26,17 @@ class SubwayWebMapper {
             frCode = on.stop.frCode,
             lineId = on.line.id,
             lineName = on.line.name,
+        )
+
+    fun toPageStationDto(result: SubwayStationPageResult): SubwayPageStationDto =
+        SubwayPageStationDto(
+            stationCd = result.station.code,
+            name = result.station.name,
+            frCode = result.station.frCode,
+            lineId = result.line.id,
+            lineName = result.line.name,
+            latitude = result.location?.latitude,
+            longitude = result.location?.longitude,
         )
 
     fun toRefDto(
@@ -57,7 +69,7 @@ class SubwayWebMapper {
     fun toPageDto(result: SubwayStationPageResult): SubwayPageDto =
         SubwayPageDto(
             line = toLineDto(result.line),
-            station = toStationDto(SubwayStationOnLine(line = result.line, stop = result.station)),
+            station = toPageStationDto(result),
             prevStation = toRefDto(result.line, result.prevStation),
             nextStation = toRefDto(result.line, result.nextStation),
             summary = toSummaryDto(result.enrichment),

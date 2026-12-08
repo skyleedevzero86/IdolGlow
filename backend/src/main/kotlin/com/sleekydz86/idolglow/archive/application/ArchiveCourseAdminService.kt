@@ -44,7 +44,7 @@ class ArchiveCourseAdminService(
         articleSlug: String,
         draft: ArchiveCourseDraft,
     ): ArchiveCourseResponse {
-        val article = getArticle(issueSlug, articleSlug)
+        val article = getArticleForUpdate(issueSlug, articleSlug)
         if (article.archiveSubMenu != ArchiveSubMenu.GLOW_RECOMMENDED_COURSE) {
             throw CustomException(ArchiveExceptionType.COURSE_NOT_ALLOWED)
         }
@@ -60,7 +60,7 @@ class ArchiveCourseAdminService(
         issueSlug: String,
         articleSlug: String,
     ) {
-        val article = getArticle(issueSlug, articleSlug)
+        val article = getArticleForUpdate(issueSlug, articleSlug)
         val removed = archiveCourseDetailRepository.deleteByArticleId(article.id)
         if (removed == 0) throw CustomException(ArchiveExceptionType.COURSE_NOT_FOUND)
         recordChange(REMOVE_ACTION, issueSlug, article)
@@ -93,6 +93,14 @@ class ArchiveCourseAdminService(
     ): IdolGlowArticle {
         val issue = idolglowIssueRepository.findBySlug(issueSlug) ?: throw notFound()
         return idolglowArticleRepository.findByIssueIdAndSlug(issue.id, articleSlug) ?: throw notFound()
+    }
+
+    private fun getArticleForUpdate(
+        issueSlug: String,
+        articleSlug: String,
+    ): IdolGlowArticle {
+        val issue = idolglowIssueRepository.findBySlug(issueSlug) ?: throw notFound()
+        return idolglowArticleRepository.findByIssueIdAndSlugForUpdate(issue.id, articleSlug) ?: throw notFound()
     }
 
     private fun notFound(): CustomException = CustomException(ArchiveExceptionType.ARTICLE_NOT_FOUND)

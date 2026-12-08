@@ -28,6 +28,10 @@ import org.springframework.web.context.WebApplicationContext
 import tools.jackson.databind.ObjectMapper
 import java.sql.Timestamp
 import java.util.UUID
+import java.util.concurrent.Callable
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 @DisplayName("관리자 아카이브 실패 목록 API")
@@ -61,6 +65,7 @@ class AdminArchiveDeadLetterApiPostgresTest : PostgresIntegrationTest() {
     @AfterEach
     fun clean() {
         jdbcTemplate.update("delete from archive_dead_letter")
+        jdbcTemplate.update("delete from admin_audit_logs where action_code = ?", AUDIT_ACTION)
         jdbcTemplate.update("delete from archive_meta_projection")
         jdbcTemplate.update("delete from consumed_event where consumer_name = ?", ArchiveMetaProjectionService.CONSUMER)
     }
@@ -134,6 +139,67 @@ class AdminArchiveDeadLetterApiPostgresTest : PostgresIntegrationTest() {
             jdbcTemplate.queryForObject("select title from archive_meta_projection", String::class.java),
         )
         assertEquals(1, projectionCount())
+    }
+
+    @DisplayName("L2 같은 실패 건을 같은 순간에 두 번 다시 처리하면 하나만 200 이고 다른 하나는 409 ARCHIVE_DEAD_LETTER_ALREADY_REPROCESSED 다")
+    @Test
+    fun concurrentReprocessSucceedsOnce() {
+        // given
+        val ids = (1..CONCURRENT_ROUNDS).map { failed(payload(change().copy(targetId = targetId + it))) }
+        val pool = Executors.newFixedThreadPool(2)
+
+        // when
+        val outcomes =
+            ids.map { id ->
+                val barrier = CyclicBarrier(2)
+                val calls =
+                    List(2) {
+                        pool.submit(
+                            Callable {
+                                barrier.await(WAIT_SECONDS, TimeUnit.SECONDS)
+                                val response =
+                                    mockMvc.perform(post("$PATH/$id/reprocess").with(asAdmin)).andReturn().response
+                                response.status to response.contentAsString
+                            },
+                        )
+                    }
+                calls.map { it.get(WAIT_SECONDS, TimeUnit.SECONDS) }.sortedBy { it.first }
+            }
+        pool.shutdown()
+
+        // then
+        assertEquals(List(CONCURRENT_ROUNDS) { listOf(200, 409) }, outcomes.map { pair -> pair.map { it.first } })
+        assertEquals(
+            List(CONCURRENT_ROUNDS) { true },
+            outcomes.map { it.last().second.contains("ARCHIVE_DEAD_LETTER_ALREADY_REPROCESSED") },
+        )
+        assertEquals(CONCURRENT_ROUNDS, projectionCount())
+        assertEquals(CONCURRENT_ROUNDS, auditCount())
+    }
+
+    @DisplayName("L3 다시 처리에 성공하면 감사 기록이 한 줄 남고 실패하면 남지 않는다")
+    @Test
+    fun reprocessLeavesAuditOnlyOnSuccess() {
+        // given
+        val good = failed(payload(change()))
+        val bad = failed(payload(change().copy(targetType = "COURSE")))
+
+        // when
+        mockMvc.perform(post("$PATH/$good/reprocess").with(asAdmin)).andExpect(status().isOk)
+        mockMvc.perform(post("$PATH/$bad/reprocess").with(asAdmin)).andExpect(status().isConflict)
+        mockMvc.perform(post("$PATH/$good/reprocess").with(asAdmin)).andExpect(status().isConflict)
+
+        // then
+        val audits =
+            jdbcTemplate.queryForList(
+                "select admin_user_id, target_type, target_id, detail from admin_audit_logs where action_code = ?",
+                AUDIT_ACTION,
+            )
+        assertEquals(1, audits.size)
+        assertEquals(1L, (audits.single()["admin_user_id"] as Number).toLong())
+        assertEquals("ARCHIVE_DEAD_LETTER", audits.single()["target_type"])
+        assertEquals(good, (audits.single()["target_id"] as Number).toLong())
+        assertEquals("result=APPLIED", audits.single()["detail"])
     }
 
     @DisplayName("P7 다시 처리가 또 실패하면 409 ARCHIVE_DEAD_LETTER_REPROCESS_FAILED 이고 다시 처리 안 됨으로 남는다")
@@ -225,6 +291,13 @@ class AdminArchiveDeadLetterApiPostgresTest : PostgresIntegrationTest() {
             id,
         )
 
+    private fun auditCount(): Int =
+        jdbcTemplate.queryForObject(
+            "select count(*) from admin_audit_logs where action_code = ?",
+            Int::class.java,
+            AUDIT_ACTION,
+        )!!
+
     private fun projectionCount(): Int =
         jdbcTemplate.queryForObject("select count(*) from archive_meta_projection", Int::class.java)!!
 
@@ -244,6 +317,9 @@ class AdminArchiveDeadLetterApiPostgresTest : PostgresIntegrationTest() {
     companion object {
         private const val PATH = "/admin/archive/dead-letters"
         private const val ERROR_TYPE = "org.springframework.dao.CannotAcquireLockException"
+        private const val AUDIT_ACTION = "ARCHIVE_DEAD_LETTER_REPROCESS"
+        private const val CONCURRENT_ROUNDS = 10
+        private const val WAIT_SECONDS = 20L
         private const val TARGET_BASE = 6_000_000L
         private const val TARGET_RANGE = 1_000_000L
     }

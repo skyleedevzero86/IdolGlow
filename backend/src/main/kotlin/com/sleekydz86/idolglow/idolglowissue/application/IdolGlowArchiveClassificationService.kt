@@ -32,7 +32,7 @@ class IdolGlowArchiveClassificationService(
         command: ArchiveClassificationCommand,
     ): ArchiveClassificationResponse {
         val classification = ArchiveClassification.of(command.group, command.subMenu, command.membersOnly)
-        val article = getArticle(issueSlug, articleSlug)
+        val article = getArticleForUpdate(issueSlug, articleSlug)
         val changed = idolGlowArticleChangeTracker.track(article) { article.classifyArchive(classification) }
         if (changed) audit("IDOLGLOW_ARTICLE_ARCHIVE_CLASSIFY", issueSlug, article)
         return ArchiveClassificationResponse.from(article)
@@ -43,7 +43,7 @@ class IdolGlowArchiveClassificationService(
         issueSlug: String,
         articleSlug: String,
     ) {
-        val article = getArticle(issueSlug, articleSlug)
+        val article = getArticleForUpdate(issueSlug, articleSlug)
         val changed = idolGlowArticleChangeTracker.track(article) { article.removeFromArchive() }
         if (changed) audit("IDOLGLOW_ARTICLE_ARCHIVE_REMOVE", issueSlug, article)
     }
@@ -54,6 +54,14 @@ class IdolGlowArchiveClassificationService(
     ): IdolGlowArticle {
         val issue = idolglowIssueRepository.findBySlug(issueSlug) ?: throw notFound()
         return idolglowArticleRepository.findByIssueIdAndSlug(issue.id, articleSlug) ?: throw notFound()
+    }
+
+    private fun getArticleForUpdate(
+        issueSlug: String,
+        articleSlug: String,
+    ): IdolGlowArticle {
+        val issue = idolglowIssueRepository.findBySlug(issueSlug) ?: throw notFound()
+        return idolglowArticleRepository.findByIssueIdAndSlugForUpdate(issue.id, articleSlug) ?: throw notFound()
     }
 
     private fun audit(

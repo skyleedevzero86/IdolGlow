@@ -38,10 +38,10 @@ class ArchiveOutboxRelay(
                 }
             if (delivered.isFailure) {
                 log.warn(
-                    "아카이브 변경을 보내지 못했습니다. 다음 주기에 다시 보냅니다. outboxId={} target={} error={}",
+                    "아카이브 변경을 보내지 못했습니다. 다음 주기에 다시 보냅니다. outboxId={} target={}",
                     row.id,
                     row.messageKey(),
-                    delivered.exceptionOrNull()?.javaClass?.simpleName,
+                    delivered.exceptionOrNull(),
                 )
                 break
             }

@@ -36,7 +36,7 @@ class ArchiveMetaKafkaListener(
     @KafkaListener(
         topics = ["\${app.archive.stream.dead-letter-topic:archive-meta.changed-dlt}"],
         groupId = ArchiveDeadLetterService.CONSUMER,
-        containerFactory = ArchiveStreamTopicConfig.LISTENER_FACTORY,
+        containerFactory = ArchiveStreamTopicConfig.DEAD_LETTER_LISTENER_FACTORY,
     )
     fun onDeadLetter(record: ConsumerRecord<String, String>) {
         archiveDeadLetterService.record(

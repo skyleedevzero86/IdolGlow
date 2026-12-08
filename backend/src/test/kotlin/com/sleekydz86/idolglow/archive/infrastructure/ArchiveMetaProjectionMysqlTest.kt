@@ -7,6 +7,7 @@ import com.sleekydz86.idolglow.archive.domain.ArchiveChangeMessage
 import com.sleekydz86.idolglow.archive.domain.ArchiveChangeSnapshot
 import com.sleekydz86.idolglow.eventinfo.domain.EventMetaApplyResult
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
+import com.sleekydz86.idolglow.glowfeed.GlowFeedFixture
 import com.sleekydz86.idolglow.support.MysqlIntegrationTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -18,7 +19,11 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.ApplicationContext
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.core.context.SecurityContextHolder
 import tools.jackson.databind.ObjectMapper
 import java.sql.Timestamp
 import java.time.LocalDateTime
@@ -35,6 +40,8 @@ class ArchiveMetaProjectionMysqlTest : MysqlIntegrationTest() {
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
 
     @Autowired private lateinit var objectMapper: ObjectMapper
+
+    @Autowired private lateinit var applicationContext: ApplicationContext
 
     private val targetId = TARGET_BASE + Random.nextLong(TARGET_RANGE)
 
@@ -120,6 +127,10 @@ class ArchiveMetaProjectionMysqlTest : MysqlIntegrationTest() {
         val message = change(version = 1, title = "실패했던 글 😀 日本語 中文 İ")
         val payload = objectMapper.writeValueAsString(message)
         val failure = FailedArchiveChange(ArchiveMetaProjectionService.CONSUMER, payload, ERROR_TYPE, "unreadable-0-0")
+        val fixture = GlowFeedFixture(applicationContext)
+        val adminId = fixture.member().id
+        SecurityContextHolder.getContext().authentication =
+            UsernamePasswordAuthenticationToken("$adminId", "", listOf(SimpleGrantedAuthority("ROLE_ADMIN")))
 
         // when
         val recorded = archiveDeadLetterService.record(failure)
@@ -127,6 +138,10 @@ class ArchiveMetaProjectionMysqlTest : MysqlIntegrationTest() {
         val pending = archiveDeadLetterService.list(pendingOnly = true).single()
         val reprocessed = archiveDeadLetterService.reprocess(pending.id)
         val again = assertThrows<CustomException> { archiveDeadLetterService.reprocess(pending.id) }
+        val audits = count("select count(*) from admin_audit_logs where admin_user_id = $adminId")
+        SecurityContextHolder.clearContext()
+        jdbcTemplate.update("delete from admin_audit_logs where admin_user_id = ?", adminId)
+        fixture.cleanup()
 
         // then
         assertEquals(listOf(true, false), listOf(recorded, recordedAgain))
@@ -138,6 +153,7 @@ class ArchiveMetaProjectionMysqlTest : MysqlIntegrationTest() {
         assertEquals("실패했던 글 😀 日本語 中文 İ", stored("title"))
         assertEquals(0, archiveDeadLetterService.list(pendingOnly = true).size)
         assertEquals(1, count("select count(*) from archive_dead_letter"))
+        assertEquals(1, audits)
     }
 
     private fun change(

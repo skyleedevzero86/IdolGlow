@@ -45,23 +45,33 @@ class ArchiveStreamTopicConfig {
         return factory
     }
 
+    @Bean(DEAD_LETTER_LISTENER_FACTORY)
+    fun archiveDeadLetterListenerContainerFactory(
+        consumerFactory: ConsumerFactory<Any, Any>,
+        properties: ArchiveStreamProperties,
+    ): ConcurrentKafkaListenerContainerFactory<String, String> {
+        val factory = ConcurrentKafkaListenerContainerFactory<String, String>()
+        factory.setConsumerFactory(consumerFactory)
+        factory.setCommonErrorHandler(
+            DefaultErrorHandler(FixedBackOff(properties.retryIntervalMs, FixedBackOff.UNLIMITED_ATTEMPTS)),
+        )
+        return factory
+    }
+
     private fun errorHandler(
         kafkaTemplate: KafkaTemplate<String, String>,
         properties: ArchiveStreamProperties,
     ): DefaultErrorHandler {
         val recoverer =
             DeadLetterPublishingRecoverer(kafkaTemplate) { record, _ ->
-                if (record.topic() == properties.deadLetterTopic) {
-                    null
-                } else {
-                    TopicPartition(properties.deadLetterTopic, record.partition())
-                }
+                TopicPartition(properties.deadLetterTopic, record.partition())
             }
         return DefaultErrorHandler(recoverer, FixedBackOff(properties.retryIntervalMs, properties.maxAttempts - 1))
     }
 
     companion object {
         const val LISTENER_FACTORY: String = "archiveKafkaListenerContainerFactory"
+        const val DEAD_LETTER_LISTENER_FACTORY: String = "archiveDeadLetterListenerContainerFactory"
         private const val PARTITIONS: Int = 3
     }
 }

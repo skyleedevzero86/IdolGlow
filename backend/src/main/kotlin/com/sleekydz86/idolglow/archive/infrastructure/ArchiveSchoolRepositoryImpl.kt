@@ -15,6 +15,8 @@ class ArchiveSchoolRepositoryImpl(
 
     override fun findById(id: Long): ArchiveSchool? = archiveSchoolJpaRepository.findByIdOrNull(id)
 
+    override fun findByIdForUpdate(id: Long): ArchiveSchool? = archiveSchoolJpaRepository.findLockedById(id)
+
     override fun findPage(
         page: Int,
         size: Int,

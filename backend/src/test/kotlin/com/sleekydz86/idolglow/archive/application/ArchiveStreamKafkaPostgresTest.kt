@@ -243,6 +243,25 @@ class ArchiveStreamKafkaPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, projectionCount())
     }
 
+    @DisplayName("P6 실패 목록 저장이 한동안 실패해도 변경을 버리지 않고 저장이 되살아나면 실패 목록에 남긴다")
+    @Test
+    fun deadLetterSurvivesStoreOutage() {
+        // given
+        val broken = message(targetType = "COURSE", targetId = BROKEN_TARGET)
+        jdbcTemplate.execute("alter table archive_dead_letter rename to archive_dead_letter_off")
+
+        // when
+        send(broken)
+        Thread.sleep(OUTAGE_MILLIS)
+        jdbcTemplate.execute("alter table archive_dead_letter_off rename to archive_dead_letter")
+        val deadLetter = awaitDeadLetter(broken.eventId)
+
+        // then
+        assertEquals(ArchiveMetaProjectionService.CONSUMER, deadLetter.consumerName)
+        assertEquals(1, deadLetterCount())
+        assertEquals(0, projectionCount())
+    }
+
     @DisplayName("다른 인스턴스가 아카이브 중계 잠금을 잡고 있으면 건너뛰고 공연 정보의 잠금에는 막히지 않는다")
     @Test
     fun relayUsesItsOwnLock() {
@@ -278,6 +297,7 @@ class ArchiveStreamKafkaPostgresTest : PostgresIntegrationTest() {
     }
 
     private fun clean() {
+        jdbcTemplate.execute("alter table if exists archive_dead_letter_off rename to archive_dead_letter")
         jdbcTemplate.update("delete from archive_outbox")
         jdbcTemplate.update("delete from archive_meta_projection")
         jdbcTemplate.update("delete from archive_dead_letter")
@@ -477,6 +497,7 @@ class ArchiveStreamKafkaPostgresTest : PostgresIntegrationTest() {
             "create table if not exists shedlock (name varchar(64) not null primary key, " +
                 "lock_until timestamp(6) not null, locked_at timestamp(6) not null, locked_by varchar(255) not null)"
         private const val POLL_MILLIS: Long = 500
+        private const val OUTAGE_MILLIS: Long = 15_000
         private val WAIT: Duration = Duration.ofSeconds(60)
         private var paused: Boolean = false
 

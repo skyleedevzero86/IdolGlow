@@ -9,7 +9,9 @@ import com.sleekydz86.idolglow.archive.domain.ArchiveOutbox
 import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
+import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.findByIdOrNull
@@ -35,6 +37,13 @@ interface ArchiveMetaProjectionJpaRepository : JpaRepository<ArchiveMetaProjecti
         targetId: Long,
     ): ArchiveMetaProjection?
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from ArchiveMetaProjection p where p.targetType = :targetType and p.targetId = :targetId")
+    fun findLockedByTarget(
+        @Param("targetType") targetType: ArchiveTargetType,
+        @Param("targetId") targetId: Long,
+    ): ArchiveMetaProjection?
+
     @Modifying
     @Query("delete from ArchiveMetaProjection p where p.deleted = true and p.updatedAt < :threshold")
     fun deleteDeletedBefore(
@@ -43,6 +52,12 @@ interface ArchiveMetaProjectionJpaRepository : JpaRepository<ArchiveMetaProjecti
 }
 
 interface ArchiveDeadLetterJpaRepository : JpaRepository<ArchiveDeadLetter, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select d from ArchiveDeadLetter d where d.id = :id")
+    fun findLockedById(
+        @Param("id") id: Long,
+    ): ArchiveDeadLetter?
+
     fun existsByConsumerNameAndEventId(
         consumerName: String,
         eventId: String,
@@ -76,6 +91,11 @@ class ArchiveMetaProjectionAdapter(
         targetId: Long,
     ): ArchiveMetaProjection? = repository.findByTargetTypeAndTargetId(targetType, targetId)
 
+    override fun findForUpdate(
+        targetType: ArchiveTargetType,
+        targetId: Long,
+    ): ArchiveMetaProjection? = repository.findLockedByTarget(targetType, targetId)
+
     override fun save(projection: ArchiveMetaProjection): ArchiveMetaProjection = repository.save(projection)
 
     override fun deleteDeletedBefore(threshold: LocalDateTime): Int = repository.deleteDeletedBefore(threshold)
@@ -88,6 +108,8 @@ class ArchiveDeadLetterAdapter(
     override fun save(deadLetter: ArchiveDeadLetter): ArchiveDeadLetter = repository.save(deadLetter)
 
     override fun findById(id: Long): ArchiveDeadLetter? = repository.findByIdOrNull(id)
+
+    override fun findByIdForUpdate(id: Long): ArchiveDeadLetter? = repository.findLockedById(id)
 
     override fun exists(
         consumerName: String,
