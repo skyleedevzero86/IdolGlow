@@ -20,6 +20,9 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import tools.jackson.databind.ObjectMapper
+import java.sql.Timestamp
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlin.random.Random
 
@@ -92,6 +95,24 @@ class ArchiveMetaProjectionMysqlTest : MysqlIntegrationTest() {
         assertEquals(1, count("select count(*) from archive_meta_projection"))
     }
 
+    @DisplayName("P9 MySQL에서도 삭제 표시를 한 지 기준 시각보다 오래된 줄만 지우고 기준 시각과 같은 줄, 새 삭제 표시, 살아 있는 줄은 남긴다")
+    @Test
+    fun purgesOnlyOldDeletedMarks() {
+        // given
+        val threshold = LocalDateTime.now().minusDays(7).truncatedTo(ChronoUnit.SECONDS)
+        seedMark(targetId, deleted = true, updatedAt = threshold.minusSeconds(1))
+        seedMark(targetId + 1, deleted = true, updatedAt = threshold)
+        seedMark(targetId + 2, deleted = true, updatedAt = threshold.plusDays(6))
+        seedMark(targetId + 3, deleted = false, updatedAt = threshold.minusDays(30))
+
+        // when
+        val purged = archiveMetaProjectionService.purgeDeletedBefore(threshold)
+
+        // then
+        assertEquals(1, purged)
+        assertEquals(listOf(targetId + 1, targetId + 2, targetId + 3), remainingTargets())
+    }
+
     @DisplayName("P6 실패 목록은 원문을 그대로 남기고 다시 처리는 한 번만 된다")
     @Test
     fun keepsDeadLetterAndReprocessesOnce() {
@@ -138,6 +159,26 @@ class ArchiveMetaProjectionMysqlTest : MysqlIntegrationTest() {
 
     private fun deletion(version: Long): ArchiveChangeMessage =
         change(version = version, title = "", type = "DELETED").copy(snapshot = null)
+
+    private fun seedMark(
+        id: Long,
+        deleted: Boolean,
+        updatedAt: LocalDateTime,
+    ) {
+        archiveMetaProjectionService.handle(change(version = 1, title = "정리 대상 %s".format(id)).copy(targetId = id))
+        if (deleted) archiveMetaProjectionService.handle(deletion(version = 2).copy(targetId = id))
+        jdbcTemplate.update(
+            "update archive_meta_projection set updated_at = ? where target_type = 'ARTICLE' and target_id = ?",
+            Timestamp.valueOf(updatedAt),
+            id,
+        )
+    }
+
+    private fun remainingTargets(): List<Long> =
+        jdbcTemplate.queryForList(
+            "select target_id from archive_meta_projection order by target_id",
+            Long::class.java,
+        )
 
     private fun storedPayload(): String? =
         jdbcTemplate.queryForObject("select payload from archive_dead_letter", String::class.java)

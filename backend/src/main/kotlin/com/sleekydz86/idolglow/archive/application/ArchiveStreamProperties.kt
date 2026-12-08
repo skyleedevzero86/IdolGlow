@@ -9,6 +9,7 @@ data class ArchiveStreamProperties(
     val relayBatchSize: Int = 100,
     val sendTimeoutSeconds: Long = 5,
     val retentionDays: Long = 7,
+    val deletedMarkRetentionDays: Long = 7,
     val deadLetterTopic: String = "archive-meta.changed-dlt",
     val maxAttempts: Long = 3,
     val retryIntervalMs: Long = 1000,

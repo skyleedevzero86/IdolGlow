@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit
 class ArchiveOutboxRelay(
     private val archiveOutboxPort: ArchiveOutboxPort,
     private val archiveOutboxTxService: ArchiveOutboxTxService,
+    private val archiveMetaProjectionService: ArchiveMetaProjectionService,
     private val kafkaTemplate: KafkaTemplate<String, String>,
     private val properties: ArchiveStreamProperties,
 ) {
@@ -55,5 +56,13 @@ class ArchiveOutboxRelay(
     fun cleanup() {
         val deleted = archiveOutboxPort.deleteSentBefore(LocalDateTime.now().minusDays(properties.retentionDays))
         log.info("보낸 아카이브 변경 기록 정리. deleted={} retentionDays={}", deleted, properties.retentionDays)
+        purgeDeletedMarks()
+    }
+
+    fun purgeDeletedMarks(): Int {
+        val days = properties.deletedMarkRetentionDays
+        val purged = archiveMetaProjectionService.purgeDeletedBefore(LocalDateTime.now().minusDays(days))
+        log.info("삭제 표시가 오래된 아카이브 조회용 메타 정리. purged={} retentionDays={}", purged, days)
+        return purged
     }
 }

@@ -14,6 +14,9 @@ import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationContext
 import org.springframework.jdbc.core.JdbcTemplate
+import java.sql.Timestamp
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlin.random.Random
 
@@ -132,6 +135,24 @@ class ArchiveMetaProjectionPostgresTest : PostgresIntegrationTest() {
         assertEquals(Triple(3L, false, "다시 넣은 글"), Triple(row().version, row().deleted, row().title))
     }
 
+    @DisplayName("P9 삭제 표시를 한 지 기준 시각보다 오래된 줄만 지우고 기준 시각과 같은 줄, 새 삭제 표시, 살아 있는 줄은 남긴다")
+    @Test
+    fun purgesOnlyOldDeletedMarks() {
+        // given
+        val threshold = LocalDateTime.now().minusDays(7).truncatedTo(ChronoUnit.SECONDS)
+        seedMark(targetId, deleted = true, updatedAt = threshold.minusSeconds(1))
+        seedMark(targetId + 1, deleted = true, updatedAt = threshold)
+        seedMark(targetId + 2, deleted = true, updatedAt = threshold.plusDays(6))
+        seedMark(targetId + 3, deleted = false, updatedAt = threshold.minusDays(30))
+
+        // when
+        val purged = archiveMetaProjectionService.purgeDeletedBefore(threshold)
+
+        // then
+        assertEquals(1, purged)
+        assertEquals(listOf(targetId + 1, targetId + 2, targetId + 3), remainingTargets())
+    }
+
     @DisplayName("대상 종류를 모르는 변경은 오류가 나고 아무것도 남기지 않는다")
     @Test
     fun unknownTargetTypeLeavesNothing() {
@@ -193,6 +214,26 @@ class ArchiveMetaProjectionPostgresTest : PostgresIntegrationTest() {
 
     private fun deletion(version: Long): ArchiveChangeMessage =
         change(version, "", "DELETED").copy(snapshot = null)
+
+    private fun seedMark(
+        id: Long,
+        deleted: Boolean,
+        updatedAt: LocalDateTime,
+    ) {
+        archiveMetaProjectionService.handle(change(version = 1, title = "정리 대상 %s".format(id)).copy(targetId = id))
+        if (deleted) archiveMetaProjectionService.handle(deletion(version = 2).copy(targetId = id))
+        jdbcTemplate.update(
+            "update archive_meta_projection set updated_at = ? where target_type = 'ARTICLE' and target_id = ?",
+            Timestamp.valueOf(updatedAt),
+            id,
+        )
+    }
+
+    private fun remainingTargets(): List<Long> =
+        jdbcTemplate.queryForList(
+            "select target_id from archive_meta_projection order by target_id",
+            Long::class.java,
+        )
 
     private fun rowCount(): Int =
         jdbcTemplate.queryForObject("select count(*) from archive_meta_projection", Int::class.java)!!

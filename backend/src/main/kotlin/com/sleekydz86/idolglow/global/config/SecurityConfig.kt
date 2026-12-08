@@ -35,8 +35,6 @@ class SecurityConfig(
     private val oAuth2LoginFailureHandler: OAuth2LoginFailureHandler,
     private val authenticationEntryPoint: JsonAuthenticationEntryPoint,
     private val accessDeniedHandler: JsonAccessDeniedHandler,
-    @Value("\${app.auth.test-login.enabled:false}")
-    private val testLoginEnabled: Boolean,
     @Value("#{'\${app.security.allowed-origins:http://localhost:3000}'.split(',')}")
     private val allowedOrigins: List<String>,
 ) {
@@ -85,13 +83,8 @@ class SecurityConfig(
                 auth.requestMatchers(*SWAGGER_WHITE_LIST).permitAll()
                 auth.requestMatchers(HttpMethod.GET, UNSUBSCRIBE_PATH).permitAll()
                 auth.requestMatchers(HttpMethod.POST, UNSUBSCRIBE_PATH, ONE_CLICK_UNSUBSCRIBE_PATH).permitAll()
-                val permitList = PERMIT_LIST.toMutableList()
-                if (testLoginEnabled) {
-                    permitList.add("/auth/test/**")
-                }
-
                 auth
-                    .requestMatchers(*permitList.toTypedArray())
+                    .requestMatchers(*PERMIT_LIST)
                     .permitAll()
                     .requestMatchers(HttpMethod.POST, "/subscriptions")
                     .permitAll()
@@ -179,6 +172,8 @@ class SecurityConfig(
                 "/api/idolglow/issues",
                 "/api/idolglow/issues/**",
                 "/api/idolglow/articles",
+                "/api/idolglow/archive/schools",
+                "/api/idolglow/archive/schools/*",
             )
 
         private val GLOW_FEED_PUBLIC_GET =

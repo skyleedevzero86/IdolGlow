@@ -23,6 +23,8 @@ interface ArchiveMetaProjectionPort {
     ): ArchiveMetaProjection?
 
     fun save(projection: ArchiveMetaProjection): ArchiveMetaProjection
+
+    fun deleteDeletedBefore(threshold: LocalDateTime): Int
 }
 
 interface ArchiveDeadLetterPort {

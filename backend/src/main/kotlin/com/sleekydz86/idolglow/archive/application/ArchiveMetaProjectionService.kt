@@ -10,6 +10,7 @@ import com.sleekydz86.idolglow.eventinfo.domain.EventMetaApplyResult
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDateTime
 
 @Service
 class ArchiveMetaProjectionService(
@@ -28,6 +29,9 @@ class ArchiveMetaProjectionService(
         consumed.markResult(result)
         return result
     }
+
+    @Transactional
+    fun purgeDeletedBefore(threshold: LocalDateTime): Int = archiveMetaProjectionPort.deleteDeletedBefore(threshold)
 
     private fun project(message: ArchiveChangeMessage): EventMetaApplyResult {
         val targetType = ArchiveTargetType.valueOf(message.targetType)

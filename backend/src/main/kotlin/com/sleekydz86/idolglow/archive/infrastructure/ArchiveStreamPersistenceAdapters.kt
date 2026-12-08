@@ -34,6 +34,12 @@ interface ArchiveMetaProjectionJpaRepository : JpaRepository<ArchiveMetaProjecti
         targetType: ArchiveTargetType,
         targetId: Long,
     ): ArchiveMetaProjection?
+
+    @Modifying
+    @Query("delete from ArchiveMetaProjection p where p.deleted = true and p.updatedAt < :threshold")
+    fun deleteDeletedBefore(
+        @Param("threshold") threshold: LocalDateTime,
+    ): Int
 }
 
 interface ArchiveDeadLetterJpaRepository : JpaRepository<ArchiveDeadLetter, Long> {
@@ -71,6 +77,8 @@ class ArchiveMetaProjectionAdapter(
     ): ArchiveMetaProjection? = repository.findByTargetTypeAndTargetId(targetType, targetId)
 
     override fun save(projection: ArchiveMetaProjection): ArchiveMetaProjection = repository.save(projection)
+
+    override fun deleteDeletedBefore(threshold: LocalDateTime): Int = repository.deleteDeletedBefore(threshold)
 }
 
 @Repository
