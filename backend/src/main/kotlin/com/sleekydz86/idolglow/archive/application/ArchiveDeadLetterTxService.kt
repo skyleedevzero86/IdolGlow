@@ -3,6 +3,7 @@ package com.sleekydz86.idolglow.archive.application
 import com.sleekydz86.idolglow.archive.application.port.out.ArchiveDeadLetterPort
 import com.sleekydz86.idolglow.archive.domain.ArchiveChangeMessage
 import com.sleekydz86.idolglow.archive.domain.ArchiveDeadLetter
+import com.sleekydz86.idolglow.archive.domain.ArchiveDeadLetterChange
 import com.sleekydz86.idolglow.eventinfo.domain.EventMetaApplyResult
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.archive.ArchiveExceptionType
@@ -27,7 +28,27 @@ class ArchiveDeadLetterTxService(
     @Transactional
     fun reprocess(id: Long): ArchiveDeadLetterReprocessed {
         val deadLetter = lockPending(id)
-        val result = runHandler(deadLetter, handlerOf(deadLetter))
+        val result = handle(changeOf(deadLetter))
+        deadLetter.markReprocessed(LocalDateTime.now())
+        adminAuditService.log(AUDIT_ACTION, AUDIT_TARGET, deadLetter.id, "result=$result")
+        return ArchiveDeadLetterReprocessed(ArchiveDeadLetterView.from(deadLetter), result)
+    }
+
+    @Transactional(readOnly = true)
+    fun findPendingExternalChange(id: Long): ArchiveDeadLetterChange? {
+        val change = archiveDeadLetterPort.findChange(id)?.takeIf { it.reprocessedAt == null } ?: return null
+        val handler = archiveChangeHandlers.firstOrNull { it.consumerName == change.consumerName }
+        return change.takeIf { handler?.callsExternalSystem == true }
+    }
+
+    fun handle(change: ArchiveDeadLetterChange): EventMetaApplyResult = runHandler(change, handlerOf(change))
+
+    @Transactional
+    fun complete(
+        id: Long,
+        result: EventMetaApplyResult,
+    ): ArchiveDeadLetterReprocessed {
+        val deadLetter = lockPending(id)
         deadLetter.markReprocessed(LocalDateTime.now())
         adminAuditService.log(AUDIT_ACTION, AUDIT_TARGET, deadLetter.id, "result=$result")
         return ArchiveDeadLetterReprocessed(ArchiveDeadLetterView.from(deadLetter), result)
@@ -41,12 +62,21 @@ class ArchiveDeadLetterTxService(
         return deadLetter
     }
 
-    private fun handlerOf(deadLetter: ArchiveDeadLetter): ArchiveChangeHandler =
+    private fun changeOf(deadLetter: ArchiveDeadLetter): ArchiveDeadLetterChange =
+        ArchiveDeadLetterChange(
+            id = deadLetter.id,
+            consumerName = deadLetter.consumerName,
+            eventId = deadLetter.eventId,
+            payload = deadLetter.payload,
+            reprocessedAt = deadLetter.reprocessedAt,
+        )
+
+    private fun handlerOf(deadLetter: ArchiveDeadLetterChange): ArchiveChangeHandler =
         archiveChangeHandlers.firstOrNull { it.consumerName == deadLetter.consumerName }
             ?: throw CustomException(ArchiveExceptionType.DEAD_LETTER_UNKNOWN_CONSUMER)
 
     private fun runHandler(
-        deadLetter: ArchiveDeadLetter,
+        deadLetter: ArchiveDeadLetterChange,
         handler: ArchiveChangeHandler,
     ): EventMetaApplyResult =
         try {
@@ -62,7 +92,7 @@ class ArchiveDeadLetterTxService(
         }
 
     private fun reprocessFailed(
-        deadLetter: ArchiveDeadLetter,
+        deadLetter: ArchiveDeadLetterChange,
         cause: RuntimeException,
     ): CustomException {
         log.warn(

@@ -110,6 +110,8 @@ type Query {
     adminArchiveCourse(issueSlug: String!, articleSlug: String!): ArchiveCourse!
     adminArchiveClassification(issueSlug: String!, articleSlug: String!): ArchiveClassification!
     adminArchiveDeadLetters(pendingOnly: Boolean = true): [ArchiveDeadLetter!]!
+    archiveSearch(q: String, size: Int, group: String, subMenu: String): ArchiveSearchResult!
+    adminArchiveSearch(q: String, size: Int, group: String, subMenu: String): ArchiveSearchResult!
 }
 
 type EventContent {
@@ -189,6 +191,7 @@ type Mutation {
     putArchiveCourse(issueSlug: String!, articleSlug: String!, input: ArchiveCourseInput!): ArchiveCourse!
     removeArchiveCourse(issueSlug: String!, articleSlug: String!): Boolean!
     reprocessArchiveDeadLetter(id: ID!): ArchiveDeadLetterReprocessed!
+    reindexArchiveSearch: ArchiveSearchReindexResult!
 }
 
 type ProductSlice {
@@ -1686,4 +1689,28 @@ type ArchiveDeadLetter {
 type ArchiveDeadLetterReprocessed {
     deadLetter: ArchiveDeadLetter!
     result: String!
+}
+
+type ArchiveSearchResult {
+    query: String!
+    items: [ArchiveSearchItem!]!
+}
+
+type ArchiveSearchItem {
+    targetType: String!
+    targetId: ID!
+    title: String!
+    summary: String
+    tags: [String!]!
+    group: String!
+    subMenu: String
+    membersOnly: Boolean!
+    issueSlug: String
+    articleSlug: String
+    published: Boolean!
+}
+
+type ArchiveSearchReindexResult {
+    indexed: Int!
+    stale: Int!
 }

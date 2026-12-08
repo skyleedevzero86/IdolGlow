@@ -38,8 +38,20 @@ enum class ArchiveExceptionType(
         "다시 처리에 실패했습니다. 원인을 고친 뒤 다시 시도해 주세요.",
         CONFLICT_STATUS,
     ),
+    SEARCH_QUERY_INVALID(
+        "ARCHIVE_SEARCH_QUERY_INVALID",
+        "검색어는 1자 이상 100자 이하로 입력해 주세요.",
+        BAD_REQUEST_STATUS,
+    ),
+    SEARCH_DISABLED("ARCHIVE_SEARCH_DISABLED", "아카이브 검색이 꺼져 있습니다.", UNAVAILABLE_STATUS),
+    SEARCH_FAILED(
+        "ARCHIVE_SEARCH_FAILED",
+        "아카이브 검색 엔진에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        UNAVAILABLE_STATUS,
+    ),
 }
 
 private const val BAD_REQUEST_STATUS = 400
 private const val NOT_FOUND_STATUS = 404
 private const val CONFLICT_STATUS = 409
+private const val UNAVAILABLE_STATUS = 503

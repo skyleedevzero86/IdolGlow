@@ -4,6 +4,7 @@ import com.sleekydz86.idolglow.archive.application.port.out.ArchiveDeadLetterPor
 import com.sleekydz86.idolglow.archive.application.port.out.ArchiveMetaProjectionPort
 import com.sleekydz86.idolglow.archive.application.port.out.ArchiveOutboxPort
 import com.sleekydz86.idolglow.archive.domain.ArchiveDeadLetter
+import com.sleekydz86.idolglow.archive.domain.ArchiveDeadLetterChange
 import com.sleekydz86.idolglow.archive.domain.ArchiveMetaProjection
 import com.sleekydz86.idolglow.archive.domain.ArchiveOutbox
 import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
@@ -58,6 +59,15 @@ interface ArchiveDeadLetterJpaRepository : JpaRepository<ArchiveDeadLetter, Long
         @Param("id") id: Long,
     ): ArchiveDeadLetter?
 
+    @Query(
+        "select new com.sleekydz86.idolglow.archive.domain.ArchiveDeadLetterChange(" +
+            "d.id, d.consumerName, d.eventId, d.payload, d.reprocessedAt) " +
+            "from ArchiveDeadLetter d where d.id = :id",
+    )
+    fun findChangeById(
+        @Param("id") id: Long,
+    ): ArchiveDeadLetterChange?
+
     fun existsByConsumerNameAndEventId(
         consumerName: String,
         eventId: String,
@@ -110,6 +120,8 @@ class ArchiveDeadLetterAdapter(
     override fun findById(id: Long): ArchiveDeadLetter? = repository.findByIdOrNull(id)
 
     override fun findByIdForUpdate(id: Long): ArchiveDeadLetter? = repository.findLockedById(id)
+
+    override fun findChange(id: Long): ArchiveDeadLetterChange? = repository.findChangeById(id)
 
     override fun exists(
         consumerName: String,

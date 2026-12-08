@@ -51,7 +51,12 @@ class ArchiveDeadLetterService(
 
     fun reprocess(id: Long): ArchiveDeadLetterReprocessed =
         try {
-            archiveDeadLetterTxService.reprocess(id)
+            val external = archiveDeadLetterTxService.findPendingExternalChange(id)
+            if (external == null) {
+                archiveDeadLetterTxService.reprocess(id)
+            } else {
+                archiveDeadLetterTxService.complete(id, archiveDeadLetterTxService.handle(external))
+            }
         } catch (e: DataAccessException) {
             throw reprocessFailed(id, e)
         } catch (e: TransactionException) {

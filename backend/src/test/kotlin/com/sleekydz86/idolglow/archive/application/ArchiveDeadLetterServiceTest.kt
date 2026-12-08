@@ -23,7 +23,22 @@ class ArchiveDeadLetterServiceTest {
     @Test
     fun transactionFailureIsReportedAsReprocessFailed() {
         // given
+        every { archiveDeadLetterTxService.findPendingExternalChange(ID) } returns null
         every { archiveDeadLetterTxService.reprocess(ID) } throws CannotCreateTransactionException("연결을 얻지 못함")
+
+        // when
+        val thrown = assertThrows<CustomException> { service.reprocess(ID) }
+
+        // then
+        assertEquals(ArchiveExceptionType.DEAD_LETTER_REPROCESS_FAILED, thrown.getExceptionType())
+    }
+
+    @DisplayName("L6 실패 건을 읽는 트랜잭션을 열지 못해도 ARCHIVE_DEAD_LETTER_REPROCESS_FAILED 로 알린다")
+    @Test
+    fun readFailureIsReportedAsReprocessFailed() {
+        // given
+        every { archiveDeadLetterTxService.findPendingExternalChange(ID) } throws
+            CannotCreateTransactionException("연결을 얻지 못함")
 
         // when
         val thrown = assertThrows<CustomException> { service.reprocess(ID) }

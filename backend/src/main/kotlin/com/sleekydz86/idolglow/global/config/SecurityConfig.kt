@@ -174,6 +174,7 @@ class SecurityConfig(
                 "/api/idolglow/articles",
                 "/api/idolglow/archive/schools",
                 "/api/idolglow/archive/schools/*",
+                "/api/idolglow/archive/search",
             )
 
         private val GLOW_FEED_PUBLIC_GET =

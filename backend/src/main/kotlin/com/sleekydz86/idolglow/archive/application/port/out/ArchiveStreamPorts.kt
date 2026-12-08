@@ -1,6 +1,7 @@
 package com.sleekydz86.idolglow.archive.application.port.out
 
 import com.sleekydz86.idolglow.archive.domain.ArchiveDeadLetter
+import com.sleekydz86.idolglow.archive.domain.ArchiveDeadLetterChange
 import com.sleekydz86.idolglow.archive.domain.ArchiveMetaProjection
 import com.sleekydz86.idolglow.archive.domain.ArchiveOutbox
 import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
@@ -38,6 +39,8 @@ interface ArchiveDeadLetterPort {
     fun findById(id: Long): ArchiveDeadLetter?
 
     fun findByIdForUpdate(id: Long): ArchiveDeadLetter?
+
+    fun findChange(id: Long): ArchiveDeadLetterChange?
 
     fun exists(
         consumerName: String,

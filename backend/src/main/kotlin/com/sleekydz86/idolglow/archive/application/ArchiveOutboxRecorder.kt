@@ -76,16 +76,16 @@ class ArchiveOutboxRecorder(
             ),
         )
     }
+}
 
-    private fun ArchiveArticleSnapshot.toChangeSnapshot(): ArchiveChangeSnapshot? {
-        val archivedGroup = group ?: return null
-        return ArchiveChangeSnapshot(
-            title = title,
-            summary = summary,
-            tags = tags,
-            group = archivedGroup.code,
-            subMenu = subMenu?.code,
-            membersOnly = membersOnly,
-        )
-    }
+internal fun ArchiveArticleSnapshot.toChangeSnapshot(): ArchiveChangeSnapshot? {
+    val archivedGroup = group ?: return null
+    return ArchiveChangeSnapshot(
+        title = title,
+        summary = summary,
+        tags = tags,
+        group = archivedGroup.code,
+        subMenu = subMenu?.code,
+        membersOnly = membersOnly,
+    )
 }

@@ -14,5 +14,12 @@ interface ArchiveSchoolRepository {
 
     fun count(): Long
 
+    fun findExistingIds(ids: Collection<Long>): Set<Long>
+
+    fun findAfter(
+        afterId: Long,
+        limit: Int,
+    ): List<ArchiveSchool>
+
     fun delete(school: ArchiveSchool)
 }

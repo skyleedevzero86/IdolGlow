@@ -27,6 +27,14 @@ class ArchiveSchoolRepositoryImpl(
 
     override fun count(): Long = archiveSchoolJpaRepository.count()
 
+    override fun findExistingIds(ids: Collection<Long>): Set<Long> =
+        if (ids.isEmpty()) emptySet() else archiveSchoolJpaRepository.findExistingIds(ids).toSet()
+
+    override fun findAfter(
+        afterId: Long,
+        limit: Int,
+    ): List<ArchiveSchool> = archiveSchoolJpaRepository.findAfter(afterId, PageRequest.of(0, limit))
+
     override fun delete(school: ArchiveSchool) {
         archiveSchoolJpaRepository.delete(school)
     }
