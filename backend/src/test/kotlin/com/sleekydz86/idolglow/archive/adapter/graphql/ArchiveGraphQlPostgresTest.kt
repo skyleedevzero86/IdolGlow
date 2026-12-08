@@ -317,7 +317,7 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         val slugs = articleVariables()
         graphql(PUT_COURSE, slugs + mapOf("input" to courseInput()), ADMIN)
         recordDeadLetter()
-        val deadLetterId = jdbcTemplate.queryForObject("select id from archive_dead_letter", Long::class.java).toString()
+        val deadLetterId = "${jdbcTemplate.queryForObject("select id from archive_dead_letter", Long::class.java)}"
         val news = slugs + mapOf("input" to mapOf("group" to "news"))
         val calls: List<Pair<String, Pair<String, Map<String, Any>>>> =
             listOf(

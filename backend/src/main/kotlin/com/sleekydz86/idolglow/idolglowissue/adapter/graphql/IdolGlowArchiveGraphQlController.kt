@@ -25,15 +25,15 @@ class IdolGlowArchiveGraphQlController(
 ) {
     @QueryMapping
     fun archiveArticles(
-        @Argument sort: String,
-        @Argument page: Int,
-        @Argument size: Int,
+        @Argument sort: String?,
+        @Argument page: Int?,
+        @Argument size: Int?,
         @Argument archiveGroup: String?,
         @Argument archiveSubMenu: String?,
     ): OffsetPageResult<PublicRankedArticleResponse> =
         idolglowArticleRankingUseCase.findArticles(
             IdolGlowArticleSort.fromCode(sort),
-            OffsetPageRequest.of(page, size),
+            OffsetPageRequest.of(page ?: DEFAULT_PAGE, size ?: DEFAULT_PAGE_SIZE),
             authenticatedPrincipalResolver.resolveOrNull()?.userId,
             ArchiveArticleFilter.of(archiveGroup, archiveSubMenu),
         )
@@ -64,5 +64,10 @@ class IdolGlowArchiveGraphQlController(
     ): Boolean {
         idolGlowArchiveClassificationService.remove(issueSlug, articleSlug)
         return true
+    }
+
+    companion object {
+        private const val DEFAULT_PAGE = 0
+        private const val DEFAULT_PAGE_SIZE = 12
     }
 }

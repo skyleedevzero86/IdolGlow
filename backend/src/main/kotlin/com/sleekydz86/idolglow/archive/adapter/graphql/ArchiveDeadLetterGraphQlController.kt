@@ -16,8 +16,8 @@ class ArchiveDeadLetterGraphQlController(
 ) {
     @QueryMapping
     fun adminArchiveDeadLetters(
-        @Argument pendingOnly: Boolean,
-    ): List<ArchiveDeadLetterView> = archiveDeadLetterService.list(pendingOnly)
+        @Argument pendingOnly: Boolean?,
+    ): List<ArchiveDeadLetterView> = archiveDeadLetterService.list(pendingOnly ?: true)
 
     @MutationMapping
     fun reprocessArchiveDeadLetter(
