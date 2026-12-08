@@ -1,7 +1,13 @@
 package com.sleekydz86.idolglow.archive.infrastructure
 
+import com.sleekydz86.idolglow.archive.application.ArchiveDeadLetterService
+import com.sleekydz86.idolglow.archive.application.ArchiveMetaProjectionService
 import com.sleekydz86.idolglow.archive.application.ArchiveSchoolAdminService
+import com.sleekydz86.idolglow.archive.application.FailedArchiveChange
+import com.sleekydz86.idolglow.archive.domain.ArchiveChangeMessage
+import com.sleekydz86.idolglow.archive.domain.ArchiveChangeSnapshot
 import com.sleekydz86.idolglow.archive.domain.ArchiveSchoolFixtures
+import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.support.IdolGlowDateTimes
 import com.sleekydz86.idolglow.glowfeed.GlowFeedFixture
 import com.sleekydz86.idolglow.idolglowissue.application.IdolGlowArchiveClassificationService
@@ -18,7 +24,9 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
+import tools.jackson.databind.ObjectMapper
 import java.time.LocalDate
+import java.util.UUID
 import java.util.concurrent.Callable
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
@@ -29,6 +37,12 @@ class ArchiveConcurrentChangeMysqlTest : MysqlIntegrationTest() {
     @Autowired private lateinit var archiveSchoolAdminService: ArchiveSchoolAdminService
 
     @Autowired private lateinit var classificationService: IdolGlowArchiveClassificationService
+
+    @Autowired private lateinit var archiveMetaProjectionService: ArchiveMetaProjectionService
+
+    @Autowired private lateinit var archiveDeadLetterService: ArchiveDeadLetterService
+
+    @Autowired private lateinit var objectMapper: ObjectMapper
 
     @Autowired private lateinit var applicationContext: ApplicationContext
 
@@ -47,6 +61,9 @@ class ArchiveConcurrentChangeMysqlTest : MysqlIntegrationTest() {
     @AfterEach
     fun clean() {
         jdbcTemplate.update("delete from archive_outbox")
+        jdbcTemplate.update("delete from archive_dead_letter")
+        jdbcTemplate.update("delete from archive_meta_projection")
+        jdbcTemplate.update("delete from consumed_event where consumer_name like 'archive-%'")
         jdbcTemplate.update("delete from archive_school_terms")
         jdbcTemplate.update("delete from archive_schools")
         jdbcTemplate.update("delete from admin_audit_logs where admin_user_id = ?", adminId)
@@ -97,7 +114,81 @@ class ArchiveConcurrentChangeMysqlTest : MysqlIntegrationTest() {
         assertEquals(expected.last(), stored("select archive_version from idolglow_articles where id = ?", article.id))
     }
 
-    private fun together(calls: List<() -> Any>) {
+    @DisplayName("T12 MySQL에서도 같은 대상의 버전 2 와 3 을 같은 순간에 받으면 3 이 남는다")
+    @Test
+    fun concurrentMetaVersionsKeepNewest() {
+        // given
+        val targets = (1..ROUNDS).map { META_TARGET_BASE + it }
+        targets.forEach { archiveMetaProjectionService.handle(change(it, 1)) }
+
+        // when
+        targets.forEach { target ->
+            together(listOf(2L, 3L).map { version -> { archiveMetaProjectionService.handle(change(target, version)) } })
+        }
+
+        // then
+        val versions =
+            jdbcTemplate.queryForList(
+                "select version from archive_meta_projection where target_id > ? order by target_id",
+                Long::class.java,
+                META_TARGET_BASE,
+            )
+        assertEquals(List(ROUNDS) { 3L }, versions)
+    }
+
+    @DisplayName("T13 MySQL에서도 같은 실패 건을 같은 순간에 두 번 다시 처리하면 하나만 성공하고 감사 기록도 하나다")
+    @Test
+    fun concurrentReprocessSucceedsOnce() {
+        // given
+        val ids = (1..ROUNDS).map { deadLetterId(change(META_TARGET_BASE + ROUNDS + it, 1)) }
+
+        // when
+        val outcomes = ids.map { id -> together(listOf(1, 2).map { { reprocessOutcome(id) } }).map { "$it" }.sorted() }
+
+        // then
+        assertEquals(List(ROUNDS) { listOf("ARCHIVE_DEAD_LETTER_ALREADY_REPROCESSED", REPROCESSED) }, outcomes)
+        assertEquals(
+            ROUNDS,
+            jdbcTemplate.queryForObject(
+                "select count(*) from admin_audit_logs where admin_user_id = ? and action_code = ?",
+                Int::class.java,
+                adminId,
+                "ARCHIVE_DEAD_LETTER_REPROCESS",
+            ),
+        )
+    }
+
+    private fun reprocessOutcome(id: Long): String =
+        try {
+            archiveDeadLetterService.reprocess(id)
+            REPROCESSED
+        } catch (e: CustomException) {
+            e.getExceptionType().errorCode
+        }
+
+    private fun deadLetterId(message: ArchiveChangeMessage): Long {
+        val payload = objectMapper.writeValueAsString(message)
+        archiveDeadLetterService.record(
+            FailedArchiveChange(ArchiveMetaProjectionService.CONSUMER, payload, ERROR_TYPE, message.eventId),
+        )
+        return stored("select id from archive_dead_letter where event_id = ?", message.eventId)
+    }
+
+    private fun change(
+        target: Long,
+        version: Long,
+    ): ArchiveChangeMessage =
+        ArchiveChangeMessage(
+            eventId = UUID.randomUUID().toString(),
+            changeType = if (version == 1L) "CREATED" else "UPDATED",
+            targetType = "ARTICLE",
+            targetId = target,
+            version = version,
+            occurredAt = "2026-12-08T10:00:00+09:00",
+            snapshot = ArchiveChangeSnapshot("버전 $version", "요약", listOf("여행"), "travel", "mustEat", false),
+        )
+
+    private fun together(calls: List<() -> Any>): List<Any> {
         val pool = Executors.newFixedThreadPool(calls.size)
         val barrier = CyclicBarrier(calls.size)
         val tasks =
@@ -107,8 +198,9 @@ class ArchiveConcurrentChangeMysqlTest : MysqlIntegrationTest() {
                     asAdmin(call)
                 }
             }
-        pool.invokeAll(tasks).forEach { it.get(30, TimeUnit.SECONDS) }
+        val results = pool.invokeAll(tasks).map { it.get(30, TimeUnit.SECONDS) }
         pool.shutdown()
+        return results
     }
 
     private fun <T> asAdmin(call: () -> T): T {
@@ -134,10 +226,13 @@ class ArchiveConcurrentChangeMysqlTest : MysqlIntegrationTest() {
 
     private fun stored(
         sql: String,
-        id: Long,
+        id: Any,
     ): Long = jdbcTemplate.queryForObject(sql, Long::class.java, id)!!
 
     companion object {
+        private const val META_TARGET_BASE = 9_500_000L
+        private const val REPROCESSED = "REPROCESSED"
+        private const val ERROR_TYPE = "org.springframework.dao.CannotAcquireLockException"
         private const val ROUNDS = 10
         private val TRAVEL_PAIR =
             listOf(

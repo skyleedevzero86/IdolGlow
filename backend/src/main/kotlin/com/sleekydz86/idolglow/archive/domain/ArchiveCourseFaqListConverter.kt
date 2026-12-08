@@ -1,10 +1,9 @@
-package com.sleekydz86.idolglow.archive.infrastructure
+package com.sleekydz86.idolglow.archive.domain
 
-import com.fasterxml.jackson.core.type.TypeReference
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.sleekydz86.idolglow.archive.domain.ArchiveCourseFaq
 import jakarta.persistence.AttributeConverter
 import jakarta.persistence.Converter
+import tools.jackson.core.type.TypeReference
+import tools.jackson.databind.ObjectMapper
 
 @Converter
 class ArchiveCourseFaqListConverter : AttributeConverter<List<ArchiveCourseFaq>, String> {

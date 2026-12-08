@@ -20,6 +20,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationContext
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.SimpleGrantedAuthority
@@ -71,6 +72,21 @@ class ArchiveMetaProjectionMysqlTest : MysqlIntegrationTest() {
         assertEquals(summary, stored("summary"))
         assertEquals("[\"$unit 태그\",\"맛집\"]", stored("tags"))
         assertEquals("travel|mustEat|1|0", stored(FLAGS))
+    }
+
+    @DisplayName("T10 제목이 201자면 DB 가 막고 아무것도 남지 않는다")
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["가", "😀", "あ", "中", "İ"])
+    fun rejectsTitleOverLimit(unit: String) {
+        // given
+        val message = change(version = 1, title = unit.repeat(TITLE_LIMIT + 1))
+
+        // when
+        assertThrows<DataIntegrityViolationException> { archiveMetaProjectionService.handle(message) }
+
+        // then
+        assertEquals(0, count("select count(*) from archive_meta_projection"))
+        assertEquals(0, count("select count(*) from consumed_event where consumer_name like 'archive-%'"))
     }
 
     @DisplayName("P2 P3 P4 같은 변경과 늦게 온 변경은 반영하지 않고 삭제는 표시로 남는다")

@@ -13,9 +13,11 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.transaction.support.TransactionTemplate
 import tools.jackson.databind.ObjectMapper
@@ -71,6 +73,23 @@ class ArchiveSchoolMysqlTest : MysqlIntegrationTest() {
         // then
         assertEquals(name, stored("name", id))
         assertEquals(intro, stored("intro", id))
+    }
+
+    @DisplayName("T11 이름 열에 121자를 넣으면 DB 가 막고 이름이 그대로다")
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["가", "😀", "あ", "中"])
+    fun rejectsNameOverLimit(unit: String) {
+        // given
+        val input = ArchiveSchoolFixtures.input()
+        val id = save(ArchiveSchool.create(input.toDraft()))
+
+        // when
+        assertThrows<DataIntegrityViolationException> {
+            jdbcTemplate.update("update archive_schools set name = ? where id = ?", unit.repeat(121), id)
+        }
+
+        // then
+        assertEquals(input.name, stored("name", id))
     }
 
     @DisplayName("학교를 지우면 학기도 함께 지워진다")

@@ -236,6 +236,36 @@ class ArchiveMetaProjectionPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, consumedCount(message.eventId))
     }
 
+    @DisplayName("T7 변경 종류를 모르는 변경은 오류가 나고 이미 있던 내용을 바꾸지 않는다")
+    @Test
+    fun unknownChangeTypeKeepsCurrent() {
+        // given
+        archiveMetaProjectionService.handle(change(version = 1, title = "첫 제목"))
+        val unknown = change(version = 2, title = "둘째 제목", type = "RENAMED")
+
+        // when
+        assertThrows<IllegalArgumentException> { archiveMetaProjectionService.handle(unknown) }
+
+        // then
+        assertEquals(1L to "첫 제목", row().version to row().title)
+        assertEquals(0, consumedCount(unknown.eventId))
+    }
+
+    @DisplayName("T8 내용이 없는 수정은 오류가 나고 이미 있던 내용을 바꾸지 않는다")
+    @Test
+    fun updateWithoutSnapshotKeepsCurrent() {
+        // given
+        archiveMetaProjectionService.handle(change(version = 1, title = "첫 제목"))
+        val empty = change(version = 2, title = "", type = "UPDATED").copy(snapshot = null)
+
+        // when
+        assertThrows<IllegalArgumentException> { archiveMetaProjectionService.handle(empty) }
+
+        // then
+        assertEquals(1L to "첫 제목", row().version to row().title)
+        assertEquals(0, consumedCount(empty.eventId))
+    }
+
     @DisplayName("O1 설정이 꺼져 있으면 중계기와 Kafka 처리기가 뜨지 않는다")
     @Test
     fun relayAndListenerAreOffByDefault() {

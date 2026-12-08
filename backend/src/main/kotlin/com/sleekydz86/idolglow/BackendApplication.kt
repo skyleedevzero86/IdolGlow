@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow
 
+import com.sleekydz86.idolglow.archive.application.ArchiveStreamProperties
 import com.sleekydz86.idolglow.eventinfo.application.EventMachineTitleProperties
 import com.sleekydz86.idolglow.eventinfo.application.EventMetaStreamProperties
 import com.sleekydz86.idolglow.eventinfo.application.EventSearchProperties
@@ -64,6 +65,7 @@ import org.springframework.cache.annotation.EnableCaching
     KoreaEximExchangeProperties::class,
     KopisApiProperties::class,
     EventMetaStreamProperties::class,
+    ArchiveStreamProperties::class,
     EventSearchProperties::class,
     EventMachineTitleProperties::class,
     NaverDirectionsProperties::class,

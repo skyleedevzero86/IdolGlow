@@ -1,6 +1,5 @@
 package com.sleekydz86.idolglow.archive.domain
 
-import com.sleekydz86.idolglow.archive.infrastructure.ArchiveStringListConverter
 import com.sleekydz86.idolglow.global.infrastructure.persistence.BaseEntity
 import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
