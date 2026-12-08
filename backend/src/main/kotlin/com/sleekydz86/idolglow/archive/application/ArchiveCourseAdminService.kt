@@ -51,8 +51,19 @@ class ArchiveCourseAdminService(
         val existing = archiveCourseDetailRepository.findByArticleId(article.id)
         val detail = existing ?: archiveCourseDetailRepository.save(ArchiveCourseDetail.create(article.id, draft))
         val changed = existing == null || detail.update(draft)
-        if (changed) recordChange(issueSlug, article)
+        if (changed) recordChange(PUT_ACTION, issueSlug, article)
         return ArchiveCourseResponse.from(detail)
+    }
+
+    @Transactional
+    fun removeCourse(
+        issueSlug: String,
+        articleSlug: String,
+    ) {
+        val article = getArticle(issueSlug, articleSlug)
+        val removed = archiveCourseDetailRepository.deleteByArticleId(article.id)
+        if (removed == 0) throw CustomException(ArchiveExceptionType.COURSE_NOT_FOUND)
+        recordChange(REMOVE_ACTION, issueSlug, article)
     }
 
     @EventListener
@@ -63,12 +74,13 @@ class ArchiveCourseAdminService(
     }
 
     private fun recordChange(
+        actionCode: String,
         issueSlug: String,
         article: IdolGlowArticle,
     ) {
         idolGlowArticleChangeTracker.track(article) { article.touchArchive() }
         adminAuditService.log(
-            actionCode = "ARCHIVE_COURSE_PUT",
+            actionCode = actionCode,
             targetType = "IDOLGLOW_ARTICLE",
             targetId = article.id,
             detail = "issueSlug=$issueSlug, articleSlug=${article.slug}, version=${article.archiveVersion}",
@@ -84,4 +96,9 @@ class ArchiveCourseAdminService(
     }
 
     private fun notFound(): CustomException = CustomException(ArchiveExceptionType.ARTICLE_NOT_FOUND)
+
+    companion object {
+        private const val PUT_ACTION = "ARCHIVE_COURSE_PUT"
+        private const val REMOVE_ACTION = "ARCHIVE_COURSE_REMOVE"
+    }
 }

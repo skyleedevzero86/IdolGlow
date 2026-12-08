@@ -136,34 +136,41 @@ class ArchiveOutboxPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, outboxCount())
     }
 
-    @DisplayName("아카이브 글의 제목·요약·태그를 고치면 수정으로 남고 본문만 고치면 남지 않는다")
+    @DisplayName("V7 아카이브 글의 제목·요약·태그·본문 중 하나만 고쳐도 수정으로 남고 같은 내용을 다시 저장하면 남지 않는다")
     @Test
-    fun recordsOnlyMetaChanges() {
+    fun recordsMetaAndBodyChanges() {
         // given
         classificationService.classify(issueSlug, slug(), ArchiveClassificationCommand("news", null, false))
 
         // when
         idolGlowAdminUseCase.updateArticle(issueSlug, slug(), articleCommand(body = "본문만 바꿈"))
         val afterBodyOnly = records("ARTICLE", articleId).size
-        idolGlowAdminUseCase.updateArticle(issueSlug, slug(), articleCommand(title = "$token 새 제목"))
-        idolGlowAdminUseCase.updateArticle(issueSlug, slug(), articleCommand(title = "$token 새 제목", summary = "새 요약"))
+        idolGlowAdminUseCase.updateArticle(issueSlug, slug(), articleCommand(body = "본문만 바꿈"))
+        val afterSameBody = records("ARTICLE", articleId).size
+        idolGlowAdminUseCase.updateArticle(issueSlug, slug(), articleCommand(title = "$token 새 제목", body = "본문만 바꿈"))
         idolGlowAdminUseCase.updateArticle(
             issueSlug,
             slug(),
-            articleCommand(title = "$token 새 제목", summary = "새 요약", tags = listOf("여행", "맛집")),
+            articleCommand(title = "$token 새 제목", summary = "새 요약", body = "본문만 바꿈"),
+        )
+        idolGlowAdminUseCase.updateArticle(
+            issueSlug,
+            slug(),
+            articleCommand(title = "$token 새 제목", summary = "새 요약", tags = listOf("여행", "맛집"), body = "본문만 바꿈"),
         )
 
         // then
         val records = records("ARTICLE", articleId)
-        assertEquals(1, afterBodyOnly)
+        assertEquals(2, afterBodyOnly)
+        assertEquals(2, afterSameBody)
         assertEquals(
-            listOf("CREATED" to 1L, "UPDATED" to 2L, "UPDATED" to 3L, "UPDATED" to 4L),
+            listOf("CREATED" to 1L, "UPDATED" to 2L, "UPDATED" to 3L, "UPDATED" to 4L, "UPDATED" to 5L),
             records.map { it.changeType to it.version },
         )
-        assertEquals("$token 새 제목", records[1].message.snapshot?.title)
-        assertEquals("새 요약", records[2].message.snapshot?.summary)
-        assertEquals(listOf("여행", "맛집"), records[3].message.snapshot?.tags)
-        assertEquals(4L, articleVersion())
+        assertEquals("$token 새 제목", records[2].message.snapshot?.title)
+        assertEquals("새 요약", records[3].message.snapshot?.summary)
+        assertEquals(listOf("여행", "맛집"), records[4].message.snapshot?.tags)
+        assertEquals(5L, articleVersion())
     }
 
     @DisplayName("V3 회원 전용 글의 변경 기록에 본문이 없다")

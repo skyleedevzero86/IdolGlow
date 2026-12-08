@@ -19,6 +19,12 @@ class IdolGlowArchiveClassificationService(
     private val adminAuditService: AdminAuditService,
     private val idolGlowArticleChangeTracker: IdolGlowArticleChangeTracker,
 ) {
+    @Transactional(readOnly = true)
+    fun find(
+        issueSlug: String,
+        articleSlug: String,
+    ): ArchiveClassificationResponse = ArchiveClassificationResponse.from(getArticle(issueSlug, articleSlug))
+
     @Transactional
     fun classify(
         issueSlug: String,

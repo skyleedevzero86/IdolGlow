@@ -2116,7 +2116,7 @@ COMMENT ON COLUMN product_qnas.updated_at IS '행 수정 시각';
 
 -- 웹진 기사의 아카이브 분류
 COMMENT ON COLUMN idolglow_articles.archive_group IS '아카이브 묶음. NEWS, TRAVEL, GLOW, GUIDE. 비어 있으면 아카이브에 나오지 않음';
-COMMENT ON COLUMN idolglow_articles.archive_sub_menu IS '아카이브 하위 메뉴. 묶음이 TRAVEL, GLOW 일 때만 있음';
+COMMENT ON COLUMN idolglow_articles.archive_sub_menu IS '아카이브 하위 메뉴. 묶음이 TRAVEL, GLOW, GUIDE 일 때만 있음';
 COMMENT ON COLUMN idolglow_articles.archive_members_only IS '회원 전용 여부. 참이면 이용권 회원만 본문을 봄';
 COMMENT ON COLUMN idolglow_articles.archive_version IS '아카이브 분류가 바뀔 때마다 1씩 커지는 수. 분류한 적이 없으면 0';
 

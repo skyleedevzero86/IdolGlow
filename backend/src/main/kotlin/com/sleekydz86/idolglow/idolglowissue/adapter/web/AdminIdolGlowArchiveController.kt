@@ -10,6 +10,7 @@ import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -23,6 +24,14 @@ import org.springframework.web.bind.annotation.RestController
 class AdminIdolGlowArchiveController(
     private val idolGlowArchiveClassificationService: IdolGlowArchiveClassificationService,
 ) {
+    @Operation(summary = "기사의 아카이브 분류 조회", description = "아카이브 글이 아니면 group 과 subMenu 가 null 입니다.")
+    @GetMapping
+    fun find(
+        @PathVariable issueSlug: String,
+        @PathVariable articleSlug: String,
+    ): ResponseEntity<ArchiveClassificationResponse> =
+        ResponseEntity.ok(idolGlowArchiveClassificationService.find(issueSlug, articleSlug))
+
     @Operation(summary = "기사의 아카이브 분류 정하기")
     @PutMapping
     fun classify(

@@ -126,10 +126,13 @@ class IdolGlowArticle(
         slug: String,
         draft: IdolGlowArticleDraft,
     ) {
-        val before = archiveSnapshot()
+        val before = archiveContent()
         applyDraft(slug, draft)
-        if (archiveGroup != null && before != archiveSnapshot()) archiveVersion += 1
+        if (archiveGroup != null && before != archiveContent()) archiveVersion += 1
     }
+
+    private fun archiveContent(): Pair<ArchiveArticleSnapshot, List<Triple<String?, String, String?>>> =
+        archiveSnapshot() to sections.sortedBy { it.displayOrder }.map { Triple(it.heading, it.body, it.note) }
 
     private fun applyDraft(
         slug: String,

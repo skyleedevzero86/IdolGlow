@@ -11,6 +11,17 @@ enum class ArchiveSubMenu(
     SCHOOL_EXPERIENCE("schoolExperience", ArchiveGroup.GLOW),
     ACADEMY("academy", ArchiveGroup.GLOW),
     GLOW_RECOMMENDED_COURSE("glowRecommendedCourse", ArchiveGroup.GLOW),
+    GUIDE_SEOUL_METRO("seoulMetro", ArchiveGroup.GUIDE),
+    GUIDE_K_FOOD("kFood", ArchiveGroup.GUIDE),
+    GUIDE_STAY("stay", ArchiveGroup.GUIDE),
+    GUIDE_TRANSPORT("transport", ArchiveGroup.GUIDE),
+    GUIDE_EXCHANGE("exchange", ArchiveGroup.GUIDE),
+    GUIDE_VISA("visa", ArchiveGroup.GUIDE),
+    GUIDE_HOT_AREAS("hotAreas", ArchiveGroup.GUIDE),
+    GUIDE_FOOD_DELIVERY("foodDelivery", ArchiveGroup.GUIDE),
+    GUIDE_CULTURE("culture", ArchiveGroup.GUIDE),
+    GUIDE_TAX_REFUND("taxRefund", ArchiveGroup.GUIDE),
+    GUIDE_ENTRY_EXIT("entryExit", ArchiveGroup.GUIDE),
     ;
 
     companion object {

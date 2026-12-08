@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PutMapping
@@ -40,4 +41,17 @@ class AdminArchiveCourseController(
         @RequestBody request: ArchiveCourseRequest,
     ): ResponseEntity<ArchiveCourseResponse> =
         ResponseEntity.ok(archiveCourseAdminService.putCourse(issueSlug, articleSlug, request.toDraft()))
+
+    @Operation(
+        summary = "추천 강좌 상세만 지우기",
+        description = "글의 아카이브 분류는 그대로 두고 강좌 상세만 지웁니다. 강좌 상세가 없으면 404 입니다.",
+    )
+    @DeleteMapping
+    fun removeCourse(
+        @PathVariable issueSlug: String,
+        @PathVariable articleSlug: String,
+    ): ResponseEntity<Void> {
+        archiveCourseAdminService.removeCourse(issueSlug, articleSlug)
+        return ResponseEntity.noContent().build()
+    }
 }

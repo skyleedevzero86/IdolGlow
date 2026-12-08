@@ -21,6 +21,7 @@ import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfig
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -73,6 +74,41 @@ class AdminIdolGlowArchiveApiPostgresTest : PostgresIntegrationTest() {
         }
     }
 
+    @DisplayName("분류 조회는 관리자만 할 수 있고 분류 전에는 빈 값을, 분류 뒤에는 정한 값을 준다")
+    @Test
+    fun findReturnsCurrentClassification() {
+        // given
+        val unknown = "/admin/issues/$issueSlug/articles/no-such-article/archive"
+
+        // when
+        val anonymous = mockMvc.perform(get(path()))
+        val member = mockMvc.perform(get(path()).with(asMember))
+        val before = mockMvc.perform(get(path()).with(asAdmin))
+        mockMvc.perform(classify("""{"group":"glow","subMenu":"academy","membersOnly":true}""").with(asAdmin))
+        val after = mockMvc.perform(get(path()).with(asAdmin))
+        val missing = mockMvc.perform(get(unknown).with(asAdmin))
+
+        // then
+        anonymous.andExpect(status().isUnauthorized)
+        member.andExpect(status().isForbidden)
+        before
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.articleId").value(articleId))
+            .andExpect(jsonPath("$.group").isEmpty)
+            .andExpect(jsonPath("$.subMenu").isEmpty)
+            .andExpect(jsonPath("$.membersOnly").value(false))
+            .andExpect(jsonPath("$.version").value(0))
+        after
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.group").value("glow"))
+            .andExpect(jsonPath("$.subMenu").value("academy"))
+            .andExpect(jsonPath("$.membersOnly").value(true))
+            .andExpect(jsonPath("$.version").value(1))
+        missing
+            .andExpect(status().isNotFound)
+            .andExpect(jsonPath("$.errorCode").value("ARCHIVE_ARTICLE_NOT_FOUND"))
+    }
+
     @DisplayName("분류는 관리자만 정할 수 있고 거절된 요청은 값을 바꾸지 않는다")
     @Test
     fun classifyIsAdminOnly() {
@@ -121,6 +157,48 @@ class AdminIdolGlowArchiveApiPostgresTest : PostgresIntegrationTest() {
     fun rejectsMismatchedPair() {
         // given
         val body = """{"group":"travel","subMenu":"academy"}"""
+
+        // when
+        val result = mockMvc.perform(classify(body).with(asAdmin))
+
+        // then
+        result
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errorCode").value("ARCHIVE_CLASSIFICATION_INVALID"))
+        assertEquals(Stored(null, null, false, 0), stored())
+    }
+
+    @DisplayName("C1 K-Guide 묶음은 하위 메뉴와 함께 저장하고 공개 목록의 그 하위 메뉴에만 나온다")
+    @Test
+    fun storesGuideSubMenu() {
+        // given
+        val body = """{"group":"guide","subMenu":"taxRefund"}"""
+        val list = "/api/idolglow/articles?archiveGroup=guide&archiveSubMenu="
+
+        // when
+        val result = mockMvc.perform(classify(body).with(asAdmin))
+        val sameSubMenu = mockMvc.perform(get(list + "taxRefund"))
+        val otherSubMenu = mockMvc.perform(get(list + "visa"))
+
+        // then
+        result
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.group").value("guide"))
+            .andExpect(jsonPath("$.subMenu").value("taxRefund"))
+        assertEquals(Stored("GUIDE", "GUIDE_TAX_REFUND", false, 1), stored())
+        sameSubMenu
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.items[?(@.articleSlug == '$articleSlug')].archiveSubMenu").value("taxRefund"))
+        otherSubMenu
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.items[?(@.articleSlug == '$articleSlug')]").isEmpty)
+    }
+
+    @DisplayName("C1 K-Guide 묶음에 하위 메뉴가 없으면 400 ARCHIVE_CLASSIFICATION_INVALID 이고 저장하지 않는다")
+    @Test
+    fun rejectsGuideWithoutSubMenu() {
+        // given
+        val body = """{"group":"guide","membersOnly":true}"""
 
         // when
         val result = mockMvc.perform(classify(body).with(asAdmin))

@@ -158,6 +158,54 @@ class AdminArchiveCourseApiPostgresTest : PostgresIntegrationTest() {
         )
     }
 
+    @DisplayName("K12 강좌 상세만 지우는 것은 관리자만 할 수 있고 지우면 분류는 남고 글의 변경 기록이 하나 는다")
+    @Test
+    fun removesOnlyCourse() {
+        // given
+        classify(COURSE)
+        putCourse(course())
+
+        // when
+        val anonymous = mockMvc.perform(delete(path()))
+        val member = mockMvc.perform(delete(path()).with(asMember))
+        val afterRejected = rowCount()
+        val removed = mockMvc.perform(delete(path()).with(asAdmin))
+        val loaded = mockMvc.perform(get(path()).with(asAdmin))
+        val classification = mockMvc.perform(get(archivePath()).with(asAdmin))
+
+        // then
+        anonymous.andExpect(status().isUnauthorized)
+        member.andExpect(status().isForbidden)
+        assertEquals(1, afterRejected)
+        removed.andExpect(status().isNoContent)
+        loaded
+            .andExpect(status().isNotFound)
+            .andExpect(jsonPath("$.errorCode").value("ARCHIVE_COURSE_NOT_FOUND"))
+        classification
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.subMenu").value("glowRecommendedCourse"))
+        assertEquals(0, rowCount())
+        assertEquals(listOf(1L, 2L, 3L), versions())
+    }
+
+    @DisplayName("K12 강좌 상세가 없는 글에서 지우면 404 ARCHIVE_COURSE_NOT_FOUND 이고 변경 기록이 늘지 않는다")
+    @Test
+    fun removingMissingCourseChangesNothing() {
+        // given
+        classify(COURSE)
+        putCourse(course())
+        mockMvc.perform(delete(path()).with(asAdmin))
+
+        // when
+        val again = mockMvc.perform(delete(path()).with(asAdmin))
+
+        // then
+        again
+            .andExpect(status().isNotFound)
+            .andExpect(jsonPath("$.errorCode").value("ARCHIVE_COURSE_NOT_FOUND"))
+        assertEquals(listOf(1L, 2L, 3L), versions())
+    }
+
     @DisplayName("K3 K4 K5 한계 값까지는 자르지 않고 받는다")
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = ["가", "😀", "あ", "中", "İ"])

@@ -2668,7 +2668,7 @@ DEALLOCATE PREPARE archive_group_stmt;
 SET @add_archive_sub_menu := (
     SELECT IF(
         COUNT(*) = 0,
-        'ALTER TABLE idolglow_articles ADD COLUMN archive_sub_menu VARCHAR(40) NULL COMMENT ''아카이브 하위 메뉴. 묶음이 TRAVEL, GLOW 일 때만 있음''',
+        'ALTER TABLE idolglow_articles ADD COLUMN archive_sub_menu VARCHAR(40) NULL COMMENT ''아카이브 하위 메뉴. 묶음이 TRAVEL, GLOW, GUIDE 일 때만 있음''',
         'SELECT 1'
     )
     FROM information_schema.columns

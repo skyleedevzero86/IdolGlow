@@ -22,6 +22,17 @@ class ArchiveClassificationTest {
         "glow, schoolExperience",
         "glow, academy",
         "glow, glowRecommendedCourse",
+        "guide, seoulMetro",
+        "guide, kFood",
+        "guide, stay",
+        "guide, transport",
+        "guide, exchange",
+        "guide, visa",
+        "guide, hotAreas",
+        "guide, foodDelivery",
+        "guide, culture",
+        "guide, taxRefund",
+        "guide, entryExit",
     )
     fun acceptsSubMenuOfItsGroup(
         group: String,
@@ -41,7 +52,7 @@ class ArchiveClassificationTest {
 
     @DisplayName("하위 메뉴가 없는 묶음은 하위 메뉴 없이 받는다")
     @ParameterizedTest(name = "{0}")
-    @CsvSource("news", "guide")
+    @CsvSource("news")
     fun acceptsGroupWithoutSubMenu(group: String) {
         // given
         val subMenu: String? = null
@@ -64,6 +75,13 @@ class ArchiveClassificationTest {
         "glow, travelExperience",
         "glow, travelLodging",
         "glow, travelTransport",
+        "guide, mustEat",
+        "guide, travelLodging",
+        "guide, travelTransport",
+        "guide, academy",
+        "travel, stay",
+        "travel, transport",
+        "glow, visa",
     )
     fun rejectsSubMenuOfAnotherGroup(
         group: String,
@@ -81,7 +99,7 @@ class ArchiveClassificationTest {
 
     @DisplayName("하위 메뉴를 가질 수 없는 묶음에 하위 메뉴를 주면 거절한다")
     @ParameterizedTest(name = "{0} / {1}")
-    @CsvSource("news, mustEat", "news, academy", "guide, mustEat", "guide, academy")
+    @CsvSource("news, mustEat", "news, academy", "news, visa")
     fun rejectsSubMenuOnGroupWithoutSubMenus(
         group: String,
         subMenu: String,
@@ -98,7 +116,7 @@ class ArchiveClassificationTest {
 
     @DisplayName("하위 메뉴가 꼭 있어야 하는 묶음에 하위 메뉴가 없으면 거절한다")
     @ParameterizedTest(name = "{0}")
-    @CsvSource("travel", "glow")
+    @CsvSource("travel", "glow", "guide")
     fun rejectsMissingSubMenu(group: String) {
         // given
         val subMenu: String? = null

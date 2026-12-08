@@ -7,7 +7,7 @@ enum class ArchiveGroup(
     NEWS("news", false),
     TRAVEL("travel", true),
     GLOW("glow", true),
-    GUIDE("guide", false),
+    GUIDE("guide", true),
     ;
 
     companion object {
