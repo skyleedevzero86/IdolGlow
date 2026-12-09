@@ -15,6 +15,18 @@ enum class ArchiveExceptionType(
     ARTICLE_NOT_FOUND("ARCHIVE_ARTICLE_NOT_FOUND", "기사를 찾을 수 없습니다.", NOT_FOUND_STATUS),
     SCHOOL_INVALID("ARCHIVE_SCHOOL_INVALID", "학교 정보가 올바르지 않습니다.", BAD_REQUEST_STATUS),
     SCHOOL_NOT_FOUND("ARCHIVE_SCHOOL_NOT_FOUND", "학교를 찾을 수 없습니다.", NOT_FOUND_STATUS),
+    GUIDE_PLACE_INVALID("ARCHIVE_GUIDE_PLACE_INVALID", "안내 장소 정보가 올바르지 않습니다.", BAD_REQUEST_STATUS),
+    GUIDE_PLACE_NOT_FOUND("ARCHIVE_GUIDE_PLACE_NOT_FOUND", "안내 장소를 찾을 수 없습니다.", NOT_FOUND_STATUS),
+    GUIDE_PLACE_DUPLICATE(
+        "ARCHIVE_GUIDE_PLACE_DUPLICATE",
+        "같은 종류에 같은 고유 이름의 안내 장소가 이미 있습니다.",
+        CONFLICT_STATUS,
+    ),
+    GUIDE_PLACE_IN_USE(
+        "ARCHIVE_GUIDE_PLACE_IN_USE",
+        "동네가 남아 있는 지역은 지울 수 없습니다.",
+        CONFLICT_STATUS,
+    ),
     COURSE_INVALID("ARCHIVE_COURSE_INVALID", "강좌 정보가 올바르지 않습니다.", BAD_REQUEST_STATUS),
     COURSE_NOT_ALLOWED(
         "ARCHIVE_COURSE_NOT_ALLOWED",

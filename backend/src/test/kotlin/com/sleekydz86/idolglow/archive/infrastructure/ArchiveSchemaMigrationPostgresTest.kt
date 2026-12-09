@@ -114,6 +114,7 @@ class ArchiveSchemaMigrationPostgresTest : PostgresIntegrationTest() {
                 "archive_meta_projection",
                 "archive_dead_letter",
                 "archive_course_details",
+                "archive_guide_places",
             )
     }
 }

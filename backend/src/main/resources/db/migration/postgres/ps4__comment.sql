@@ -2206,3 +2206,23 @@ COMMENT ON COLUMN archive_course_details.tips IS '팁. JSON 배열, 0~20개';
 COMMENT ON COLUMN archive_course_details.faqs IS '자주 묻는 질문. 질문과 답의 JSON 배열, 0~20개';
 COMMENT ON COLUMN archive_course_details.created_at IS '행 생성 시각';
 COMMENT ON COLUMN archive_course_details.updated_at IS '행 수정 시각';
+
+-- 아카이브 안내 장소
+COMMENT ON TABLE archive_guide_places IS '아카이브 K-Guide 안내 장소. 가게, 지하철 주변 장소, 지역, 동네. 관리자만 등록하고 고침';
+COMMENT ON COLUMN archive_guide_places.id IS '아카이브 안내 장소 PK';
+COMMENT ON COLUMN archive_guide_places.created_at IS '행 생성 시각';
+COMMENT ON COLUMN archive_guide_places.updated_at IS '행 수정 시각';
+COMMENT ON COLUMN archive_guide_places.kind IS '종류. FOOD, METRO, AREA_REGION, AREA_SPOT';
+COMMENT ON COLUMN archive_guide_places.code IS '화면이 쓰는 고유 이름. 종류 안에서 하나뿐, 영문자로 시작하는 영문자와 숫자 1~60자';
+COMMENT ON COLUMN archive_guide_places.parent_code IS '속한 지역의 고유 이름. AREA_SPOT 에만 있음';
+COMMENT ON COLUMN archive_guide_places.category IS '분류. 40자 이하';
+COMMENT ON COLUMN archive_guide_places.name IS '이름. 앞뒤 공백을 뺀 1~120자, 코드 포인트 기준';
+COMMENT ON COLUMN archive_guide_places.price IS '값. 0 이상 20억 이하, 원';
+COMMENT ON COLUMN archive_guide_places.rating IS '평점. 0.0 이상 5.0 이하, 소수 첫째 자리까지';
+COMMENT ON COLUMN archive_guide_places.review_count IS '후기 수. 0 이상';
+COMMENT ON COLUMN archive_guide_places.latitude IS '위도. 경도와 함께 있거나 함께 없음';
+COMMENT ON COLUMN archive_guide_places.longitude IS '경도';
+COMMENT ON COLUMN archive_guide_places.image_urls IS '이미지 주소 목록. JSON 배열, 10개 이하';
+COMMENT ON COLUMN archive_guide_places.tags IS '꼬리표 목록. JSON 배열, 20개 이하';
+COMMENT ON COLUMN archive_guide_places.display_order IS '보이는 순서. 작은 수가 먼저';
+COMMENT ON COLUMN archive_guide_places.version IS '내용이 바뀔 때마다 1씩 커지는 수. 등록이 1';

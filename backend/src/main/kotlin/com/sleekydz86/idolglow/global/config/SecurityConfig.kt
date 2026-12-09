@@ -174,6 +174,7 @@ class SecurityConfig(
                 "/api/idolglow/articles",
                 "/api/idolglow/archive/schools",
                 "/api/idolglow/archive/schools/*",
+                "/api/idolglow/archive/guide-places",
                 "/api/idolglow/archive/search",
             )
 

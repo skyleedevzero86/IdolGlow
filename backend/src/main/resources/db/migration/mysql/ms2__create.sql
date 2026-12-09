@@ -2170,3 +2170,35 @@ CREATE TABLE IF NOT EXISTS archive_course_details (
     CONSTRAINT fk_archive_course_details_article FOREIGN KEY (article_id) REFERENCES idolglow_articles (id) ON DELETE CASCADE,
     CONSTRAINT chk_archive_course_details_fee CHECK (fee BETWEEN 0 AND 2000000000)
 ) COMMENT='아카이브 추천 강좌 상세. 글 하나에 하나이고 글을 지우면 함께 지움';
+
+-- archive_guide_places: 아카이브 K-Guide 안내 장소
+-- 관리자만 등록하고 고친다. 고유 이름은 종류 안에서 하나뿐이다. 동네만 속한 지역의 고유 이름을 가진다
+-- ---
+CREATE TABLE IF NOT EXISTS archive_guide_places (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '아카이브 안내 장소 PK',
+    kind VARCHAR(20) NOT NULL COMMENT '종류. FOOD, METRO, AREA_REGION, AREA_SPOT',
+    code VARCHAR(60) COLLATE utf8mb4_bin NOT NULL COMMENT '화면이 쓰는 고유 이름. 종류 안에서 하나뿐, 대소문자를 가림, 영문자로 시작하는 영문자와 숫자 1~60자',
+    parent_code VARCHAR(60) COLLATE utf8mb4_bin NULL COMMENT '속한 지역의 고유 이름. AREA_SPOT 에만 있음, 대소문자를 가림',
+    category VARCHAR(40) NULL COMMENT '분류. 40자 이하',
+    name VARCHAR(120) NOT NULL COMMENT '이름. 앞뒤 공백을 뺀 1~120자, 코드 포인트 기준',
+    price BIGINT NOT NULL DEFAULT 0 COMMENT '값. 0 이상 20억 이하, 원',
+    rating DECIMAL(2, 1) NOT NULL DEFAULT 0 COMMENT '평점. 0.0 이상 5.0 이하, 소수 첫째 자리까지',
+    review_count INT NOT NULL DEFAULT 0 COMMENT '후기 수. 0 이상',
+    latitude DECIMAL(9, 6) NULL COMMENT '위도. 경도와 함께 있거나 함께 없음',
+    longitude DECIMAL(9, 6) NULL COMMENT '경도',
+    image_urls TEXT NOT NULL COMMENT '이미지 주소 목록. JSON 배열, 10개 이하',
+    tags TEXT NOT NULL COMMENT '꼬리표 목록. JSON 배열, 20개 이하',
+    display_order INT NOT NULL DEFAULT 0 COMMENT '보이는 순서. 작은 수가 먼저',
+    version BIGINT NOT NULL DEFAULT 1 COMMENT '내용이 바뀔 때마다 1씩 커지는 수. 등록이 1',
+    created_at DATETIME(6) NOT NULL COMMENT '행 생성 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_archive_guide_places_kind_code UNIQUE (kind, code),
+    CONSTRAINT chk_archive_guide_places_kind CHECK (kind IN ('FOOD', 'METRO', 'AREA_REGION', 'AREA_SPOT')),
+    CONSTRAINT chk_archive_guide_places_price CHECK (price BETWEEN 0 AND 2000000000),
+    CONSTRAINT chk_archive_guide_places_rating CHECK (rating BETWEEN 0 AND 5),
+    CONSTRAINT chk_archive_guide_places_review_count CHECK (review_count >= 0),
+    CONSTRAINT chk_archive_guide_places_latitude CHECK (latitude BETWEEN -90 AND 90),
+    CONSTRAINT chk_archive_guide_places_longitude CHECK (longitude BETWEEN -180 AND 180),
+    CONSTRAINT chk_archive_guide_places_position CHECK ((latitude IS NULL) = (longitude IS NULL)),
+    INDEX idx_archive_guide_places_kind_order (kind, display_order, id)
+) COMMENT='아카이브 K-Guide 안내 장소. 가게, 지하철 주변 장소, 지역, 동네. 관리자만 등록하고 고침';

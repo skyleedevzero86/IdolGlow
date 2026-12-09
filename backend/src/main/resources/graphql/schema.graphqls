@@ -99,6 +99,7 @@ type Query {
     adminEventMatchComparison(left: String!, right: String!): AdminEventMatchComparison!
     archiveSchools(page: Int = 1, size: Int = 20): ArchiveSchoolPage!
     archiveSchool(id: ID!): ArchiveSchool!
+    archiveGuidePlaces(kind: String!): [ArchiveGuidePlace!]!
     archiveArticles(
         sort: String = "latest"
         page: Int = 0
@@ -182,6 +183,9 @@ type Mutation {
     createArchiveSchool(input: ArchiveSchoolInput!): ArchiveSchool!
     updateArchiveSchool(id: ID!, input: ArchiveSchoolInput!): ArchiveSchool!
     deleteArchiveSchool(id: ID!): Boolean!
+    createArchiveGuidePlace(input: ArchiveGuidePlaceInput!): ArchiveGuidePlace!
+    updateArchiveGuidePlace(id: ID!, input: ArchiveGuidePlaceInput!): ArchiveGuidePlace!
+    deleteArchiveGuidePlace(id: ID!): Boolean!
     classifyArchiveArticle(
         issueSlug: String!
         articleSlug: String!
@@ -1527,6 +1531,40 @@ type AdminProductQnaPage {
 input ProductQnaInput {
     question: String
     secret: Boolean
+}
+
+type ArchiveGuidePlace {
+    id: ID!
+    kind: String!
+    code: String!
+    parentCode: String
+    category: String
+    name: String!
+    price: Int!
+    rating: Float!
+    reviewCount: Int!
+    latitude: Float
+    longitude: Float
+    imageUrls: [String!]!
+    tags: [String!]!
+    displayOrder: Int!
+    version: Int!
+}
+
+input ArchiveGuidePlaceInput {
+    kind: String!
+    code: String!
+    parentCode: String
+    category: String
+    name: String!
+    price: Int!
+    rating: Float!
+    reviewCount: Int!
+    latitude: Float
+    longitude: Float
+    imageUrls: [String!]!
+    tags: [String!]!
+    displayOrder: Int!
 }
 
 type ArchiveSchoolPage {
