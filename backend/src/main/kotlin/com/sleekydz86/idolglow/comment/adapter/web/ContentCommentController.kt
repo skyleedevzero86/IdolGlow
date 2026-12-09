@@ -51,7 +51,7 @@ class ContentCommentController(
 ) {
     @Operation(
         summary = "댓글 목록",
-        description = "최상위 댓글을 페이지로 나누고 답글은 replies 로 최대 5단계까지 묶어 줍니다. page 는 0부터 시작합니다.",
+        description = "아카이브 댓글은 로그인한 회원만 조회합니다. 최상위 댓글을 페이지로 나누고 답글은 replies 로 최대 5단계까지 묶어 줍니다. page 는 0부터 시작합니다.",
     )
     @GetMapping
     fun findComments(
@@ -60,13 +60,15 @@ class ContentCommentController(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
         @RequestParam(defaultValue = "oldest") sort: String,
-    ): OffsetPageResult<ContentCommentResult> =
-        contentCommentUseCase.findComments(
-            target = ContentCommentTarget(ContentTargetType.parse(targetType), targetKey),
-            viewer = viewer(),
+    ): OffsetPageResult<ContentCommentResult> {
+        val target = ContentCommentTarget(ContentTargetType.parse(targetType), targetKey)
+        return contentCommentUseCase.findComments(
+            target = target,
+            viewer = viewerOf(target),
             request = OffsetPageRequest.of(page, size),
             latestFirst = sort.equals(LATEST, ignoreCase = true),
         )
+    }
 
     @Operation(summary = "댓글·답글 작성")
     @PostMapping
@@ -134,6 +136,11 @@ class ContentCommentController(
     fun uploadImage(
         @RequestPart("file") file: MultipartFile,
     ): CommentImageUploadResult = commentImageUploadUseCase.upload(file.bytes, file.originalFilename, file.contentType)
+
+    private fun viewerOf(target: ContentCommentTarget): ContentCommentViewer {
+        if (target.type == ContentTargetType.ARCHIVE) authenticatedPrincipalResolver.resolveRequired()
+        return viewer()
+    }
 
     private fun viewer(): ContentCommentViewer {
         val principal = authenticatedPrincipalResolver.resolveOrNull() ?: return ContentCommentViewer.ANONYMOUS
