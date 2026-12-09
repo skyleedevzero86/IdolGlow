@@ -5,6 +5,7 @@ import com.sleekydz86.idolglow.archive.application.port.out.ArchiveSearchIndexPo
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchDocument
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchHit
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchIndexOutcome
+import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
 import com.sleekydz86.idolglow.idolglowissue.domain.ArchiveArticleFilter
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
@@ -44,9 +45,10 @@ class ElasticsearchArchiveSearchAdapter(
         query: String,
         size: Int,
         filter: ArchiveArticleFilter,
+        targetType: ArchiveTargetType?,
     ): List<ArchiveSearchHit> {
         ensureIndex(recheck = false)
-        val body = ElasticsearchArchiveSearchBodies.search(query, size, filter)
+        val body = ElasticsearchArchiveSearchBodies.search(query, size, filter, targetType)
         val first = send(HttpMethod.POST, "/${properties.index}/_search", body)
         val response = if (first.status == NOT_FOUND) searchAfterRecreate(body) else first
         if (!response.ok) throw failure("아카이브 검색 실패", response)

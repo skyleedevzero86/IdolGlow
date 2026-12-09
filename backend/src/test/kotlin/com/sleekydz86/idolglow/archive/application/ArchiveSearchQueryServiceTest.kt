@@ -2,6 +2,7 @@ package com.sleekydz86.idolglow.archive.application
 
 import com.sleekydz86.idolglow.archive.application.port.out.ArchiveSearchIndexPort
 import com.sleekydz86.idolglow.archive.domain.ArchiveSchoolRepository
+import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.archive.ArchiveExceptionType
 import com.sleekydz86.idolglow.idolglowissue.domain.ArchiveArticleFilter
@@ -116,6 +117,22 @@ class ArchiveSearchQueryServiceTest {
         // then
         verify(exactly = 1) { port.search("강좌", 20, filter) }
         verify(exactly = 1) { port.search("강좌", 10, filter) }
+    }
+
+    @DisplayName("S18 방문자와 관리자 검색은 받은 대상 종류를 검색 엔진에 그대로 넘긴다")
+    @Test
+    fun passesTargetTypeToEngine() {
+        // given
+        val glow = ArchiveArticleFilter.of("glow", null)
+        every { port.search(any(), any(), glow, ArchiveTargetType.SCHOOL) } returns emptyList()
+
+        // when
+        service.searchForVisitors("강좌", 10, glow, ArchiveTargetType.SCHOOL)
+        service.searchForAdmins("강좌", 10, glow, ArchiveTargetType.SCHOOL)
+
+        // then
+        verify(exactly = 1) { port.search("강좌", 20, glow, ArchiveTargetType.SCHOOL) }
+        verify(exactly = 1) { port.search("강좌", 10, glow, ArchiveTargetType.SCHOOL) }
     }
 
     @DisplayName("방문자 검색은 발행 전 글을 걸러낼 몫으로 건수의 두 배를 읽되 100건을 넘기지 않는다")

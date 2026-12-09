@@ -4,6 +4,7 @@ import com.sleekydz86.idolglow.archive.application.ArchiveSearchQueryService
 import com.sleekydz86.idolglow.archive.application.ArchiveSearchReindexService
 import com.sleekydz86.idolglow.archive.application.dto.ArchiveSearchReindexResponse
 import com.sleekydz86.idolglow.archive.application.dto.ArchiveSearchResponse
+import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
 import com.sleekydz86.idolglow.idolglowissue.domain.ArchiveArticleFilter
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping
@@ -22,8 +23,11 @@ class ArchiveSearchGraphQlController(
         @Argument size: Int?,
         @Argument group: String?,
         @Argument subMenu: String?,
-    ): ArchiveSearchResponse =
-        archiveSearchQueryService.searchForVisitors(q, size, ArchiveArticleFilter.of(group, subMenu))
+        @Argument targetType: String?,
+    ): ArchiveSearchResponse {
+        val filter = ArchiveArticleFilter.of(group, subMenu)
+        return archiveSearchQueryService.searchForVisitors(q, size, filter, ArchiveTargetType.ofSearchCode(targetType))
+    }
 
     @PreAuthorize("hasRole('ADMIN')")
     @QueryMapping
@@ -32,8 +36,11 @@ class ArchiveSearchGraphQlController(
         @Argument size: Int?,
         @Argument group: String?,
         @Argument subMenu: String?,
-    ): ArchiveSearchResponse =
-        archiveSearchQueryService.searchForAdmins(q, size, ArchiveArticleFilter.of(group, subMenu))
+        @Argument targetType: String?,
+    ): ArchiveSearchResponse {
+        val filter = ArchiveArticleFilter.of(group, subMenu)
+        return archiveSearchQueryService.searchForAdmins(q, size, filter, ArchiveTargetType.ofSearchCode(targetType))
+    }
 
     @PreAuthorize("hasRole('ADMIN')")
     @MutationMapping

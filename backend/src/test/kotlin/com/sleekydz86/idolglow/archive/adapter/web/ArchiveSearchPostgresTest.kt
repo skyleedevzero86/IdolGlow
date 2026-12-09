@@ -275,6 +275,83 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         verify(exactly = 0) { archiveSearchIndexPort.search(any(), any(), any()) }
     }
 
+    @DisplayName("S18 REST 와 GraphQL 검색은 targetType 을 검색 엔진에 넘긴다")
+    @Test
+    fun passesTargetTypeOverHttp() {
+        // given
+        val glow = ArchiveArticleFilter.of("glow", null)
+        every { archiveSearchIndexPort.search(any(), any(), glow, ArchiveTargetType.SCHOOL) } returns emptyList()
+        val visitorRequest = get(VISITOR).param("q", "글").param("group", "glow").param("targetType", "SCHOOL")
+        val adminRequest = get(ADMIN).param("q", "글").param("group", "glow").param("targetType", "SCHOOL")
+
+        // when
+        val statuses = listOf(rest(visitorRequest, Actor.ANONYMOUS), rest(adminRequest, Actor.ADMIN)).map { it.first }
+        val graphqlVisitor = graphql(GRAPHQL_VISITOR_SCHOOLS, Actor.ANONYMOUS)
+        val graphqlAdmin = graphql(GRAPHQL_ADMIN_SCHOOLS, Actor.ADMIN)
+
+        // then
+        assertEquals(listOf(OK, OK), statuses)
+        assertEquals(0, graphqlVisitor.at("/data/archiveSearch/items").size())
+        assertEquals(0, graphqlAdmin.at("/data/adminArchiveSearch/items").size())
+        verify(exactly = 4) { archiveSearchIndexPort.search(any(), any(), glow, ArchiveTargetType.SCHOOL) }
+    }
+
+    @DisplayName("S19 ARTICLE 과 SCHOOL 이 아닌 targetType 은 400 ARCHIVE_SEARCH_TARGET_TYPE_INVALID 이다")
+    @Test
+    fun rejectsUnknownTargetType() {
+        // given
+        val codes = listOf("", "school", " SCHOOL ", "COURSE")
+        val requests =
+            codes.flatMap { code ->
+                listOf(VISITOR to Actor.ANONYMOUS, ADMIN to Actor.ADMIN).map { (path, actor) ->
+                    get(path).param("q", "글").param("targetType", code) to actor
+                }
+            }
+
+        // when
+        val answers = requests.map { (request, actor) -> rest(request, actor) }
+        val graphqlVisitor = graphql(GRAPHQL_VISITOR_COURSE, Actor.ANONYMOUS)
+        val graphqlAdmin = graphql(GRAPHQL_ADMIN_COURSE, Actor.ADMIN)
+
+        // then
+        assertEquals(List(8) { BAD_REQUEST }, answers.map { it.first })
+        assertEquals(List(8) { TARGET_TYPE_INVALID }, answers.map { it.second.path("errorCode").asString() })
+        assertEquals(TARGET_TYPE_INVALID, graphqlVisitor.at("/errors/0/extensions/errorCode").asString())
+        assertEquals(TARGET_TYPE_INVALID, graphqlAdmin.at("/errors/0/extensions/errorCode").asString())
+        verify(exactly = 0) { archiveSearchIndexPort.search(any(), any(), any(), any()) }
+    }
+
+    @DisplayName("S17 빈 값과 앞뒤 공백과 대문자와 학교 목록 하위 메뉴는 400 ARCHIVE_CLASSIFICATION_INVALID 이다")
+    @Test
+    fun rejectsInexactClassification() {
+        // given
+        val pairs =
+            listOf(
+                "" to null,
+                " travel " to null,
+                "TRAVEL" to null,
+                "travel" to "",
+                "travel" to "MustEat",
+                "glow" to "schoolList",
+            )
+        val requests =
+            pairs.flatMap { (group, subMenu) ->
+                listOf(VISITOR to Actor.ANONYMOUS, ADMIN to Actor.ADMIN).map { (path, actor) ->
+                    val request = get(path).param("q", "글").param("group", group)
+                    subMenu?.let { request.param("subMenu", it) }
+                    request to actor
+                }
+            }
+
+        // when
+        val answers = requests.map { (request, actor) -> rest(request, actor) }
+
+        // then
+        assertEquals(List(12) { BAD_REQUEST }, answers.map { it.first })
+        assertEquals(List(12) { CLASSIFICATION_INVALID }, answers.map { it.second.path("errorCode").asString() })
+        verify(exactly = 0) { archiveSearchIndexPort.search(any(), any(), any()) }
+    }
+
     @DisplayName("S4 검색 엔진에 닿지 못하면 503 ARCHIVE_SEARCH_FAILED 이다")
     @Test
     fun reportsEngineFailureOverHttp() {
@@ -522,6 +599,13 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         private const val GRAPHQL_REINDEX = "mutation { reindexArchiveSearch { indexed stale } }"
         private const val QUERY_INVALID = "ARCHIVE_SEARCH_QUERY_INVALID"
         private const val CLASSIFICATION_INVALID = "ARCHIVE_CLASSIFICATION_INVALID"
+        private const val TARGET_TYPE_INVALID = "ARCHIVE_SEARCH_TARGET_TYPE_INVALID"
+        private const val SCHOOLS = "q: \"글\", group: \"glow\", targetType: \"SCHOOL\""
+        private const val GRAPHQL_VISITOR_SCHOOLS = "query { archiveSearch($SCHOOLS) { items { targetId } } }"
+        private const val GRAPHQL_ADMIN_SCHOOLS = "query { adminArchiveSearch($SCHOOLS) { items { targetId } } }"
+        private const val COURSE = "q: \"글\", targetType: \"COURSE\""
+        private const val GRAPHQL_VISITOR_COURSE = "query { archiveSearch($COURSE) { items { targetId } } }"
+        private const val GRAPHQL_ADMIN_COURSE = "query { adminArchiveSearch($COURSE) { items { targetId } } }"
         private val TRAVEL_MUST_EAT = ArchiveArticleFilter.of("travel", "mustEat")
         private const val FILTERED = "q: \"글\", group: \"travel\", subMenu: \"mustEat\""
         private const val GRAPHQL_VISITOR_FILTERED = "query { archiveSearch($FILTERED) { items { targetId } } }"

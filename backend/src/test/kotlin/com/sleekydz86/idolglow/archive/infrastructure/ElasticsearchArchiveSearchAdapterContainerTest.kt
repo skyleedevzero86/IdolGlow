@@ -138,6 +138,50 @@ class ElasticsearchArchiveSearchAdapterContainerTest {
         assertEquals(listOf(3L), news)
     }
 
+    @DisplayName("G12 Glow아카이브 묶음으로 좁히면 학교가 함께 나오고 하위 메뉴까지 주면 학교는 빠진다")
+    @Test
+    fun keepsSchoolsInGlowGroup() {
+        // given
+        val school = SNAPSHOT.copy(title = "같은 제목 강좌", group = "glow", subMenu = "schoolList")
+        index(classified(1, "glow", "academy"))
+        index(ArchiveSearchDocument(ArchiveTargetType.SCHOOL, 2, 1, false, school))
+        index(classified(3, "travel", "mustEat"))
+        adapter.refresh()
+
+        // when
+        val glow = adapter.search("강좌", 10, ArchiveArticleFilter.of("glow", null))
+        val academy = adapter.search("강좌", 10, ArchiveArticleFilter.of("glow", "academy"))
+
+        // then
+        assertEquals(listOf("ARTICLE-1", "SCHOOL-2"), glow.map { "${it.targetType}-${it.targetId}" })
+        assertEquals(listOf("ARTICLE-1"), academy.map { "${it.targetType}-${it.targetId}" })
+    }
+
+    @DisplayName("S18 대상 종류를 주면 그 종류의 문서만 찾고 묶음 조건과 함께 걸 수 있다")
+    @Test
+    fun narrowsByTargetType() {
+        // given
+        val school = SNAPSHOT.copy(title = "같은 제목 강좌", group = "glow", subMenu = "schoolList")
+        index(classified(1, "glow", "academy"))
+        index(ArchiveSearchDocument(ArchiveTargetType.SCHOOL, 2, 1, false, school))
+        index(classified(3, "travel", "mustEat"))
+        adapter.refresh()
+        val glow = ArchiveArticleFilter.of("glow", null)
+        val travel = ArchiveArticleFilter.of("travel", null)
+
+        // when
+        val schools = adapter.search("강좌", 10, ArchiveArticleFilter.NONE, ArchiveTargetType.SCHOOL)
+        val articles = adapter.search("강좌", 10, ArchiveArticleFilter.NONE, ArchiveTargetType.ARTICLE)
+        val glowSchools = adapter.search("강좌", 10, glow, ArchiveTargetType.SCHOOL)
+        val travelSchools = adapter.search("강좌", 10, travel, ArchiveTargetType.SCHOOL)
+
+        // then
+        assertEquals(listOf("SCHOOL-2"), schools.map { "${it.targetType}-${it.targetId}" })
+        assertEquals(listOf("ARTICLE-1", "ARTICLE-3"), articles.map { "${it.targetType}-${it.targetId}" })
+        assertEquals(listOf("SCHOOL-2"), glowSchools.map { "${it.targetType}-${it.targetId}" })
+        assertEquals(emptyList<String>(), travelSchools.map { "${it.targetType}-${it.targetId}" })
+    }
+
     @DisplayName("S7 색인 문서에는 정해진 항목만 있고 본문 항목이 없다")
     @Test
     fun sourceHasNoBody() {

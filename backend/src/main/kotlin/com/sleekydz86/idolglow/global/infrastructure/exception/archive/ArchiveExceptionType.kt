@@ -43,6 +43,11 @@ enum class ArchiveExceptionType(
         "검색어는 1자 이상 100자 이하로 입력해 주세요.",
         BAD_REQUEST_STATUS,
     ),
+    SEARCH_TARGET_TYPE_INVALID(
+        "ARCHIVE_SEARCH_TARGET_TYPE_INVALID",
+        "검색 대상 종류는 ARTICLE 또는 SCHOOL 이어야 합니다.",
+        BAD_REQUEST_STATUS,
+    ),
     SEARCH_DISABLED("ARCHIVE_SEARCH_DISABLED", "아카이브 검색이 꺼져 있습니다.", UNAVAILABLE_STATUS),
     SEARCH_FAILED(
         "ARCHIVE_SEARCH_FAILED",

@@ -47,6 +47,7 @@ object ElasticsearchArchiveSearchBodies {
         query: String,
         size: Int,
         filter: ArchiveArticleFilter,
+        targetType: ArchiveTargetType?,
     ): Map<String, Any> {
         val match = mapOf("multi_match" to mapOf("query" to query, "fields" to SEARCH_FIELDS))
         val terms =
@@ -54,6 +55,7 @@ object ElasticsearchArchiveSearchBodies {
                 mapOf("deleted" to false),
                 filter.group?.let { mapOf("group" to it.code) },
                 filter.subMenu?.let { mapOf("subMenu" to it.code) },
+                targetType?.let { mapOf("targetType" to it.name) },
             )
         val bool = mapOf("must" to listOf(match), "filter" to terms.map { mapOf("term" to it) })
         val sort = listOf("_score", mapOf("targetType" to "asc"), mapOf("targetId" to "asc"))

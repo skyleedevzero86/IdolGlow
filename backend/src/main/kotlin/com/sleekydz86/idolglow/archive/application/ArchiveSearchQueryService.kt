@@ -31,10 +31,11 @@ class ArchiveSearchQueryService(
         query: String?,
         size: Int?,
         filter: ArchiveArticleFilter = ArchiveArticleFilter.NONE,
+        targetType: ArchiveTargetType? = null,
     ): ArchiveSearchResponse {
         val text = acceptedQuery(query)
         val limit = limitOf(size)
-        val fetched = hits(text, minOf(limit * VISITOR_FETCH_FACTOR, VISITOR_FETCH_MAX), filter)
+        val fetched = hits(text, minOf(limit * VISITOR_FETCH_FACTOR, VISITOR_FETCH_MAX), filter, targetType)
         return ArchiveSearchResponse(text, verified(fetched).filter { it.published }.take(limit))
     }
 
@@ -42,9 +43,10 @@ class ArchiveSearchQueryService(
         query: String?,
         size: Int?,
         filter: ArchiveArticleFilter = ArchiveArticleFilter.NONE,
+        targetType: ArchiveTargetType? = null,
     ): ArchiveSearchResponse {
         val text = acceptedQuery(query)
-        return ArchiveSearchResponse(text, verified(hits(text, limitOf(size), filter)))
+        return ArchiveSearchResponse(text, verified(hits(text, limitOf(size), filter, targetType)))
     }
 
     private fun acceptedQuery(query: String?): String {
@@ -62,9 +64,10 @@ class ArchiveSearchQueryService(
         text: String,
         size: Int,
         filter: ArchiveArticleFilter,
+        targetType: ArchiveTargetType?,
     ): List<ArchiveSearchHit> =
         try {
-            archiveSearchIndexPort.search(text, size, filter)
+            archiveSearchIndexPort.search(text, size, filter, targetType)
         } catch (e: IllegalStateException) {
             log.warn("아카이브 검색 엔진 호출 실패.", e)
             throw CustomException(ArchiveExceptionType.SEARCH_FAILED)

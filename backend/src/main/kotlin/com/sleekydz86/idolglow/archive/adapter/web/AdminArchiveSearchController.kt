@@ -4,6 +4,7 @@ import com.sleekydz86.idolglow.archive.application.ArchiveSearchQueryService
 import com.sleekydz86.idolglow.archive.application.ArchiveSearchReindexService
 import com.sleekydz86.idolglow.archive.application.dto.ArchiveSearchReindexResponse
 import com.sleekydz86.idolglow.archive.application.dto.ArchiveSearchResponse
+import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
 import com.sleekydz86.idolglow.idolglowissue.domain.ArchiveArticleFilter
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -25,7 +26,7 @@ class AdminArchiveSearchController(
 ) {
     @Operation(
         summary = "아카이브 글과 학교 검색",
-        description = "발행 전인 호의 글도 나오며 published 가 false 입니다. q, size, group, subMenu 의 규칙은 방문자 검색과 같습니다.",
+        description = "발행 전인 호의 글도 나오며 published 가 false 입니다. q, size, group, subMenu, targetType 의 규칙은 방문자 검색과 같습니다.",
     )
     @GetMapping
     fun search(
@@ -33,8 +34,12 @@ class AdminArchiveSearchController(
         @RequestParam(required = false) size: Int?,
         @RequestParam(required = false) group: String?,
         @RequestParam(required = false) subMenu: String?,
-    ): ResponseEntity<ArchiveSearchResponse> =
-        ResponseEntity.ok(archiveSearchQueryService.searchForAdmins(q, size, ArchiveArticleFilter.of(group, subMenu)))
+        @RequestParam(required = false) targetType: String?,
+    ): ResponseEntity<ArchiveSearchResponse> {
+        val filter = ArchiveArticleFilter.of(group, subMenu)
+        val type = ArchiveTargetType.ofSearchCode(targetType)
+        return ResponseEntity.ok(archiveSearchQueryService.searchForAdmins(q, size, filter, type))
+    }
 
     @Operation(
         summary = "아카이브 검색 색인 다시 만들기",
