@@ -7,7 +7,7 @@ import java.math.BigDecimal
 
 @Schema(description = "아카이브 안내 장소 등록/수정 요청")
 data class ArchiveGuidePlaceRequest(
-    @field:Schema(description = "종류. FOOD, METRO, AREA_REGION, AREA_SPOT. 수정할 때는 바꿀 수 없음", example = "FOOD")
+    @field:Schema(description = "종류. FOOD, METRO, AREA_REGION, AREA_SPOT, ACADEMY. 수정할 때는 바꿀 수 없음", example = "FOOD")
     val kind: String?,
     @field:Schema(description = "고유 이름. 영문자로 시작하는 영문자와 숫자 1~60자. 종류 안에서 하나뿐이고 수정할 때는 바꿀 수 없음")
     val code: String?,

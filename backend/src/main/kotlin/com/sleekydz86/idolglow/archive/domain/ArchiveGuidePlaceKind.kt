@@ -7,6 +7,7 @@ enum class ArchiveGuidePlaceKind {
     METRO,
     AREA_REGION,
     AREA_SPOT,
+    ACADEMY,
     ;
 
     companion object {

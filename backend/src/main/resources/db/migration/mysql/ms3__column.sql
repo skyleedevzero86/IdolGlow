@@ -2798,3 +2798,10 @@ PREPARE archive_dead_letter_pending_index_stmt FROM @add_archive_dead_letter_pen
 EXECUTE archive_dead_letter_pending_index_stmt;
 
 DEALLOCATE PREPARE archive_dead_letter_pending_index_stmt;
+
+-- 안내 장소 종류에 아카데미 추가
+-- - 이미 만들어진 표의 종류 제약을 다섯 종류로 바꾼다
+ALTER TABLE archive_guide_places DROP CHECK chk_archive_guide_places_kind;
+
+ALTER TABLE archive_guide_places ADD CONSTRAINT chk_archive_guide_places_kind
+    CHECK (kind IN ('FOOD', 'METRO', 'AREA_REGION', 'AREA_SPOT', 'ACADEMY'));

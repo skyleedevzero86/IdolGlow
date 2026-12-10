@@ -7,7 +7,7 @@ import java.math.BigDecimal
 @Schema(description = "아카이브 안내 장소")
 data class ArchiveGuidePlaceResponse(
     val id: Long,
-    @field:Schema(description = "종류. FOOD, METRO, AREA_REGION, AREA_SPOT")
+    @field:Schema(description = "종류. FOOD, METRO, AREA_REGION, AREA_SPOT, ACADEMY")
     val kind: String,
     @field:Schema(description = "화면이 쓰는 고유 이름. 종류 안에서 하나뿐")
     val code: String,

@@ -2212,7 +2212,7 @@ COMMENT ON TABLE archive_guide_places IS '아카이브 K-Guide 안내 장소. �
 COMMENT ON COLUMN archive_guide_places.id IS '아카이브 안내 장소 PK';
 COMMENT ON COLUMN archive_guide_places.created_at IS '행 생성 시각';
 COMMENT ON COLUMN archive_guide_places.updated_at IS '행 수정 시각';
-COMMENT ON COLUMN archive_guide_places.kind IS '종류. FOOD, METRO, AREA_REGION, AREA_SPOT';
+COMMENT ON COLUMN archive_guide_places.kind IS '종류. FOOD, METRO, AREA_REGION, AREA_SPOT, ACADEMY';
 COMMENT ON COLUMN archive_guide_places.code IS '화면이 쓰는 고유 이름. 종류 안에서 하나뿐, 영문자로 시작하는 영문자와 숫자 1~60자';
 COMMENT ON COLUMN archive_guide_places.parent_code IS '속한 지역의 고유 이름. AREA_SPOT 에만 있음';
 COMMENT ON COLUMN archive_guide_places.category IS '분류. 40자 이하';

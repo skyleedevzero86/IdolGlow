@@ -2420,7 +2420,7 @@ CREATE TABLE IF NOT EXISTS archive_course_details (
 -- -----
 -- 규칙
 -- - 관리자만 등록하고 고치고 지운다
--- - 종류는 FOOD, METRO, AREA_REGION, AREA_SPOT 넷이다
+-- - 종류는 FOOD, METRO, AREA_REGION, AREA_SPOT, ACADEMY 다섯이다
 -- - 고유 이름은 종류 안에서 하나뿐이고 영문자로 시작하는 영문자와 숫자 1~60자다
 -- - 동네인 AREA_SPOT 만 속한 지역의 고유 이름을 가진다
 -- - 이름은 앞뒤 공백을 뺀 1~120자. 글자 수는 코드 포인트로 앱에서 검사한다
@@ -2448,7 +2448,7 @@ CREATE TABLE IF NOT EXISTS archive_guide_places (
     created_at TIMESTAMP(6) NOT NULL,
     updated_at TIMESTAMP(6) NOT NULL,
     CONSTRAINT uk_archive_guide_places_kind_code UNIQUE (kind, code),
-    CONSTRAINT chk_archive_guide_places_kind CHECK (kind IN ('FOOD', 'METRO', 'AREA_REGION', 'AREA_SPOT')),
+    CONSTRAINT chk_archive_guide_places_kind CHECK (kind IN ('FOOD', 'METRO', 'AREA_REGION', 'AREA_SPOT', 'ACADEMY')),
     CONSTRAINT chk_archive_guide_places_price CHECK (price BETWEEN 0 AND 2000000000),
     CONSTRAINT chk_archive_guide_places_rating CHECK (rating BETWEEN 0 AND 5),
     CONSTRAINT chk_archive_guide_places_review_count CHECK (review_count >= 0),

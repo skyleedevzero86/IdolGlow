@@ -305,6 +305,32 @@ class ArchiveGuidePlaceApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, placeCount())
     }
 
+    @DisplayName("G16 ACADEMY 종류를 등록하면 그 종류로만 조회된다")
+    @Test
+    fun academyKindIsStoredAndListedByKind() {
+        // given
+        val body = body(kind = "ACADEMY", code = "hairStyling", name = "헤어 스타일링 아카데미")
+
+        // when
+        val created = create(body)
+        val academies = mockMvc.perform(get(PUBLIC_PATH).param("kind", "ACADEMY"))
+        val foods = mockMvc.perform(get(PUBLIC_PATH).param("kind", "FOOD"))
+
+        // then
+        created
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.kind").value("ACADEMY"))
+            .andExpect(jsonPath("$.code").value("hairStyling"))
+        academies
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].code").value("hairStyling"))
+        foods
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.length()").value(0))
+        assertEquals("헤어 스타일링 아카데미", storedName("hairStyling", "ACADEMY"))
+    }
+
     private fun create(body: String): ResultActions =
         mockMvc.perform(post(ADMIN_PATH).contentType(MediaType.APPLICATION_JSON).content(body).with(asAdmin))
 

@@ -2176,7 +2176,7 @@ CREATE TABLE IF NOT EXISTS archive_course_details (
 -- ---
 CREATE TABLE IF NOT EXISTS archive_guide_places (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '아카이브 안내 장소 PK',
-    kind VARCHAR(20) NOT NULL COMMENT '종류. FOOD, METRO, AREA_REGION, AREA_SPOT',
+    kind VARCHAR(20) NOT NULL COMMENT '종류. FOOD, METRO, AREA_REGION, AREA_SPOT, ACADEMY',
     code VARCHAR(60) COLLATE utf8mb4_bin NOT NULL COMMENT '화면이 쓰는 고유 이름. 종류 안에서 하나뿐, 대소문자를 가림, 영문자로 시작하는 영문자와 숫자 1~60자',
     parent_code VARCHAR(60) COLLATE utf8mb4_bin NULL COMMENT '속한 지역의 고유 이름. AREA_SPOT 에만 있음, 대소문자를 가림',
     category VARCHAR(40) NULL COMMENT '분류. 40자 이하',
@@ -2193,7 +2193,7 @@ CREATE TABLE IF NOT EXISTS archive_guide_places (
     created_at DATETIME(6) NOT NULL COMMENT '행 생성 시각',
     updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
     CONSTRAINT uk_archive_guide_places_kind_code UNIQUE (kind, code),
-    CONSTRAINT chk_archive_guide_places_kind CHECK (kind IN ('FOOD', 'METRO', 'AREA_REGION', 'AREA_SPOT')),
+    CONSTRAINT chk_archive_guide_places_kind CHECK (kind IN ('FOOD', 'METRO', 'AREA_REGION', 'AREA_SPOT', 'ACADEMY')),
     CONSTRAINT chk_archive_guide_places_price CHECK (price BETWEEN 0 AND 2000000000),
     CONSTRAINT chk_archive_guide_places_rating CHECK (rating BETWEEN 0 AND 5),
     CONSTRAINT chk_archive_guide_places_review_count CHECK (review_count >= 0),

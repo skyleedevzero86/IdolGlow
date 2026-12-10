@@ -109,6 +109,20 @@ class ArchiveGuidePlaceMysqlTest : MysqlIntegrationTest() {
         assertEquals(1, jdbcTemplate.queryForObject(COUNT_BY_CODE, Int::class.java, "HanokTable"))
     }
 
+    @DisplayName("M6 ACADEMY 종류를 저장하고 그대로 읽는다")
+    @Test
+    fun keepsAcademyKind() {
+        // given
+        val academy = input().copy(kind = "ACADEMY", code = "hairStyling")
+
+        // when
+        val id = save(academy)
+
+        // then
+        assertEquals("ACADEMY", stored("kind", id))
+        assertEquals("hairStyling", stored("code", id))
+    }
+
     private fun save(input: ArchiveGuidePlaceInput): Long =
         transactionTemplate.execute { archiveGuidePlaceRepository.save(ArchiveGuidePlace.create(input.toDraft())).id }!!
 

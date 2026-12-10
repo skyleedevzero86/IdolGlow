@@ -18,7 +18,9 @@ class ArchiveGuidePlaceController(
 ) {
     @Operation(
         summary = "아카이브 안내 장소 목록 조회",
-        description = "kind 는 FOOD, METRO, AREA_REGION, AREA_SPOT 중 하나입니다. 다른 값은 400 ARCHIVE_GUIDE_PLACE_INVALID 입니다.",
+        description =
+            "kind 는 FOOD, METRO, AREA_REGION, AREA_SPOT, ACADEMY 중 하나입니다. " +
+                "다른 값은 400 ARCHIVE_GUIDE_PLACE_INVALID 입니다.",
     )
     @GetMapping
     fun findPlaces(
