@@ -169,6 +169,7 @@ class TossBillingService(
         userId: Long,
         methodId: Long,
     ): TossBillingMethodResponse {
+        activeAccountGuard.assertActive(userId)
         val method =
             methodRepository.findByIdAndUserIdAndActiveTrue(methodId, userId)
                 ?: throw IllegalArgumentException("결제 수단을 찾을 수 없습니다. methodId=$methodId")
@@ -306,6 +307,7 @@ class TossBillingService(
         userId: Long,
         request: ChargeTossBillingRequest,
     ): TossBillingChargeResponse {
+        activeAccountGuard.assertActive(userId)
         val context = self.loadOneOffChargeContext(userId, request)
         val charge =
             billingChargeExecutor.chargeOneOff(
