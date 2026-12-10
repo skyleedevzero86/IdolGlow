@@ -200,6 +200,20 @@ class ArchiveGuidePlaceEdgePostgresTest : PostgresIntegrationTest() {
         assertEquals(2, placeCount())
     }
 
+    @DisplayName("P4 지역이 있어도 아카데미는 속한 지역을 가질 수 없고 아무것도 저장하지 않는다")
+    @Test
+    fun academyCannotHaveParentCode() {
+        // given
+        create(area("AREA_REGION", "seoul", null)).andExpect(status().isCreated)
+
+        // when
+        val academyWithParent = create(body("kind" to "ACADEMY", "code" to "hairStyling", "parentCode" to "seoul"))
+
+        // then
+        academyWithParent.andExpect(status().isBadRequest).andExpect(errorCode(INVALID))
+        assertEquals(1, placeCount())
+    }
+
     @DisplayName("G7 없는 안내 장소를 지우면 404 ARCHIVE_GUIDE_PLACE_NOT_FOUND 이다")
     @Test
     fun deleteMissingIsNotFound() {
