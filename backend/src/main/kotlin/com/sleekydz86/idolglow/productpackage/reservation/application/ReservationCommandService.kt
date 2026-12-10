@@ -35,6 +35,7 @@ import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlot
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationStatus
 import com.sleekydz86.idolglow.schedule.domain.Schedule
 import com.sleekydz86.idolglow.schedule.domain.ScheduleRepository
+import com.sleekydz86.idolglow.user.user.application.ActiveAccountGuard
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Isolation
@@ -64,11 +65,13 @@ class ReservationCommandService(
     private val paymentViewPolicyService: PaymentViewPolicyService,
     private val productEventCalendar: ProductEventCalendar,
     private val occupancyRepository: ReservationOccupancyRepository,
+    private val activeAccountGuard: ActiveAccountGuard,
     @Value("\${reservation.pending-timeout-seconds:900}")
     private val pendingTimeoutSeconds: Long,
 ) {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun createReservation(command: CreateReservationCommand): ReservationCreatedResponse {
+        activeAccountGuard.assertActive(command.userId)
         val now = LocalDateTime.now()
         rejectIfSlotTakenByOthers(command, now)
         lockOwnLiveHoldBeforeSlot(command, now)
@@ -631,9 +634,20 @@ class ReservationCommandService(
         productId: Long,
         userId: Long,
         at: LocalDateTime = LocalDateTime.now(),
-    ): BigDecimal {
+    ): BigDecimal = expectedSlotPrice(productId, userId, at).totalPrice
+
+    fun expectedSlotPrice(
+        productId: Long,
+        userId: Long,
+        at: LocalDateTime = LocalDateTime.now(),
+    ): ExpectedSlotPrice {
         val startPrice = findProductByProductId(productId).reservationStartPrice(productEventCalendar.today())
-        return priceFor(startPrice, membershipQuery.isActive(userId, at))
+        val member = membershipQuery.isActive(userId, at)
+        return ExpectedSlotPrice(
+            totalPrice = priceFor(startPrice, member),
+            memberPrice = priceFor(startPrice, true),
+            membershipApplied = member,
+        )
     }
 
     private fun priceFor(

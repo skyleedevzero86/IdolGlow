@@ -24,7 +24,7 @@ class ReservationSlotQueryService(
         userId: Long,
         now: LocalDateTime = LocalDateTime.now(),
     ): List<OpenReservationSlotResponse> {
-        val price = reservationCommandService.expectedTotalPrice(productId, userId, now)
+        val price = reservationCommandService.expectedSlotPrice(productId, userId, now)
         val myPendingIds = reservationRepository.findPendingIdsByUserIdAndProductId(userId, productId).toSet()
         return reservationSlotRepository
             .findAllByProductId(productId)
@@ -41,7 +41,9 @@ class ReservationSlotQueryService(
                     heldByMe = heldByMe,
                     memberOpenAt = benefitPolicy.memberOpensAt(slot),
                     publicOpenAt = benefitPolicy.publicOpensAt(slot),
-                    totalPrice = price,
+                    totalPrice = price.totalPrice,
+                    memberPrice = price.memberPrice,
+                    membershipApplied = price.membershipApplied,
                 )
             }
     }

@@ -46,11 +46,11 @@ class OAuth2SuccessHandler(
 
         val result =
             runCatching { loginFacade.login(provider = provider, request = LoginRequest(attributes = attributes)) }
-        val emailError =
-            (result.exceptionOrNull() as? CustomException)?.getExceptionType()?.let { EMAIL_ERRORS[it] }
-        if (emailError != null) {
-            log.warn("SNS 이메일 없음으로 로그인 거절 provider={} providerId={}", provider, oauthToken.name)
-            response.sendRedirect(errorRedirect(emailError))
+        val loginError =
+            (result.exceptionOrNull() as? CustomException)?.getExceptionType()?.let { LOGIN_ERRORS[it] }
+        if (loginError != null) {
+            log.warn("SNS 로그인 거절 provider={} providerId={} reason={}", provider, oauthToken.name, loginError)
+            response.sendRedirect(errorRedirect(loginError))
             return
         }
         val tokenResponse = result.getOrThrow()
@@ -77,10 +77,13 @@ class OAuth2SuccessHandler(
 
     companion object {
         private const val AUTH_CALLBACK_PATH = "/auth/callback"
-        private val EMAIL_ERRORS =
+        private val LOGIN_ERRORS =
             mapOf(
                 AuthExceptionType.KAKAO_EMAIL_REQUIRED to "kakao_email",
                 AuthExceptionType.NAVER_EMAIL_REQUIRED to "naver_email",
+                AuthExceptionType.ACCOUNT_WITHDRAWN to "account_withdrawn",
+                AuthExceptionType.ACCOUNT_SUSPENDED to "account_suspended",
+                AuthExceptionType.ACCOUNT_REJECTED to "account_rejected",
             )
     }
 }

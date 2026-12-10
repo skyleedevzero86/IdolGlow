@@ -179,6 +179,10 @@ class SignupVerificationService(
         val userId = token.userId ?: return false
         val user = userRepository.findById(userId) ?: return false
         val accept = decision.equals("confirm", ignoreCase = true)
+        if (accept && user.accountStatus.blocksLogin()) {
+            log.warn("막힌 상태 회원의 가입 확인 요청을 거절했습니다. userId={} status={}", user.id, user.accountStatus)
+            return false
+        }
         if (accept) {
             token.status = SignupVerificationStatus.USED
             token.detail = "account confirmation accepted"

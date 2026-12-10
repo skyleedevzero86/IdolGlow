@@ -273,13 +273,14 @@ class ProductQnaApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0L, list.get("totalCount").asLong())
     }
 
-    @DisplayName("Q-15 탈퇴한 회원의 질문은 남고 이름 대신 탈퇴 표시를 준다")
+    @DisplayName("H1 탈퇴한 회원의 질문은 상품 문의 목록과 개수에서 빠지고 다른 회원의 질문은 남는다")
     @Test
-    fun withdrawnAuthor() {
+    fun withdrawnAuthorsQuestionIsHidden() {
         // given
         val productId = fixture.product()
         val author = fixture.member()
         fixture.insertQna(productId, author, "탈퇴 전 질문")
+        fixture.insertQna(productId, fixture.member(), "남은 회원 질문")
         jdbcTemplate.update("update users set account_status = 'WITHDRAWN' where id = ?", author.id)
 
         // when
@@ -287,9 +288,51 @@ class ProductQnaApiPostgresTest : PostgresIntegrationTest() {
 
         // then
         result
-            .andExpect(jsonPath("$.items[0].question").value("탈퇴 전 질문"))
-            .andExpect(jsonPath("$.items[0].authorName").doesNotExist())
-            .andExpect(jsonPath("$.items[0].authorWithdrawn").value(true))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.items.length()").value(1))
+            .andExpect(jsonPath("$.items[0].question").value("남은 회원 질문"))
+            .andExpect(jsonPath("$.totalCount").value(1))
+    }
+
+    @DisplayName("H7 H8 정지 회원의 질문은 남고 탈퇴 회원을 사용으로 되돌리면 질문이 다시 나온다")
+    @Test
+    fun suspendedStaysAndRestoredReturns() {
+        // given
+        val productId = fixture.product()
+        val suspended = fixture.member()
+        val restored = fixture.member()
+        fixture.insertQna(productId, suspended, "정지 회원 질문")
+        fixture.insertQna(productId, restored, "돌아온 회원 질문")
+        jdbcTemplate.update("update users set account_status = 'SUSPENDED' where id = ?", suspended.id)
+        jdbcTemplate.update("update users set account_status = 'WITHDRAWN' where id = ?", restored.id)
+
+        // when
+        val hidden = fixture.readJson(fixture.perform(get(path(productId)), null))
+        jdbcTemplate.update("update users set account_status = 'APPROVED' where id = ?", restored.id)
+        val shown = fixture.readJson(fixture.perform(get(path(productId)), null))
+
+        // then
+        assertEquals(1L, hidden.get("totalCount").asLong())
+        assertEquals(listOf("정지 회원 질문"), fixture.items(hidden).map { it.get("question").asString() })
+        assertEquals(2L, shown.get("totalCount").asLong())
+    }
+
+    @DisplayName("H6 H9 관리자 답변 대기 목록은 탈퇴 회원의 질문을 탈퇴 표시와 함께 그대로 보여 준다")
+    @Test
+    fun pendingListKeepsWithdrawnAuthorsQuestion() {
+        // given
+        val productId = fixture.product()
+        val author = fixture.member()
+        val staff = fixture.member(UserRole.ADMIN)
+        val qnaId = fixture.insertQna(productId, author, "탈퇴 전 질문")
+        jdbcTemplate.update("update users set account_status = 'WITHDRAWN' where id = ?", author.id)
+
+        // when
+        val item = allPendingItems(staff).single { it.get("id").asLong() == qnaId }
+
+        // then
+        assertEquals(true, item.get("authorWithdrawn").asBoolean())
+        assertEquals("탈퇴 전 질문", item.get("question").asString())
     }
 
     private fun allPendingIds(staff: User): List<Long> = allPendingItems(staff).map { it.get("id").asLong() }

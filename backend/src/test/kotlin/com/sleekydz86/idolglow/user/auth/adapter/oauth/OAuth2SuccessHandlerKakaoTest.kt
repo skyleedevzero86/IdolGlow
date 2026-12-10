@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken
@@ -53,6 +55,29 @@ class OAuth2SuccessHandlerKakaoTest {
 
         // then
         assertEquals("http://localhost:3000/auth/callback?oauth_error=naver_email", response.redirectedUrl)
+        verify(exactly = 0) { cookies.addRefreshTokenCookie(any(), any()) }
+    }
+
+    @DisplayName("L8 막힌 상태 회원이면 쿠키 없이 콜백 주소에 계정 오류 코드를 붙여 보낸다")
+    @ParameterizedTest(name = "{0} → {1}")
+    @CsvSource(
+        "ACCOUNT_WITHDRAWN,account_withdrawn",
+        "ACCOUNT_SUSPENDED,account_suspended",
+        "ACCOUNT_REJECTED,account_rejected",
+    )
+    fun redirectsWithAccountError(
+        type: AuthExceptionType,
+        code: String,
+    ) {
+        // given
+        every { loginFacade.login(any(), any()) } throws CustomException(type)
+        val response = MockHttpServletResponse()
+
+        // when
+        handler.onAuthenticationSuccess(MockHttpServletRequest(), response, token)
+
+        // then
+        assertEquals("http://localhost:3000/auth/callback?oauth_error=$code", response.redirectedUrl)
         verify(exactly = 0) { cookies.addRefreshTokenCookie(any(), any()) }
     }
 

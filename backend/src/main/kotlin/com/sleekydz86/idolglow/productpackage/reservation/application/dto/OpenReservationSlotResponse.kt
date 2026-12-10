@@ -22,4 +22,8 @@ data class OpenReservationSlotResponse(
     val publicOpenAt: LocalDateTime,
     @field:Schema(description = "로그인한 회원이 낼 금액 원 단위")
     val totalPrice: BigDecimal,
+    @field:Schema(description = "Glow Pass 이용권이 있을 때 내는 금액 원 단위. 이용권 회원이면 totalPrice 와 같다")
+    val memberPrice: BigDecimal,
+    @field:Schema(description = "totalPrice 에 이용권 회원가가 적용됐으면 true")
+    val membershipApplied: Boolean,
 )

@@ -94,7 +94,25 @@ type Query {
     wishCategories: [WishCategory!]!
     adminWishCategories: [WishCategory!]!
     productQnas(productId: ID!, page: Int): ProductQnaPage!
-    adminPendingProductQnas(page: Int): AdminProductQnaPage!
+    adminPendingProductQnas(page: Int, keyword: String): AdminProductQnaPage!
+    adminEventMatchConflicts(page: Int = 1): AdminEventMatchConflictPage!
+    adminEventMatchComparison(left: String!, right: String!): AdminEventMatchComparison!
+    archiveSchools(page: Int = 1, size: Int = 20): ArchiveSchoolPage!
+    archiveSchool(id: ID!): ArchiveSchool!
+    archiveGuidePlaces(kind: String!): [ArchiveGuidePlace!]!
+    archiveArticles(
+        sort: String = "latest"
+        page: Int = 0
+        size: Int = 12
+        archiveGroup: String
+        archiveSubMenu: String
+    ): ArchiveArticlePage!
+    archiveCourse(issueSlug: String!, articleSlug: String!): ArchiveCourse!
+    adminArchiveCourse(issueSlug: String!, articleSlug: String!): ArchiveCourse!
+    adminArchiveClassification(issueSlug: String!, articleSlug: String!): ArchiveClassification!
+    adminArchiveDeadLetters(pendingOnly: Boolean = true): [ArchiveDeadLetter!]!
+    archiveSearch(q: String, size: Int, group: String, subMenu: String, targetType: String): ArchiveSearchResult!
+    adminArchiveSearch(q: String, size: Int, group: String, subMenu: String, targetType: String): ArchiveSearchResult!
 }
 
 type EventContent {
@@ -129,6 +147,7 @@ type Mutation {
     reportProductReview(productId: ID!, reviewId: ID!, reason: String!): Boolean!
     markNotificationRead(notificationId: ID!): Notification!
     updateProfile(input: UpdateProfileInput!): UserProfile!
+    withdrawAccount: Boolean!
     upsertUserSurvey(input: UpsertUserSurveyInput!): UserSurveyUpsertPayload!
     subscribeRecommendationMail(input: SubscribeRecommendationMailInput!): RecommendationMailSetting!
     unsubscribeRecommendationMail: RecommendationMailSetting!
@@ -161,6 +180,22 @@ type Mutation {
     deleteProductQna(productId: ID!, id: ID!): Boolean!
     answerProductQna(id: ID!, answer: String!): ProductQna!
     updateProductQnaAnswer(id: ID!, answer: String!): ProductQna!
+    createArchiveSchool(input: ArchiveSchoolInput!): ArchiveSchool!
+    updateArchiveSchool(id: ID!, input: ArchiveSchoolInput!): ArchiveSchool!
+    deleteArchiveSchool(id: ID!): Boolean!
+    createArchiveGuidePlace(input: ArchiveGuidePlaceInput!): ArchiveGuidePlace!
+    updateArchiveGuidePlace(id: ID!, input: ArchiveGuidePlaceInput!): ArchiveGuidePlace!
+    deleteArchiveGuidePlace(id: ID!): Boolean!
+    classifyArchiveArticle(
+        issueSlug: String!
+        articleSlug: String!
+        input: ArchiveClassificationInput!
+    ): ArchiveClassification!
+    removeArchiveClassification(issueSlug: String!, articleSlug: String!): Boolean!
+    putArchiveCourse(issueSlug: String!, articleSlug: String!, input: ArchiveCourseInput!): ArchiveCourse!
+    removeArchiveCourse(issueSlug: String!, articleSlug: String!): Boolean!
+    reprocessArchiveDeadLetter(id: ID!): ArchiveDeadLetterReprocessed!
+    reindexArchiveSearch: ArchiveSearchReindexResult!
 }
 
 type ProductSlice {
@@ -1184,6 +1219,8 @@ type OpenReservationSlot {
     memberOpenAt: String!
     publicOpenAt: String!
     totalPrice: String!
+    memberPrice: String!
+    membershipApplied: Boolean!
 }
 
 type SurveyAutoPick {
@@ -1379,6 +1416,33 @@ type AdminCommentReport {
     reasons: [String!]!
 }
 
+type AdminEventMatchConflict {
+    source: String!
+    contentId: String!
+    title: String!
+    startDate: String
+    endDate: String
+    venue: String
+    matchStatus: String!
+    globalId: String
+}
+
+type AdminEventMatchConflictPage {
+    items: [AdminEventMatchConflict!]!
+    totalCount: Int!
+    page: Int!
+    size: Int!
+}
+
+type AdminEventMatchComparison {
+    left: AdminEventMatchConflict!
+    right: AdminEventMatchConflict!
+    sameNormalizedTitle: Boolean!
+    periodsOverlap: Boolean!
+    sameVenue: Boolean!
+    reason: String!
+}
+
 type AdminCommentReportPage {
     items: [AdminCommentReport!]!
     page: Int!
@@ -1467,4 +1531,224 @@ type AdminProductQnaPage {
 input ProductQnaInput {
     question: String
     secret: Boolean
+}
+
+type ArchiveGuidePlace {
+    id: ID!
+    kind: String!
+    code: String!
+    parentCode: String
+    category: String
+    name: String!
+    price: Int!
+    rating: Float!
+    reviewCount: Int!
+    latitude: Float
+    longitude: Float
+    imageUrls: [String!]!
+    tags: [String!]!
+    displayOrder: Int!
+    version: Int!
+}
+
+input ArchiveGuidePlaceInput {
+    kind: String!
+    code: String!
+    parentCode: String
+    category: String
+    name: String!
+    price: Int!
+    rating: Float!
+    reviewCount: Int!
+    latitude: Float
+    longitude: Float
+    imageUrls: [String!]!
+    tags: [String!]!
+    displayOrder: Int!
+}
+
+type ArchiveSchoolPage {
+    items: [ArchiveSchool!]!
+    totalCount: Int!
+    page: Int!
+    size: Int!
+}
+
+type ArchiveSchool {
+    id: ID!
+    name: String!
+    region: String!
+    course: String!
+    classTime: String!
+    tuition: Int!
+    applicationFee: Int!
+    applyStartsAt: String!
+    applyEndsAt: String!
+    status: String!
+    terms: [ArchiveSchoolTerm!]!
+    perks: [String!]!
+    features: [String!]!
+    benefits: [String!]!
+    imageUrls: [String!]!
+    partner: Boolean!
+    intro: String!
+    curriculum: String!
+    strengths: String!
+    cautions: String!
+    version: Int!
+}
+
+type ArchiveSchoolTerm {
+    year: Int!
+    season: String!
+    startsAt: String!
+    endsAt: String!
+}
+
+input ArchiveSchoolTermInput {
+    year: Int!
+    season: String!
+    startsAt: String!
+    endsAt: String!
+}
+
+input ArchiveSchoolInput {
+    name: String!
+    region: String!
+    course: String!
+    classTime: String!
+    tuition: Int!
+    applicationFee: Int!
+    applyStartsAt: String!
+    applyEndsAt: String!
+    terms: [ArchiveSchoolTermInput!]!
+    perks: [String!]
+    features: [String!]
+    benefits: [String!]
+    imageUrls: [String!]!
+    partner: Boolean
+    intro: String
+    curriculum: String
+    strengths: String
+    cautions: String
+}
+
+input ArchiveClassificationInput {
+    group: String!
+    subMenu: String
+    membersOnly: Boolean
+}
+
+input ArchiveCourseFaqInput {
+    question: String
+    answer: String
+}
+
+input ArchiveCourseInput {
+    fee: Int
+    capacity: String
+    classTime: String
+    place: String
+    supplies: String
+    intro: String
+    weeks: [String]
+    cautions: [String]
+    tips: [String]
+    faqs: [ArchiveCourseFaqInput]
+}
+
+type ArchiveArticlePage {
+    items: [ArchiveArticle!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+    hasNext: Boolean!
+}
+
+type ArchiveArticle {
+    issueSlug: String!
+    volume: Int!
+    issueDate: String!
+    articleSlug: String!
+    title: String!
+    summary: String!
+    cardImageUrl: String!
+    category: String!
+    categoryLabel: String!
+    tags: [String!]!
+    likeTargetType: String!
+    likeTargetKey: String!
+    likeCount: Int!
+    viewerCount: Int!
+    liked: Boolean!
+    archiveGroup: String
+    archiveSubMenu: String
+    archiveMembersOnly: Boolean!
+}
+
+type ArchiveClassification {
+    articleId: ID!
+    articleSlug: String!
+    group: String
+    subMenu: String
+    membersOnly: Boolean!
+    version: Int!
+}
+
+type ArchiveCourseFaq {
+    question: String!
+    answer: String!
+}
+
+type ArchiveCourse {
+    articleId: ID!
+    fee: Int!
+    capacity: String!
+    classTime: String!
+    place: String!
+    supplies: String!
+    intro: String!
+    weeks: [String!]!
+    cautions: [String!]!
+    tips: [String!]!
+    faqs: [ArchiveCourseFaq!]!
+}
+
+type ArchiveDeadLetter {
+    id: ID!
+    consumerName: String!
+    eventId: String!
+    errorType: String
+    failedAt: String!
+    reprocessedAt: String
+}
+
+type ArchiveDeadLetterReprocessed {
+    deadLetter: ArchiveDeadLetter!
+    result: String!
+}
+
+type ArchiveSearchResult {
+    query: String!
+    items: [ArchiveSearchItem!]!
+}
+
+type ArchiveSearchItem {
+    targetType: String!
+    targetId: ID!
+    title: String!
+    summary: String
+    tags: [String!]!
+    group: String!
+    subMenu: String
+    membersOnly: Boolean!
+    issueSlug: String
+    articleSlug: String
+    published: Boolean!
+}
+
+type ArchiveSearchReindexResult {
+    indexed: Int!
+    stale: Int!
 }

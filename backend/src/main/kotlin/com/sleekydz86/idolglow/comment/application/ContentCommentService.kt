@@ -105,9 +105,10 @@ class ContentCommentService(
         if (!comment.isOwnedBy(viewer.userId) && !viewer.admin) {
             throw CustomException(ContentCommentExceptionType.NOT_COMMENT_OWNER)
         }
+        val counted = contentCommentPort.findById(commentId, includeWithdrawnAuthor = false) != null
         comment.delete(LocalDateTime.now())
         contentCommentPort.save(comment)
-        policies[comment.targetType]?.commentRemoved(comment.targetKey)
+        if (counted) policies[comment.targetType]?.commentRemoved(comment.targetKey)
     }
 
     @Transactional(readOnly = true)
@@ -118,7 +119,10 @@ class ContentCommentService(
         val normalized = OffsetPageRequest.of(request.page, request.size)
         val slice = contentCommentPort.findActiveByUserId(userId, normalized)
         val parentIds = slice.items.mapNotNull { it.parentId }.toSet()
-        val parents = contentCommentPort.findAllByIds(parentIds).associateBy { it.id }
+        val parents =
+            contentCommentPort
+                .findAllByIds(parentIds, includeWithdrawnAuthor = false)
+                .associateBy { it.id }
         val items =
             slice.items.map { comment ->
                 MyReviewResult(
@@ -130,9 +134,9 @@ class ContentCommentService(
                     contentMarkdown = comment.contentMarkdown,
                     excerpt = MarkdownExcerpt.of(comment.contentMarkdown),
                     parentId = comment.parentId,
-                    parentExcerpt = comment.parentId?.let { parents[it] }?.let { parentExcerptOf(it, userId) },
+                    parentExcerpt = comment.parentId?.let { parentExcerptOf(parents[it], userId) },
                     parentBlinded = comment.parentId?.let { parents[it] }?.isBlindedFor(userId) ?: false,
-                    parentDeleted = comment.parentId?.let { parents[it] }?.isDeleted() ?: false,
+                    parentDeleted = comment.parentId?.let { parents[it]?.isDeleted() ?: true } ?: false,
                     depth = comment.depth,
                     createdAt = comment.createdAt,
                     updatedAt = comment.updatedAt,
@@ -142,11 +146,11 @@ class ContentCommentService(
     }
 
     private fun parentExcerptOf(
-        parent: ContentComment,
+        parent: ContentComment?,
         viewerId: Long,
     ): String =
         when {
-            parent.isDeleted() -> ContentCommentTreeAssembler.DELETED_PLACEHOLDER
+            parent == null || parent.isDeleted() -> ContentCommentTreeAssembler.DELETED_PLACEHOLDER
             parent.isBlindedFor(viewerId) -> ContentCommentTreeAssembler.BLINDED_PLACEHOLDER
             else -> MarkdownExcerpt.of(parent.contentMarkdown)
         }
@@ -160,7 +164,7 @@ class ContentCommentService(
         targetKey: String,
     ): ContentComment {
         val parent =
-            contentCommentPort.findById(parentId)
+            contentCommentPort.findById(parentId, includeWithdrawnAuthor = false)
                 ?: throw IllegalArgumentException("답글을 달 댓글을 찾을 수 없습니다.")
         require(parent.belongsTo(targetType, targetKey)) { "다른 콘텐츠의 댓글에는 답글을 달 수 없습니다." }
         return parent

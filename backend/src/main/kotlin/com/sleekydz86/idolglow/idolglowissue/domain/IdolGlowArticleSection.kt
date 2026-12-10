@@ -29,9 +29,19 @@ class IdolGlowArticleSection(
     @Column(name = "display_order", nullable = false)
     val displayOrder: Int,
     @Column(length = 200)
-    val heading: String? = null,
+    var heading: String? = null,
     @Column(nullable = false, columnDefinition = "TEXT")
-    val body: String,
+    var body: String,
     @Column(length = 1000)
-    val note: String? = null,
-) : BaseEntity()
+    var note: String? = null,
+) : BaseEntity() {
+    fun rewrite(
+        heading: String?,
+        body: String,
+        note: String?,
+    ) {
+        this.heading = heading
+        this.body = body
+        this.note = note
+    }
+}

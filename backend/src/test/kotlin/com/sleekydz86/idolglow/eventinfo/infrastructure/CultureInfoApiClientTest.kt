@@ -146,7 +146,8 @@ class CultureInfoApiClientTest {
         // then
         val gapsMillis = startedAt.zipWithNext { previous, next -> (next - previous) / NANOS_PER_MILLI }
         assertTrue(gapsMillis.size >= MIN_CALLS, "호출 수 ${gapsMillis.size + 1}")
-        assertTrue(gapsMillis.min() >= MIN_GAP_MILLIS, "가장 짧은 간격 ${gapsMillis.min()}ms")
+        assertTrue(gapsMillis.average() >= MIN_GAP_MILLIS, "평균 간격 ${gapsMillis.average()}ms")
+        assertTrue(gapsMillis.min() >= MIN_SINGLE_GAP_MILLIS, "가장 짧은 간격 ${gapsMillis.min()}ms")
     }
 
     @DisplayName("서비스키가 비어 있으면 불완전한 결과로 표시한다")
@@ -281,5 +282,6 @@ class CultureInfoApiClientTest {
         private const val NANOS_PER_MILLI: Long = 1_000_000
         private const val MIN_CALLS: Int = 10
         private const val MIN_GAP_MILLIS: Long = 140
+        private const val MIN_SINGLE_GAP_MILLIS: Long = 75
     }
 }

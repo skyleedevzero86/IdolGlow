@@ -38,7 +38,8 @@ class ReservationSlotQueryServiceTest {
         val started = slot(1L, now)
         val next = slot(2L, now.plusHours(1))
         every { slotRepository.findAllByProductId(PRODUCT_ID) } returns listOf(started, next)
-        every { reservationCommandService.expectedTotalPrice(PRODUCT_ID, USER_ID, now) } returns BigDecimal("44100.00")
+        every { reservationCommandService.expectedSlotPrice(PRODUCT_ID, USER_ID, now) } returns
+            ExpectedSlotPrice(BigDecimal("44100.00"), BigDecimal("44100.00"), true)
 
         // when
         val slots = service.upcomingSlots(PRODUCT_ID, USER_ID, now)
@@ -64,8 +65,8 @@ class ReservationSlotQueryServiceTest {
             slot(3L, now.plusDays(1).plusHours(2)).also { it.hold(98L, now.plusSeconds(1), now.minusMinutes(1)) }
         val open = slot(4L, now.plusDays(1).plusHours(3))
         every { slotRepository.findAllByProductId(PRODUCT_ID) } returns listOf(booked, held, expired, open)
-        every { reservationCommandService.expectedTotalPrice(PRODUCT_ID, USER_ID, any()) } returns
-            BigDecimal("49000.00")
+        every { reservationCommandService.expectedSlotPrice(PRODUCT_ID, USER_ID, any()) } returns
+            ExpectedSlotPrice(BigDecimal("49000.00"), BigDecimal("44100.00"), false)
 
         // when
         val slots = service.upcomingSlots(PRODUCT_ID, USER_ID, now.plusSeconds(1))

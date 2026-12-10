@@ -68,7 +68,7 @@ class CommentModerationChangeHandler(
     private fun lockedComment(target: String): ContentComment? =
         rules
             .targetId(target)
-            .let(contentCommentPort::findByIdForUpdate)
+            .let { contentCommentPort.findByIdForUpdate(it) }
 
     companion object {
         const val TYPE: String = "CONTENT_COMMENT_MODERATION"

@@ -3,6 +3,8 @@ package com.sleekydz86.idolglow.glowcommunity.infrastructure
 import com.sleekydz86.idolglow.glowcommunity.application.dto.GlowCommunityPostSearchQuery
 import com.sleekydz86.idolglow.glowcommunity.application.dto.GlowCommunityViewer
 import com.sleekydz86.idolglow.glowcommunity.domain.GlowCommunityPost
+import com.sleekydz86.idolglow.user.user.domain.User
+import com.sleekydz86.idolglow.user.user.domain.UserAccountStatus
 import jakarta.persistence.criteria.Predicate
 import org.springframework.data.jpa.domain.Specification
 import java.util.Locale
@@ -14,9 +16,16 @@ object GlowCommunityPostSpecifications {
         query: GlowCommunityPostSearchQuery,
         viewer: GlowCommunityViewer,
     ): Specification<GlowCommunityPost> =
-        Specification { root, _, cb ->
+        Specification { root, criteria, cb ->
             val predicates = mutableListOf<Predicate>(cb.isNull(root.get<Any>("deletedAt")))
             if (!viewer.admin) {
+                val author = criteria.subquery(Long::class.java)
+                val user = author.from(User::class.java)
+                author.select(user.get("id")).where(
+                    cb.equal(user.get<Long>("id"), root.get<Long>("userId")),
+                    cb.equal(user.get<UserAccountStatus>("accountStatus"), UserAccountStatus.WITHDRAWN),
+                )
+                predicates += cb.not(cb.exists(author))
                 val visible = cb.isFalse(root.get("blinded"))
                 predicates +=
                     viewer.userId

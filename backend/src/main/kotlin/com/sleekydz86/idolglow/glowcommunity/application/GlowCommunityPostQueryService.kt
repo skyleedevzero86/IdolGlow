@@ -43,7 +43,7 @@ class GlowCommunityPostQueryService(
     ): GlowCommunityPostResult {
         val post =
             glowCommunityPostPort
-                .findActiveById(postId)
+                .findActiveById(postId, includeWithdrawnAuthor = viewer.admin)
                 ?.takeIf { it.visibleTo(viewer.userId, viewer.admin) }
                 ?: throw CustomException(GlowCommunityExceptionType.POST_NOT_FOUND)
         return glowCommunityPostAssembler.toResult(post, viewer)

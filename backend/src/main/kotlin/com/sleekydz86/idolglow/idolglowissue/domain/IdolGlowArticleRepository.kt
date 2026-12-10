@@ -6,6 +6,18 @@ interface IdolGlowArticleRepository {
         slug: String,
     ): IdolGlowArticle?
 
+    fun findByIssueIdAndSlugForUpdate(
+        issueId: Long,
+        slug: String,
+    ): IdolGlowArticle?
+
+    fun findArchivedLinksByIdIn(ids: Collection<Long>): List<ArchivedArticleLink>
+
+    fun findArchivedAfter(
+        afterId: Long,
+        limit: Int,
+    ): List<IdolGlowArticle>
+
     fun save(article: IdolGlowArticle): IdolGlowArticle
 
     fun delete(article: IdolGlowArticle)

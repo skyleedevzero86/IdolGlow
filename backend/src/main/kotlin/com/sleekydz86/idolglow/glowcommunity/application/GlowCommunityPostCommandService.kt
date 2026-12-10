@@ -138,7 +138,7 @@ class GlowCommunityPostCommandService(
         userId: Long,
     ): GlowCommunityPost =
         glowCommunityPostPort
-            .findActiveByIdForUpdate(postId)
+            .findActiveByIdForUpdate(postId, includeWithdrawnAuthor = false)
             ?.takeIf { it.visibleTo(userId, admin = false) }
             ?: throw CustomException(GlowCommunityExceptionType.POST_NOT_FOUND)
 

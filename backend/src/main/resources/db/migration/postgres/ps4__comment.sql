@@ -2113,3 +2113,116 @@ COMMENT ON COLUMN product_qnas.deleted_at IS '지운 시각. 차 있으면 목�
 COMMENT ON COLUMN product_qnas.deleted_by IS '지운 사람 users.id. 작성자 또는 직원';
 COMMENT ON COLUMN product_qnas.created_at IS '질문한 시각';
 COMMENT ON COLUMN product_qnas.updated_at IS '행 수정 시각';
+
+-- 웹진 기사의 아카이브 분류
+COMMENT ON COLUMN idolglow_articles.archive_group IS '아카이브 묶음. NEWS, TRAVEL, GLOW, GUIDE. 비어 있으면 아카이브에 나오지 않음';
+COMMENT ON COLUMN idolglow_articles.archive_sub_menu IS '아카이브 하위 메뉴. 묶음이 TRAVEL, GLOW, GUIDE 일 때만 있음';
+COMMENT ON COLUMN idolglow_articles.archive_members_only IS '회원 전용 여부. 참이면 이용권 회원만 본문을 봄';
+COMMENT ON COLUMN idolglow_articles.archive_version IS '아카이브 분류가 바뀔 때마다 1씩 커지는 수. 분류한 적이 없으면 0';
+
+-- 아카이브 학교
+COMMENT ON TABLE archive_schools IS '아카이브 학교. 관리자만 등록하고 고침';
+COMMENT ON COLUMN archive_schools.name IS '학교 이름. 앞뒤 공백을 뺀 1~120자, 코드 포인트 기준';
+COMMENT ON COLUMN archive_schools.region IS '지역. SEOUL, BUSAN, INCHEON, DAEGU, JEONJU';
+COMMENT ON COLUMN archive_schools.course IS '과정 종류. REGULAR, SHORT';
+COMMENT ON COLUMN archive_schools.class_time IS '수업 시간대. MORNING, BOTH, AFTERNOON';
+COMMENT ON COLUMN archive_schools.tuition IS '등록금. 0 이상 20억 이하, 원';
+COMMENT ON COLUMN archive_schools.application_fee IS '신청 수수료. 0 이상 20억 이하, 원';
+COMMENT ON COLUMN archive_schools.apply_starts_at IS '신청 시작일';
+COMMENT ON COLUMN archive_schools.apply_ends_at IS '신청 마감일. 시작일과 같거나 뒤';
+COMMENT ON COLUMN archive_schools.perks IS '혜택 목록. JSON 배열, housing, earlyApply, consult, payment';
+COMMENT ON COLUMN archive_schools.features IS '특징 목록. JSON 배열, dormitory, certified, excellent, online';
+COMMENT ON COLUMN archive_schools.benefits IS '수수료 혜택 목록. JSON 배열, noFee, feeDiscount, tuitionDiscount';
+COMMENT ON COLUMN archive_schools.image_urls IS '이미지 주소 목록. JSON 배열, 1~10개';
+COMMENT ON COLUMN archive_schools.partner IS '제휴 여부';
+COMMENT ON COLUMN archive_schools.intro IS '소개. 마크다운 원문, 20000자 이하';
+COMMENT ON COLUMN archive_schools.curriculum IS '교육 과정. 마크다운 원문, 20000자 이하';
+COMMENT ON COLUMN archive_schools.strengths IS '장점. 마크다운 원문, 20000자 이하';
+COMMENT ON COLUMN archive_schools.cautions IS '주의사항. 마크다운 원문, 20000자 이하';
+COMMENT ON COLUMN archive_schools.version IS '내용이 바뀔 때마다 1씩 커지는 수. 등록이 1';
+COMMENT ON COLUMN archive_schools.created_at IS '행 생성 시각';
+COMMENT ON COLUMN archive_schools.updated_at IS '행 수정 시각';
+COMMENT ON TABLE archive_school_terms IS '아카이브 학교의 학기. 학교를 지우면 함께 지움';
+COMMENT ON COLUMN archive_school_terms.school_id IS 'archive_schools.id';
+COMMENT ON COLUMN archive_school_terms.term_year IS '연도. 2000 이상 2100 이하';
+COMMENT ON COLUMN archive_school_terms.season IS '계절. SPRING, SUMMER, FALL, WINTER';
+COMMENT ON COLUMN archive_school_terms.starts_at IS '학기 시작일';
+COMMENT ON COLUMN archive_school_terms.ends_at IS '학기 종료일. 시작일과 같거나 뒤';
+COMMENT ON COLUMN archive_school_terms.created_at IS '행 생성 시각';
+COMMENT ON COLUMN archive_school_terms.updated_at IS '행 수정 시각';
+
+-- 아카이브 변경 기록
+COMMENT ON TABLE archive_outbox IS '아카이브 변경 기록. 글과 학교를 바꾼 트랜잭션에서 같이 저장';
+COMMENT ON COLUMN archive_outbox.event_id IS '변경 ID. UUID, 듣는 쪽의 중복 판정 기준';
+COMMENT ON COLUMN archive_outbox.target_type IS '대상 종류. ARTICLE, SCHOOL';
+COMMENT ON COLUMN archive_outbox.target_id IS '대상 번호. 기사 id 또는 학교 id';
+COMMENT ON COLUMN archive_outbox.change_type IS '변경 종류. CREATED, UPDATED, DELETED';
+COMMENT ON COLUMN archive_outbox.version IS '이 변경 뒤의 대상 버전';
+COMMENT ON COLUMN archive_outbox.payload IS '보낼 메시지 JSON. 제목, 요약, 태그, 분류. 본문은 없음';
+COMMENT ON COLUMN archive_outbox.schema_version IS '메시지 형식 버전';
+COMMENT ON COLUMN archive_outbox.sent_at IS 'Kafka 로 보낸 시각. 비어 있으면 아직 안 보냄';
+COMMENT ON COLUMN archive_outbox.created_at IS '행 생성 시각';
+COMMENT ON COLUMN archive_outbox.updated_at IS '행 수정 시각';
+COMMENT ON INDEX idx_archive_outbox_unsent IS '안 보낸 행을 순서대로 읽는 조회용';
+
+-- 아카이브 조회용 메타와 실패 목록
+COMMENT ON TABLE archive_meta_projection IS '아카이브 조회용 메타. Kafka 처리기가 최신 버전으로만 고침';
+COMMENT ON COLUMN archive_meta_projection.target_type IS '대상 종류. ARTICLE, SCHOOL';
+COMMENT ON COLUMN archive_meta_projection.target_id IS '대상 번호. 기사 id 또는 학교 id';
+COMMENT ON COLUMN archive_meta_projection.version IS '반영한 버전. 이보다 같거나 낮은 변경은 넘김';
+COMMENT ON COLUMN archive_meta_projection.deleted IS '삭제 여부. 참이면 조회에서 뺌';
+COMMENT ON COLUMN archive_meta_projection.title IS '제목. 학교는 이름';
+COMMENT ON COLUMN archive_meta_projection.summary IS '요약. 학교는 비어 있음';
+COMMENT ON COLUMN archive_meta_projection.tags IS '태그 목록. JSON 배열';
+COMMENT ON COLUMN archive_meta_projection.archive_group IS '묶음. news, travel, glow, guide';
+COMMENT ON COLUMN archive_meta_projection.archive_sub_menu IS '하위 메뉴. 학교는 schoolList';
+COMMENT ON COLUMN archive_meta_projection.members_only IS '회원 전용 여부';
+COMMENT ON COLUMN archive_meta_projection.created_at IS '행 생성 시각';
+COMMENT ON COLUMN archive_meta_projection.updated_at IS '행 수정 시각';
+COMMENT ON INDEX idx_archive_meta_projection_group IS '묶음과 하위 메뉴로 거르는 조회용';
+COMMENT ON TABLE archive_dead_letter IS '아카이브 변경 실패 목록. 처리기가 반영하지 못한 변경';
+COMMENT ON COLUMN archive_dead_letter.consumer_name IS '실패한 처리기 이름. archive-meta-projection, archive-search-index';
+COMMENT ON COLUMN archive_dead_letter.event_id IS '변경 ID. 읽지 못한 메시지는 unreadable 로 시작';
+COMMENT ON COLUMN archive_dead_letter.payload IS '받은 메시지 원문';
+COMMENT ON COLUMN archive_dead_letter.error_type IS '오류 종류. 예외 클래스 이름';
+COMMENT ON COLUMN archive_dead_letter.failed_at IS '실패 목록에 남긴 시각';
+COMMENT ON COLUMN archive_dead_letter.reprocessed_at IS '다시 처리한 시각. 비어 있으면 아직 안 함';
+COMMENT ON COLUMN archive_dead_letter.created_at IS '행 생성 시각';
+COMMENT ON COLUMN archive_dead_letter.updated_at IS '행 수정 시각';
+COMMENT ON INDEX idx_archive_dead_letter_pending IS '다시 처리하지 않은 실패 건 조회용';
+
+COMMENT ON TABLE archive_course_details IS '아카이브 추천 강좌 상세. 글 하나에 하나이고 글을 지우면 함께 지움';
+COMMENT ON COLUMN archive_course_details.id IS '아카이브 추천 강좌 상세 PK';
+COMMENT ON COLUMN archive_course_details.article_id IS 'idolglow_articles.id. 글 하나에 하나';
+COMMENT ON COLUMN archive_course_details.fee IS '수강료(원). 0 이상 2,000,000,000 이하';
+COMMENT ON COLUMN archive_course_details.capacity IS '정원. 앞뒤 공백을 뺀 1~200자';
+COMMENT ON COLUMN archive_course_details.class_time IS '시간. 앞뒤 공백을 뺀 1~200자';
+COMMENT ON COLUMN archive_course_details.place IS '장소. 앞뒤 공백을 뺀 1~200자';
+COMMENT ON COLUMN archive_course_details.supplies IS '준비물. 앞뒤 공백을 뺀 1~200자';
+COMMENT ON COLUMN archive_course_details.intro IS '소개. 마크다운, 20,000자 이하';
+COMMENT ON COLUMN archive_course_details.weeks IS '주차별 구성. JSON 배열, 1~24개';
+COMMENT ON COLUMN archive_course_details.cautions IS '주의사항. JSON 배열, 0~20개';
+COMMENT ON COLUMN archive_course_details.tips IS '팁. JSON 배열, 0~20개';
+COMMENT ON COLUMN archive_course_details.faqs IS '자주 묻는 질문. 질문과 답의 JSON 배열, 0~20개';
+COMMENT ON COLUMN archive_course_details.created_at IS '행 생성 시각';
+COMMENT ON COLUMN archive_course_details.updated_at IS '행 수정 시각';
+
+-- 아카이브 안내 장소
+COMMENT ON TABLE archive_guide_places IS '아카이브 K-Guide 안내 장소. 가게, 지하철 주변 장소, 지역, 동네. 관리자만 등록하고 고침';
+COMMENT ON COLUMN archive_guide_places.id IS '아카이브 안내 장소 PK';
+COMMENT ON COLUMN archive_guide_places.created_at IS '행 생성 시각';
+COMMENT ON COLUMN archive_guide_places.updated_at IS '행 수정 시각';
+COMMENT ON COLUMN archive_guide_places.kind IS '종류. FOOD, METRO, AREA_REGION, AREA_SPOT, ACADEMY';
+COMMENT ON COLUMN archive_guide_places.code IS '화면이 쓰는 고유 이름. 종류 안에서 하나뿐, 영문자로 시작하는 영문자와 숫자 1~60자';
+COMMENT ON COLUMN archive_guide_places.parent_code IS '속한 지역의 고유 이름. AREA_SPOT 에만 있음';
+COMMENT ON COLUMN archive_guide_places.category IS '분류. 40자 이하';
+COMMENT ON COLUMN archive_guide_places.name IS '이름. 앞뒤 공백을 뺀 1~120자, 코드 포인트 기준';
+COMMENT ON COLUMN archive_guide_places.price IS '값. 0 이상 20억 이하, 원';
+COMMENT ON COLUMN archive_guide_places.rating IS '평점. 0.0 이상 5.0 이하, 소수 첫째 자리까지';
+COMMENT ON COLUMN archive_guide_places.review_count IS '후기 수. 0 이상';
+COMMENT ON COLUMN archive_guide_places.latitude IS '위도. 경도와 함께 있거나 함께 없음';
+COMMENT ON COLUMN archive_guide_places.longitude IS '경도';
+COMMENT ON COLUMN archive_guide_places.image_urls IS '이미지 주소 목록. JSON 배열, 10개 이하';
+COMMENT ON COLUMN archive_guide_places.tags IS '꼬리표 목록. JSON 배열, 20개 이하';
+COMMENT ON COLUMN archive_guide_places.display_order IS '보이는 순서. 작은 수가 먼저';
+COMMENT ON COLUMN archive_guide_places.version IS '내용이 바뀔 때마다 1씩 커지는 수. 등록이 1';

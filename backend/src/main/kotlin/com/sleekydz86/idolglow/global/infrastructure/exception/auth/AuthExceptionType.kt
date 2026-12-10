@@ -43,6 +43,24 @@ enum class AuthExceptionType(
         404,
     ),
 
+    ACCOUNT_WITHDRAWN(
+        "ACCOUNT_WITHDRAWN",
+        "탈퇴한 계정입니다. 다시 이용하려면 관리자에게 문의해 주세요.",
+        FORBIDDEN_STATUS,
+    ),
+
+    ACCOUNT_SUSPENDED(
+        "ACCOUNT_SUSPENDED",
+        "정지된 계정입니다. 관리자에게 문의해 주세요.",
+        FORBIDDEN_STATUS,
+    ),
+
+    ACCOUNT_REJECTED(
+        "ACCOUNT_REJECTED",
+        "가입이 거절된 계정입니다. 관리자에게 문의해 주세요.",
+        FORBIDDEN_STATUS,
+    ),
+
     KAKAO_EMAIL_REQUIRED(
         "KAKAO_EMAIL_REQUIRED",
         "카카오 이메일 제공에 동의하고 인증된 이메일이 있어야 가입할 수 있습니다.",
@@ -57,3 +75,4 @@ enum class AuthExceptionType(
 }
 
 private const val BAD_REQUEST_STATUS = 400
+private const val FORBIDDEN_STATUS = 403

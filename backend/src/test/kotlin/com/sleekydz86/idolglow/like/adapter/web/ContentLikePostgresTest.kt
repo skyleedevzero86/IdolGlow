@@ -12,6 +12,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationContext
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.web.servlet.MockMvc
@@ -125,6 +126,47 @@ class ContentLikePostgresTest : PostgresIntegrationTest() {
         invalidType.andExpect(status().isBadRequest)
     }
 
+    @DisplayName("H2 H5 탈퇴 회원의 리뷰·댓글·지역사회 글에는 새로 좋아요를 누를 수 없고 이미 눌린 좋아요는 그대로 남는다")
+    @Test
+    fun withdrawnAuthorsContentIsNotLikeable() {
+        // given
+        val leaver = fixture.member()
+        val member = fixture.member()
+        val earlier = fixture.member()
+        val review = fixture.review(leaver, hidden = false)
+        val comment = fixture.comment(leaver, review.product.id.toString(), deleted = false)
+        val post = fixture.post(leaver, blinded = false)
+        val paths =
+            listOf(
+                "/api/likes/PRODUCT_REVIEW/${review.id}",
+                "/api/likes/CONTENT_COMMENT/${comment.id}",
+                "/api/likes/GLOW_COMMUNITY_POST/${post.id}",
+            )
+        perform(post(paths.first()), earlier).andExpect(status().isOk)
+        val jdbc = applicationContext.getBean(JdbcTemplate::class.java)
+        jdbc.update("update users set account_status = 'WITHDRAWN' where id = ?", leaver.id)
+
+        // when
+        val statuses = paths.map { perform(post(it), member).andReturn().response.status }
+
+        // then
+        assertEquals(listOf(NOT_FOUND, NOT_FOUND, NOT_FOUND), statuses)
+        assertEquals(1, likeRows(jdbc, "PRODUCT_REVIEW", review.id))
+        assertEquals(0, likeRows(jdbc, "CONTENT_COMMENT", comment.id))
+    }
+
+    private fun likeRows(
+        jdbc: JdbcTemplate,
+        type: String,
+        id: Long,
+    ): Int =
+        jdbc.queryForObject(
+            "select count(*) from content_likes where target_type = ? and target_key = ?",
+            Int::class.java,
+            type,
+            id.toString(),
+        )!!
+
     private fun perform(
         request: MockHttpServletRequestBuilder,
         member: User,
@@ -141,5 +183,6 @@ class ContentLikePostgresTest : PostgresIntegrationTest() {
 
     companion object {
         private const val MISSING_ID = 987_654_321L
+        private const val NOT_FOUND = 404
     }
 }

@@ -7,6 +7,8 @@ internal object GlowFeedSql {
 
     private const val COLUMNS = "kind, ref_id, sort_at, like_type, like_key, view_type, view_key, base_likes"
 
+    private const val WITHDRAWN_USER = "SELECT 1 FROM users wu WHERE wu.account_status = 'WITHDRAWN' AND wu.id ="
+
     private const val ARTICLE =
         "SELECT 'ARTICLE' AS kind, a.id AS ref_id, a.created_at AS sort_at, 'ARTICLE' AS like_type, " +
             "CONCAT(i.slug, '/', a.slug) AS like_key, 'ARTICLE' AS view_type, " +
@@ -27,7 +29,8 @@ internal object GlowFeedSql {
         "SELECT 'PRODUCT_REVIEW' AS kind, pr.id AS ref_id, pr.created_at AS sort_at, " +
             "'PRODUCT_REVIEW' AS like_type, CONCAT(pr.id, '') AS like_key, 'PRODUCT' AS view_type, " +
             "CONCAT(pr.product_id, '') AS view_key, 0 AS base_likes " +
-            "FROM product_reviews pr WHERE pr.hidden_at IS NULL"
+            "FROM product_reviews pr WHERE pr.hidden_at IS NULL " +
+            "AND NOT EXISTS ($WITHDRAWN_USER pr.user_id)"
 
     private const val COMMENT =
         "SELECT 'COMMENT' AS kind, c.id AS ref_id, c.created_at AS sort_at, 'CONTENT_COMMENT' AS like_type, " +
@@ -37,13 +40,17 @@ internal object GlowFeedSql {
             "AND c.target_type IN ('ARTICLE', 'PRODUCT', 'GLOW_COMMUNITY_POST', 'EVENT_INFO', 'GLOW', 'ARCHIVE') " +
             "AND NOT EXISTS (SELECT 1 FROM glow_community_posts gp " +
             "WHERE c.target_type = 'GLOW_COMMUNITY_POST' AND CONCAT(gp.id, '') = c.target_key " +
-            "AND (gp.blinded = TRUE OR gp.deleted_at IS NOT NULL))"
+            "AND (gp.blinded = TRUE OR gp.deleted_at IS NOT NULL OR EXISTS ($WITHDRAWN_USER gp.user_id))) " +
+            "AND NOT EXISTS ($WITHDRAWN_USER c.user_id) " +
+            "AND NOT EXISTS (SELECT 1 FROM content_comments rc WHERE rc.id = c.root_id " +
+            "AND EXISTS ($WITHDRAWN_USER rc.user_id))"
 
     private const val COMMUNITY_POST =
         "SELECT 'COMMUNITY_POST' AS kind, p.id AS ref_id, p.created_at AS sort_at, " +
             "'GLOW_COMMUNITY_POST' AS like_type, CONCAT(p.id, '') AS like_key, 'GLOW_COMMUNITY_POST' AS view_type, " +
             "CONCAT(p.id, '') AS view_key, p.like_count AS base_likes " +
-            "FROM glow_community_posts p WHERE p.deleted_at IS NULL AND p.blinded = FALSE"
+            "FROM glow_community_posts p WHERE p.deleted_at IS NULL AND p.blinded = FALSE " +
+            "AND NOT EXISTS ($WITHDRAWN_USER p.user_id)"
 
     private const val LIKED_EVENT =
         "SELECT 'EVENT' AS kind, r.id AS ref_id, r.created_at AS sort_at, 'EVENT_INFO' AS like_type, " +

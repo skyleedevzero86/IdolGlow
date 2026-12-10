@@ -32,6 +32,7 @@ class AdminPaymentService(
     private val reservationCancelFacade: ReservationCancelFacade,
     private val paymentViewPolicyService: PaymentViewPolicyService,
     private val paymentDocumentService: PaymentDocumentService,
+    private val adminCancelAuditRecorder: AdminCancelAuditRecorder,
     @Lazy private val self: AdminPaymentService,
 ) {
     fun findPayments(
@@ -155,7 +156,8 @@ class AdminPaymentService(
         paymentId: Long,
         reason: String? = null,
     ): AdminPaymentDetailResponse {
-        reservationCancelFacade.cancelAdminPayment(paymentId, reason)
+        val reservationId = reservationCancelFacade.cancelAdminPayment(paymentId, reason)
+        adminCancelAuditRecorder.recordPaymentCancel(paymentId, reservationId, reason)
         return self.findPaymentDetail(paymentId)
     }
 

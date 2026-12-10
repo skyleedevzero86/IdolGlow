@@ -66,7 +66,75 @@ class IdolGlowArticle(
     @OneToMany(mappedBy = "article", cascade = [CascadeType.ALL], orphanRemoval = true, fetch = FetchType.LAZY)
     val tags: MutableList<IdolGlowArticleTag> = mutableListOf(),
 ) : BaseEntity() {
+    @Enumerated(EnumType.STRING)
+    @Column(name = "archive_group", length = 20)
+    var archiveGroup: ArchiveGroup? = null
+        protected set
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "archive_sub_menu", length = 40)
+    var archiveSubMenu: ArchiveSubMenu? = null
+        protected set
+
+    @Column(name = "archive_members_only", nullable = false)
+    var archiveMembersOnly: Boolean = false
+        protected set
+
+    @Column(name = "archive_version", nullable = false)
+    var archiveVersion: Long = 0
+        protected set
+
+    fun classifyArchive(classification: ArchiveClassification): Boolean {
+        val unchanged =
+            archiveGroup == classification.group &&
+                archiveSubMenu == classification.subMenu &&
+                archiveMembersOnly == classification.membersOnly
+        if (unchanged) return false
+        archiveGroup = classification.group
+        archiveSubMenu = classification.subMenu
+        archiveMembersOnly = classification.membersOnly
+        archiveVersion += 1
+        return true
+    }
+
+    fun touchArchive(): Boolean {
+        if (archiveGroup == null) return false
+        archiveVersion += 1
+        return true
+    }
+
+    fun removeFromArchive(): Boolean {
+        if (archiveGroup == null) return false
+        archiveGroup = null
+        archiveSubMenu = null
+        archiveMembersOnly = false
+        archiveVersion += 1
+        return true
+    }
+
+    fun archiveSnapshot(): ArchiveArticleSnapshot =
+        ArchiveArticleSnapshot(
+            title = title,
+            summary = summary,
+            tags = tags.map { it.tagName },
+            group = archiveGroup,
+            subMenu = archiveSubMenu,
+            membersOnly = archiveMembersOnly,
+        )
+
     fun update(
+        slug: String,
+        draft: IdolGlowArticleDraft,
+    ) {
+        val before = archiveContent()
+        applyDraft(slug, draft)
+        if (archiveGroup != null && before != archiveContent()) archiveVersion += 1
+    }
+
+    private fun archiveContent(): Pair<ArchiveArticleSnapshot, List<Triple<String?, String, String?>>> =
+        archiveSnapshot() to sections.sortedBy { it.displayOrder }.map { Triple(it.heading, it.body, it.note) }
+
+    private fun applyDraft(
         slug: String,
         draft: IdolGlowArticleDraft,
     ) {
@@ -89,41 +157,51 @@ class IdolGlowArticle(
     }
 
     private fun replaceSections(sectionDrafts: List<IdolGlowArticleSectionDraft>) {
-        sections.clear()
+        sections.removeIf { it.displayOrder >= sectionDrafts.size }
         sectionDrafts.forEachIndexed { index, section ->
-            sections +=
-                IdolGlowArticleSection(
-                    article = this,
-                    displayOrder = index,
-                    heading = section.heading?.trim()?.takeIf { it.isNotEmpty() },
-                    body = section.body.trim(),
-                    note = section.note?.trim()?.takeIf { it.isNotEmpty() },
-                )
+            val heading = section.heading?.trim()?.takeIf { it.isNotEmpty() }
+            val body = section.body.trim()
+            val note = section.note?.trim()?.takeIf { it.isNotEmpty() }
+            val existing = sections.firstOrNull { it.displayOrder == index }
+            if (existing != null) {
+                existing.rewrite(heading, body, note)
+            } else {
+                sections += IdolGlowArticleSection(
+                        article = this,
+                        displayOrder = index,
+                        heading = heading,
+                        body = body,
+                        note = note,
+                    )
+            }
         }
     }
 
     private fun replaceGalleryImages(imageUrls: List<String>) {
-        galleryImages.clear()
+        galleryImages.removeIf { it.displayOrder >= imageUrls.size }
         imageUrls.forEachIndexed { index, imageUrl ->
-            galleryImages +=
-                IdolGlowArticleGalleryImage(
-                    article = this,
-                    displayOrder = index,
-                    imageUrl = imageUrl.trim(),
-                )
+            val existing = galleryImages.firstOrNull { it.displayOrder == index }
+            if (existing != null) {
+                existing.replaceImage(imageUrl.trim())
+            } else {
+                galleryImages +=
+                    IdolGlowArticleGalleryImage(article = this, displayOrder = index, imageUrl = imageUrl.trim())
+            }
         }
     }
 
     private fun replaceTags(tagNames: List<String>) {
-        tags.clear()
-        tagNames.forEachIndexed { index, tag ->
-            tags +=
-                IdolGlowArticleTag(
-                    article = this,
-                    displayOrder = index,
-                    tagName = tag.trim(),
-                )
+        val names = tagNames.map { it.trim() }
+        tags.removeIf { it.tagName !in names }
+        names.forEachIndexed { index, name ->
+            val existing = tags.firstOrNull { it.tagName == name }
+            if (existing != null) {
+                existing.moveTo(index)
+            } else {
+                tags += IdolGlowArticleTag(article = this, displayOrder = index, tagName = name)
+            }
         }
+        tags.sortBy { it.displayOrder }
     }
 
     companion object {

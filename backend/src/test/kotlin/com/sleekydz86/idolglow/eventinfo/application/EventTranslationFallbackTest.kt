@@ -271,6 +271,15 @@ private class InMemoryEventSourceRefPort : EventSourceRefPort {
     override fun findByMatchStatusIn(statuses: Collection<EventMatchStatus>): List<EventSourceRef> =
         rows.filter { it.matchStatus in statuses }
 
+    override fun countByMatchStatusIn(statuses: Collection<EventMatchStatus>): Long =
+        rows.count { it.matchStatus in statuses }.toLong()
+
+    override fun findPageByMatchStatusIn(
+        statuses: Collection<EventMatchStatus>,
+        pageIndex: Int,
+        size: Int,
+    ): List<EventSourceRef> = rows.filter { it.matchStatus in statuses }.drop(pageIndex * size).take(size)
+
     override fun findAll(): List<EventSourceRef> = rows.toList()
 }
 

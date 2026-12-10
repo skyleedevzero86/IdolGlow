@@ -74,4 +74,10 @@ interface ReservationJpaRepository : JpaRepository<Reservation, Long> {
         @Param("slotId") slotId: Long,
         @Param("statuses") statuses: Collection<ReservationStatus>,
     ): Boolean
+
+    fun existsByUserIdAndStatusInAndVisitDateGreaterThanEqual(
+        userId: Long,
+        statuses: Collection<ReservationStatus>,
+        visitDate: java.time.LocalDate,
+    ): Boolean
 }

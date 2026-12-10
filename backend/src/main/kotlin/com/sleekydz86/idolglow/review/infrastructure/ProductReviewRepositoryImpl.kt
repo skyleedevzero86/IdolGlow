@@ -12,8 +12,10 @@ class ProductReviewRepositoryImpl(
 
     override fun findById(reviewId: Long): ProductReview? = productReviewJpaRepository.findById(reviewId).orElse(null)
 
+    override fun findPublicById(reviewId: Long): ProductReview? = productReviewJpaRepository.findPublicById(reviewId)
+
     override fun findByProductId(productId: Long): List<ProductReview> =
-        productReviewJpaRepository.findAllByProductId(productId)
+        productReviewJpaRepository.findPublicByProductId(productId)
 
     override fun findByProductIdAndUserId(
         productId: Long,

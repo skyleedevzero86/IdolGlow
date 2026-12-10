@@ -9,9 +9,12 @@ import com.sleekydz86.idolglow.user.auth.infrastructure.support.RefreshTokenCook
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.mock.web.MockHttpServletResponse
 
 @DisplayName("리프레시 재발급 쿠키")
@@ -38,6 +41,27 @@ class AuthControllerReissueCookieTest {
         }
 
         // then
+        verify(exactly = 1) { refreshTokenCookieSupporter.expireAuthenticationCookies(response) }
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+        value = AuthExceptionType::class,
+        names = ["ACCOUNT_WITHDRAWN", "ACCOUNT_SUSPENDED", "ACCOUNT_REJECTED"],
+    )
+    fun `N5 막힌 상태 회원의 로그인 연장이 거절되면 인증 쿠키를 만료한다`(type: AuthExceptionType) {
+        // given
+        every { authService.reissue(any()) } throws CustomException(type)
+        val response = MockHttpServletResponse()
+
+        // when
+        val thrown =
+            assertThrows(CustomException::class.java) {
+                controller.reissue("valid", "csrf", "csrf", response)
+            }
+
+        // then
+        assertEquals(type, thrown.getExceptionType())
         verify(exactly = 1) { refreshTokenCookieSupporter.expireAuthenticationCookies(response) }
     }
 

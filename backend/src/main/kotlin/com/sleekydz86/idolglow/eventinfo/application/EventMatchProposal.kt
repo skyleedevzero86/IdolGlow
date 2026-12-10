@@ -11,6 +11,13 @@ data class EventMatchConflictView(
     val globalId: String?,
 )
 
+data class EventMatchConflictPage(
+    val items: List<EventMatchConflictView>,
+    val totalCount: Long,
+    val page: Int,
+    val size: Int,
+)
+
 data class EventMatchComparisonView(
     val left: EventMatchConflictView,
     val right: EventMatchConflictView,

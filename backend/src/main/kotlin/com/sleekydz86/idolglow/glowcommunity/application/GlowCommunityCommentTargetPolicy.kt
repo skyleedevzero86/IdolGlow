@@ -20,7 +20,7 @@ class GlowCommunityCommentTargetPolicy(
         admin: Boolean,
     ) {
         postIdOf(targetKey)
-            ?.let(glowCommunityPostPort::findActiveById)
+            ?.let { glowCommunityPostPort.findActiveById(it, includeWithdrawnAuthor = admin) }
             ?.takeIf { it.visibleTo(viewerId, admin) }
             ?: throw CustomException(GlowCommunityExceptionType.POST_NOT_FOUND)
     }
@@ -30,7 +30,8 @@ class GlowCommunityCommentTargetPolicy(
         userId: Long,
     ) {
         val post =
-            lockedPost(targetKey)
+            postIdOf(targetKey)
+                ?.let { glowCommunityPostPort.findActiveByIdForUpdate(it, includeWithdrawnAuthor = false) }
                 ?.takeIf { it.visibleTo(userId, admin = false) }
                 ?: throw CustomException(GlowCommunityExceptionType.POST_NOT_FOUND)
         if (post.blinded) throw CustomException(GlowCommunityExceptionType.BLINDED_POST)
@@ -55,10 +56,10 @@ class GlowCommunityCommentTargetPolicy(
     override fun titleOf(targetKey: String): String? = activePost(targetKey)?.title
 
     private fun activePost(targetKey: String): GlowCommunityPost? =
-        postIdOf(targetKey)?.let(glowCommunityPostPort::findActiveById)
+        postIdOf(targetKey)?.let { glowCommunityPostPort.findActiveById(it) }
 
     private fun lockedPost(targetKey: String): GlowCommunityPost? =
-        postIdOf(targetKey)?.let(glowCommunityPostPort::findActiveByIdForUpdate)
+        postIdOf(targetKey)?.let { glowCommunityPostPort.findActiveByIdForUpdate(it) }
 
     private fun postIdOf(targetKey: String): Long? = targetKey.trim().toLongOrNull()
 }

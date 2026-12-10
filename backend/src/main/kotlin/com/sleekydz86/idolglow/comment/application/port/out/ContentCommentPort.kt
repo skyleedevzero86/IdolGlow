@@ -8,11 +8,20 @@ import com.sleekydz86.idolglow.global.support.OffsetSlice
 interface ContentCommentPort {
     fun save(comment: ContentComment): ContentComment
 
-    fun findById(commentId: Long): ContentComment?
+    fun findById(
+        commentId: Long,
+        includeWithdrawnAuthor: Boolean = true,
+    ): ContentComment?
 
-    fun findByIdForUpdate(commentId: Long): ContentComment?
+    fun findByIdForUpdate(
+        commentId: Long,
+        includeWithdrawnAuthor: Boolean = true,
+    ): ContentComment?
 
-    fun findAllByIds(commentIds: Collection<Long>): List<ContentComment>
+    fun findAllByIds(
+        commentIds: Collection<Long>,
+        includeWithdrawnAuthor: Boolean = true,
+    ): List<ContentComment>
 
     fun findThreadRoots(
         target: ContentCommentTarget,

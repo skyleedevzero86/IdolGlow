@@ -1,5 +1,7 @@
 package com.sleekydz86.idolglow.global.infrastructure.exception
 
+private const val CONFLICT = 409
+
 enum class UserExceptionType(
     override val errorCode: String,
     override val message: String,
@@ -74,5 +76,30 @@ enum class UserExceptionType(
         "CURRENT_PASSWORD_INCORRECT",
         "현재 비밀번호가 올바르지 않습니다.",
         400,
+    ),
+
+    WITHDRAW_BLOCKED_BY_RESERVATION(
+        "WITHDRAW_BLOCKED_BY_RESERVATION",
+        "이용 전인 예약이 있어 탈퇴할 수 없습니다. 예약을 먼저 취소해 주세요.",
+        CONFLICT,
+    ),
+
+    WITHDRAW_BLOCKED_BY_SUBSCRIPTION(
+        "WITHDRAW_BLOCKED_BY_SUBSCRIPTION",
+        "이용 중인 이용권이 있어 탈퇴할 수 없습니다. " +
+            "자동 갱신 중이면 먼저 해지 예약을 하고, 이용 기간이 끝난 뒤 다시 시도해 주세요.",
+        CONFLICT,
+    ),
+
+    WITHDRAW_BLOCKED_LAST_ADMIN(
+        "WITHDRAW_BLOCKED_LAST_ADMIN",
+        "마지막 관리자는 탈퇴할 수 없습니다.",
+        CONFLICT,
+    ),
+
+    ACCOUNT_STATUS_TRANSITION_NOT_ALLOWED(
+        "ACCOUNT_STATUS_TRANSITION_NOT_ALLOWED",
+        "지금 상태에서는 바꿀 수 없는 계정 상태입니다.",
+        CONFLICT,
     ),
 }

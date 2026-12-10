@@ -29,6 +29,7 @@ class IdolGlowAdminService(
     private val idolglowIssueRepository: IdolGlowIssueRepository,
     private val idolglowArticleRepository: IdolGlowArticleRepository,
     private val adminAuditService: AdminAuditService,
+    private val idolGlowArticleChangeTracker: IdolGlowArticleChangeTracker,
 ) : IdolGlowAdminUseCase {
     override fun findIssues(
         page: Int,
@@ -145,6 +146,9 @@ class IdolGlowAdminService(
         val issue = getIssueEntity(issueSlug)
         val issueId = issue.id
         val detail = "slug=${issue.slug}, volume=${issue.volume}"
+        issue.articles.forEach { article ->
+            idolGlowArticleChangeTracker.track(article) { article.removeFromArchive() }
+        }
         idolglowIssueRepository.delete(issue)
 
         adminAuditService.log(
@@ -188,13 +192,15 @@ class IdolGlowAdminService(
         command: UpsertIdolGlowArticleCommand,
     ): AdminIssueArticleResponse {
         val issue = getIssueEntity(issueSlug)
-        val article = getArticleEntity(issue, articleSlug)
+        val article = getArticleEntityForUpdate(issue, articleSlug)
         val nextSlug = generateArticleSlug(issue, command.title, article.id)
 
-        article.update(
-            slug = nextSlug,
-            draft = command.toDraft(issue),
-        )
+        idolGlowArticleChangeTracker.track(article) {
+            article.update(
+                slug = nextSlug,
+                draft = command.toDraft(issue),
+            )
+        }
 
         adminAuditService.log(
             actionCode = "IDOLGLOW_ARTICLE_UPDATE",
@@ -212,7 +218,8 @@ class IdolGlowAdminService(
         articleSlug: String,
     ) {
         val issue = getIssueEntity(issueSlug)
-        val article = getArticleEntity(issue, articleSlug)
+        val article = getArticleEntityForUpdate(issue, articleSlug)
+        idolGlowArticleChangeTracker.track(article) { article.removeFromArchive() }
         idolglowArticleRepository.delete(article)
 
         adminAuditService.log(
@@ -232,6 +239,15 @@ class IdolGlowAdminService(
         articleSlug: String,
     ): IdolGlowArticle =
         idolglowArticleRepository.findByIssueIdAndSlug(issue.id, articleSlug)
+            ?: throw EntityNotFoundException(
+                "웹진 기사를 찾을 수 없습니다. issueSlug=${issue.slug}, articleSlug=$articleSlug",
+            )
+
+    private fun getArticleEntityForUpdate(
+        issue: IdolGlowIssue,
+        articleSlug: String,
+    ): IdolGlowArticle =
+        idolglowArticleRepository.findByIssueIdAndSlugForUpdate(issue.id, articleSlug)
             ?: throw EntityNotFoundException(
                 "웹진 기사를 찾을 수 없습니다. issueSlug=${issue.slug}, articleSlug=$articleSlug",
             )

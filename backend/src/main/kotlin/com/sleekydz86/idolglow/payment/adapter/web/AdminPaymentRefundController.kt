@@ -1,6 +1,7 @@
 package com.sleekydz86.idolglow.payment.adapter.web
 
 import com.sleekydz86.idolglow.payment.adapter.web.request.CancelPaymentRequest
+import com.sleekydz86.idolglow.payment.application.AdminPaymentRefundRetryService
 import com.sleekydz86.idolglow.payment.application.AdminPaymentService
 import com.sleekydz86.idolglow.payment.application.PaymentRefundService
 import com.sleekydz86.idolglow.payment.application.dto.AdminPaymentChartsResponse
@@ -36,6 +37,7 @@ import java.time.LocalDate
 class AdminPaymentRefundController(
     private val adminPaymentService: AdminPaymentService,
     private val paymentRefundService: PaymentRefundService,
+    private val adminPaymentRefundRetryService: AdminPaymentRefundRetryService,
 ) {
     @Operation(summary = "결제 개요 조회")
     @GetMapping("/overview")
@@ -113,7 +115,7 @@ class AdminPaymentRefundController(
     fun retry(
         @PathVariable paymentId: Long,
     ): ResponseEntity<PaymentRefundResponse> {
-        val refund = paymentRefundService.adminRetryLastFailedRefund(paymentId)
+        val refund = adminPaymentRefundRetryService.retry(paymentId)
         return ResponseEntity.ok(PaymentRefundResponse.from(refund))
     }
 

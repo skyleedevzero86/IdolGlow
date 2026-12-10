@@ -32,7 +32,7 @@ class TranslationEnqueueService(
                     )
                     changed += 1
                 }
-                row.sourceHash != hash -> {
+                row.sourceHash != hash || row.retiredForSource -> {
                     row.resetFor(hash, priority)
                     contentTranslationPort.save(row)
                     changed += 1
@@ -56,7 +56,7 @@ class TranslationEnqueueService(
                 .findByTarget(type, key)
                 .filter { it.status != TranslationStatus.SKIPPED }
         rows.forEach { row ->
-            row.skip("source_unavailable")
+            row.skip(ContentTranslation.SOURCE_UNAVAILABLE_NOTE)
             contentTranslationPort.save(row)
         }
         return rows.size

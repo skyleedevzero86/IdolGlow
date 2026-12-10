@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
 import io.swagger.v3.oas.annotations.tags.Tag
+import jakarta.servlet.http.HttpServletResponse
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.web.multipart.MultipartFile
@@ -61,5 +62,14 @@ interface UserApi {
         @Parameter(hidden = true)
         userId: Long,
         @Valid request: ChangePasswordRequest,
+    ): ResponseEntity<Unit>
+
+    @Operation(
+        summary = "회원 탈퇴",
+        description = "로그인한 회원이 자기 계정을 탈퇴합니다. 글과 기록은 지워지지 않습니다. 이용 전인 예약이나 이용 중인 이용권이 있으면 409 로 거절합니다.",
+    )
+    fun withdraw(
+        @Parameter(hidden = true) userId: Long,
+        @Parameter(hidden = true) response: HttpServletResponse,
     ): ResponseEntity<Unit>
 }

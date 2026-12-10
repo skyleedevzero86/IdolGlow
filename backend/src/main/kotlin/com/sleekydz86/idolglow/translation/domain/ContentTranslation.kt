@@ -75,6 +75,9 @@ class ContentTranslation(
     val servable: Boolean
         get() = status == TranslationStatus.VISIBLE && !fieldsJson.isNullOrBlank()
 
+    val retiredForSource: Boolean
+        get() = status == TranslationStatus.SKIPPED && checkNotes == SOURCE_UNAVAILABLE_NOTE
+
     fun resetFor(
         hash: String,
         newPriority: Int,
@@ -197,6 +200,7 @@ class ContentTranslation(
     }
 
     companion object {
+        const val SOURCE_UNAVAILABLE_NOTE = "source_unavailable"
         private const val MODEL_MAX = 80
         private const val VERSION_MAX = 20
         private const val NOTES_MAX = 1000

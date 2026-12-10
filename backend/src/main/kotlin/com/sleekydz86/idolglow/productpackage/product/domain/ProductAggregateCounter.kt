@@ -13,4 +13,6 @@ interface ProductAggregateCounter {
     )
 
     fun decreaseWishCountsOfUser(userId: Long)
+
+    fun recountReviewsOfAuthor(userId: Long)
 }

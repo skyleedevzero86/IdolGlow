@@ -4,6 +4,7 @@ import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.billing.BillingPlanChangeExceptionType
 import com.sleekydz86.idolglow.payment.application.dto.PlanChangePreviewResponse
 import com.sleekydz86.idolglow.payment.application.dto.PlanChangeResultResponse
+import com.sleekydz86.idolglow.user.user.application.ActiveAccountGuard
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import java.time.LocalDateTime
@@ -12,6 +13,7 @@ import java.time.LocalDateTime
 class BillingPlanChangeService(
     private val txService: BillingPlanChangeTxService,
     private val billingChargeExecutor: BillingChargeExecutor,
+    private val activeAccountGuard: ActiveAccountGuard,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -26,6 +28,7 @@ class BillingPlanChangeService(
         command: PlanChangeCommand,
         now: LocalDateTime = LocalDateTime.now(),
     ): PlanChangeResultResponse {
+        activeAccountGuard.assertActive(userId)
         val prepared = txService.prepare(userId, command, now)
         val chargeId = prepared.chargeId ?: return txService.result(prepared.changeId)
         val settled = billingChargeExecutor.finalizeCharge(chargeId, now, null)

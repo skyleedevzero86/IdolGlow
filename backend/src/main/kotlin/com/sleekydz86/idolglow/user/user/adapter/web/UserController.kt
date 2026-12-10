@@ -2,11 +2,14 @@ package com.sleekydz86.idolglow.user.user.adapter.web
 
 import com.sleekydz86.idolglow.admin.authverification.application.AuthVerificationAuditService
 import com.sleekydz86.idolglow.global.adapter.resolver.LoginUser
+import com.sleekydz86.idolglow.user.auth.infrastructure.support.RefreshTokenCookieSupporter
 import com.sleekydz86.idolglow.user.user.adapter.web.request.ChangePasswordRequest
 import com.sleekydz86.idolglow.user.user.adapter.web.request.UpdateProfileRequest
 import com.sleekydz86.idolglow.user.user.application.UserProfileImageService
 import com.sleekydz86.idolglow.user.user.application.UserService
+import com.sleekydz86.idolglow.user.user.application.UserWithdrawalService
 import com.sleekydz86.idolglow.user.user.application.dto.GetUserLoginInfoResponse
+import jakarta.servlet.http.HttpServletResponse
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -25,6 +28,8 @@ class UserController(
     private val userService: UserService,
     private val userProfileImageService: UserProfileImageService,
     private val authVerificationAuditService: AuthVerificationAuditService,
+    private val userWithdrawalService: UserWithdrawalService,
+    private val refreshTokenCookieSupporter: RefreshTokenCookieSupporter,
 ) : UserApi {
     @PatchMapping
     override fun updateProfile(
@@ -59,6 +64,16 @@ class UserController(
                 detail = "password changed after temporary login",
             )
         }
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build()
+    }
+
+    @PostMapping("/withdraw")
+    override fun withdraw(
+        @LoginUser userId: Long,
+        response: HttpServletResponse,
+    ): ResponseEntity<Unit> {
+        userWithdrawalService.withdraw(userId)
+        refreshTokenCookieSupporter.expireAuthenticationCookies(response)
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build()
     }
 }

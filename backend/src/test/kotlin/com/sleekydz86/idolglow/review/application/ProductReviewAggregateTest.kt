@@ -1,6 +1,7 @@
 package com.sleekydz86.idolglow.review.application
 
 import com.sleekydz86.idolglow.image.application.ImageEventPublisher
+import com.sleekydz86.idolglow.productpackage.product.application.ProductEventCalendar
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
 import com.sleekydz86.idolglow.productpackage.product.domain.ProductAggregateCounter
 import com.sleekydz86.idolglow.productpackage.product.domain.ProductRepository
@@ -33,6 +34,8 @@ class ProductReviewAggregateTest {
             reservationRepository,
             imageEventPublisher,
             productAggregateCounter,
+            ProductEventCalendar(),
+            mockk(relaxed = true),
         )
 
     @DisplayName("공개 상태로 작성한 리뷰는 그 상품의 공개 리뷰 수를 1, 별점 합계를 별점만큼 늘린다 (E4)")

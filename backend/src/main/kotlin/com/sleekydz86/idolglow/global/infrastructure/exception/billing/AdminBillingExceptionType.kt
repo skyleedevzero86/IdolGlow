@@ -27,6 +27,11 @@ enum class AdminBillingExceptionType(
         "지금 상태에서는 할 수 없는 작업입니다.",
         CONFLICT,
     ),
+    TARGET_ACCOUNT_BLOCKED(
+        "ADMIN_BILLING_TARGET_ACCOUNT_BLOCKED",
+        "정지·거절·탈퇴 상태의 회원이라 할 수 없는 작업입니다. 회원 상태를 사용으로 바꾼 뒤 다시 시도해 주세요.",
+        CONFLICT,
+    ),
     NOT_CURRENT_SUBSCRIPTION(
         "ADMIN_BILLING_NOT_CURRENT_SUBSCRIPTION",
         "회원이 지금 이용 중인 구독이 아닙니다.",

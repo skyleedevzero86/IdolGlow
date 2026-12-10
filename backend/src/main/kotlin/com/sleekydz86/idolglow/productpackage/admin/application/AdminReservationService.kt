@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.productpackage.admin.application
 
+import com.sleekydz86.idolglow.payment.application.AdminCancelAuditRecorder
 import com.sleekydz86.idolglow.payment.domain.PaymentStatus
 import com.sleekydz86.idolglow.productpackage.admin.application.dto.AdminReservationSummaryResponse
 import com.sleekydz86.idolglow.productpackage.admin.application.dto.ReservationDashboardResponse
@@ -20,6 +21,7 @@ class AdminReservationService(
     private val reservationCancelFacade: ReservationCancelFacade,
     private val reservationRepository: ReservationRepository,
     private val adminAuditService: AdminAuditService,
+    private val adminCancelAuditRecorder: AdminCancelAuditRecorder,
     @Lazy private val self: AdminReservationService,
 ) {
     fun findDashboard(
@@ -79,12 +81,7 @@ class AdminReservationService(
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     fun cancelReservation(reservationId: Long): AdminReservationSummaryResponse {
         reservationCancelFacade.cancelByAdmin(reservationId)
-        adminAuditService.log(
-            actionCode = "RESERVATION_CANCEL",
-            targetType = "RESERVATION",
-            targetId = reservationId,
-            detail = null,
-        )
+        adminCancelAuditRecorder.recordReservationCancel(reservationId)
         return self.loadReservationSummary(reservationId)
     }
 

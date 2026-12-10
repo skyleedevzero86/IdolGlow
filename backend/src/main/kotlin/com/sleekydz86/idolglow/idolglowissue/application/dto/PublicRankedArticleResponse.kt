@@ -34,6 +34,12 @@ data class PublicRankedArticleResponse(
     val viewerCount: Long,
     @field:Schema(description = "로그인 회원이 좋아요를 눌렀는지. 비회원은 false", example = "false")
     val liked: Boolean,
+    @field:Schema(description = "아카이브 묶음 코드. 아카이브 글이 아니면 null", example = "travel")
+    val archiveGroup: String?,
+    @field:Schema(description = "아카이브 하위 메뉴 코드. 없으면 null", example = "mustEat")
+    val archiveSubMenu: String?,
+    @field:Schema(description = "이용권 회원 전용 글인지", example = "false")
+    val archiveMembersOnly: Boolean,
 ) {
     companion object {
         const val LIKE_TARGET_TYPE = "ARTICLE"
@@ -58,6 +64,9 @@ data class PublicRankedArticleResponse(
                 likeCount = article.likeCount,
                 viewerCount = article.viewerCount,
                 liked = liked,
+                archiveGroup = article.archiveGroup?.code,
+                archiveSubMenu = article.archiveSubMenu?.code,
+                archiveMembersOnly = article.archiveMembersOnly,
             )
     }
 }

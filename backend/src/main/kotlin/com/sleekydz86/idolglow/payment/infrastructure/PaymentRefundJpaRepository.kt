@@ -10,6 +10,8 @@ import java.time.LocalDateTime
 interface PaymentRefundJpaRepository : JpaRepository<PaymentRefund, Long> {
     fun findAllByPaymentIdOrderByCreatedAtDesc(paymentId: Long): List<PaymentRefund>
 
+    fun findFirstByReservationIdOrderByCreatedAtDesc(reservationId: Long): PaymentRefund?
+
     @Query(
         """
         select r.payment.id from PaymentRefund r

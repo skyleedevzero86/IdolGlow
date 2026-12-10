@@ -46,7 +46,7 @@ class ReservationSlotConflictApiPostgresTest : PostgresIntegrationTest() {
                 .build()
     }
 
-    @DisplayName("T9 GraphQL로 다른 예약이 선점 중인 슬롯을 예약하면 data 없이 오류 하나를 돌려준다")
+    @DisplayName("T9 GraphQL로 다른 예약이 선점 중인 슬롯을 예약하면 REST와 같은 RESERVATION_SLOT_HELD와 409를 오류 하나로 돌려준다")
     @Test
     fun graphQlRejectionForHeldSlot() {
         // given
@@ -71,7 +71,38 @@ class ReservationSlotConflictApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.data").doesNotExist())
             .andExpect(jsonPath("$.errors.length()").value(1))
-            .andExpect(jsonPath("$.errors[0].extensions.classification").value("INTERNAL_ERROR"))
+            .andExpect(jsonPath("$.errors[0].extensions.classification").value("BAD_REQUEST"))
+            .andExpect(jsonPath("$.errors[0].extensions.errorCode").value("RESERVATION_SLOT_HELD"))
+            .andExpect(jsonPath("$.errors[0].extensions.status").value(409))
+    }
+
+    @DisplayName("G3 GraphQL로 숫자가 아닌 슬롯 ID를 보내면 REST와 같은 BAD_REQUEST와 400을 돌려주고 예약을 만들지 않는다")
+    @Test
+    fun graphQlRejectsNonNumericSlotId() {
+        // given
+        val slot = fixture.persistOpenSlot()
+        val before = rowCounts(slot)
+        val mutation =
+            "mutation { createReservation(productId: \"${slot.productId}\", " +
+                "input: { reservationSlotId: \"abc\", totalPrice: \"${slot.totalPrice}\" }) { id } }"
+
+        // when
+        val result =
+            mockMvc.perform(
+                post("/graphql")
+                    .header(HttpHeaders.AUTHORIZATION, bearer(fixture.persistUser(), UserRole.USER))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"query\":${quoted(mutation)}}"),
+            )
+
+        // then
+        result
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.data").doesNotExist())
+            .andExpect(jsonPath("$.errors[0].extensions.classification").value("BAD_REQUEST"))
+            .andExpect(jsonPath("$.errors[0].extensions.errorCode").value("BAD_REQUEST"))
+            .andExpect(jsonPath("$.errors[0].extensions.status").value(400))
+        assertEquals(before, rowCounts(slot))
     }
 
     @DisplayName("T1 예약이 확정된 슬롯을 예약하면 409와 RESERVATION_SLOT_ALREADY_BOOKED를 돌려주고 예약·결제를 만들지 않는다")

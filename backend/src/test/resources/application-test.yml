@@ -64,9 +64,6 @@ app:
   storage:
     minio:
       enabled: false
-  auth:
-    test-login:
-      enabled: true
 
 platform:
   auth:

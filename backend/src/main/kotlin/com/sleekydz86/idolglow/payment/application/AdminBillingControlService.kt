@@ -1,6 +1,7 @@
 package com.sleekydz86.idolglow.payment.application
 
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
+import com.sleekydz86.idolglow.global.infrastructure.exception.auth.AuthExceptionType
 import com.sleekydz86.idolglow.global.infrastructure.exception.billing.AdminBillingExceptionType
 import com.sleekydz86.idolglow.payment.application.dto.AdminBillingActionResponse
 import com.sleekydz86.idolglow.payment.application.dto.PlanChangePreviewResponse
@@ -76,7 +77,7 @@ class AdminBillingControlService(
     ): AdminBillingActionResponse {
         val normalized = AdminBillingReason.normalize(reason)
         val target = txService.forWithdrawCancel(subscriptionId, now)
-        val result = tossBillingService.withdrawCancelSubscription(target.userId)
+        val result = forMember(subscriptionId) { tossBillingService.withdrawCancelSubscription(target.userId) }
         audit(ACTION_SUBSCRIPTION_WITHDRAW, subscriptionId, "status=${result.status} reason=$normalized")
         return respond(ACTION_SUBSCRIPTION_WITHDRAW, result.status.name, subscriptionId)
     }
@@ -93,11 +94,9 @@ class AdminBillingControlService(
     ): AdminBillingActionResponse {
         val normalized = AdminBillingReason.normalize(command.reason)
         val target = txService.forPlanChange(subscriptionId)
-        val result =
-            planChangeService.change(
-                target.userId,
-                PlanChangeCommand(command.cycleMonths, command.expectedCardAmount, command.expectedCreditAdded),
-            )
+        val planCommand =
+            PlanChangeCommand(command.cycleMonths, command.expectedCardAmount, command.expectedCreditAdded)
+        val result = forMember(subscriptionId) { planChangeService.change(target.userId, planCommand) }
         audit(
             ACTION_PLAN_CHANGE,
             subscriptionId,
@@ -117,7 +116,9 @@ class AdminBillingControlService(
         val normalized = AdminBillingReason.normalize(reason)
         val target = txService.forChargeRetry(subscriptionId, chargeId, methodId)
         val result =
-            tossBillingService.retryFailedCharge(target.userId, chargeId, RetryTossBillingChargeRequest(methodId))
+            forMember(subscriptionId) {
+                tossBillingService.retryFailedCharge(target.userId, chargeId, RetryTossBillingChargeRequest(methodId))
+            }
         audit(
             ACTION_CHARGE_RETRY,
             subscriptionId,
@@ -125,6 +126,18 @@ class AdminBillingControlService(
         )
         return respond(ACTION_CHARGE_RETRY, result.status.name, subscriptionId)
     }
+
+    private fun <T> forMember(
+        subscriptionId: Long,
+        action: () -> T,
+    ): T =
+        try {
+            action()
+        } catch (error: CustomException) {
+            if (error.getExceptionType() !in BLOCKED_ACCOUNT_TYPES) throw error
+            log.warn("관리자 빌링 작업 대상 회원이 막힌 상태 subscriptionId={}", subscriptionId, error)
+            throw CustomException(AdminBillingExceptionType.TARGET_ACCOUNT_BLOCKED)
+        }
 
     private fun respond(
         action: String,
@@ -146,6 +159,12 @@ class AdminBillingControlService(
     }
 
     companion object {
+        private val BLOCKED_ACCOUNT_TYPES =
+            setOf(
+                AuthExceptionType.ACCOUNT_WITHDRAWN,
+                AuthExceptionType.ACCOUNT_SUSPENDED,
+                AuthExceptionType.ACCOUNT_REJECTED,
+            )
         const val TARGET_TYPE = "BILLING_SUBSCRIPTION"
         const val ACTION_CHARGE_CANCEL = "BILLING_CHARGE_CANCEL"
         const val ACTION_CHARGE_CANCEL_REQUESTED = "BILLING_CHARGE_CANCEL_REQUESTED"

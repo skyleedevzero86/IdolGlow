@@ -2030,3 +2030,175 @@ CREATE TABLE IF NOT EXISTS product_qnas (
     INDEX idx_product_qnas_product_list (product_id, deleted_at, created_at DESC, id DESC),
     INDEX idx_product_qnas_pending (answered_at, deleted_at, created_at)
 ) COMMENT='상품 Q&A. 질문과 답변을 한 행에 둠, 질문 하나에 답변 하나';
+
+-- ---
+-- archive_schools, archive_school_terms: 아카이브 학교와 학기
+-- 관리자만 등록하고 고친다. 신청 상태는 저장하지 않고 조회할 때 서울 날짜로 계산한다. 학교를 지우면 학기도 함께 지운다
+-- ---
+CREATE TABLE IF NOT EXISTS archive_schools (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '아카이브 학교 PK',
+    name VARCHAR(120) NOT NULL COMMENT '학교 이름. 앞뒤 공백을 뺀 1~120자, 코드 포인트 기준',
+    region VARCHAR(20) NOT NULL COMMENT '지역. SEOUL, BUSAN, INCHEON, DAEGU, JEONJU',
+    course VARCHAR(20) NOT NULL COMMENT '과정 종류. REGULAR, SHORT',
+    class_time VARCHAR(20) NOT NULL COMMENT '수업 시간대. MORNING, BOTH, AFTERNOON',
+    tuition BIGINT NOT NULL COMMENT '등록금. 0 이상 20억 이하, 원',
+    application_fee BIGINT NOT NULL COMMENT '신청 수수료. 0 이상 20억 이하, 원',
+    apply_starts_at DATE NOT NULL COMMENT '신청 시작일',
+    apply_ends_at DATE NOT NULL COMMENT '신청 마감일. 시작일과 같거나 뒤',
+    perks TEXT NOT NULL COMMENT '혜택 목록. JSON 배열, housing, earlyApply, consult, payment',
+    features TEXT NOT NULL COMMENT '특징 목록. JSON 배열, dormitory, certified, excellent, online',
+    benefits TEXT NOT NULL COMMENT '수수료 혜택 목록. JSON 배열, noFee, feeDiscount, tuitionDiscount',
+    image_urls TEXT NOT NULL COMMENT '이미지 주소 목록. JSON 배열, 1~10개',
+    partner BOOLEAN NOT NULL DEFAULT FALSE COMMENT '제휴 여부',
+    intro MEDIUMTEXT NOT NULL COMMENT '소개. 마크다운 원문, 20000자 이하',
+    curriculum MEDIUMTEXT NOT NULL COMMENT '교육 과정. 마크다운 원문, 20000자 이하',
+    strengths MEDIUMTEXT NOT NULL COMMENT '장점. 마크다운 원문, 20000자 이하',
+    cautions MEDIUMTEXT NOT NULL COMMENT '주의사항. 마크다운 원문, 20000자 이하',
+    version BIGINT NOT NULL DEFAULT 1 COMMENT '내용이 바뀔 때마다 1씩 커지는 수. 등록이 1',
+    created_at DATETIME(6) NOT NULL COMMENT '행 생성 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT chk_archive_schools_tuition CHECK (tuition BETWEEN 0 AND 2000000000),
+    CONSTRAINT chk_archive_schools_fee CHECK (application_fee BETWEEN 0 AND 2000000000),
+    CONSTRAINT chk_archive_schools_apply_period CHECK (apply_ends_at >= apply_starts_at)
+) COMMENT='아카이브 학교. 관리자만 등록하고 고침';
+
+CREATE TABLE IF NOT EXISTS archive_school_terms (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '아카이브 학교 학기 PK',
+    school_id BIGINT NOT NULL COMMENT 'archive_schools.id',
+    term_year INT NOT NULL COMMENT '연도. 2000 이상 2100 이하',
+    season VARCHAR(20) NOT NULL COMMENT '계절. SPRING, SUMMER, FALL, WINTER',
+    starts_at DATE NOT NULL COMMENT '학기 시작일',
+    ends_at DATE NOT NULL COMMENT '학기 종료일. 시작일과 같거나 뒤',
+    created_at DATETIME(6) NOT NULL COMMENT '행 생성 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_archive_school_terms_school_year_season UNIQUE (school_id, term_year, season),
+    CONSTRAINT fk_archive_school_terms_school FOREIGN KEY (school_id) REFERENCES archive_schools (id) ON DELETE CASCADE,
+    CONSTRAINT chk_archive_school_terms_period CHECK (ends_at >= starts_at)
+) COMMENT='아카이브 학교의 학기. 학교를 지우면 함께 지움';
+
+-- =============================================================================
+-- archive_outbox: 아카이브 변경 기록
+-- -----
+-- 목적
+-- - 아카이브 글과 학교의 등록, 수정, 삭제를 저장과 같은 트랜잭션에서 적어 둔다
+-- - 중계기가 이 기록을 순서대로 Kafka 로 보낸다
+-- 대상
+-- - 마이에스큐엘 / archive_outbox
+-- 주의
+-- - 글의 본문은 담지 않는다
+-- - 공연 정보의 event_outbox 와 따로 둔다
+-- 연관
+-- - ArchiveOutbox, ArchiveOutboxRecorder
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS archive_outbox (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '아카이브 변경 기록 PK',
+    event_id VARCHAR(36) NOT NULL COMMENT '변경 ID. UUID, 듣는 쪽의 중복 판정 기준',
+    target_type VARCHAR(20) NOT NULL COMMENT '대상 종류. ARTICLE, SCHOOL',
+    target_id BIGINT NOT NULL COMMENT '대상 번호. 기사 id 또는 학교 id',
+    change_type VARCHAR(20) NOT NULL COMMENT '변경 종류. CREATED, UPDATED, DELETED',
+    version BIGINT NOT NULL COMMENT '이 변경 뒤의 대상 버전',
+    payload MEDIUMTEXT NOT NULL COMMENT '보낼 메시지 JSON. 제목, 요약, 태그, 분류. 본문은 없음',
+    schema_version INT NOT NULL COMMENT '메시지 형식 버전',
+    sent_at DATETIME(6) NULL COMMENT 'Kafka 로 보낸 시각. 비어 있으면 아직 안 보냄',
+    created_at DATETIME(6) NOT NULL COMMENT '행 생성 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_archive_outbox_event_id UNIQUE (event_id)
+) COMMENT='아카이브 변경 기록. 글과 학교를 바꾼 트랜잭션에서 같이 저장';
+
+-- =============================================================================
+-- archive_meta_projection, archive_dead_letter: 아카이브 조회용 메타와 실패 목록
+-- -----
+-- 목적
+-- - Kafka 로 받은 아카이브 변경을 조회용 메타로 반영한다
+-- - 처리하지 못한 변경을 실패 목록에 남겨 관리자가 다시 처리한다
+-- 대상
+-- - 마이에스큐엘 / archive_meta_projection, archive_dead_letter
+-- 주의
+-- - 받은 버전이 가진 버전보다 클 때만 반영한다
+-- - 삭제된 대상은 줄을 지우지 않고 삭제 표시를 한다. 늦게 온 낮은 버전의 수정이 되살리지 못하게 하기 위해서다
+-- - 처리한 변경의 기록은 consumed_event 를 함께 쓴다
+-- 연관
+-- - ArchiveMetaProjection, ArchiveMetaProjectionService, ArchiveDeadLetter, ArchiveDeadLetterService
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS archive_meta_projection (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '아카이브 조회용 메타 PK',
+    target_type VARCHAR(20) NOT NULL COMMENT '대상 종류. ARTICLE, SCHOOL',
+    target_id BIGINT NOT NULL COMMENT '대상 번호. 기사 id 또는 학교 id',
+    version BIGINT NOT NULL COMMENT '반영한 버전. 이보다 같거나 낮은 변경은 넘김',
+    deleted BOOLEAN NOT NULL DEFAULT FALSE COMMENT '삭제 여부. 참이면 조회에서 뺌',
+    title VARCHAR(200) NOT NULL COMMENT '제목. 학교는 이름',
+    summary MEDIUMTEXT NULL COMMENT '요약. 학교는 비어 있음',
+    tags TEXT NOT NULL COMMENT '태그 목록. JSON 배열',
+    archive_group VARCHAR(20) NOT NULL COMMENT '묶음. news, travel, glow, guide',
+    archive_sub_menu VARCHAR(40) NULL COMMENT '하위 메뉴. 학교는 schoolList',
+    members_only BOOLEAN NOT NULL DEFAULT FALSE COMMENT '회원 전용 여부',
+    created_at DATETIME(6) NOT NULL COMMENT '행 생성 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_archive_meta_projection_target UNIQUE (target_type, target_id)
+) COMMENT='아카이브 조회용 메타. Kafka 처리기가 최신 버전으로만 고침';
+
+CREATE TABLE IF NOT EXISTS archive_dead_letter (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '아카이브 실패 목록 PK',
+    consumer_name VARCHAR(80) NOT NULL COMMENT '실패한 처리기 이름. archive-meta-projection, archive-search-index',
+    event_id VARCHAR(80) NOT NULL COMMENT '변경 ID. 읽지 못한 메시지는 unreadable 로 시작',
+    payload MEDIUMTEXT NOT NULL COMMENT '받은 메시지 원문',
+    error_type VARCHAR(255) NULL COMMENT '오류 종류. 예외 클래스 이름',
+    failed_at DATETIME(6) NOT NULL COMMENT '실패 목록에 남긴 시각',
+    reprocessed_at DATETIME(6) NULL COMMENT '다시 처리한 시각. 비어 있으면 아직 안 함',
+    created_at DATETIME(6) NOT NULL COMMENT '행 생성 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_archive_dead_letter_consumer_event UNIQUE (consumer_name, event_id)
+) COMMENT='아카이브 변경 실패 목록. 처리기가 반영하지 못한 변경';
+
+-- 아카이브 추천 강좌 상세. 글 하나에 하나이고 글을 지우면 함께 지움
+CREATE TABLE IF NOT EXISTS archive_course_details (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '아카이브 추천 강좌 상세 PK',
+    article_id BIGINT NOT NULL COMMENT 'idolglow_articles.id. 글 하나에 하나',
+    fee BIGINT NOT NULL COMMENT '수강료(원). 0 이상 2,000,000,000 이하',
+    capacity VARCHAR(200) NOT NULL COMMENT '정원. 앞뒤 공백을 뺀 1~200자',
+    class_time VARCHAR(200) NOT NULL COMMENT '시간. 앞뒤 공백을 뺀 1~200자',
+    place VARCHAR(200) NOT NULL COMMENT '장소. 앞뒤 공백을 뺀 1~200자',
+    supplies VARCHAR(200) NOT NULL COMMENT '준비물. 앞뒤 공백을 뺀 1~200자',
+    intro MEDIUMTEXT NOT NULL COMMENT '소개. 마크다운, 20,000자 이하',
+    weeks MEDIUMTEXT NOT NULL COMMENT '주차별 구성. JSON 배열, 1~24개',
+    cautions MEDIUMTEXT NOT NULL COMMENT '주의사항. JSON 배열, 0~20개',
+    tips MEDIUMTEXT NOT NULL COMMENT '팁. JSON 배열, 0~20개',
+    faqs MEDIUMTEXT NOT NULL COMMENT '자주 묻는 질문. 질문과 답의 JSON 배열, 0~20개',
+    created_at DATETIME(6) NOT NULL COMMENT '행 생성 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_archive_course_details_article UNIQUE (article_id),
+    CONSTRAINT fk_archive_course_details_article FOREIGN KEY (article_id) REFERENCES idolglow_articles (id) ON DELETE CASCADE,
+    CONSTRAINT chk_archive_course_details_fee CHECK (fee BETWEEN 0 AND 2000000000)
+) COMMENT='아카이브 추천 강좌 상세. 글 하나에 하나이고 글을 지우면 함께 지움';
+
+-- archive_guide_places: 아카이브 K-Guide 안내 장소
+-- 관리자만 등록하고 고친다. 고유 이름은 종류 안에서 하나뿐이다. 동네만 속한 지역의 고유 이름을 가진다
+-- ---
+CREATE TABLE IF NOT EXISTS archive_guide_places (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '아카이브 안내 장소 PK',
+    kind VARCHAR(20) NOT NULL COMMENT '종류. FOOD, METRO, AREA_REGION, AREA_SPOT, ACADEMY',
+    code VARCHAR(60) COLLATE utf8mb4_bin NOT NULL COMMENT '화면이 쓰는 고유 이름. 종류 안에서 하나뿐, 대소문자를 가림, 영문자로 시작하는 영문자와 숫자 1~60자',
+    parent_code VARCHAR(60) COLLATE utf8mb4_bin NULL COMMENT '속한 지역의 고유 이름. AREA_SPOT 에만 있음, 대소문자를 가림',
+    category VARCHAR(40) NULL COMMENT '분류. 40자 이하',
+    name VARCHAR(120) NOT NULL COMMENT '이름. 앞뒤 공백을 뺀 1~120자, 코드 포인트 기준',
+    price BIGINT NOT NULL DEFAULT 0 COMMENT '값. 0 이상 20억 이하, 원',
+    rating DECIMAL(2, 1) NOT NULL DEFAULT 0 COMMENT '평점. 0.0 이상 5.0 이하, 소수 첫째 자리까지',
+    review_count INT NOT NULL DEFAULT 0 COMMENT '후기 수. 0 이상',
+    latitude DECIMAL(9, 6) NULL COMMENT '위도. 경도와 함께 있거나 함께 없음',
+    longitude DECIMAL(9, 6) NULL COMMENT '경도',
+    image_urls TEXT NOT NULL COMMENT '이미지 주소 목록. JSON 배열, 10개 이하',
+    tags TEXT NOT NULL COMMENT '꼬리표 목록. JSON 배열, 20개 이하',
+    display_order INT NOT NULL DEFAULT 0 COMMENT '보이는 순서. 작은 수가 먼저',
+    version BIGINT NOT NULL DEFAULT 1 COMMENT '내용이 바뀔 때마다 1씩 커지는 수. 등록이 1',
+    created_at DATETIME(6) NOT NULL COMMENT '행 생성 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
+    CONSTRAINT uk_archive_guide_places_kind_code UNIQUE (kind, code),
+    CONSTRAINT chk_archive_guide_places_kind CHECK (kind IN ('FOOD', 'METRO', 'AREA_REGION', 'AREA_SPOT', 'ACADEMY')),
+    CONSTRAINT chk_archive_guide_places_price CHECK (price BETWEEN 0 AND 2000000000),
+    CONSTRAINT chk_archive_guide_places_rating CHECK (rating BETWEEN 0 AND 5),
+    CONSTRAINT chk_archive_guide_places_review_count CHECK (review_count >= 0),
+    CONSTRAINT chk_archive_guide_places_latitude CHECK (latitude BETWEEN -90 AND 90),
+    CONSTRAINT chk_archive_guide_places_longitude CHECK (longitude BETWEEN -180 AND 180),
+    CONSTRAINT chk_archive_guide_places_position CHECK ((latitude IS NULL) = (longitude IS NULL)),
+    INDEX idx_archive_guide_places_kind_order (kind, display_order, id)
+) COMMENT='아카이브 K-Guide 안내 장소. 가게, 지하철 주변 장소, 지역, 동네. 관리자만 등록하고 고침';

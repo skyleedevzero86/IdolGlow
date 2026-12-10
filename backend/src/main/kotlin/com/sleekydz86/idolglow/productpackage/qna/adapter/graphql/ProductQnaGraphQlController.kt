@@ -31,7 +31,8 @@ class ProductQnaGraphQlController(
     @QueryMapping
     fun adminPendingProductQnas(
         @Argument page: Int?,
-    ): AdminProductQnaPageResponse = productQnaQueryService.findPending(page)
+        @Argument keyword: String?,
+    ): AdminProductQnaPageResponse = productQnaQueryService.findPending(page, keyword)
 
     @MutationMapping
     fun createProductQna(
