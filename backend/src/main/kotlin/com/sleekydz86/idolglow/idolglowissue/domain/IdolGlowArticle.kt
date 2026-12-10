@@ -131,8 +131,20 @@ class IdolGlowArticle(
         if (archiveGroup != null && before != archiveContent()) archiveVersion += 1
     }
 
-    private fun archiveContent(): Pair<ArchiveArticleSnapshot, List<Triple<String?, String, String?>>> =
-        archiveSnapshot() to sections.sortedBy { it.displayOrder }.map { Triple(it.heading, it.body, it.note) }
+    private fun archiveContent(): ArchiveEditContent =
+        ArchiveEditContent(
+            snapshot = archiveSnapshot(),
+            sections = sections.sortedBy { it.displayOrder }.map { Triple(it.heading, it.body, it.note) },
+            presentation = listOf(kicker, heroImageUrl, cardImageUrl, authorName, authorEmail, creditLine),
+            galleryImageUrls = galleryImages.sortedBy { it.displayOrder }.map { it.imageUrl },
+        )
+
+    private data class ArchiveEditContent(
+        val snapshot: ArchiveArticleSnapshot,
+        val sections: List<Triple<String?, String, String?>>,
+        val presentation: List<String>,
+        val galleryImageUrls: List<String>,
+    )
 
     private fun applyDraft(
         slug: String,
