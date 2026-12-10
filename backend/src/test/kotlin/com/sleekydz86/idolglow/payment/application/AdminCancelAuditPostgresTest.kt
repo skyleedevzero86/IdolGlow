@@ -10,6 +10,7 @@ import com.sleekydz86.idolglow.productpackage.reservation.application.Reservatio
 import com.sleekydz86.idolglow.support.PostgresIntegrationTest
 import com.sleekydz86.idolglow.support.PostgresReservationFixture
 import io.mockk.every
+import io.mockk.verify
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -21,6 +22,7 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
+import tools.jackson.databind.ObjectMapper
 
 @DisplayName("관리자 취소 행동 기록 PostgreSQL")
 class AdminCancelAuditPostgresTest : PostgresIntegrationTest() {
@@ -228,6 +230,56 @@ class AdminCancelAuditPostgresTest : PostgresIntegrationTest() {
         )
     }
 
+    @DisplayName("K4 토스가 결제 완료로 답한 실패 환불을 재시도해 취소가 성공하면 환불은 성공, 결제는 환불 완료가 된다")
+    @Test
+    fun adminRefundRetrySucceedsThroughTossCancel() {
+        // given
+        val paid = failedRefundPayment()
+        every { tossPaymentsApiClient.getPayment(paid.paymentKey) } returns toss(DONE_BODY)
+        every { tossPaymentsApiClient.cancel(paid.paymentKey, any(), null, any()) } returns toss(CANCELED_BODY)
+
+        // when
+        val retried = adminPaymentRefundRetryService.retry(paid.paymentId)
+
+        // then
+        assertEquals(PaymentRefundStatus.SUCCEEDED, retried.status)
+        assertEquals(listOf("FAILED", "SUCCEEDED"), refundStatuses(paid.paymentId))
+        assertEquals(PaymentStatus.REFUNDED.name, paymentStatus(paid.paymentId))
+        assertEquals(
+            listOf("refundId=${retried.id} refund=SUCCEEDED"),
+            auditDetails("PAYMENT_REFUND_RETRY", "PAYMENT", paid.paymentId),
+        )
+        verify(exactly = 2) { tossPaymentsApiClient.cancel(paid.paymentKey, any(), null, any()) }
+    }
+
+    @DisplayName("K4 토스에서 이미 전액 취소된 결제를 재시도하면 취소를 다시 부르지 않고 환불 성공으로 맞춘다")
+    @Test
+    fun adminRefundRetryReconcilesAlreadyCanceledPayment() {
+        // given
+        val paid = failedRefundPayment()
+        every { tossPaymentsApiClient.getPayment(paid.paymentKey) } returns toss(CANCELED_BODY)
+
+        // when
+        val retried = adminPaymentRefundRetryService.retry(paid.paymentId)
+
+        // then
+        assertEquals(PaymentRefundStatus.SUCCEEDED, retried.status)
+        assertEquals(listOf("FAILED", "SUCCEEDED"), refundStatuses(paid.paymentId))
+        assertEquals(PaymentStatus.REFUNDED.name, paymentStatus(paid.paymentId))
+        verify(exactly = 1) { tossPaymentsApiClient.cancel(any(), any(), any(), any()) }
+    }
+
+    private fun failedRefundPayment(): PaidReservation {
+        val paid = paidReservation()
+        every { tossPaymentsApiClient.cancel(any(), any(), any(), any()) } throws IllegalStateException("환불 호출 실패")
+        loginAsAdmin(paid.userId)
+        adminPaymentService.cancelPayment(paid.paymentId, "첫 취소")
+        jdbcTemplate.update("update payment_refunds set status = 'FAILED' where payment_id = ?", paid.paymentId)
+        return paid
+    }
+
+    private fun toss(body: String): TossApiResponse = TossApiResponse(OK, ObjectMapper().readTree(body), body)
+
     private fun latestRefundId(paymentId: Long): Long =
         jdbcTemplate.queryForObject(
             "select max(id) from payment_refunds where payment_id = ?",
@@ -279,6 +331,13 @@ class AdminCancelAuditPostgresTest : PostgresIntegrationTest() {
             targetType,
             targetId,
         )
+
+    companion object {
+        private const val OK = 200
+        private const val DONE_BODY = """{"status":"DONE","totalAmount":10000,"balanceAmount":10000}"""
+        private const val CANCELED_BODY =
+            """{"status":"CANCELED","totalAmount":10000,"balanceAmount":0,"cancels":[{"transactionKey":"tx-retry"}]}"""
+    }
 
     private data class PaidReservation(
         val userId: Long,
