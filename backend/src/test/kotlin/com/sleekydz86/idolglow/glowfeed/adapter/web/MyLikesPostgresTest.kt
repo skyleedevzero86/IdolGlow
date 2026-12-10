@@ -129,6 +129,22 @@ class MyLikesPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, JsonPath.read<List<Any>>(body, "$").size)
     }
 
+    @DisplayName("R19 구분자가 없는 공연 좋아요 키는 목록에서 빠지고 나머지 좋아요는 그대로 나온다")
+    @Test
+    fun eventLikeWithoutSeparatorSkipped() {
+        // given
+        val liker = fixture.member()
+        val article = fixture.article(today().minusDays(1), "${fixture.token} 기사")
+        like(liker, "EVENT_INFO", "${fixture.token}없는키", 1)
+        like(liker, "ARTICLE", article.key, 2)
+
+        // when
+        val body = myLikes(liker)
+
+        // then
+        assertEquals(listOf(article.key), JsonPath.read<List<String>>(body, "$[*].targetKey"))
+    }
+
     @DisplayName("R20 좋아요가 101개면 최근 100개만 주고 가장 오래된 것은 뺀다")
     @Test
     fun likesCappedAtHundred() {
