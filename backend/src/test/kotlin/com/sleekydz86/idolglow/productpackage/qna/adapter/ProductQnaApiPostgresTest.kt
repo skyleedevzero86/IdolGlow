@@ -26,6 +26,7 @@ import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
 import tools.jackson.databind.JsonNode
+import java.time.LocalDateTime
 import java.util.UUID
 
 @DisplayName("상품 Q&A REST 권한·비공개·오류")
@@ -129,6 +130,7 @@ class ProductQnaApiPostgresTest : PostgresIntegrationTest() {
         val productId = fixture.product()
         val author = fixture.member()
         val ids = (1..12).map { fixture.insertQna(productId, author, "질문 $it") }
+        ids.forEachIndexed { index, id -> fixture.stampCreatedAt(id, LIST_BASE_TIME.plusMinutes(index.toLong())) }
         fixture.perform(delete("${path(productId)}/${ids[11]}"), author).andExpect(status().isNoContent)
 
         // when
@@ -354,5 +356,6 @@ class ProductQnaApiPostgresTest : PostgresIntegrationTest() {
     companion object {
         private const val ADMIN_PATH = "/admin/product-qnas"
         private const val MISSING_PRODUCT = 987654321L
+        private val LIST_BASE_TIME: LocalDateTime = LocalDateTime.of(2026, 1, 1, 9, 0)
     }
 }
