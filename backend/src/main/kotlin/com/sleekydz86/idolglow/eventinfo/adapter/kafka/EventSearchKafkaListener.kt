@@ -2,6 +2,7 @@ package com.sleekydz86.idolglow.eventinfo.adapter.kafka
 
 import com.sleekydz86.idolglow.eventinfo.application.EventSearchIndexService
 import com.sleekydz86.idolglow.eventinfo.domain.EventMetaMessage
+import com.sleekydz86.idolglow.global.config.KafkaOffsets
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression
 import org.springframework.kafka.annotation.KafkaListener
@@ -19,6 +20,7 @@ class EventSearchKafkaListener(
     @KafkaListener(
         topics = ["\${app.event-meta.stream.topic:event-meta.changed}"],
         groupId = EventSearchIndexService.CONSUMER,
+        properties = [KafkaOffsets.FROM_EARLIEST],
     )
     fun onSearchIndex(payload: String) {
         val message = objectMapper.readValue(payload, EventMetaMessage::class.java)

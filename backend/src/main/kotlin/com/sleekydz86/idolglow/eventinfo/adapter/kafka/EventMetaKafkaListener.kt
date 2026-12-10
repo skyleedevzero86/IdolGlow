@@ -5,6 +5,7 @@ import com.sleekydz86.idolglow.eventinfo.application.EventMetaDeadLetterService
 import com.sleekydz86.idolglow.eventinfo.application.EventMetaProjectionService
 import com.sleekydz86.idolglow.eventinfo.application.FailedEventMetaRecord
 import com.sleekydz86.idolglow.eventinfo.domain.EventMetaMessage
+import com.sleekydz86.idolglow.global.config.KafkaOffsets
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
@@ -26,6 +27,7 @@ class EventMetaKafkaListener(
     @KafkaListener(
         topics = ["\${app.event-meta.stream.topic:event-meta.changed}"],
         groupId = EventMetaProjectionService.CONSUMER,
+        properties = [KafkaOffsets.FROM_EARLIEST],
     )
     fun onProjection(payload: String) {
         val message = read(payload)
@@ -36,6 +38,7 @@ class EventMetaKafkaListener(
     @KafkaListener(
         topics = ["\${app.event-meta.stream.topic:event-meta.changed}"],
         groupId = EventInterestAlertService.CONSUMER,
+        properties = [KafkaOffsets.FROM_EARLIEST],
     )
     fun onInterestAlert(payload: String) {
         val message = read(payload)
@@ -46,6 +49,7 @@ class EventMetaKafkaListener(
     @KafkaListener(
         topics = ["\${app.event-meta.stream.dead-letter-topic:event-meta.changed-dlt}"],
         groupId = EventMetaDeadLetterService.CONSUMER,
+        properties = [KafkaOffsets.FROM_EARLIEST],
     )
     fun onDeadLetter(record: ConsumerRecord<String, String>) {
         eventMetaDeadLetterService.record(

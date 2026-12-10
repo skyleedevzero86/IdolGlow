@@ -5,6 +5,7 @@ import com.sleekydz86.idolglow.archive.application.ArchiveMetaProjectionService
 import com.sleekydz86.idolglow.archive.application.FailedArchiveChange
 import com.sleekydz86.idolglow.archive.domain.ArchiveChangeMessage
 import com.sleekydz86.idolglow.archive.infrastructure.ArchiveStreamTopicConfig
+import com.sleekydz86.idolglow.global.config.KafkaOffsets
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
@@ -25,6 +26,7 @@ class ArchiveMetaKafkaListener(
     @KafkaListener(
         topics = ["\${app.archive.stream.topic:archive-meta.changed}"],
         groupId = ArchiveMetaProjectionService.CONSUMER,
+        properties = [KafkaOffsets.FROM_EARLIEST],
         containerFactory = ArchiveStreamTopicConfig.LISTENER_FACTORY,
     )
     fun onProjection(payload: String) {
@@ -36,6 +38,7 @@ class ArchiveMetaKafkaListener(
     @KafkaListener(
         topics = ["\${app.archive.stream.dead-letter-topic:archive-meta.changed-dlt}"],
         groupId = ArchiveDeadLetterService.CONSUMER,
+        properties = [KafkaOffsets.FROM_EARLIEST],
         containerFactory = ArchiveStreamTopicConfig.DEAD_LETTER_LISTENER_FACTORY,
     )
     fun onDeadLetter(record: ConsumerRecord<String, String>) {
