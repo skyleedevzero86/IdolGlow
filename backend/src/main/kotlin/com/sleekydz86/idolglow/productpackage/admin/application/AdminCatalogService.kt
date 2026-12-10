@@ -14,6 +14,7 @@ import com.sleekydz86.idolglow.productpackage.product.infrastructure.ProductComm
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationRepository
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlot
 import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlotRepository
+import com.sleekydz86.idolglow.survey.infrastructure.autopick.SurveyAutoPickCandidateJpaRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
@@ -36,6 +37,7 @@ class AdminCatalogService(
     private val adminAuditService: AdminAuditService,
     private val productSlotRangeService: ProductSlotRangeService,
     private val productCapacityService: ProductCapacityService,
+    private val surveyAutoPickCandidateJpaRepository: SurveyAutoPickCandidateJpaRepository,
 ) {
     fun findSlots(productId: Long): List<AdminReservationSlotResponse> =
         reservationSlotRepository
@@ -145,6 +147,9 @@ class AdminCatalogService(
         slot.validateAvailability(slot.product.id, now)
         require(!reservationRepository.existsByReservationSlotId(slotId)) {
             "예약 이력이 있는 예약 슬롯은 삭제할 수 없습니다."
+        }
+        require(!surveyAutoPickCandidateJpaRepository.existsByReservationSlotId(slotId)) {
+            "자동 추천 후보가 있는 예약 슬롯은 삭제할 수 없습니다."
         }
         reservationSlotRepository.delete(slot)
         adminAuditService.log(

@@ -240,6 +240,38 @@ class ReservationSlotConflictApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, slotRows(slot))
     }
 
+    @DisplayName("T5 관리자가 자동 추천 후보가 걸린 빈 슬롯을 지우면 400과 BAD_REQUEST를 돌려주고 슬롯과 후보를 남긴다")
+    @Test
+    fun adminCannotDeleteSlotWithAutoPickCandidate() {
+        // given
+        val slot = fixture.persistOpenSlot()
+        jdbcTemplate.update(
+            "insert into survey_auto_pick_candidates (user_id, product_id, reservation_slot_id, status, " +
+                "member_open_at, scheduled_charge_at, created_at, updated_at) " +
+                "values (?, ?, ?, 'SCHEDULED', now(), now() + interval '1 day', now(), now())",
+            fixture.persistUser().id,
+            slot.productId,
+            slot.slotId,
+        )
+
+        // when
+        val result = deleteSlot(slot, fixture.persistUser(), UserRole.ADMIN)
+
+        // then
+        result
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errorCode").value("BAD_REQUEST"))
+        assertEquals(1, slotRows(slot))
+        assertEquals(
+            1L,
+            jdbcTemplate.queryForObject(
+                "select count(*) from survey_auto_pick_candidates where reservation_slot_id = ?",
+                Long::class.java,
+                slot.slotId,
+            ),
+        )
+    }
+
     @DisplayName("T5 일반 회원은 슬롯 삭제에서 403을 받고 슬롯은 남는다")
     @Test
     fun memberCannotDeleteSlot() {
