@@ -203,7 +203,7 @@ class IdolGlowArticle(
     }
 
     private fun replaceTags(tagNames: List<String>) {
-        val names = tagNames.map { it.trim() }
+        val names = tagNames.map { it.trim() }.distinctBy(IdolGlowArticleTagKey::of)
         names.forEachIndexed { index, name -> placeTag(name, index, names) }
         tags.removeIf { it.tagName !in names }
         tags.sortBy { it.displayOrder }
@@ -214,9 +214,10 @@ class IdolGlowArticle(
         index: Int,
         names: List<String>,
     ) {
+        val key = IdolGlowArticleTagKey.of(name)
         val existing =
             tags.firstOrNull { it.tagName == name }
-                ?: tags.firstOrNull { it.tagName !in names && it.tagName.equals(name, ignoreCase = true) }
+                ?: tags.firstOrNull { it.tagName !in names && IdolGlowArticleTagKey.of(it.tagName) == key }
         if (existing == null) {
             tags += IdolGlowArticleTag(article = this, displayOrder = index, tagName = name)
             return
