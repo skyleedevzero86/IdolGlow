@@ -24,7 +24,11 @@ data class PublicIssueArticleResponse(
     val previousArticle: PublicIssueHeadlineResponse?,
     val nextArticle: PublicIssueHeadlineResponse?,
     val relatedArticles: List<PublicIssueArticleCardResponse>,
+    val locked: Boolean = false,
 ) {
+    fun withoutBody(): PublicIssueArticleResponse =
+        copy(galleryImageUrls = emptyList(), highlightQuote = null, sections = emptyList(), locked = true)
+
     companion object {
         private const val RELATED_LIMIT = 6
 

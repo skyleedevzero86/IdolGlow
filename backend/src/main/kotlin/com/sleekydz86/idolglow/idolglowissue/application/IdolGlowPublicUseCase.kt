@@ -2,6 +2,7 @@ package com.sleekydz86.idolglow.idolglowissue.application
 
 import com.sleekydz86.idolglow.global.support.OffsetPageRequest
 import com.sleekydz86.idolglow.global.support.OffsetPageResult
+import com.sleekydz86.idolglow.idolglowissue.application.dto.ArticleReader
 import com.sleekydz86.idolglow.idolglowissue.application.dto.PublicIssueArticleResponse
 import com.sleekydz86.idolglow.idolglowissue.application.dto.PublicIssueDetailResponse
 import com.sleekydz86.idolglow.idolglowissue.application.dto.PublicIssueFilterResponse
@@ -21,5 +22,6 @@ interface IdolGlowPublicUseCase {
     fun findArticle(
         issueSlug: String,
         articleSlug: String,
+        reader: ArticleReader,
     ): PublicIssueArticleResponse
 }

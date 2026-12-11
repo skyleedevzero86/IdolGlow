@@ -46,6 +46,46 @@ class ArchiveIssueDeleteConcurrentPostgresTest : PostgresIntegrationTest() {
         }
     }
 
+    @DisplayName("호 삭제와 글 제목 바꾸기가 동시에 와도 그 글의 마지막 변경 기록은 삭제다")
+    @Test
+    fun concurrentRenameStillEndsWithDeletion() {
+        // given
+        val articles = (1..ROUNDS).map { round -> race.classifiedArticle(round) }
+
+        // when
+        val results = articles.mapIndexed { index, article -> race.deleteWhileRenaming(article, index) to article.id }
+
+        // then
+        results.forEach { (statuses, articleId) ->
+            val rows = race.outboxRows(articleId)
+            assertEquals(ArchiveIssueDeleteRace.NO_CONTENT, statuses[0])
+            assertTrue(statuses[1] in listOf(ArchiveIssueDeleteRace.OK, ArchiveIssueDeleteRace.NOT_FOUND))
+            assertEquals((1L..rows.size).toList(), rows.map { it.first })
+            assertEquals("DELETED", rows.last().second)
+            assertEquals(0, race.articleRows(articleId))
+        }
+    }
+
+    @DisplayName("호 삭제와 같은 호의 새 글 등록이 동시에 와도 호와 새 글이 하나도 남지 않는다")
+    @Test
+    fun concurrentAddLeavesNoArticleBehind() {
+        // given
+        val articles = (1..ROUNDS).map { round -> race.classifiedArticle(round) }
+
+        // when
+        val results =
+            articles.mapIndexed { index, article -> Triple(race.deleteWhileAdding(article, index), article, index) }
+
+        // then
+        results.forEach { (statuses, article, round) ->
+            assertEquals(ArchiveIssueDeleteRace.NO_CONTENT, statuses[0])
+            assertTrue(statuses[1] in listOf(ArchiveIssueDeleteRace.CREATED, ArchiveIssueDeleteRace.NOT_FOUND))
+            assertEquals(0, race.issueRows(article.issueSlug))
+            assertEquals(0, race.articleRowsTitled(race.addedTitle(round)))
+            assertEquals("DELETED", race.outboxRows(article.id).last().second)
+        }
+    }
+
     companion object {
         private const val ROUNDS = 10
     }

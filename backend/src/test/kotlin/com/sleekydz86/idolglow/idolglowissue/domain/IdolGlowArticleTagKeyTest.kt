@@ -70,6 +70,10 @@ class IdolGlowArticleTagKeyTest {
                 arrayOf("ё", "е"),
                 arrayOf("케이 팝", "케이 팝"),
                 arrayOf("  트렌드 ", "트렌드"),
+                arrayOf("™", "tm"),
+                arrayOf("℡", "tel"),
+                arrayOf("㎒", "mhz"),
+                arrayOf("ℍ", "h"),
             )
 
         @JvmStatic
@@ -86,6 +90,8 @@ class IdolGlowArticleTagKeyTest {
                 arrayOf("中文", "日文"),
                 arrayOf("가", "각"),
                 arrayOf("트렌드", "트랜드"),
+                arrayOf("กิน", "กน"),
+                arrayOf("क", "कु"),
             )
     }
 }

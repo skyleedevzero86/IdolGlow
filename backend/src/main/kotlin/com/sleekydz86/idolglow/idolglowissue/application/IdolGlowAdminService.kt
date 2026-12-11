@@ -143,7 +143,7 @@ class IdolGlowAdminService(
 
     @Transactional
     override fun deleteIssue(issueSlug: String) {
-        val issue = getIssueEntity(issueSlug)
+        val issue = getIssueEntityForUpdate(issueSlug)
         val issueId = issue.id
         val detail = "slug=${issue.slug}, volume=${issue.volume}"
         lockArticles(issueId).forEach { article ->
@@ -164,7 +164,7 @@ class IdolGlowAdminService(
         issueSlug: String,
         command: UpsertIdolGlowArticleCommand,
     ): AdminIssueArticleResponse {
-        val issue = getIssueEntity(issueSlug)
+        val issue = getIssueEntityForUpdate(issueSlug)
         val article =
             IdolGlowArticle.create(
                 issue = issue,
@@ -191,7 +191,7 @@ class IdolGlowAdminService(
         articleSlug: String,
         command: UpsertIdolGlowArticleCommand,
     ): AdminIssueArticleResponse {
-        val issue = getIssueEntity(issueSlug)
+        val issue = getIssueEntityForUpdate(issueSlug)
         val article = getArticleEntityForUpdate(issue, articleSlug)
         val nextSlug = generateArticleSlug(issue, command.title, article.id)
 
@@ -217,7 +217,7 @@ class IdolGlowAdminService(
         issueSlug: String,
         articleSlug: String,
     ) {
-        val issue = getIssueEntity(issueSlug)
+        val issue = getIssueEntityForUpdate(issueSlug)
         val article = getArticleEntityForUpdate(issue, articleSlug)
         idolGlowArticleChangeTracker.track(article) { article.removeFromArchive() }
         idolglowArticleRepository.delete(article)
@@ -237,6 +237,10 @@ class IdolGlowAdminService(
 
     private fun getIssueEntity(issueSlug: String): IdolGlowIssue =
         idolglowIssueRepository.findBySlug(issueSlug)
+            ?: throw EntityNotFoundException("웹진 호를 찾을 수 없습니다. issueSlug=$issueSlug")
+
+    private fun getIssueEntityForUpdate(issueSlug: String): IdolGlowIssue =
+        idolglowIssueRepository.findBySlugForUpdate(issueSlug)
             ?: throw EntityNotFoundException("웹진 호를 찾을 수 없습니다. issueSlug=$issueSlug")
 
     private fun getArticleEntity(

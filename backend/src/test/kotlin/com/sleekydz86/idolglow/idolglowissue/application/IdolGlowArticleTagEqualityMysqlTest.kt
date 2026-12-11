@@ -29,7 +29,7 @@ class IdolGlowArticleTagEqualityMysqlTest : MysqlIntegrationTest() {
 
     @DisplayName("AT5 표기만 다른 같은 태그로 고치면 오류 없이 기존 태그 줄의 표기만 바뀐다")
     @ParameterizedTest(name = "{0} → {1}")
-    @CsvSource("kpop,KPOP", "café,cafe", "ｱｲﾄﾞﾙ,アイドル", "ＫＰＯＰ,kpop", "あいどる,アイドル")
+    @CsvSource("kpop,KPOP", "café,cafe", "ｱｲﾄﾞﾙ,アイドル", "ＫＰＯＰ,kpop", "あいどる,アイドル", "tm,™")
     fun renamesWhenOnlySpellingChanges(
         before: String,
         after: String,
@@ -63,7 +63,7 @@ class IdolGlowArticleTagEqualityMysqlTest : MysqlIntegrationTest() {
     @Test
     fun keepsDifferentTags() {
         // given
-        val tags = listOf("k-pop", "kpop", "ı", "i", "😀", "😃", "中", "日", "가", "각")
+        val tags = listOf("k-pop", "kpop", "ı", "i", "😀", "😃", "中", "日", "가", "각", "กิน", "กน")
 
         // when
         scenarios.update(tags)

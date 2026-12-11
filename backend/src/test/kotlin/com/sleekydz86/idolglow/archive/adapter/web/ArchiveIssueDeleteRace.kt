@@ -9,10 +9,12 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
+import tools.jackson.databind.ObjectMapper
 import java.time.LocalDate
 import java.util.concurrent.Callable
 import java.util.concurrent.CyclicBarrier
@@ -23,6 +25,7 @@ class ArchiveIssueDeleteRace(
     context: WebApplicationContext,
 ) {
     private val jdbcTemplate = context.getBean(JdbcTemplate::class.java)
+    private val objectMapper = context.getBean(ObjectMapper::class.java)
     private val fixture = GlowFeedFixture(context as ApplicationContext)
     private val adminId = fixture.member().id
     private val asAdmin = user(adminId.toString()).roles("ADMIN")
@@ -47,6 +50,36 @@ class ArchiveIssueDeleteRace(
                 { put(archivePath(article), TRAVEL_EXPERIENCE) },
             ),
         )
+
+    fun deleteWhileRenaming(
+        article: GlowFeedFixture.FeedArticle,
+        round: Int,
+    ): List<Int> =
+        together(
+            listOf(
+                { remove(article) },
+                { put(articlePath(article), objectMapper.writeValueAsString(renamed(round))) },
+            ),
+        )
+
+    fun deleteWhileAdding(
+        article: GlowFeedFixture.FeedArticle,
+        round: Int,
+    ): List<Int> =
+        together(
+            listOf(
+                { remove(article) },
+                { post(articlesPath(article), objectMapper.writeValueAsString(renamed(round))) },
+            ),
+        )
+
+    fun addedTitle(round: Int): String = "${fixture.token} 제목을 바꾼 글 $round"
+
+    fun articleRowsTitled(title: String): Int =
+        jdbcTemplate.queryForObject("select count(*) from idolglow_articles where title = ?", Int::class.java, title)!!
+
+    fun issueRows(issueSlug: String): Int =
+        jdbcTemplate.queryForObject("select count(*) from idolglow_issues where slug = ?", Int::class.java, issueSlug)!!
 
     fun outboxRows(articleId: Long): List<Pair<Long, String>> =
         jdbcTemplate.query(
@@ -94,11 +127,44 @@ class ArchiveIssueDeleteRace(
             .andReturn()
             .response.status
 
+    private fun post(
+        path: String,
+        body: String,
+    ): Int =
+        mockMvc
+            .perform(post(path).with(asAdmin).contentType(MediaType.APPLICATION_JSON).content(body))
+            .andReturn()
+            .response.status
+
+    private fun articlesPath(article: GlowFeedFixture.FeedArticle): String =
+        "/admin/issues/${article.issueSlug}/articles"
+
+    private fun articlePath(article: GlowFeedFixture.FeedArticle): String =
+        "/admin/issues/${article.issueSlug}/articles/${article.articleSlug}"
+
+    private fun renamed(round: Int): Map<String, Any?> =
+        mapOf(
+            "title" to addedTitle(round),
+            "kicker" to "부제",
+            "summary" to "요약",
+            "category" to "ARTICLE",
+            "formatLabel" to "아티클",
+            "heroImageUrl" to "https://example.com/hero.jpg",
+            "cardImageUrl" to "https://example.com/card.jpg",
+            "galleryImageUrls" to emptyList<String>(),
+            "tags" to listOf("트렌드"),
+            "authorName" to "기자",
+            "authorEmail" to "writer@example.com",
+            "creditLine" to "크레딧",
+            "sections" to listOf(mapOf("heading" to null, "body" to "본문", "note" to null)),
+        )
+
     private fun archivePath(article: GlowFeedFixture.FeedArticle): String =
         "/admin/issues/${article.issueSlug}/articles/${article.articleSlug}/archive"
 
     companion object {
         const val OK = 200
+        const val CREATED = 201
         const val NO_CONTENT = 204
         const val NOT_FOUND = 404
         private const val BARRIER_SECONDS = 10L

@@ -1,12 +1,18 @@
 package com.sleekydz86.idolglow.idolglowissue.infrastructure
 
 import com.sleekydz86.idolglow.idolglowissue.domain.IdolGlowIssue
+import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
 import java.time.LocalDate
 
 interface IdolGlowIssueJpaRepository : JpaRepository<IdolGlowIssue, Long> {
     fun findBySlug(slug: String): IdolGlowIssue?
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT i FROM IdolGlowIssue i WHERE i.slug = :slug")
+    fun findLockedBySlug(slug: String): IdolGlowIssue?
 
     @Query("SELECT DISTINCT i FROM IdolGlowIssue i LEFT JOIN FETCH i.articles WHERE i.slug = :slug")
     fun findBySlugWithArticles(slug: String): IdolGlowIssue?
