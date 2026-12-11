@@ -112,6 +112,34 @@ class ArchiveArticleConcurrentChangePostgresTest : PostgresIntegrationTest() {
         assertEquals(ROUNDS % 2 == 1, storedMembersOnly())
     }
 
+    @DisplayName("K2 같은 글에 첫 강좌 상세 두 건이 동시에 와도 둘 다 200 이고 줄은 하나이며 나중 것은 고친 것으로 버전을 받는다")
+    @Test
+    fun concurrentFirstCoursesBothApply() {
+        // given
+        put(archivePath(), course(membersOnly = false))
+        val coursePath = "${archivePath()}/course"
+
+        // when
+        val rounds =
+            (1..ROUNDS).map { round ->
+                jdbcTemplate.update("delete from archive_course_details where article_id = ?", article.id)
+                val statuses =
+                    together(
+                        listOf(
+                            { put(coursePath, courseDetail("$round 명 A")) },
+                            { put(coursePath, courseDetail("$round 명 B")) },
+                        ),
+                    )
+                statuses to courseRows()
+            }
+
+        // then
+        val expected = (1L..(1 + ROUNDS * 2)).toList()
+        assertEquals(List(ROUNDS) { listOf(OK, OK) to 1 }, rounds)
+        assertEquals(expected, outboxVersions())
+        assertEquals(expected.last(), storedVersion())
+    }
+
     @DisplayName("기사 수정과 분류 변경이 동시에 와도 분류가 지워지지 않고 둘 다 버전을 받는다")
     @Test
     fun concurrentArticleUpdateKeepsClassification() {
@@ -234,6 +262,13 @@ class ArchiveArticleConcurrentChangePostgresTest : PostgresIntegrationTest() {
         jdbcTemplate.queryForObject(
             "select archive_version from idolglow_articles where id = ?",
             Long::class.java,
+            article.id,
+        )!!
+
+    private fun courseRows(): Int =
+        jdbcTemplate.queryForObject(
+            "select count(*) from archive_course_details where article_id = ?",
+            Int::class.java,
             article.id,
         )!!
 
