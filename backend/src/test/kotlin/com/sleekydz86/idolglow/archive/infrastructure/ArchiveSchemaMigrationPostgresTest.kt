@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.datasource.DriverManagerDataSource
 import org.testcontainers.postgresql.PostgreSQLContainer
@@ -74,6 +75,60 @@ class ArchiveSchemaMigrationPostgresTest : PostgresIntegrationTest() {
         }
     }
 
+    @DisplayName("S2 S3 S5 K3 ps 마이그레이션의 아카이브 검사 제약은 규칙의 경계 값은 받고 바로 바깥 값은 막는다")
+    @Test
+    fun migratedChecksFollowRuleBounds() {
+        // given
+        val expected = CHECK_CASES
+
+        // when
+        val actual =
+            PostgreSQLContainer("postgres:17-alpine").use { container ->
+                container.start()
+                Flyway
+                    .configure()
+                    .dataSource(container.jdbcUrl, container.username, container.password)
+                    .locations("classpath:db/migration/postgres")
+                    .sqlMigrationPrefix("ps")
+                    .load()
+                    .migrate()
+                val migrated =
+                    JdbcTemplate(DriverManagerDataSource(container.jdbcUrl, container.username, container.password))
+                CHECKED_TABLES.forEach { copyWithChecksOnly(migrated, it) }
+                expected.keys.associateWith { accepts(migrated, it) }
+            }
+
+        // then
+        assertEquals(expected, actual)
+    }
+
+    private fun copyWithChecksOnly(
+        source: JdbcTemplate,
+        table: String,
+    ) {
+        source.execute("create table chk_$table (like $table including constraints)")
+        source
+            .queryForList(
+                "select column_name from information_schema.columns " +
+                    "where table_schema = 'public' and table_name = ? and is_nullable = 'NO'",
+                String::class.java,
+                "chk_$table",
+            ).forEach { source.execute("alter table chk_$table alter column $it drop not null") }
+    }
+
+    private fun accepts(
+        source: JdbcTemplate,
+        row: String,
+    ): Boolean {
+        val (table, values) = row.split(" ", limit = 2)
+        val (columns, literals) = values.split("=")
+        val failure =
+            runCatching { source.update("insert into chk_$table ($columns) values ($literals)") }
+                .exceptionOrNull() ?: return true
+        if (failure is DataIntegrityViolationException) return false
+        throw failure
+    }
+
     private fun indexes(
         source: JdbcTemplate,
         table: String,
@@ -106,6 +161,51 @@ class ArchiveSchemaMigrationPostgresTest : PostgresIntegrationTest() {
 
     companion object {
         private const val UNIQUE = "unique:"
+        private val CHECKED_TABLES =
+            listOf("archive_schools", "archive_school_terms", "archive_course_details", "archive_guide_places")
+        private val CHECK_CASES: Map<String, Boolean> =
+            listOf("tuition", "application_fee").flatMap { moneyCases("archive_schools", it) }.toMap() +
+                moneyCases("archive_course_details", "fee") +
+                moneyCases("archive_guide_places", "price") +
+                periodCases("archive_schools", "apply_starts_at,apply_ends_at") +
+                periodCases("archive_school_terms", "starts_at,ends_at") +
+                listOf("FOOD", "METRO", "AREA_REGION", "AREA_SPOT", "ACADEMY")
+                    .associate { "archive_guide_places kind='$it'" to true } +
+                mapOf(
+                    "archive_guide_places kind='SHOP'" to false,
+                    "archive_guide_places rating=0" to true,
+                    "archive_guide_places rating=5" to true,
+                    "archive_guide_places rating=-0.1" to false,
+                    "archive_guide_places rating=5.1" to false,
+                    "archive_guide_places review_count=0" to true,
+                    "archive_guide_places review_count=-1" to false,
+                    "archive_guide_places latitude,longitude=-90,-180" to true,
+                    "archive_guide_places latitude,longitude=90,180" to true,
+                    "archive_guide_places latitude,longitude=90.000001,0" to false,
+                    "archive_guide_places latitude,longitude=-90.000001,0" to false,
+                    "archive_guide_places latitude,longitude=0,180.000001" to false,
+                    "archive_guide_places latitude,longitude=0,-180.000001" to false,
+                    "archive_guide_places latitude,longitude=37.5,null" to false,
+                    "archive_guide_places latitude,longitude=null,127" to false,
+                    "archive_guide_places latitude,longitude=null,null" to true,
+                )
+
+        private fun moneyCases(
+            table: String,
+            column: String,
+        ): List<Pair<String, Boolean>> =
+            listOf("0" to true, "2000000000" to true, "-1" to false, "2000000001" to false)
+                .map { (value, accepted) -> "$table $column=$value" to accepted }
+
+        private fun periodCases(
+            table: String,
+            columns: String,
+        ): Map<String, Boolean> =
+            mapOf(
+                "$table $columns='2026-03-01','2026-03-01'" to true,
+                "$table $columns='2026-03-01','2026-03-02'" to true,
+                "$table $columns='2026-03-02','2026-03-01'" to false,
+            )
         private val ARCHIVE_TABLES =
             listOf(
                 "archive_schools",
