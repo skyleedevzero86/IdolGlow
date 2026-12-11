@@ -204,16 +204,25 @@ class IdolGlowArticle(
 
     private fun replaceTags(tagNames: List<String>) {
         val names = tagNames.map { it.trim() }
+        names.forEachIndexed { index, name -> placeTag(name, index, names) }
         tags.removeIf { it.tagName !in names }
-        names.forEachIndexed { index, name ->
-            val existing = tags.firstOrNull { it.tagName == name }
-            if (existing != null) {
-                existing.moveTo(index)
-            } else {
-                tags += IdolGlowArticleTag(article = this, displayOrder = index, tagName = name)
-            }
-        }
         tags.sortBy { it.displayOrder }
+    }
+
+    private fun placeTag(
+        name: String,
+        index: Int,
+        names: List<String>,
+    ) {
+        val existing =
+            tags.firstOrNull { it.tagName == name }
+                ?: tags.firstOrNull { it.tagName !in names && it.tagName.equals(name, ignoreCase = true) }
+        if (existing == null) {
+            tags += IdolGlowArticleTag(article = this, displayOrder = index, tagName = name)
+            return
+        }
+        existing.rename(name)
+        existing.moveTo(index)
     }
 
     companion object {
