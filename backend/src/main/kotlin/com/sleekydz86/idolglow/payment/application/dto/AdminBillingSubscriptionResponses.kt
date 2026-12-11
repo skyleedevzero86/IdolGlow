@@ -70,6 +70,7 @@ data class AdminBillingSubscriptionDetail(
 data class AdminBillingChargeRow(
     val chargeId: Long,
     val orderId: String,
+    val orderName: String,
     val amount: Long,
     val creditUsed: Long,
     val status: TossBillingChargeStatus,
@@ -87,6 +88,7 @@ data class AdminBillingChargeRow(
             AdminBillingChargeRow(
                 chargeId = charge.id,
                 orderId = charge.orderId,
+                orderName = charge.orderName,
                 amount = charge.amount,
                 creditUsed = charge.creditUsed,
                 status = charge.status,

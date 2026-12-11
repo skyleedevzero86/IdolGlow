@@ -92,6 +92,7 @@ data class AdminBillingSubscriptionDetailGraphQlResponse(
 data class AdminBillingChargeGraphQlResponse(
     val chargeId: String,
     val orderId: String,
+    val orderName: String,
     val amount: String,
     val creditUsed: String,
     val status: String,
@@ -106,6 +107,7 @@ data class AdminBillingChargeGraphQlResponse(
             AdminBillingChargeGraphQlResponse(
                 chargeId = row.chargeId.asGraphQlId(),
                 orderId = row.orderId,
+                orderName = row.orderName,
                 amount = row.amount.toString(),
                 creditUsed = row.creditUsed.toString(),
                 status = row.status.name,

@@ -144,7 +144,7 @@ class AdminBillingGraphQlPostgresTest : PostgresIntegrationTest() {
             )
     }
 
-    @DisplayName("관리자 해지 예약 변경은 상태를 바꾸고 기록을 남기며 비밀 값을 주지 않는다")
+    @DisplayName("관리자 해지 예약 변경은 상태를 바꾸고 기록을 남기며 회차 상품명을 주고 비밀 값을 주지 않는다")
     @Test
     fun scheduleCancelMutation() {
         // given
@@ -159,6 +159,10 @@ class AdminBillingGraphQlPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.errors").doesNotExist())
             .andExpect(jsonPath("$.data.adminScheduleBillingCancel.resultStatus").value("CANCEL_SCHEDULED"))
             .andExpect(jsonPath("$.data.adminScheduleBillingCancel.detail.charges[0].cancelable").value(true))
+            .andExpect(
+                jsonPath("$.data.adminScheduleBillingCancel.detail.charges[0].orderName")
+                    .value(BillingDefaults.DEFAULT_ORDER_NAME),
+            )
         assertEquals(TossBillingSubscriptionStatus.CANCEL_SCHEDULED, subscription(seeded).status)
         assertEquals(1, auditCount(seeded))
         val body = result.andReturn().response.contentAsString
@@ -185,7 +189,7 @@ class AdminBillingGraphQlPostgresTest : PostgresIntegrationTest() {
         reason: String,
     ): String =
         "mutation { adminScheduleBillingCancel(subscriptionId: \"${seeded.subscriptionId}\", reason: \"$reason\") " +
-            "{ resultStatus detail { charges { cancelable } } } }"
+            "{ resultStatus detail { charges { cancelable orderName } } } }"
 
     private fun graphql(
         query: String,

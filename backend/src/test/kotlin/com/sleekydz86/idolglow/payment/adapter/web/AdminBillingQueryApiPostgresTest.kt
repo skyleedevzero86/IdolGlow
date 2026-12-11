@@ -147,7 +147,7 @@ class AdminBillingQueryApiPostgresTest : PostgresIntegrationTest() {
         sizeFifty.andExpect(jsonPath("$.size").value(50)).andExpect(jsonPath("$.items.length()").value(3))
     }
 
-    @DisplayName("D2·D5·D6 상세는 회차·카드를 주되 비밀 값은 넣지 않고 카드는 끝 4자리만 준다")
+    @DisplayName("D2·D3·D5·D6 상세는 회차·카드와 회차 상품명을 주되 비밀 값은 넣지 않고 카드는 끝 4자리만 준다")
     @Test
     fun detailHidesSecrets() {
         // given
@@ -162,6 +162,7 @@ class AdminBillingQueryApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.subscription.userId").value(seeded.userId))
             .andExpect(jsonPath("$.canScheduleCancel").value(true))
+            .andExpect(jsonPath("$.charges[0].orderName").value(BillingDefaults.DEFAULT_ORDER_NAME))
             .andExpect(jsonPath("$.charges[0].cancelable").value(true))
             .andExpect(jsonPath("$.charges[0].retryable").value(false))
             .andExpect(jsonPath("$.cards[0].cardLast4").value("123*"))

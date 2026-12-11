@@ -324,6 +324,30 @@ class AdminArchiveCourseApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, rowCount())
     }
 
+    @DisplayName("K11 하위 메뉴는 그대로 두고 글의 제목·요약·본문만 고치면 강좌 상세가 그대로 남는다")
+    @Test
+    fun keepsCourseWhenOnlyArticleTextChanges() {
+        // given
+        classify(COURSE)
+        putCourse(course()).andExpect(status().isOk)
+        val before = stored("intro")
+
+        // when
+        val updated =
+            mockMvc.perform(
+                put("/admin/issues/${article.issueSlug}/articles/${article.articleSlug}")
+                    .with(asAdmin)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(json(articleTextOnly())),
+            )
+
+        // then
+        updated.andExpect(status().isOk)
+        assertEquals(1, rowCount())
+        assertEquals(before, stored("intro"))
+        assertEquals("${fixture.token} 제목만 고친 글", storedTitle())
+    }
+
     @DisplayName("K7 호를 지우면 그 호의 글에 붙은 강좌 상세도 지워진다")
     @Test
     fun removesCourseWhenIssueIsDeleted() {
@@ -372,6 +396,26 @@ class AdminArchiveCourseApiPostgresTest : PostgresIntegrationTest() {
         )
 
     private fun json(body: Map<String, Any?>): String = objectMapper.writeValueAsString(body)
+
+    private fun articleTextOnly(): Map<String, Any?> =
+        mapOf(
+            "title" to "${fixture.token} 제목만 고친 글",
+            "kicker" to "부제",
+            "summary" to "고친 요약",
+            "category" to "ARTICLE",
+            "formatLabel" to "아티클",
+            "heroImageUrl" to "https://example.com/hero.jpg",
+            "cardImageUrl" to "https://example.com/card.jpg",
+            "galleryImageUrls" to emptyList<String>(),
+            "tags" to listOf("트렌드"),
+            "authorName" to "기자",
+            "authorEmail" to "writer@example.com",
+            "creditLine" to "크레딧",
+            "sections" to listOf(mapOf("heading" to null, "body" to "고친 본문", "note" to null)),
+        )
+
+    private fun storedTitle(): String? =
+        jdbcTemplate.queryForObject("select title from idolglow_articles where id = ?", String::class.java, article.id)
 
     private fun putCourse(body: Map<String, Any?>): ResultActions =
         mockMvc.perform(put(path()).with(asAdmin).contentType(MediaType.APPLICATION_JSON).content(json(body)))
