@@ -21,6 +21,11 @@ interface IdolGlowArticleJpaRepository : JpaRepository<IdolGlowArticle, Long> {
         slug: String,
     ): IdolGlowArticle?
 
+    @Query("select a.slug from IdolGlowArticle a where a.issue.id = :issueId order by a.slug")
+    fun findSlugsByIssueId(
+        @Param("issueId") issueId: Long,
+    ): List<String>
+
     @Query(
         "select new com.sleekydz86.idolglow.idolglowissue.domain.ArchivedArticleLink(" +
             "article.id, article.slug, issue.slug, issue.issueDate) " +

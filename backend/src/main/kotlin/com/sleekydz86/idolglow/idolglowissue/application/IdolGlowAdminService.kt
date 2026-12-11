@@ -146,7 +146,7 @@ class IdolGlowAdminService(
         val issue = getIssueEntity(issueSlug)
         val issueId = issue.id
         val detail = "slug=${issue.slug}, volume=${issue.volume}"
-        issue.articles.forEach { article ->
+        lockArticles(issueId).forEach { article ->
             idolGlowArticleChangeTracker.track(article) { article.removeFromArchive() }
         }
         idolglowIssueRepository.delete(issue)
@@ -229,6 +229,11 @@ class IdolGlowAdminService(
             detail = "issueSlug=${issue.slug}, articleSlug=${article.slug}",
         )
     }
+
+    private fun lockArticles(issueId: Long): List<IdolGlowArticle> =
+        idolglowArticleRepository.findSlugsByIssueId(issueId).mapNotNull { slug ->
+            idolglowArticleRepository.findByIssueIdAndSlugForUpdate(issueId, slug)
+        }
 
     private fun getIssueEntity(issueSlug: String): IdolGlowIssue =
         idolglowIssueRepository.findBySlug(issueSlug)
