@@ -86,6 +86,27 @@ class ArchiveIssueDeleteConcurrentMysqlTest : MysqlIntegrationTest() {
         }
     }
 
+    @DisplayName("호 삭제와 강좌 상세 넣기가 동시에 와도 강좌 상세와 글이 남지 않고 마지막 기록은 삭제다")
+    @Test
+    fun concurrentCoursePutLeavesNoCourseBehind() {
+        // given
+        val articles = (1..ROUNDS).map { round -> race.courseArticle(round) }
+
+        // when
+        val results = articles.map { article -> race.deleteWhilePuttingCourse(article) to article.id }
+
+        // then
+        results.forEach { (statuses, articleId) ->
+            val rows = race.outboxRows(articleId)
+            assertEquals(ArchiveIssueDeleteRace.NO_CONTENT, statuses[0])
+            assertTrue(statuses[1] in listOf(ArchiveIssueDeleteRace.OK, ArchiveIssueDeleteRace.NOT_FOUND))
+            assertEquals(0, race.courseRows(articleId))
+            assertEquals(0, race.articleRows(articleId))
+            assertEquals((1L..rows.size).toList(), rows.map { it.first })
+            assertEquals("DELETED", rows.last().second)
+        }
+    }
+
     companion object {
         private const val ROUNDS = 10
     }

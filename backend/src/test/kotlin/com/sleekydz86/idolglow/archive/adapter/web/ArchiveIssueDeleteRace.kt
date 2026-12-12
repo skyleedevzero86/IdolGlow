@@ -43,6 +43,28 @@ class ArchiveIssueDeleteRace(
         return article
     }
 
+    fun courseArticle(round: Int): GlowFeedFixture.FeedArticle {
+        val article = fixture.article(LocalDate.now(IdolGlowDateTimes.ZONE), "${fixture.token} 강좌 호 삭제 $round")
+        articleIds += article.id
+        check(put(archivePath(article), GLOW_COURSE) == OK)
+        return article
+    }
+
+    fun deleteWhilePuttingCourse(article: GlowFeedFixture.FeedArticle): List<Int> =
+        together(
+            listOf(
+                { remove(article) },
+                { put("${archivePath(article)}/course", objectMapper.writeValueAsString(courseDetail())) },
+            ),
+        )
+
+    fun courseRows(articleId: Long): Int =
+        jdbcTemplate.queryForObject(
+            "select count(*) from archive_course_details where article_id = ?",
+            Int::class.java,
+            articleId,
+        )!!
+
     fun deleteWhileClassifying(article: GlowFeedFixture.FeedArticle): List<Int> =
         together(
             listOf(
@@ -93,7 +115,10 @@ class ArchiveIssueDeleteRace(
         jdbcTemplate.queryForObject("select count(*) from idolglow_articles where id = ?", Int::class.java, articleId)!!
 
     fun cleanup() {
-        articleIds.forEach { id -> jdbcTemplate.update("delete from archive_outbox where target_id = ?", id) }
+        articleIds.forEach { id ->
+            jdbcTemplate.update("delete from archive_outbox where target_id = ?", id)
+            jdbcTemplate.update("delete from archive_course_details where article_id = ?", id)
+        }
         fixture.cleanup()
         jdbcTemplate.update("delete from admin_audit_logs where admin_user_id = ?", adminId)
         jdbcTemplate.update("delete from users where id = ?", adminId)
@@ -159,6 +184,20 @@ class ArchiveIssueDeleteRace(
             "sections" to listOf(mapOf("heading" to null, "body" to "본문", "note" to null)),
         )
 
+    private fun courseDetail(): Map<String, Any?> =
+        mapOf(
+            "fee" to 60_000,
+            "capacity" to "20 명",
+            "classTime" to "매주 토요일 14:00~16:00",
+            "place" to "서울 성수동 스튜디오",
+            "supplies" to "편한 옷과 운동화",
+            "intro" to "소개",
+            "weeks" to listOf("1주차 기본기"),
+            "cautions" to emptyList<String>(),
+            "tips" to emptyList<String>(),
+            "faqs" to emptyList<Map<String, String>>(),
+        )
+
     private fun archivePath(article: GlowFeedFixture.FeedArticle): String =
         "/admin/issues/${article.issueSlug}/articles/${article.articleSlug}/archive"
 
@@ -170,6 +209,7 @@ class ArchiveIssueDeleteRace(
         private const val BARRIER_SECONDS = 10L
         private const val CALL_SECONDS = 30L
         private const val TRAVEL_MUST_EAT = """{"group":"travel","subMenu":"mustEat","membersOnly":false}"""
+        private const val GLOW_COURSE = """{"group":"glow","subMenu":"glowRecommendedCourse","membersOnly":false}"""
         private const val TRAVEL_EXPERIENCE =
             """{"group":"travel","subMenu":"travelExperience","membersOnly":false}"""
     }
