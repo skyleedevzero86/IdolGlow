@@ -14,7 +14,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer
 class ArchiveSchemaMigrationMysqlTest : MysqlIntegrationTest() {
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
 
-    @DisplayName("T9 T14 ms 마이그레이션의 아카이브 표는 ps 마이그레이션과 열 이름·글자 길이·빈 값 허용·유일 제약이 같다")
+    @DisplayName("ms 마이그레이션의 아카이브 표는 ps 마이그레이션과 열 이름·글자 길이·빈 값 허용·유일 제약이 같다")
     @Test
     fun mysqlTablesMatchPostgresTables() {
         // given

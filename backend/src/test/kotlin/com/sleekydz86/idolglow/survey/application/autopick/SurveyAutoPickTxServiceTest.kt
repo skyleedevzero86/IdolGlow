@@ -78,7 +78,7 @@ class SurveyAutoPickTxServiceTest {
         every { candidateRepository.save(any()) } answers { firstArg() }
     }
 
-    @DisplayName("D17 회원 오픈 시각과 같은 때는 후보를 만들고, 오픈 1초 전과 오픈 10분 뒤에는 만들지 않는다")
+    @DisplayName("회원 오픈 시각과 같은 때는 후보를 만들고, 오픈 1초 전과 오픈 10분 뒤에는 만들지 않는다")
     @Test
     fun createsCandidatesInsideWindowOnly() {
         // given
@@ -104,7 +104,7 @@ class SurveyAutoPickTxServiceTest {
         }
     }
 
-    @DisplayName("A10 이미 후보가 있는 슬롯은 다시 만들지 않고 알림도 보내지 않는다")
+    @DisplayName("이미 후보가 있는 슬롯은 다시 만들지 않고 알림도 보내지 않는다")
     @Test
     fun skipsExistingCandidate() {
         // given
@@ -121,7 +121,7 @@ class SurveyAutoPickTxServiceTest {
         verify(exactly = 0) { notifications.create(any(), any(), any(), any(), any()) }
     }
 
-    @DisplayName("A7 조건을 모두 채우면 결제 중으로 바꾸고 회원 가격으로 예약 요청을 만든다")
+    @DisplayName("조건을 모두 채우면 결제 중으로 바꾸고 회원 가격으로 예약 요청을 만든다")
     @Test
     fun claimStartsProcessing() {
         // given
@@ -136,7 +136,7 @@ class SurveyAutoPickTxServiceTest {
         assertThat(claim?.reservationSlotId).isEqualTo(SLOT_ID)
     }
 
-    @DisplayName("D14 결제 예정 1초 전 후보와 이미 끝난 후보는 집지 않는다")
+    @DisplayName("결제 예정 1초 전 후보와 이미 끝난 후보는 집지 않는다")
     @Test
     fun claimIgnoresEarlyOrClosed() {
         // given
@@ -153,7 +153,7 @@ class SurveyAutoPickTxServiceTest {
         assertThat(early.status).isEqualTo(SurveyAutoPickStatus.SKIPPED)
     }
 
-    @DisplayName("A8 설정이 꺼졌으면 DISABLED 로 끝낸다")
+    @DisplayName("설정이 꺼졌으면 DISABLED 로 끝낸다")
     @Test
     fun disabledSetting() {
         // given
@@ -163,7 +163,7 @@ class SurveyAutoPickTxServiceTest {
         assertBlocked(SurveyAutoPickFailReason.DISABLED)
     }
 
-    @DisplayName("A8 대상 상품에서 빠졌으면 DISABLED 로 끝낸다")
+    @DisplayName("대상 상품에서 빠졌으면 DISABLED 로 끝낸다")
     @Test
     fun productRemoved() {
         // given
@@ -173,7 +173,7 @@ class SurveyAutoPickTxServiceTest {
         assertBlocked(SurveyAutoPickFailReason.DISABLED)
     }
 
-    @DisplayName("A8 회원이 아니면 NOT_MEMBER 로 끝낸다")
+    @DisplayName("회원이 아니면 NOT_MEMBER 로 끝낸다")
     @Test
     fun notMember() {
         // given
@@ -183,7 +183,7 @@ class SurveyAutoPickTxServiceTest {
         assertBlocked(SurveyAutoPickFailReason.NOT_MEMBER)
     }
 
-    @DisplayName("A8 기본 카드가 없으면 NO_BILLING_METHOD 로 끝낸다")
+    @DisplayName("기본 카드가 없으면 NO_BILLING_METHOD 로 끝낸다")
     @Test
     fun noCard() {
         // given
@@ -193,7 +193,7 @@ class SurveyAutoPickTxServiceTest {
         assertBlocked(SurveyAutoPickFailReason.NO_BILLING_METHOD)
     }
 
-    @DisplayName("A9 이번 달 자동 예약이 2건이면 MONTHLY_LIMIT 로 끝내고 1건이면 결제한다")
+    @DisplayName("이번 달 자동 예약이 2건이면 MONTHLY_LIMIT 로 끝내고 1건이면 결제한다")
     @Test
     fun monthlyLimitBoundary() {
         // given
@@ -207,7 +207,7 @@ class SurveyAutoPickTxServiceTest {
         assertThat(next.status).isEqualTo(SurveyAutoPickStatus.PROCESSING)
     }
 
-    @DisplayName("A8 회원 가격이 예산보다 1원 크면 OVER_BUDGET 이고 같으면 결제한다")
+    @DisplayName("회원 가격이 예산보다 1원 크면 OVER_BUDGET 이고 같으면 결제한다")
     @Test
     fun budgetBoundary() {
         // given

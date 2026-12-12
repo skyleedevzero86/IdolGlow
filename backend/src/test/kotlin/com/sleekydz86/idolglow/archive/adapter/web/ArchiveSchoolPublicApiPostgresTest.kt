@@ -53,7 +53,7 @@ class ArchiveSchoolPublicApiPostgresTest : PostgresIntegrationTest() {
         jdbcTemplate.update("delete from archive_schools")
     }
 
-    @DisplayName("M1 로그인하지 않아도 학교 목록과 학교 하나를 읽는다")
+    @DisplayName("로그인하지 않아도 학교 목록과 학교 하나를 읽는다")
     @Test
     fun anonymousReadsSchools() {
         // given
@@ -79,7 +79,7 @@ class ArchiveSchoolPublicApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.intro").value("소개"))
     }
 
-    @DisplayName("M2 없는 학교는 404 ARCHIVE_SCHOOL_NOT_FOUND 다")
+    @DisplayName("없는 학교는 404 ARCHIVE_SCHOOL_NOT_FOUND 다")
     @Test
     fun missingSchoolIsNotFound() {
         // given
@@ -94,7 +94,7 @@ class ArchiveSchoolPublicApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.errorCode").value("ARCHIVE_SCHOOL_NOT_FOUND"))
     }
 
-    @DisplayName("M3 로그인하지 않은 등록·수정·삭제는 회원용 주소와 관리자 주소 모두 401 이고 학교는 그대로다")
+    @DisplayName("로그인하지 않은 등록·수정·삭제는 회원용 주소와 관리자 주소 모두 401 이고 학교는 그대로다")
     @Test
     fun anonymousCannotChangeSchools() {
         // given
@@ -117,7 +117,7 @@ class ArchiveSchoolPublicApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf("한빛예술학교 정규 과정"), storedNames())
     }
 
-    @DisplayName("M4 로그인하지 않아도 GraphQL 로 학교 목록과 학교 하나를 읽는다")
+    @DisplayName("로그인하지 않아도 GraphQL 로 학교 목록과 학교 하나를 읽는다")
     @Test
     fun anonymousReadsSchoolsByGraphQl() {
         // given
@@ -152,7 +152,7 @@ class ArchiveSchoolPublicApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.data.archiveSchool.intro").value("소개"))
     }
 
-    @DisplayName("M5 GraphQL 로 없는 학교를 읽으면 ARCHIVE_SCHOOL_NOT_FOUND 오류다")
+    @DisplayName("GraphQL 로 없는 학교를 읽으면 ARCHIVE_SCHOOL_NOT_FOUND 오류다")
     @Test
     fun missingSchoolIsNotFoundByGraphQl() {
         // given

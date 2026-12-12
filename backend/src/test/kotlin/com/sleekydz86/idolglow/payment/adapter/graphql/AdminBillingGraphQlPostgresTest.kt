@@ -66,7 +66,7 @@ class AdminBillingGraphQlPostgresTest : PostgresIntegrationTest() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
-    @DisplayName("A4 조회는 비로그인·회원이면 오류이고 데이터를 주지 않는다")
+    @DisplayName("조회는 비로그인·회원이면 오류이고 데이터를 주지 않는다")
     @Test
     fun queriesAdminOnly() {
         // given
@@ -88,7 +88,7 @@ class AdminBillingGraphQlPostgresTest : PostgresIntegrationTest() {
         }
     }
 
-    @DisplayName("A4 변경은 비로그인·회원이면 오류이고 구독 상태와 행동 기록이 그대로다")
+    @DisplayName("변경은 비로그인·회원이면 오류이고 구독 상태와 행동 기록이 그대로다")
     @Test
     fun mutationsAdminOnly() {
         // given

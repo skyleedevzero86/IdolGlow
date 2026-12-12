@@ -52,7 +52,7 @@ class ProductSalePeriodApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("S1 관리자가 판매 기간을 넣어 등록하면 저장되고 상세 REST·GraphQL 에 두 시각과 판매 상태가 나온다")
+    @DisplayName("관리자가 판매 기간을 넣어 등록하면 저장되고 상세 REST·GraphQL 에 두 시각과 판매 상태가 나온다")
     fun createWithSalePeriodAndRead() {
         // given
         val admin = user(UserRole.ADMIN)
@@ -77,7 +77,7 @@ class ProductSalePeriodApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("S8 판매가 끝난 상품 상세는 SALE_ENDED 를 돌려준다")
+    @DisplayName("판매가 끝난 상품 상세는 SALE_ENDED 를 돌려준다")
     fun endedProductShowsSaleEnded() {
         // given
         val admin = user(UserRole.ADMIN)
@@ -100,7 +100,7 @@ class ProductSalePeriodApiPostgresTest : PostgresIntegrationTest() {
         "2026-11-01T09:00, 2026-11-01T08:00",
         "2026-11-01T09:00:30, 2026-12-01T01:00",
     )
-    @DisplayName("S1·S2 판매 기간 입력이 규칙을 어기면 400 이고 상품이 생기지 않는다")
+    @DisplayName("판매 기간 입력이 규칙을 어기면 400 이고 상품이 생기지 않는다")
     fun invalidPeriodIsRejected(
         start: String?,
         end: String?,

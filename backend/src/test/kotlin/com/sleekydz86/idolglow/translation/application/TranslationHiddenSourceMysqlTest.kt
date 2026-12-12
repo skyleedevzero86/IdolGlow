@@ -42,7 +42,7 @@ class TranslationHiddenSourceMysqlTest : MysqlIntegrationTest() {
 
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
 
-    @DisplayName("V1 작성자가 탈퇴하면 그 글의 번역은 내주지 않고 다른 회원 글의 번역은 그대로 내준다")
+    @DisplayName("작성자가 탈퇴하면 그 글의 번역은 내주지 않고 다른 회원 글의 번역은 그대로 내준다")
     @Test
     fun withdrawnAuthorsPostTranslationIsNotServed() {
         // given
@@ -64,7 +64,7 @@ class TranslationHiddenSourceMysqlTest : MysqlIntegrationTest() {
         assertEquals(TRANSLATED_TITLE, others.fields["title"])
     }
 
-    @DisplayName("V2 블라인드된 글의 번역은 정리 작업이 돌기 전에도 내주지 않는다")
+    @DisplayName("블라인드된 글의 번역은 정리 작업이 돌기 전에도 내주지 않는다")
     @Test
     fun blindedPostTranslationIsNotServedBeforeScan() {
         // given
@@ -80,7 +80,7 @@ class TranslationHiddenSourceMysqlTest : MysqlIntegrationTest() {
         assertTrue(shown.fields.isEmpty())
     }
 
-    @DisplayName("V3 지워진 글의 번역은 정리 작업이 돌기 전에도 내주지 않는다")
+    @DisplayName("지워진 글의 번역은 정리 작업이 돌기 전에도 내주지 않는다")
     @Test
     fun deletedPostTranslationIsNotServedBeforeScan() {
         // given
@@ -96,7 +96,7 @@ class TranslationHiddenSourceMysqlTest : MysqlIntegrationTest() {
         assertTrue(shown.fields.isEmpty())
     }
 
-    @DisplayName("V4 작성자가 탈퇴하면 그 댓글의 번역은 내주지 않는다")
+    @DisplayName("작성자가 탈퇴하면 그 댓글의 번역은 내주지 않는다")
     @Test
     fun withdrawnAuthorsCommentTranslationIsNotServed() {
         // given
@@ -118,7 +118,7 @@ class TranslationHiddenSourceMysqlTest : MysqlIntegrationTest() {
         assertTrue(after.fields.isEmpty())
     }
 
-    @DisplayName("V5 탈퇴 중 정리 작업이 번역을 물린 뒤 회원을 되돌리면 그 글은 번역 대기로 다시 등록된다")
+    @DisplayName("탈퇴 중 정리 작업이 번역을 물린 뒤 회원을 되돌리면 그 글은 번역 대기로 다시 등록된다")
     @Test
     fun restoredAuthorsPostIsQueuedAgainAfterRetire() {
         // given

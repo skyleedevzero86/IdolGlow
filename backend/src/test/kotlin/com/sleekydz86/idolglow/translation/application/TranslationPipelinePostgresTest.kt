@@ -103,7 +103,7 @@ class TranslationPipelinePostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("AC3 AI 가 꺼져 있으면 번역은 대기로 남고 원문을 보인다")
+    @DisplayName("AI 가 꺼져 있으면 번역은 대기로 남고 원문을 보인다")
     fun aiOffKeepsWaitingAndShowsOriginal() {
         // given
         val product = product()
@@ -124,7 +124,7 @@ class TranslationPipelinePostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("AC3 공식 콘텐츠 번역은 검수 대기 동안 안 보이고 승인 뒤에만 보인다")
+    @DisplayName("공식 콘텐츠 번역은 검수 대기 동안 안 보이고 승인 뒤에만 보인다")
     fun officialTranslationIsShownOnlyAfterApproval() {
         // given
         val product = product()
@@ -151,7 +151,7 @@ class TranslationPipelinePostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("AC3 가격 숫자가 바뀐 번역은 실패로 남고 사용자에게 안 보인다")
+    @DisplayName("가격 숫자가 바뀐 번역은 실패로 남고 사용자에게 안 보인다")
     fun changedPriceNeverReachesUsers() {
         // given
         val product = product()
@@ -181,7 +181,7 @@ class TranslationPipelinePostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("AC3 글을 고치거나 가리면 예전 번역을 더 보이지 않는다")
+    @DisplayName("글을 고치거나 가리면 예전 번역을 더 보이지 않는다")
     fun editedOrHiddenPostStopsServingOldTranslation() {
         // given
         val post = post("서울 야경 명소 추천", "남산타워 전망대가 제일 좋았어요")
@@ -235,7 +235,7 @@ class TranslationPipelinePostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("AC3 판정 점수가 낮은 번역은 검수로 가고 원문을 보인다")
+    @DisplayName("판정 점수가 낮은 번역은 검수로 가고 원문을 보인다")
     fun lowJudgeScoreGoesToReview() {
         // given
         val post = post("서울 야경 명소 추천", "남산타워 전망대가 제일 좋았어요")

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
 
 @DisplayName("응모 당첨 알림 리스너")
 class LuckyDrawWinnerNotificationListenerTest {
-    @DisplayName("D25 한 당첨자의 알림이 실패해도 다음 당첨자에게 알림을 보낸다")
+    @DisplayName("한 당첨자의 알림이 실패해도 다음 당첨자에게 알림을 보낸다")
     @Test
     fun continuesAfterOneNotificationFails() {
         // given

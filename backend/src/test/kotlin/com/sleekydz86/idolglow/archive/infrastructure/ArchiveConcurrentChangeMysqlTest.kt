@@ -114,7 +114,7 @@ class ArchiveConcurrentChangeMysqlTest : MysqlIntegrationTest() {
         assertEquals(expected.last(), stored("select archive_version from idolglow_articles where id = ?", article.id))
     }
 
-    @DisplayName("T12 MySQL에서도 같은 대상의 버전 2 와 3 을 같은 순간에 받으면 3 이 남는다")
+    @DisplayName("MySQL에서도 같은 대상의 버전 2 와 3 을 같은 순간에 받으면 3 이 남는다")
     @Test
     fun concurrentMetaVersionsKeepNewest() {
         // given
@@ -136,7 +136,7 @@ class ArchiveConcurrentChangeMysqlTest : MysqlIntegrationTest() {
         assertEquals(List(ROUNDS) { 3L }, versions)
     }
 
-    @DisplayName("T13 MySQL에서도 같은 실패 건을 같은 순간에 두 번 다시 처리하면 하나만 성공하고 감사 기록도 하나다")
+    @DisplayName("MySQL에서도 같은 실패 건을 같은 순간에 두 번 다시 처리하면 하나만 성공하고 감사 기록도 하나다")
     @Test
     fun concurrentReprocessSucceedsOnce() {
         // given

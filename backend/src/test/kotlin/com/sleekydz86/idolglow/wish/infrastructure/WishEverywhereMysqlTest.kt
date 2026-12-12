@@ -43,7 +43,7 @@ class WishEverywhereMysqlTest : MysqlIntegrationTest() {
 
     @Autowired private lateinit var transactionManager: PlatformTransactionManager
 
-    @DisplayName("R6 MySQL 에서도 이모지·한중일 200자 공연 제목을 그대로 저장하고 갤러리에서 읽는다")
+    @DisplayName("MySQL 에서도 이모지·한중일 200자 공연 제목을 그대로 저장하고 갤러리에서 읽는다")
     @Test
     fun eventTitleRoundTripOnMysql() {
         // given
@@ -70,7 +70,7 @@ class WishEverywhereMysqlTest : MysqlIntegrationTest() {
         assertEquals(title, items.single().title)
     }
 
-    @DisplayName("R14·R16 MySQL 에서도 네 갈래 갤러리가 공연·응모 행사를 섞고, 행사를 지우면 찜도 지워진다")
+    @DisplayName("MySQL 에서도 네 갈래 갤러리가 공연·응모 행사를 섞고, 행사를 지우면 찜도 지워진다")
     @Test
     fun galleryAndCascadeOnMysql() {
         // given
@@ -94,7 +94,7 @@ class WishEverywhereMysqlTest : MysqlIntegrationTest() {
         assertEquals(1L, after.totalElements)
     }
 
-    @DisplayName("W5 MySQL 에서도 같은 공연 찜이 겹치면 WISH_CONFLICT 이고 찜은 한 줄이다")
+    @DisplayName("MySQL 에서도 같은 공연 찜이 겹치면 WISH_CONFLICT 이고 찜은 한 줄이다")
     @Test
     fun concurrentEventWishConflictOnMysql() {
         // given
@@ -150,7 +150,7 @@ class WishEverywhereMysqlTest : MysqlIntegrationTest() {
         assertEquals(1, rows)
     }
 
-    @DisplayName("R18 MySQL 에서도 내 좋아요 SQL 이 돌고 남의 좋아요는 섞이지 않는다")
+    @DisplayName("MySQL 에서도 내 좋아요 SQL 이 돌고 남의 좋아요는 섞이지 않는다")
     @Test
     fun myLikesOnMysql() {
         // given

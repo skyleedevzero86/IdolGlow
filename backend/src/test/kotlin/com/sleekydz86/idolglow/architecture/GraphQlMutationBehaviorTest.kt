@@ -67,7 +67,7 @@ class GraphQlMutationBehaviorTest {
             .exists()
     }
 
-    @DisplayName("W5 인증 없이 withdrawAccount 를 부르면 UNAUTHORIZED 분류 오류이고 결과 값을 주지 않는다")
+    @DisplayName("인증 없이 withdrawAccount 를 부르면 UNAUTHORIZED 분류 오류이고 결과 값을 주지 않는다")
     @Test
     fun withdrawAccountWithoutAuthReturnsError() {
         // given
@@ -91,7 +91,7 @@ class GraphQlMutationBehaviorTest {
             .doesNotExist()
     }
 
-    @DisplayName("W2 로그인한 회원이 withdrawAccount 를 부르면 true 이고 그 회원만 WITHDRAWN 이 된다")
+    @DisplayName("로그인한 회원이 withdrawAccount 를 부르면 true 이고 그 회원만 WITHDRAWN 이 된다")
     @Test
     fun withdrawAccountChangesOnlyTheCaller() {
         // given

@@ -68,7 +68,7 @@ class LuckyDrawAdminApiPostgresTest : PostgresIntegrationTest() {
         fixture.restore()
     }
 
-    @DisplayName("R9 비로그인은 401, 회원은 403, 관리자는 201 로 등록한다")
+    @DisplayName("비로그인은 401, 회원은 403, 관리자는 201 로 등록한다")
     @Test
     fun adminOnly() {
         // given
@@ -87,7 +87,7 @@ class LuckyDrawAdminApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, drawRows())
     }
 
-    @DisplayName("D5 기간이 1초라도 겹치면 409 LUCKY_DRAW_PERIOD_OVERLAP, 맞닿으면 등록한다")
+    @DisplayName("기간이 1초라도 겹치면 409 LUCKY_DRAW_PERIOD_OVERLAP, 맞닿으면 등록한다")
     @Test
     fun overlap() {
         // given
@@ -107,7 +107,7 @@ class LuckyDrawAdminApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(2, drawRows())
     }
 
-    @DisplayName("D6 응모가 시작된 추첨은 수정·삭제가 409 LUCKY_DRAW_ALREADY_STARTED 이고, 시작 전 추첨은 수정·삭제된다")
+    @DisplayName("응모가 시작된 추첨은 수정·삭제가 409 LUCKY_DRAW_ALREADY_STARTED 이고, 시작 전 추첨은 수정·삭제된다")
     @Test
     fun editOnlyBeforeStart() {
         // given
@@ -135,7 +135,7 @@ class LuckyDrawAdminApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, drawRows())
     }
 
-    @DisplayName("D1 당첨자 수 11 은 400 BAD_REQUEST 와 한국어 메시지이고 행을 만들지 않는다")
+    @DisplayName("당첨자 수 11 은 400 BAD_REQUEST 와 한국어 메시지이고 행을 만들지 않는다")
     @Test
     fun validationError() {
         // when
@@ -150,7 +150,7 @@ class LuckyDrawAdminApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, drawRows())
     }
 
-    @DisplayName("D26 공개 조회는 응모 중 추첨을 먼저 고르고, 없으면 204 를 돌려준다")
+    @DisplayName("공개 조회는 응모 중 추첨을 먼저 고르고, 없으면 204 를 돌려준다")
     @Test
     fun currentPrefersOpen() {
         // given
@@ -169,7 +169,7 @@ class LuckyDrawAdminApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.status").value("OPEN"))
     }
 
-    @DisplayName("D26 응모 중이 없으면 마감된 추첨, 그것도 없으면 가장 가까운 예정 추첨을 고른다")
+    @DisplayName("응모 중이 없으면 마감된 추첨, 그것도 없으면 가장 가까운 예정 추첨을 고른다")
     @Test
     fun currentFallbacks() {
         // given
@@ -187,7 +187,7 @@ class LuckyDrawAdminApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(true, far.id > 0)
     }
 
-    @DisplayName("D27·D28 추첨이 끝나면 당첨자 닉네임 일부를 가려 공개한다")
+    @DisplayName("추첨이 끝나면 당첨자 닉네임 일부를 가려 공개한다")
     @Test
     fun drawnShowsMaskedWinners() {
         // given
@@ -206,7 +206,7 @@ class LuckyDrawAdminApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.winners[0]").value(user.nickname.value.take(4) + "***"))
     }
 
-    @DisplayName("R7 관리자 8명이 겹치는 기간을 동시에 등록해도 1건만 저장되고 나머지 7건은 LUCKY_DRAW_PERIOD_OVERLAP")
+    @DisplayName("관리자 8명이 겹치는 기간을 동시에 등록해도 1건만 저장되고 나머지 7건은 LUCKY_DRAW_PERIOD_OVERLAP")
     @Test
     fun concurrentOverlappingCreates() {
         // given

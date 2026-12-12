@@ -45,7 +45,7 @@ class SurveyParticipantsApiPostgresTest : PostgresIntegrationTest() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
-    @DisplayName("P1 비로그인은 401, 회원은 403, 관리자는 200 이다")
+    @DisplayName("비로그인은 401, 회원은 403, 관리자는 200 이다")
     @Test
     fun adminOnly() {
         // given
@@ -63,7 +63,7 @@ class SurveyParticipantsApiPostgresTest : PostgresIntegrationTest() {
         admin.andExpect(status().isOk).andExpect(jsonPath("$.totalElements").value(0))
     }
 
-    @DisplayName("P2·P4 같은 회원의 두 번 제출은 두 줄로 최신부터 나오고 다른 설문 제출은 섞이지 않는다")
+    @DisplayName("같은 회원의 두 번 제출은 두 줄로 최신부터 나오고 다른 설문 제출은 섞이지 않는다")
     @Test
     fun listsNewestFirstForThisFormOnly() {
         // given
@@ -93,7 +93,7 @@ class SurveyParticipantsApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.items[0].name").value(fan.nickname.value))
     }
 
-    @DisplayName("P5 size 1 이면 한 줄과 다음 쪽이 있고, size 0 은 1 로, 51 은 50 으로 자른다")
+    @DisplayName("size 1 이면 한 줄과 다음 쪽이 있고, size 0 은 1 로, 51 은 50 으로 자른다")
     @Test
     fun pageSizeBoundary() {
         // given
@@ -113,7 +113,7 @@ class SurveyParticipantsApiPostgresTest : PostgresIntegrationTest() {
         big.andExpect(jsonPath("$.size").value(50))
     }
 
-    @DisplayName("P4 없는 설문은 404 다")
+    @DisplayName("없는 설문은 404 다")
     @Test
     fun missingForm() {
         // when
@@ -127,7 +127,7 @@ class SurveyParticipantsApiPostgresTest : PostgresIntegrationTest() {
         result.andExpect(status().isNotFound)
     }
 
-    @DisplayName("P6 GraphQL 은 관리자에게 REST 와 같은 참여자를 주고 회원에게는 오류다")
+    @DisplayName("GraphQL 은 관리자에게 REST 와 같은 참여자를 주고 회원에게는 오류다")
     @Test
     fun graphqlParity() {
         // given

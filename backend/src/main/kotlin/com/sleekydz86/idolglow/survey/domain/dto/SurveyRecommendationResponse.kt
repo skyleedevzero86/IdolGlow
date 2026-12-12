@@ -12,4 +12,5 @@ data class SurveyRecommendationResponse(
     val attractions: List<SurveyRecommendedAttractionResponse>,
     val recommendedProducts: List<ProductRankingResponse>,
     val usedSignals: List<SurveyUsedSignalResponse> = emptyList(),
+    val answerHighlights: List<String> = emptyList(),
 )

@@ -57,7 +57,7 @@ class AdminProductImageGraphQlPostgresTest : PostgresIntegrationTest() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
-    @DisplayName("R24 비로그인·회원이 조회·지우기를 부르면 오류이고 이미지가 그대로다")
+    @DisplayName("비로그인·회원이 조회·지우기를 부르면 오류이고 이미지가 그대로다")
     @Test
     fun nonAdminRejected() {
         // given
@@ -84,7 +84,7 @@ class AdminProductImageGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, rows(productId))
     }
 
-    @DisplayName("결정 7 관리자 조회는 REST 와 같고, 지우기는 남은 이미지를 준다")
+    @DisplayName("관리자 조회는 REST 와 같고, 지우기는 남은 이미지를 준다")
     @Test
     fun adminResultsMatchRest() {
         // given

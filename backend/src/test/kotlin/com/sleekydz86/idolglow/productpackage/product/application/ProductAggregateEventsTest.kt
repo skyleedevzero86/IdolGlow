@@ -71,7 +71,7 @@ class ProductAggregateEventsTest {
         SecurityContextHolder.clearContext()
     }
 
-    @DisplayName("찜을 추가하면 찜 수가 1 늘고, 다시 누르면 1 준다 (E1, E2)")
+    @DisplayName("찜을 추가하면 찜 수가 1 늘고, 다시 누르면 1 준다")
     @Test
     fun wishToggleChangesWishCount() {
         // given
@@ -89,7 +89,7 @@ class ProductAggregateEventsTest {
         assertEquals(recount(product.id), aggregates(product.id))
     }
 
-    @DisplayName("공개 리뷰의 별점을 고치면 합계만 차이만큼 바뀌고, 숨긴 리뷰의 별점을 고치면 그대로다 (E5, E6)")
+    @DisplayName("공개 리뷰의 별점을 고치면 합계만 차이만큼 바뀌고, 숨긴 리뷰의 별점을 고치면 그대로다")
     @Test
     fun ratingChangeAppliesOnlyToVisibleReview() {
         // given
@@ -108,7 +108,7 @@ class ProductAggregateEventsTest {
         assertEquals(recount(product.id), aggregates(product.id))
     }
 
-    @DisplayName("숨긴 리뷰를 지우면 그대로이고, 공개 리뷰를 지우면 수와 합계가 그만큼 준다 (E7, E8)")
+    @DisplayName("숨긴 리뷰를 지우면 그대로이고, 공개 리뷰를 지우면 수와 합계가 그만큼 준다")
     @Test
     fun deleteAppliesOnlyToVisibleReview() {
         // given
@@ -127,7 +127,7 @@ class ProductAggregateEventsTest {
         assertEquals(recount(product.id), aggregates(product.id))
     }
 
-    @DisplayName("관리자 숨김·숨김 해제는 공개 상태가 실제로 바뀔 때만 수와 합계를 바꾼다 (E9~E12)")
+    @DisplayName("관리자 숨김·숨김 해제는 공개 상태가 실제로 바뀔 때만 수와 합계를 바꾼다")
     @Test
     fun adminHideAndUnhideApplyOnlyOnVisibilityChange() {
         // given
@@ -153,7 +153,7 @@ class ProductAggregateEventsTest {
         assertEquals(recount(product.id), aggregates(product.id))
     }
 
-    @DisplayName("신고가 3건 쌓여 자동으로 숨겨지면 수와 합계가 그만큼 준다 (E9)")
+    @DisplayName("신고가 3건 쌓여 자동으로 숨겨지면 수와 합계가 그만큼 준다")
     @Test
     fun autoHideByReportsDecreasesAggregate() {
         // given
@@ -198,7 +198,7 @@ class ProductAggregateEventsTest {
         assertKoreaNow(hiddenAt(review.id))
     }
 
-    @DisplayName("회원 탈퇴로 그 회원의 찜이 지워지면 찜한 상품마다 찜 수가 줄고, 다른 회원의 찜은 남는다 (E3)")
+    @DisplayName("회원 탈퇴로 그 회원의 찜이 지워지면 찜한 상품마다 찜 수가 줄고, 다른 회원의 찜은 남는다")
     @Test
     fun userWithdrawalDecreasesWishCountsPerProduct() {
         // given

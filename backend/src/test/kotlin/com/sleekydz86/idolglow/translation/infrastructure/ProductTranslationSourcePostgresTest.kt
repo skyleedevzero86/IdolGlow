@@ -20,7 +20,7 @@ class ProductTranslationSourcePostgresTest : PostgresIntegrationTest() {
     @Autowired private lateinit var productJpaRepository: ProductJpaRepository
 
     @Test
-    @DisplayName("P-15 주의사항이 없는 상품은 원문 칸과 지문이 이름·설명만 쓰던 때와 같다")
+    @DisplayName("주의사항이 없는 상품은 원문 칸과 지문이 이름·설명만 쓰던 때와 같다")
     fun noPrecautionsKeepsOldHash() {
         // given
         val product = productJpaRepository.saveAndFlush(Product(name = "야경 투어", description = "남산 2시간"))
@@ -37,7 +37,7 @@ class ProductTranslationSourcePostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("P-14·P-15 주의사항을 넣은 상품은 원문에 주의사항 칸이 생기고 지문이 바뀐다")
+    @DisplayName("주의사항을 넣은 상품은 원문에 주의사항 칸이 생기고 지문이 바뀐다")
     fun precautionsJoinSourceAndChangeHash() {
         // given
         val product = Product(name = "야경 투어", description = "남산 2시간")

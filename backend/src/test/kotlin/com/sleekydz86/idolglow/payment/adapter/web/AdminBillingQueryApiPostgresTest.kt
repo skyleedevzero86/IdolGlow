@@ -60,7 +60,7 @@ class AdminBillingQueryApiPostgresTest : PostgresIntegrationTest() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
-    @DisplayName("A1~A3 비로그인은 401, 회원은 403, 관리자는 200 이다")
+    @DisplayName("비로그인은 401, 회원은 403, 관리자는 200 이다")
     @Test
     fun adminOnly() {
         // given
@@ -85,7 +85,7 @@ class AdminBillingQueryApiPostgresTest : PostgresIntegrationTest() {
         }
     }
 
-    @DisplayName("L3·L4 상태와 검색어로 거르고 검색어는 대소문자를 가리지 않는다")
+    @DisplayName("상태와 검색어로 거르고 검색어는 대소문자를 가리지 않는다")
     @Test
     fun filtersByStatusAndKeyword() {
         // given
@@ -105,7 +105,7 @@ class AdminBillingQueryApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.items[0].status").value("PAUSED"))
     }
 
-    @DisplayName("L4 검색어의 % 는 글자 그대로 찾고 공백만 있으면 거르지 않는다")
+    @DisplayName("검색어의 % 는 글자 그대로 찾고 공백만 있으면 거르지 않는다")
     @Test
     fun keywordEscapesAndTrims() {
         // given
@@ -122,7 +122,7 @@ class AdminBillingQueryApiPostgresTest : PostgresIntegrationTest() {
         assertTrue(none >= 1)
     }
 
-    @DisplayName("L5·L6 최신 구독이 먼저 오고 쪽 크기 0·51 과 음수 쪽은 경계값으로 바뀐다")
+    @DisplayName("최신 구독이 먼저 오고 쪽 크기 0·51 과 음수 쪽은 경계값으로 바뀐다")
     @Test
     fun ordersNewestFirstAndClampsPaging() {
         // given
@@ -147,7 +147,7 @@ class AdminBillingQueryApiPostgresTest : PostgresIntegrationTest() {
         sizeFifty.andExpect(jsonPath("$.size").value(50)).andExpect(jsonPath("$.items.length()").value(3))
     }
 
-    @DisplayName("D2·D3·D5·D6 상세는 회차·카드와 회차 상품명을 주되 비밀 값은 넣지 않고 카드는 끝 4자리만 준다")
+    @DisplayName("상세는 회차·카드와 회차 상품명을 주되 비밀 값은 넣지 않고 카드는 끝 4자리만 준다")
     @Test
     fun detailHidesSecrets() {
         // given
@@ -171,7 +171,7 @@ class AdminBillingQueryApiPostgresTest : PostgresIntegrationTest() {
             .forEach { secret -> assertFalse(body.contains(secret), "응답에 비밀 값이 있음: $secret") }
     }
 
-    @DisplayName("D8 회원 행이 없는 구독도 목록과 상세에 나오고 닉네임·이메일은 null 이다")
+    @DisplayName("회원 행이 없는 구독도 목록과 상세에 나오고 닉네임·이메일은 null 이다")
     @Test
     fun subscriptionWithoutMemberStillShown() {
         // given
@@ -193,7 +193,7 @@ class AdminBillingQueryApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.items[0].subscriptionId").value(seeded.subscriptionId))
     }
 
-    @DisplayName("D7 없는 구독은 404 와 errorCode 를 준다")
+    @DisplayName("없는 구독은 404 와 errorCode 를 준다")
     @Test
     fun detailNotFound() {
         // when
@@ -205,7 +205,7 @@ class AdminBillingQueryApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.errorCode").value("ADMIN_BILLING_SUBSCRIPTION_NOT_FOUND"))
     }
 
-    @DisplayName("V1·G20 토스 https 영수증 주소만 주고 없거나 다른 호스트면 404 다")
+    @DisplayName("토스 https 영수증 주소만 주고 없거나 다른 호스트면 404 다")
     @Test
     fun receiptOnlyTossHttps() {
         // given
@@ -229,7 +229,7 @@ class AdminBillingQueryApiPostgresTest : PostgresIntegrationTest() {
         }
     }
 
-    @DisplayName("C6 다른 구독의 회차 영수증은 404 다")
+    @DisplayName("다른 구독의 회차 영수증은 404 다")
     @Test
     fun receiptOfOtherSubscription() {
         // given

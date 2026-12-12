@@ -7,7 +7,7 @@ import org.junit.jupiter.params.provider.CsvSource
 
 @DisplayName("당첨자 닉네임 가리기")
 class NicknameMaskTest {
-    @DisplayName("D27 4자보다 길면 앞 4자, 4자 이하면 앞 1자만 보인다")
+    @DisplayName("4자보다 길면 앞 4자, 4자 이하면 앞 1자만 보인다")
     @ParameterizedTest
     @CsvSource(
         "idolglow, idol***",

@@ -16,7 +16,7 @@ import java.time.LocalDateTime
 class ProductQnaTest {
     private val now = LocalDateTime.of(2026, 12, 4, 15, 0)
 
-    @DisplayName("Q-4 질문은 한글·이모지·일본어·중국어 모두 코드 포인트 500자까지 받는다")
+    @DisplayName("질문은 한글·이모지·일본어·중국어 모두 코드 포인트 500자까지 받는다")
     @ParameterizedTest
     @ValueSource(strings = ["가", "😀", "カ", "色"])
     fun questionAcceptsFiveHundredCodePoints(unit: String) {
@@ -30,7 +30,7 @@ class ProductQnaTest {
         assertEquals(text, qna.question)
     }
 
-    @DisplayName("Q-4 질문이 코드 포인트 501자면 거절한다")
+    @DisplayName("질문이 코드 포인트 501자면 거절한다")
     @ParameterizedTest
     @ValueSource(strings = ["가", "😀", "カ", "色"])
     fun questionRejectsFiveHundredOne(unit: String) {
@@ -44,7 +44,7 @@ class ProductQnaTest {
         assertEquals("질문은 500자 이하여야 합니다. length=501", error.message)
     }
 
-    @DisplayName("Q-3 질문 앞뒤 공백·줄 바꿈·U+00A0 은 빼고 안쪽 줄 바꿈은 남긴다")
+    @DisplayName("질문 앞뒤 공백·줄 바꿈·U+00A0 은 빼고 안쪽 줄 바꿈은 남긴다")
     @Test
     fun questionTrimsOuterSpacesOnly() {
         // given
@@ -57,7 +57,7 @@ class ProductQnaTest {
         assertEquals("첫 줄\n둘째 줄", qna.question)
     }
 
-    @DisplayName("Q-4 공백·줄 바꿈·U+00A0 만 있는 질문은 0자라 거절한다")
+    @DisplayName("공백·줄 바꿈·U+00A0 만 있는 질문은 0자라 거절한다")
     @ParameterizedTest
     @ValueSource(strings = ["", "   ", "\u00A0\u00A0", "\n\t "])
     fun blankQuestionRejected(raw: String) {
@@ -68,7 +68,7 @@ class ProductQnaTest {
         assertEquals("질문을 적어 주세요.", error.message)
     }
 
-    @DisplayName("Q-8 답변은 코드 포인트 1000자까지 받고 1001자는 거절한다")
+    @DisplayName("답변은 코드 포인트 1000자까지 받고 1001자는 거절한다")
     @Test
     fun answerBoundary() {
         // given
@@ -88,7 +88,7 @@ class ProductQnaTest {
         assertNull(rejected.answer)
     }
 
-    @DisplayName("Q-13-1 가린 이름은 첫 코드 포인트 뒤에 ** 를 붙인다")
+    @DisplayName("가린 이름은 첫 코드 포인트 뒤에 ** 를 붙인다")
     @Test
     fun maskName() {
         // when
@@ -98,7 +98,7 @@ class ProductQnaTest {
         assertEquals(listOf("홍**", "a**", "😀**", "**"), names)
     }
 
-    @DisplayName("Q-13 비공개 질문은 작성자와 직원만 읽고 공개 질문은 누구나 읽는다")
+    @DisplayName("비공개 질문은 작성자와 직원만 읽고 공개 질문은 누구나 읽는다")
     @Test
     fun readableBy() {
         // given
@@ -119,7 +119,7 @@ class ProductQnaTest {
         assertEquals(listOf(true, true, false, false, true), results)
     }
 
-    @DisplayName("Q-16 작성자는 답변 전에 본문과 비공개 여부를 고친다")
+    @DisplayName("작성자는 답변 전에 본문과 비공개 여부를 고친다")
     @Test
     fun authorEditsBeforeAnswer() {
         // given
@@ -133,7 +133,7 @@ class ProductQnaTest {
         assertTrue(qna.secret)
     }
 
-    @DisplayName("Q-19 남의 질문을 고치거나 작성자 방식으로 지우면 PRODUCT_QNA_FORBIDDEN 이다")
+    @DisplayName("남의 질문을 고치거나 작성자 방식으로 지우면 PRODUCT_QNA_FORBIDDEN 이다")
     @Test
     fun otherUserForbidden() {
         // given
@@ -150,7 +150,7 @@ class ProductQnaTest {
         assertFalse(qna.isDeleted())
     }
 
-    @DisplayName("Q-18 답변이 달린 뒤 작성자가 고치거나 지우면 PRODUCT_QNA_ALREADY_ANSWERED 이다")
+    @DisplayName("답변이 달린 뒤 작성자가 고치거나 지우면 PRODUCT_QNA_ALREADY_ANSWERED 이다")
     @Test
     fun authorBlockedAfterAnswer() {
         // given
@@ -168,7 +168,7 @@ class ProductQnaTest {
         assertFalse(qna.isDeleted())
     }
 
-    @DisplayName("Q-19-1 직원은 답변이 달린 남의 질문도 지우고 지운 사람을 남긴다")
+    @DisplayName("직원은 답변이 달린 남의 질문도 지우고 지운 사람을 남긴다")
     @Test
     fun staffDeletesAnsweredQuestion() {
         // given
@@ -183,7 +183,7 @@ class ProductQnaTest {
         assertEquals(STAFF_ID, qna.deletedBy)
     }
 
-    @DisplayName("Q-9 이미 답변한 질문에 다시 답변하면 PRODUCT_QNA_ALREADY_ANSWERED 이고 처음 답변이 남는다")
+    @DisplayName("이미 답변한 질문에 다시 답변하면 PRODUCT_QNA_ALREADY_ANSWERED 이고 처음 답변이 남는다")
     @Test
     fun secondAnswerRejected() {
         // given
@@ -199,7 +199,7 @@ class ProductQnaTest {
         assertEquals(STAFF_ID, qna.answeredBy)
     }
 
-    @DisplayName("Q-9-1 답변 고치기는 고친 사람·시각을 남기고 답변이 없으면 PRODUCT_QNA_ANSWER_NOT_FOUND 이다")
+    @DisplayName("답변 고치기는 고친 사람·시각을 남기고 답변이 없으면 PRODUCT_QNA_ANSWER_NOT_FOUND 이다")
     @Test
     fun editAnswer() {
         // given
@@ -220,7 +220,7 @@ class ProductQnaTest {
         assertNull(unanswered.answer)
     }
 
-    @DisplayName("Q-10·Q-20 지운 질문은 고치기·지우기·답변 모두 PRODUCT_QNA_NOT_FOUND 이다")
+    @DisplayName("지운 질문은 고치기·지우기·답변 모두 PRODUCT_QNA_NOT_FOUND 이다")
     @Test
     fun deletedQuestionNotFound() {
         // given

@@ -126,7 +126,7 @@ class ContentLikePostgresTest : PostgresIntegrationTest() {
         invalidType.andExpect(status().isBadRequest)
     }
 
-    @DisplayName("H2 H5 탈퇴 회원의 리뷰·댓글·지역사회 글에는 새로 좋아요를 누를 수 없고 이미 눌린 좋아요는 그대로 남는다")
+    @DisplayName("탈퇴 회원의 리뷰·댓글·지역사회 글에는 새로 좋아요를 누를 수 없고 이미 눌린 좋아요는 그대로 남는다")
     @Test
     fun withdrawnAuthorsContentIsNotLikeable() {
         // given

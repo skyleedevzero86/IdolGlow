@@ -31,7 +31,7 @@ class ReservationSlotQueryServiceTest {
         ReservationSlotQueryService(slotRepository, reservationRepository, reservationCommandService, policy, mockk())
     private val now = LocalDateTime.of(2026, 12, 1, 10, 0)
 
-    @DisplayName("R9 시작 시각이 지금과 같은 슬롯은 빼고 1시간 뒤 슬롯부터 회원 가격과 오픈 시각을 함께 준다")
+    @DisplayName("시작 시각이 지금과 같은 슬롯은 빼고 1시간 뒤 슬롯부터 회원 가격과 오픈 시각을 함께 준다")
     @Test
     fun excludesStartedSlots() {
         // given
@@ -51,7 +51,7 @@ class ReservationSlotQueryServiceTest {
         assertThat(slots.single().memberOpenAt).isEqualTo(now.plusHours(1).minusDays(7).minusHours(24))
     }
 
-    @DisplayName("R9 예약된 슬롯과 결제 중인 슬롯은 고를 수 없고, 선점이 끝난 슬롯은 고를 수 있다")
+    @DisplayName("예약된 슬롯과 결제 중인 슬롯은 고를 수 없고, 선점이 끝난 슬롯은 고를 수 있다")
     @Test
     fun availability() {
         // given

@@ -13,7 +13,7 @@ import java.sql.SQLException
 
 @DisplayName("WISH 분류 테이블 마이그레이션")
 class WishCategoryMigrationTest {
-    @DisplayName("K-17·K-18 PostgreSQL 마이그레이션은 처음 분류 24개와 태그 64개를 넣고 제약을 어기는 행은 한 가지씩 막는다")
+    @DisplayName("PostgreSQL 마이그레이션은 처음 분류 24개와 태그 64개를 넣고 제약을 어기는 행은 한 가지씩 막는다")
     @Test
     fun postgres() {
         // given
@@ -35,7 +35,7 @@ class WishCategoryMigrationTest {
         }
     }
 
-    @DisplayName("K-17·K-18 MySQL 마이그레이션은 처음 분류 24개와 태그 64개를 넣고 제약을 어기는 행은 한 가지씩 막는다")
+    @DisplayName("MySQL 마이그레이션은 처음 분류 24개와 태그 64개를 넣고 제약을 어기는 행은 한 가지씩 막는다")
     @Test
     fun mysql() {
         // given

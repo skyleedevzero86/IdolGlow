@@ -62,7 +62,7 @@ class GlowFeedWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         fixture.cleanup()
     }
 
-    @DisplayName("H1 탈퇴 회원의 리뷰·댓글·커뮤니티 글은 피드에서 빠지고 다른 회원의 것은 남는다")
+    @DisplayName("탈퇴 회원의 리뷰·댓글·커뮤니티 글은 피드에서 빠지고 다른 회원의 것은 남는다")
     @Test
     fun withdrawnAuthorsCardsAreHidden() {
         // given
@@ -81,7 +81,7 @@ class GlowFeedWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(kept.toSet(), after)
     }
 
-    @DisplayName("V3 H4 탈퇴 회원의 글과 댓글에 다른 회원이 단 댓글·답글도 피드에서 빠진다")
+    @DisplayName("탈퇴 회원의 글과 댓글에 다른 회원이 단 댓글·답글도 피드에서 빠진다")
     @Test
     fun commentsUnderWithdrawnAuthorsContentAreHidden() {
         // given
@@ -103,7 +103,7 @@ class GlowFeedWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(emptySet<String>(), after)
     }
 
-    @DisplayName("H8 H7 정지 회원의 카드는 남고 탈퇴 회원을 사용으로 되돌리면 카드가 다시 나온다")
+    @DisplayName("정지 회원의 카드는 남고 탈퇴 회원을 사용으로 되돌리면 카드가 다시 나온다")
     @Test
     fun suspendedStaysAndRestoredReturns() {
         // given

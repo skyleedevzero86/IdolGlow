@@ -15,7 +15,7 @@ import java.time.LocalDate
 class ArchiveSchoolDraftTest {
     private val base = ArchiveSchoolFixtures.input()
 
-    @DisplayName("S1 이름은 코드 포인트 1자와 120자를 받는다")
+    @DisplayName("이름은 코드 포인트 1자와 120자를 받는다")
     @ParameterizedTest(name = "{0} x {1}")
     @CsvSource("가, 1", "가, 120", "あ, 120", "中, 120", "😀, 120", "İ, 120", "a, 120")
     fun acceptsNameAtBoundaries(
@@ -32,7 +32,7 @@ class ArchiveSchoolDraftTest {
         assertEquals(count, draft.name.codePointCount(0, draft.name.length))
     }
 
-    @DisplayName("S1 이름이 121자이면 거절한다")
+    @DisplayName("이름이 121자이면 거절한다")
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = ["가", "あ", "中", "😀", "İ", "a"])
     fun rejectsNameOverLimit(unit: String) {
@@ -46,7 +46,7 @@ class ArchiveSchoolDraftTest {
         assertEquals(ArchiveExceptionType.SCHOOL_INVALID, thrown.getExceptionType())
     }
 
-    @DisplayName("S1 이름이 공백뿐이면 거절한다")
+    @DisplayName("이름이 공백뿐이면 거절한다")
     @ParameterizedTest(name = "[{0}]")
     @ValueSource(strings = ["", " ", " ", "  \t\n"])
     fun rejectsBlankName(name: String) {
@@ -60,7 +60,7 @@ class ArchiveSchoolDraftTest {
         assertEquals(ArchiveExceptionType.SCHOOL_INVALID, thrown.getExceptionType())
     }
 
-    @DisplayName("S1 이름의 앞뒤 공백은 빼고 세고 뺀 값을 저장한다")
+    @DisplayName("이름의 앞뒤 공백은 빼고 세고 뺀 값을 저장한다")
     @Test
     fun trimsNameBeforeCounting() {
         // given
@@ -73,7 +73,7 @@ class ArchiveSchoolDraftTest {
         assertEquals("가".repeat(120), draft.name)
     }
 
-    @DisplayName("S2 등록금은 0 과 2,000,000,000 을 받는다")
+    @DisplayName("등록금은 0 과 2,000,000,000 을 받는다")
     @ParameterizedTest(name = "{0}")
     @ValueSource(longs = [0, 2_000_000_000])
     fun acceptsTuitionAtBoundaries(tuition: Long) {
@@ -87,7 +87,7 @@ class ArchiveSchoolDraftTest {
         assertEquals(tuition, draft.tuition)
     }
 
-    @DisplayName("S2 등록금이 범위 밖이면 거절한다")
+    @DisplayName("등록금이 범위 밖이면 거절한다")
     @ParameterizedTest(name = "{0}")
     @ValueSource(longs = [-1, 2_000_000_001])
     fun rejectsTuitionOutOfRange(tuition: Long) {
@@ -101,7 +101,7 @@ class ArchiveSchoolDraftTest {
         assertEquals(ArchiveExceptionType.SCHOOL_INVALID, thrown.getExceptionType())
     }
 
-    @DisplayName("S2 신청 수수료는 0 과 2,000,000,000 을 받는다")
+    @DisplayName("신청 수수료는 0 과 2,000,000,000 을 받는다")
     @ParameterizedTest(name = "{0}")
     @ValueSource(longs = [0, 2_000_000_000])
     fun acceptsFeeAtBoundaries(fee: Long) {
@@ -115,7 +115,7 @@ class ArchiveSchoolDraftTest {
         assertEquals(fee, draft.applicationFee)
     }
 
-    @DisplayName("S2 신청 수수료가 범위 밖이면 거절한다")
+    @DisplayName("신청 수수료가 범위 밖이면 거절한다")
     @ParameterizedTest(name = "{0}")
     @ValueSource(longs = [-1, 2_000_000_001])
     fun rejectsFeeOutOfRange(fee: Long) {
@@ -129,7 +129,7 @@ class ArchiveSchoolDraftTest {
         assertEquals(ArchiveExceptionType.SCHOOL_INVALID, thrown.getExceptionType())
     }
 
-    @DisplayName("S3 신청 마감일이 시작일과 같으면 받고 하루 앞이면 거절한다")
+    @DisplayName("신청 마감일이 시작일과 같으면 받고 하루 앞이면 거절한다")
     @Test
     fun checksApplyPeriodOrder() {
         // given
@@ -145,7 +145,7 @@ class ArchiveSchoolDraftTest {
         assertEquals(ArchiveExceptionType.SCHOOL_INVALID, thrown.getExceptionType())
     }
 
-    @DisplayName("S4 학기는 1개와 12개를 받는다")
+    @DisplayName("학기는 1개와 12개를 받는다")
     @ParameterizedTest(name = "{0}개")
     @ValueSource(ints = [1, 12])
     fun acceptsTermCountAtBoundaries(count: Int) {
@@ -159,7 +159,7 @@ class ArchiveSchoolDraftTest {
         assertEquals(count, draft.terms.size)
     }
 
-    @DisplayName("S4 학기가 0개이거나 13개이면 거절한다")
+    @DisplayName("학기가 0개이거나 13개이면 거절한다")
     @ParameterizedTest(name = "{0}개")
     @ValueSource(ints = [0, 13])
     fun rejectsTermCountOutOfRange(count: Int) {
@@ -173,7 +173,7 @@ class ArchiveSchoolDraftTest {
         assertEquals(ArchiveExceptionType.SCHOOL_INVALID, thrown.getExceptionType())
     }
 
-    @DisplayName("S5 학기 종료일이 시작일과 같으면 받고 하루 앞이면 거절한다")
+    @DisplayName("학기 종료일이 시작일과 같으면 받고 하루 앞이면 거절한다")
     @Test
     fun checksTermPeriodOrder() {
         // given
@@ -190,7 +190,7 @@ class ArchiveSchoolDraftTest {
         assertEquals(ArchiveExceptionType.SCHOOL_INVALID, thrown.getExceptionType())
     }
 
-    @DisplayName("S6 연도와 계절이 같은 학기가 둘이면 거절하고 계절만 다르면 받는다")
+    @DisplayName("연도와 계절이 같은 학기가 둘이면 거절하고 계절만 다르면 받는다")
     @Test
     fun rejectsDuplicateTerm() {
         // given
@@ -207,7 +207,7 @@ class ArchiveSchoolDraftTest {
         assertEquals(2, accepted.terms.size)
     }
 
-    @DisplayName("S7 목록에 없는 지역·과정·시간대·계절은 거절한다")
+    @DisplayName("목록에 없는 지역·과정·시간대·계절은 거절한다")
     @ParameterizedTest(name = "{0}={1}")
     @CsvSource("region, jeju", "region, SEOUL", "course, long", "classTime, night", "season, autumn")
     fun rejectsUnknownCode(
@@ -230,7 +230,7 @@ class ArchiveSchoolDraftTest {
         assertEquals(ArchiveExceptionType.SCHOOL_INVALID, thrown.getExceptionType())
     }
 
-    @DisplayName("S7 목록에 없는 혜택·특징·수수료 혜택은 거절한다")
+    @DisplayName("목록에 없는 혜택·특징·수수료 혜택은 거절한다")
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = ["perks", "features", "benefits"])
     fun rejectsUnknownOption(field: String) {
@@ -251,7 +251,7 @@ class ArchiveSchoolDraftTest {
         assertEquals(ArchiveExceptionType.SCHOOL_INVALID, thrown.getExceptionType())
     }
 
-    @DisplayName("S8 신청 상태는 시작 전날 upcoming, 시작일과 마감일 open, 마감 다음 날 closed 다")
+    @DisplayName("신청 상태는 시작 전날 upcoming, 시작일과 마감일 open, 마감 다음 날 closed 다")
     @ParameterizedTest(name = "{0} -> {1}")
     @CsvSource(
         "2027-01-09, UPCOMING",
@@ -292,7 +292,7 @@ class ArchiveSchoolDraftTest {
         assertEquals(ArchiveExceptionType.SCHOOL_INVALID, eleven.getExceptionType())
     }
 
-    @DisplayName("B7 마크다운 글은 20,000자를 받고 20,001자는 거절한다")
+    @DisplayName("마크다운 글은 20,000자를 받고 20,001자는 거절한다")
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = ["가", "😀"])
     fun checksMarkdownLength(unit: String) {

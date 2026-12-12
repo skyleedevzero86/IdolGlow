@@ -61,7 +61,7 @@ class LuckyDrawTest {
         assertEquals(true, error.message?.startsWith("추첨 시각이 지나지 않았습니다."))
     }
 
-    @DisplayName("D6 응모 시작 정각부터는 수정할 수 없다")
+    @DisplayName("응모 시작 정각부터는 수정할 수 없다")
     @Test
     fun editableOnlyBeforeStart() {
         // given
@@ -75,7 +75,7 @@ class LuckyDrawTest {
         draw.assertEditable(start.minusSeconds(1))
     }
 
-    @DisplayName("D8 OPEN 이 아니면 응모를 거절한다")
+    @DisplayName("OPEN 이 아니면 응모를 거절한다")
     @Test
     fun assertOpenRejectsClosed() {
         // given
@@ -88,7 +88,7 @@ class LuckyDrawTest {
         assertEquals(LuckyDrawExceptionType.NOT_OPEN, error.getExceptionType())
     }
 
-    @DisplayName("D5 기간이 맞닿으면 겹치지 않고, 1초라도 겹치면 겹친다")
+    @DisplayName("기간이 맞닿으면 겹치지 않고, 1초라도 겹치면 겹친다")
     @Test
     fun overlapBoundary() {
         // given

@@ -61,7 +61,7 @@ class BillingMainGraphQlQueryTest {
             .doesNotExist()
     }
 
-    @DisplayName("S9 일반 회원이 관리자 구독 통계를 조회하면 오류이고 관리자는 주기 4개를 받는다")
+    @DisplayName("일반 회원이 관리자 구독 통계를 조회하면 오류이고 관리자는 주기 4개를 받는다")
     @Test
     fun adminOnly() {
         // given
@@ -90,7 +90,7 @@ class BillingMainGraphQlQueryTest {
             .isNumber
     }
 
-    @DisplayName("M1·A1 회원은 본인 이용 통계와 자동 담기 설정을 REST 와 같은 값으로 받는다")
+    @DisplayName("회원은 본인 이용 통계와 자동 담기 설정을 REST 와 같은 값으로 받는다")
     @Test
     fun memberQueries() {
         // given
@@ -118,7 +118,7 @@ class BillingMainGraphQlQueryTest {
             .isEqualTo(2)
     }
 
-    @DisplayName("R9 회원은 상품의 다가오는 슬롯과 회원 가격을 받는다")
+    @DisplayName("회원은 상품의 다가오는 슬롯과 회원 가격을 받는다")
     @Test
     fun openSlots() {
         // given

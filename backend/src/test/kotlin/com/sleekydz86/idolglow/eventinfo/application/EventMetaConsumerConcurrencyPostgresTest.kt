@@ -53,7 +53,7 @@ class EventMetaConsumerConcurrencyPostgresTest : PostgresIntegrationTest() {
         jdbcTemplate.update("delete from notifications where type = 'EVENT_INTEREST_CHANGED'")
     }
 
-    @DisplayName("T8 읽기 모델 소비자 8개가 같은 이벤트를 동시에 처리해도 한 번만 반영되고, 다시 전달되면 중복으로 건너뛴다")
+    @DisplayName("읽기 모델 소비자 8개가 같은 이벤트를 동시에 처리해도 한 번만 반영되고, 다시 전달되면 중복으로 건너뛴다")
     @Test
     fun projectionAppliesConcurrentDeliveryOnce() {
         // given
@@ -71,7 +71,7 @@ class EventMetaConsumerConcurrencyPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf("APPLIED"), recordedResults(EventMetaProjectionService.CONSUMER, message.eventId))
     }
 
-    @DisplayName("T8 관심 공연 알림 소비자 8개가 같은 일정 변경 이벤트를 동시에 처리해도 알림은 한 번만 간다")
+    @DisplayName("관심 공연 알림 소비자 8개가 같은 일정 변경 이벤트를 동시에 처리해도 알림은 한 번만 간다")
     @Test
     fun interestAlertSendsOnceUnderConcurrentDelivery() {
         // given

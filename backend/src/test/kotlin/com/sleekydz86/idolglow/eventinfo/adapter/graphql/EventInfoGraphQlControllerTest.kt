@@ -14,7 +14,7 @@ class EventInfoGraphQlControllerTest {
     private val feed = mockk<FestivalFeed>()
     private val controller = EventInfoGraphQlController(feed)
 
-    @DisplayName("F2 개수 0 은 1, 51 은 50, 쪽 번호 0 은 1 로 바꿔 부른다")
+    @DisplayName("개수 0 은 1, 51 은 50, 쪽 번호 0 은 1 로 바꿔 부른다")
     @Test
     fun clampsPaging() {
         // given
@@ -31,7 +31,7 @@ class EventInfoGraphQlControllerTest {
         verify { feed.festivals(DATE, 3, 50, null) }
     }
 
-    @DisplayName("F2 인자를 안 주면 쪽 1, 개수 20 이다")
+    @DisplayName("인자를 안 주면 쪽 1, 개수 20 이다")
     @Test
     fun defaults() {
         // given
@@ -44,7 +44,7 @@ class EventInfoGraphQlControllerTest {
         verify { feed.festivals(null, 1, 20, null) }
     }
 
-    @DisplayName("F4 lang 인자를 요청 언어로 넘기고, 없으면 원문 그대로 둔다")
+    @DisplayName("lang 인자를 요청 언어로 넘기고, 없으면 원문 그대로 둔다")
     @Test
     fun passesLanguage() {
         // given
@@ -59,7 +59,7 @@ class EventInfoGraphQlControllerTest {
         verify { feed.festivals(DATE, 1, 20, null) }
     }
 
-    @DisplayName("F2·F5 부품이 준 항목과 순서를 칸 그대로 돌려준다")
+    @DisplayName("부품이 준 항목과 순서를 칸 그대로 돌려준다")
     @Test
     fun returnsFeedItems() {
         // given

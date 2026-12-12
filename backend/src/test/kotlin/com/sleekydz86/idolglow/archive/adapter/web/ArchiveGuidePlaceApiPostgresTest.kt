@@ -57,7 +57,7 @@ class ArchiveGuidePlaceApiPostgresTest : PostgresIntegrationTest() {
         jdbcTemplate.update("delete from archive_guide_places")
     }
 
-    @DisplayName("G1 등록은 관리자만 할 수 있고 거절된 요청은 아무것도 저장하지 않는다")
+    @DisplayName("등록은 관리자만 할 수 있고 거절된 요청은 아무것도 저장하지 않는다")
     @Test
     fun createIsAdminOnly() {
         // given
@@ -88,7 +88,7 @@ class ArchiveGuidePlaceApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, placeCount())
     }
 
-    @DisplayName("G1·G2 수정과 삭제는 관리자만 할 수 있고 거절된 요청은 값을 바꾸지 않는다")
+    @DisplayName("수정과 삭제는 관리자만 할 수 있고 거절된 요청은 값을 바꾸지 않는다")
     @Test
     fun updateDeleteAreAdminOnly() {
         // given
@@ -111,7 +111,7 @@ class ArchiveGuidePlaceApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, placeCount())
     }
 
-    @DisplayName("G5 규칙을 어긴 값 하나는 400 ARCHIVE_GUIDE_PLACE_INVALID 이고 저장하지 않는다")
+    @DisplayName("규칙을 어긴 값 하나는 400 ARCHIVE_GUIDE_PLACE_INVALID 이고 저장하지 않는다")
     @ParameterizedTest(name = "{0}")
     @CsvSource(
         delimiter = '|',
@@ -150,7 +150,7 @@ class ArchiveGuidePlaceApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, placeCount(), case)
     }
 
-    @DisplayName("G5 이름 120자는 저장하고 121자는 400 으로 막는다")
+    @DisplayName("이름 120자는 저장하고 121자는 400 으로 막는다")
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = ["가", "😀", "あ", "中", "İ"])
     fun nameBoundary(unit: String) {
@@ -169,7 +169,7 @@ class ArchiveGuidePlaceApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(120, storedName("hanokTable").let { it.codePointCount(0, it.length) })
     }
 
-    @DisplayName("G6 같은 종류에 같은 고유 이름은 409 ARCHIVE_GUIDE_PLACE_DUPLICATE 이고 종류가 다르면 등록된다")
+    @DisplayName("같은 종류에 같은 고유 이름은 409 ARCHIVE_GUIDE_PLACE_DUPLICATE 이고 종류가 다르면 등록된다")
     @Test
     fun duplicateCodeConflicts() {
         // given
@@ -186,7 +186,7 @@ class ArchiveGuidePlaceApiPostgresTest : PostgresIntegrationTest() {
         assertEquals("한옥 밥상", storedName("hanokTable", "FOOD"))
     }
 
-    @DisplayName("G9·P3 수정하면 값이 바뀌고 version 이 1 커지며 종류와 고유 이름은 바꿀 수 없다")
+    @DisplayName("수정하면 값이 바뀌고 version 이 1 커지며 종류와 고유 이름은 바꿀 수 없다")
     @Test
     fun updateChangesValuesButNotIdentity() {
         // given
@@ -209,7 +209,7 @@ class ArchiveGuidePlaceApiPostgresTest : PostgresIntegrationTest() {
         assertEquals("hanokTable", storedCode(id))
     }
 
-    @DisplayName("P4·P5·G8 동네는 있는 지역에만 속할 수 있고 동네가 남은 지역은 409 로 지울 수 없다")
+    @DisplayName("동네는 있는 지역에만 속할 수 있고 동네가 남은 지역은 409 로 지울 수 없다")
     @Test
     fun spotNeedsRegionAndRegionWithSpotsStays() {
         // given
@@ -234,7 +234,7 @@ class ArchiveGuidePlaceApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, placeCount())
     }
 
-    @DisplayName("G3·G4 공개 목록은 로그인 없이 종류별로 순서대로 주고 모르는 종류는 400 이다")
+    @DisplayName("공개 목록은 로그인 없이 종류별로 순서대로 주고 모르는 종류는 400 이다")
     @Test
     fun publicListByKind() {
         // given
@@ -258,7 +258,7 @@ class ArchiveGuidePlaceApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(3, placeCount())
     }
 
-    @DisplayName("G11 GraphQL 등록은 관리자만 할 수 있고 조회는 로그인 없이 된다")
+    @DisplayName("GraphQL 등록은 관리자만 할 수 있고 조회는 로그인 없이 된다")
     @Test
     fun graphQlMutationIsAdminOnly() {
         // given
@@ -283,7 +283,7 @@ class ArchiveGuidePlaceApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, placeCount())
     }
 
-    @DisplayName("G11·G2 GraphQL 수정과 삭제를 회원이 부르면 오류이고 값이 그대로다")
+    @DisplayName("GraphQL 수정과 삭제를 회원이 부르면 오류이고 값이 그대로다")
     @Test
     fun graphQlUpdateDeleteRejectMember() {
         // given
@@ -305,7 +305,7 @@ class ArchiveGuidePlaceApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, placeCount())
     }
 
-    @DisplayName("G16 ACADEMY 종류를 등록하면 그 종류로만 조회된다")
+    @DisplayName("ACADEMY 종류를 등록하면 그 종류로만 조회된다")
     @Test
     fun academyKindIsStoredAndListedByKind() {
         // given

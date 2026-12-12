@@ -21,7 +21,7 @@ import java.time.LocalDateTime
 class ReservationSlotCapacityTest {
     private val expiresAt: LocalDateTime = LocalDateTime.now().plusMinutes(15)
 
-    @DisplayName("C17 새 칸은 허용 1 이고 남은 수는 1 이다")
+    @DisplayName("새 칸은 허용 1 이고 남은 수는 1 이다")
     @Test
     fun newSlotStartsAsSingle() {
         // given
@@ -35,7 +35,7 @@ class ReservationSlotCapacityTest {
         assertEquals(1, remaining)
     }
 
-    @DisplayName("C5 허용 3 칸에 차지한 수 2 이면 1명은 잡고 2명은 CAPACITY_EXCEEDED 로 거절한다")
+    @DisplayName("허용 3 칸에 차지한 수 2 이면 1명은 잡고 2명은 CAPACITY_EXCEEDED 로 거절한다")
     @Test
     fun multiSlotChecksRoomWithOccupied() {
         // given
@@ -52,7 +52,7 @@ class ReservationSlotCapacityTest {
         assertEquals(CapacityExceptionType.EXCEEDED, error.getExceptionType())
     }
 
-    @DisplayName("C5 허용 3 칸이 꽉 차면 1명도 거절하고, 허용 수를 넘는 요청도 같은 코드로 거절한다")
+    @DisplayName("허용 3 칸이 꽉 차면 1명도 거절하고, 허용 수를 넘는 요청도 같은 코드로 거절한다")
     @Test
     fun multiSlotRejectsWhenFullOrTooMany() {
         // given
@@ -103,7 +103,7 @@ class ReservationSlotCapacityTest {
         assertFalse(open)
     }
 
-    @DisplayName("C3 허용 2 이상 칸에서 요청 수가 0 이하이면 거절한다")
+    @DisplayName("허용 2 이상 칸에서 요청 수가 0 이하이면 거절한다")
     @ParameterizedTest
     @ValueSource(ints = [0, -1])
     fun rejectsNonPositiveQuantity(quantity: Int) {
@@ -120,7 +120,7 @@ class ReservationSlotCapacityTest {
         assertTrue(error.message!!.contains("요청 수는 1 이상이어야 합니다"))
     }
 
-    @DisplayName("C1 허용 수는 1 과 10000 을 받고 0 과 10001 은 거절한다")
+    @DisplayName("허용 수는 1 과 10000 을 받고 0 과 10001 은 거절한다")
     @Test
     fun capacityBoundaries() {
         // given
@@ -141,7 +141,7 @@ class ReservationSlotCapacityTest {
         assertTrue(over.message!!.contains("허용 수는 1 이상 10000 이하여야 합니다"))
     }
 
-    @DisplayName("C13 허용 수를 차지한 수보다 작게 바꾸면 CAPACITY_BELOW_SOLD 로 거절하고 같으면 받는다")
+    @DisplayName("허용 수를 차지한 수보다 작게 바꾸면 CAPACITY_BELOW_SOLD 로 거절하고 같으면 받는다")
     @Test
     fun capacityCannotGoBelowOccupied() {
         // given
@@ -170,7 +170,7 @@ class ReservationSlotCapacityTest {
         assertEquals(3, slot.counts.capacity)
     }
 
-    @DisplayName("C1·C2 상품 허용 수는 1~10000, 1인 최대는 1~허용 수이고 범위 밖은 거절한다")
+    @DisplayName("상품 허용 수는 1~10000, 1인 최대는 1~허용 수이고 범위 밖은 거절한다")
     @Test
     fun saleUnitBoundaries() {
         // given
@@ -194,7 +194,7 @@ class ReservationSlotCapacityTest {
         assertTrue(slotOver.message!!.contains("허용 수는 1 이상 10000 이하여야 합니다"))
     }
 
-    @DisplayName("C12 새 칸은 넘겨받은 허용 수로 만들어지고, 넘기지 않으면 1 이다")
+    @DisplayName("새 칸은 넘겨받은 허용 수로 만들어지고, 넘기지 않으면 1 이다")
     @Test
     fun newSlotUsesGivenCapacity() {
         // given

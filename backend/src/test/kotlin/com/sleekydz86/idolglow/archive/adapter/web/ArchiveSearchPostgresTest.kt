@@ -114,7 +114,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         fixture.cleanup()
     }
 
-    @DisplayName("S8 발행일이 오늘인 호의 글은 방문자 검색에 나오고 내일인 호의 글은 나오지 않으며 관리자 검색에는 발행 전으로 나온다")
+    @DisplayName("발행일이 오늘인 호의 글은 방문자 검색에 나오고 내일인 호의 글은 나오지 않으며 관리자 검색에는 발행 전으로 나온다")
     @Test
     fun visitorSeesOnlyPublishedArticles() {
         // given
@@ -129,7 +129,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf("ARTICLE-${tomorrow.id}:false", "ARTICLE-${today.id}:true"), found(admin.second))
     }
 
-    @DisplayName("S9 호의 발행일을 내일로 고치면 색인을 건드리지 않아도 방문자 검색에서 바로 빠진다")
+    @DisplayName("호의 발행일을 내일로 고치면 색인을 건드리지 않아도 방문자 검색에서 바로 빠진다")
     @Test
     fun postponedIssueDisappearsAtOnce() {
         // given
@@ -146,7 +146,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         assertEquals(emptyList<String>(), after)
     }
 
-    @DisplayName("S10 색인에 남았어도 없는 글과 없는 학교와 아카이브에 넣지 않은 글은 두 검색 모두에 나오지 않는다")
+    @DisplayName("색인에 남았어도 없는 글과 없는 학교와 아카이브에 넣지 않은 글은 두 검색 모두에 나오지 않는다")
     @Test
     fun dropsHitsMissingFromDatabase() {
         // given
@@ -161,7 +161,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(expected, expected), listOf(visitor, admin))
     }
 
-    @DisplayName("S7 S11 S12 결과에는 정해진 항목만 있고 회원 전용 글은 표시와 함께 나오며 글은 주소를 학교는 번호를 담는다")
+    @DisplayName("결과에는 정해진 항목만 있고 회원 전용 글은 표시와 함께 나오며 글은 주소를 학교는 번호를 담는다")
     @Test
     fun itemCarriesLinkAndMembersOnly() {
         // given
@@ -181,7 +181,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         assertEquals(true, second.path("issueSlug").isNull && second.path("articleSlug").isNull)
     }
 
-    @DisplayName("S12 글 주소를 고친 뒤에는 색인을 건드리지 않아도 결과가 새 주소를 담는다")
+    @DisplayName("글 주소를 고친 뒤에는 색인을 건드리지 않아도 결과가 새 주소를 담는다")
     @Test
     fun itemFollowsRenamedSlug() {
         // given
@@ -209,7 +209,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf("ARTICLE-${today.id}:true"), visitor)
     }
 
-    @DisplayName("S1 공백뿐인 검색어와 없는 검색어는 400 ARCHIVE_SEARCH_QUERY_INVALID 이다")
+    @DisplayName("공백뿐인 검색어와 없는 검색어는 400 ARCHIVE_SEARCH_QUERY_INVALID 이다")
     @Test
     fun rejectsBlankQueryOverHttp() {
         // given
@@ -225,7 +225,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         verify(exactly = 0) { archiveSearchIndexPort.search(any(), any()) }
     }
 
-    @DisplayName("S16 REST 와 GraphQL 검색은 group 과 subMenu 를 검색 엔진에 넘긴다")
+    @DisplayName("REST 와 GraphQL 검색은 group 과 subMenu 를 검색 엔진에 넘긴다")
     @Test
     fun passesClassificationOverHttp() {
         // given
@@ -247,7 +247,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         verify(exactly = 4) { archiveSearchIndexPort.search(any(), any(), TRAVEL_MUST_EAT) }
     }
 
-    @DisplayName("S17 모르는 묶음과 묶음 없는 하위 메뉴와 다른 묶음의 하위 메뉴는 400 ARCHIVE_CLASSIFICATION_INVALID 이다")
+    @DisplayName("모르는 묶음과 묶음 없는 하위 메뉴와 다른 묶음의 하위 메뉴는 400 ARCHIVE_CLASSIFICATION_INVALID 이다")
     @Test
     fun rejectsUnknownClassification() {
         // given
@@ -275,7 +275,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         verify(exactly = 0) { archiveSearchIndexPort.search(any(), any(), any()) }
     }
 
-    @DisplayName("S18 REST 와 GraphQL 검색은 targetType 을 검색 엔진에 넘긴다")
+    @DisplayName("REST 와 GraphQL 검색은 targetType 을 검색 엔진에 넘긴다")
     @Test
     fun passesTargetTypeOverHttp() {
         // given
@@ -296,7 +296,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         verify(exactly = 4) { archiveSearchIndexPort.search(any(), any(), glow, ArchiveTargetType.SCHOOL) }
     }
 
-    @DisplayName("S19 ARTICLE 과 SCHOOL 이 아닌 targetType 은 400 ARCHIVE_SEARCH_TARGET_TYPE_INVALID 이다")
+    @DisplayName("ARTICLE 과 SCHOOL 이 아닌 targetType 은 400 ARCHIVE_SEARCH_TARGET_TYPE_INVALID 이다")
     @Test
     fun rejectsUnknownTargetType() {
         // given
@@ -321,7 +321,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         verify(exactly = 0) { archiveSearchIndexPort.search(any(), any(), any(), any()) }
     }
 
-    @DisplayName("S17 빈 값과 앞뒤 공백과 대문자와 학교 목록 하위 메뉴는 400 ARCHIVE_CLASSIFICATION_INVALID 이다")
+    @DisplayName("빈 값과 앞뒤 공백과 대문자와 학교 목록 하위 메뉴는 400 ARCHIVE_CLASSIFICATION_INVALID 이다")
     @Test
     fun rejectsInexactClassification() {
         // given
@@ -352,7 +352,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         verify(exactly = 0) { archiveSearchIndexPort.search(any(), any(), any()) }
     }
 
-    @DisplayName("S4 검색 엔진에 닿지 못하면 503 ARCHIVE_SEARCH_FAILED 이다")
+    @DisplayName("검색 엔진에 닿지 못하면 503 ARCHIVE_SEARCH_FAILED 이다")
     @Test
     fun reportsEngineFailureOverHttp() {
         // given
@@ -365,7 +365,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         assertEquals(UNAVAILABLE to "ARCHIVE_SEARCH_FAILED", answer.first to answer.second.path("errorCode").asString())
     }
 
-    @DisplayName("S13 방문자 검색은 로그인 없이 되고 관리자 검색과 다시 만들기는 로그인이 없으면 401 일반 회원이면 403 이다")
+    @DisplayName("방문자 검색은 로그인 없이 되고 관리자 검색과 다시 만들기는 로그인이 없으면 401 일반 회원이면 403 이다")
     @Test
     fun restAuthorization() {
         // given
@@ -384,7 +384,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         verify(exactly = 0) { archiveSearchIndexPort.index(any(), any()) }
     }
 
-    @DisplayName("S13 GraphQL 방문자 검색은 로그인 없이 되고 관리자 검색과 다시 만들기는 UNAUTHORIZED 와 FORBIDDEN 이다")
+    @DisplayName("GraphQL 방문자 검색은 로그인 없이 되고 관리자 검색과 다시 만들기는 UNAUTHORIZED 와 FORBIDDEN 이다")
     @Test
     fun graphqlAuthorization() {
         // given
@@ -430,7 +430,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, jdbcTemplate.queryForObject(AUDIT_COUNT, Int::class.java, adminId))
     }
 
-    @DisplayName("S15 색인 처리기의 실패한 변경을 다시 처리하면 DB 트랜잭션 밖에서 색인하고 다시 처리한 시각을 남긴다")
+    @DisplayName("색인 처리기의 실패한 변경을 다시 처리하면 DB 트랜잭션 밖에서 색인하고 다시 처리한 시각을 남긴다")
     @Test
     fun reprocessIndexesOutsideTransaction() {
         // given
@@ -450,7 +450,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, jdbcTemplate.queryForObject(REPROCESSED_COUNT, Int::class.java, deadLetterId))
     }
 
-    @DisplayName("S15 다시 처리 중 검색 엔진이 실패하면 409 ARCHIVE_DEAD_LETTER_REPROCESS_FAILED 이고 안 됨으로 남는다")
+    @DisplayName("다시 처리 중 검색 엔진이 실패하면 409 ARCHIVE_DEAD_LETTER_REPROCESS_FAILED 이고 안 됨으로 남는다")
     @Test
     fun reprocessKeepsPendingWhenEngineFails() {
         // given
@@ -466,7 +466,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, jdbcTemplate.queryForObject(REPROCESSED_COUNT, Int::class.java, deadLetterId))
     }
 
-    @DisplayName("S15 이미 다시 처리한 색인 실패 건을 또 다시 처리하면 409 이고 색인을 다시 부르지 않는다")
+    @DisplayName("이미 다시 처리한 색인 실패 건을 또 다시 처리하면 409 이고 색인을 다시 부르지 않는다")
     @Test
     fun reprocessTwiceIndexesOnce() {
         // given

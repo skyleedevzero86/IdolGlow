@@ -146,7 +146,7 @@ class TossBillingSubscriptionTest {
         assertEquals(TossBillingSubscriptionStatus.ACTIVE, subscription.status)
     }
 
-    @DisplayName("S11 해지 예약하면 요청 시각을 남기고 철회해도 지우지 않는다")
+    @DisplayName("해지 예약하면 요청 시각을 남기고 철회해도 지우지 않는다")
     @Test
     fun scheduleCancelRecordsRequestAndWithdrawKeepsIt() {
         // given
@@ -162,7 +162,7 @@ class TossBillingSubscriptionTest {
         assertEquals(requestedAt, subscription.cancelRequestedAt)
     }
 
-    @DisplayName("S11 이용 중 구독을 바로 해지하면 그 시각을 요청 시각으로 남긴다")
+    @DisplayName("이용 중 구독을 바로 해지하면 그 시각을 요청 시각으로 남긴다")
     @Test
     fun cancelImmediatelyRecordsRequest() {
         // given
@@ -176,7 +176,7 @@ class TossBillingSubscriptionTest {
         assertEquals(canceledAt, subscription.cancelRequestedAt)
     }
 
-    @DisplayName("S11 해지 예약 중인 구독이 바로 해지되면 처음 요청 시각을 그대로 둔다")
+    @DisplayName("해지 예약 중인 구독이 바로 해지되면 처음 요청 시각을 그대로 둔다")
     @Test
     fun cancelImmediatelyKeepsScheduledRequest() {
         // given

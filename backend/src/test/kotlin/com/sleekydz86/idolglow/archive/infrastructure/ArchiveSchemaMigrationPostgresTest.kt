@@ -15,7 +15,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer
 class ArchiveSchemaMigrationPostgresTest : PostgresIntegrationTest() {
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
 
-    @DisplayName("T9 ps 마이그레이션으로 만든 아카이브 표의 열 이름·종류·길이·빈 값 허용이 엔티티로 만든 표와 같다")
+    @DisplayName("ps 마이그레이션으로 만든 아카이브 표의 열 이름·종류·길이·빈 값 허용이 엔티티로 만든 표와 같다")
     @Test
     fun migratedColumnsMatchEntityColumns() {
         // given
@@ -43,7 +43,7 @@ class ArchiveSchemaMigrationPostgresTest : PostgresIntegrationTest() {
         }
     }
 
-    @DisplayName("T14 ps 마이그레이션의 아카이브 표 유일 제약이 엔티티와 같고 엔티티의 색인이 모두 있다")
+    @DisplayName("ps 마이그레이션의 아카이브 표 유일 제약이 엔티티와 같고 엔티티의 색인이 모두 있다")
     @Test
     fun migratedIndexesCoverEntityIndexes() {
         // given
@@ -75,7 +75,7 @@ class ArchiveSchemaMigrationPostgresTest : PostgresIntegrationTest() {
         }
     }
 
-    @DisplayName("S2 S3 S5 K3 ps 마이그레이션의 아카이브 검사 제약은 규칙의 경계 값은 받고 바로 바깥 값은 막는다")
+    @DisplayName("ps 마이그레이션의 아카이브 검사 제약은 규칙의 경계 값은 받고 바로 바깥 값은 막는다")
     @Test
     fun migratedChecksFollowRuleBounds() {
         // given

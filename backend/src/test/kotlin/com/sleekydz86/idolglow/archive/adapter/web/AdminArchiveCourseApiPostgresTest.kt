@@ -90,7 +90,7 @@ class AdminArchiveCourseApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(1L), versions())
     }
 
-    @DisplayName("K1 추천 강좌로 분류하지 않은 글에는 400 ARCHIVE_COURSE_NOT_ALLOWED 로 넣지 못한다")
+    @DisplayName("추천 강좌로 분류하지 않은 글에는 400 ARCHIVE_COURSE_NOT_ALLOWED 로 넣지 못한다")
     @Test
     fun rejectsArticleThatIsNotCourse() {
         // given
@@ -112,7 +112,7 @@ class AdminArchiveCourseApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(1L), versions())
     }
 
-    @DisplayName("K2 V2 같은 글에 다시 넣으면 줄은 하나이고 둘째 값이 남으며 바뀔 때마다 글의 변경 기록이 하나씩 는다")
+    @DisplayName("같은 글에 다시 넣으면 줄은 하나이고 둘째 값이 남으며 바뀔 때마다 글의 변경 기록이 하나씩 는다")
     @Test
     fun putTwiceKeepsOneRowAndRecordsChanges() {
         // given
@@ -158,7 +158,7 @@ class AdminArchiveCourseApiPostgresTest : PostgresIntegrationTest() {
         )
     }
 
-    @DisplayName("K12 강좌 상세만 지우는 것은 관리자만 할 수 있고 지우면 분류는 남고 글의 변경 기록이 하나 는다")
+    @DisplayName("강좌 상세만 지우는 것은 관리자만 할 수 있고 지우면 분류는 남고 글의 변경 기록이 하나 는다")
     @Test
     fun removesOnlyCourse() {
         // given
@@ -188,7 +188,7 @@ class AdminArchiveCourseApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(1L, 2L, 3L), versions())
     }
 
-    @DisplayName("K12 강좌 상세가 없는 글에서 지우면 404 ARCHIVE_COURSE_NOT_FOUND 이고 변경 기록이 늘지 않는다")
+    @DisplayName("강좌 상세가 없는 글에서 지우면 404 ARCHIVE_COURSE_NOT_FOUND 이고 변경 기록이 늘지 않는다")
     @Test
     fun removingMissingCourseChangesNothing() {
         // given
@@ -206,7 +206,7 @@ class AdminArchiveCourseApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(1L, 2L, 3L), versions())
     }
 
-    @DisplayName("K3 K4 K5 한계 값까지는 자르지 않고 받는다")
+    @DisplayName("한계 값까지는 자르지 않고 받는다")
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = ["가", "😀", "あ", "中", "İ"])
     fun acceptsValuesAtLimits(unit: String) {
@@ -239,7 +239,7 @@ class AdminArchiveCourseApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(line, stored("capacity"))
     }
 
-    @DisplayName("K3 K4 K5 K6 한 칸만 어겨도 400 ARCHIVE_COURSE_INVALID 이고 아무것도 남기지 않는다")
+    @DisplayName("한 칸만 어겨도 400 ARCHIVE_COURSE_INVALID 이고 아무것도 남기지 않는다")
     @ParameterizedTest(name = "{0}")
     @ValueSource(
         strings = [
@@ -265,7 +265,7 @@ class AdminArchiveCourseApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(1L), versions())
     }
 
-    @DisplayName("C4 K7 하위 메뉴를 다른 값으로 바꾸거나 글을 지우면 강좌 상세도 지워진다")
+    @DisplayName("하위 메뉴를 다른 값으로 바꾸거나 글을 지우면 강좌 상세도 지워진다")
     @Test
     fun removesCourseWhenSubMenuChangesOrArticleIsDeleted() {
         // given
@@ -288,7 +288,7 @@ class AdminArchiveCourseApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, rowCount())
     }
 
-    @DisplayName("B7 소개는 맨 앞과 맨 뒤 공백을 빼고 저장하며 공백만 다른 요청은 변경으로 기록하지 않는다")
+    @DisplayName("소개는 맨 앞과 맨 뒤 공백을 빼고 저장하며 공백만 다른 요청은 변경으로 기록하지 않는다")
     @Test
     fun trimsIntro() {
         // given
@@ -307,7 +307,7 @@ class AdminArchiveCourseApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(1L, 2L), versions())
     }
 
-    @DisplayName("K11 회원 전용만 바꾸면 강좌 상세가 남고 아카이브에서 빼면 지워진다")
+    @DisplayName("회원 전용만 바꾸면 강좌 상세가 남고 아카이브에서 빼면 지워진다")
     @Test
     fun keepsCourseUntilArticleLeavesArchive() {
         // given
@@ -324,7 +324,7 @@ class AdminArchiveCourseApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, rowCount())
     }
 
-    @DisplayName("K11 하위 메뉴는 그대로 두고 글의 제목·요약·본문만 고치면 강좌 상세가 그대로 남는다")
+    @DisplayName("하위 메뉴는 그대로 두고 글의 제목·요약·본문만 고치면 강좌 상세가 그대로 남는다")
     @Test
     fun keepsCourseWhenOnlyArticleTextChanges() {
         // given
@@ -348,7 +348,7 @@ class AdminArchiveCourseApiPostgresTest : PostgresIntegrationTest() {
         assertEquals("${fixture.token} 제목만 고친 글", storedTitle())
     }
 
-    @DisplayName("K7 호를 지우면 그 호의 글에 붙은 강좌 상세도 지워진다")
+    @DisplayName("호를 지우면 그 호의 글에 붙은 강좌 상세도 지워진다")
     @Test
     fun removesCourseWhenIssueIsDeleted() {
         // given

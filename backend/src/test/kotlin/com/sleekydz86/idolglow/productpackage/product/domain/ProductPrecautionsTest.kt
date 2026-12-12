@@ -10,7 +10,7 @@ import org.junit.jupiter.params.provider.ValueSource
 
 @DisplayName("상품 주의사항 규칙")
 class ProductPrecautionsTest {
-    @DisplayName("P-3 코드 포인트 2000자는 받는다")
+    @DisplayName("코드 포인트 2000자는 받는다")
     @ParameterizedTest
     @ValueSource(strings = ["가", "😀", "カ", "色"])
     fun acceptsMaxLength(unit: String) {
@@ -24,7 +24,7 @@ class ProductPrecautionsTest {
         assertEquals(text, precautions?.text)
     }
 
-    @DisplayName("P-3 코드 포인트 2001자는 거절한다")
+    @DisplayName("코드 포인트 2001자는 거절한다")
     @ParameterizedTest
     @ValueSource(strings = ["가", "😀", "カ", "色"])
     fun rejectsOverMaxLength(unit: String) {
@@ -39,7 +39,7 @@ class ProductPrecautionsTest {
     }
 
     @Test
-    @DisplayName("P-2·P-3 앞뒤 공백은 지운 뒤 길이를 센다")
+    @DisplayName("앞뒤 공백은 지운 뒤 길이를 센다")
     fun trimsBeforeCounting() {
         // given
         val raw = "  \n" + "가".repeat(ProductPrecautions.MAX_LENGTH) + "\n "
@@ -52,7 +52,7 @@ class ProductPrecautionsTest {
     }
 
     @Test
-    @DisplayName("P-4 안쪽 줄 바꿈은 그대로 둔다")
+    @DisplayName("안쪽 줄 바꿈은 그대로 둔다")
     fun keepsInnerLineBreaks() {
         // given
         val raw = "  첫 줄\n\n둘째 줄  "
@@ -64,7 +64,7 @@ class ProductPrecautionsTest {
         assertEquals("첫 줄\n\n둘째 줄", precautions?.text)
     }
 
-    @DisplayName("P-2 비었거나 공백만 있으면 주의사항 없음이다")
+    @DisplayName("비었거나 공백만 있으면 주의사항 없음이다")
     @ParameterizedTest
     @ValueSource(strings = ["", " ", "\n\t", " ", "  \n "])
     fun blankBecomesNull(raw: String) {
@@ -80,7 +80,7 @@ class ProductPrecautionsTest {
     }
 
     @Test
-    @DisplayName("P-8 null 이면 주의사항을 지운다")
+    @DisplayName("null 이면 주의사항을 지운다")
     fun nullClears() {
         // given
         val product = Product(name = "상품", description = "설명")

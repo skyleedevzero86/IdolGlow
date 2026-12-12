@@ -10,7 +10,7 @@ import java.time.LocalDateTime
 class SurveyAutoPickCandidateTest {
     private val chargeAt = LocalDateTime.of(2026, 12, 1, 10, 10)
 
-    @DisplayName("D13 결제 예정 1초 전에는 건너뛸 수 있고 결제 예정 시각에는 건너뛸 수 없다")
+    @DisplayName("결제 예정 1초 전에는 건너뛸 수 있고 결제 예정 시각에는 건너뛸 수 없다")
     @Test
     fun skipBeforeChargeOnly() {
         // given
@@ -29,7 +29,7 @@ class SurveyAutoPickCandidateTest {
         assertThat(onTime.status).isEqualTo(SurveyAutoPickStatus.SCHEDULED)
     }
 
-    @DisplayName("D12 건너뛴 후보는 결제를 시작할 수 없다")
+    @DisplayName("건너뛴 후보는 결제를 시작할 수 없다")
     @Test
     fun skippedCannotProcess() {
         // given
@@ -44,7 +44,7 @@ class SurveyAutoPickCandidateTest {
         assertThat(candidate.status).isEqualTo(SurveyAutoPickStatus.SKIPPED)
     }
 
-    @DisplayName("D12 예정 후보는 바로 예약 완료가 될 수 없고 결제 중을 거쳐야 한다")
+    @DisplayName("예정 후보는 바로 예약 완료가 될 수 없고 결제 중을 거쳐야 한다")
     @Test
     fun bookRequiresProcessing() {
         // given
@@ -61,7 +61,7 @@ class SurveyAutoPickCandidateTest {
         assertThat(candidate.reservationId).isEqualTo(10L)
     }
 
-    @DisplayName("D12 예약 완료된 후보는 실패로 바뀌지 않는다")
+    @DisplayName("예약 완료된 후보는 실패로 바뀌지 않는다")
     @Test
     fun bookedCannotFail() {
         // given

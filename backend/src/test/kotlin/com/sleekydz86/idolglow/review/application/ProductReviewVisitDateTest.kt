@@ -47,7 +47,7 @@ class ProductReviewVisitDateTest {
             mockk(relaxed = true),
         )
 
-    @DisplayName("한국 시간 새벽 3시 30분에 어제 방문한 예약의 리뷰를 받는다 (R17)")
+    @DisplayName("한국 시간 새벽 3시 30분에 어제 방문한 예약의 리뷰를 받는다")
     @Test
     fun acceptsVisitOnTheDayBeforeToday() {
         // given
@@ -63,7 +63,7 @@ class ProductReviewVisitDateTest {
         verify(exactly = 1) { productAggregateCounter.changeReviewAggregate(PRODUCT_ID, 1L, 4L) }
     }
 
-    @DisplayName("한국 날짜로 오늘 방문하는 예약의 리뷰는 거절하고 저장하지 않는다 (R17)")
+    @DisplayName("한국 날짜로 오늘 방문하는 예약의 리뷰는 거절하고 저장하지 않는다")
     @Test
     fun rejectsVisitOnToday() {
         // given
@@ -81,7 +81,7 @@ class ProductReviewVisitDateTest {
         verify(exactly = 0) { productAggregateCounter.changeReviewAggregate(any(), any(), any()) }
     }
 
-    @DisplayName("R27 이미 리뷰가 달린 예약으로 쓰면 PRODUCT_REVIEW_RESERVATION_ALREADY_USED 로 거절하고 저장하지 않는다")
+    @DisplayName("이미 리뷰가 달린 예약으로 쓰면 PRODUCT_REVIEW_RESERVATION_ALREADY_USED 로 거절하고 저장하지 않는다")
     @Test
     fun rejectsReservationAlreadyReviewed() {
         // given

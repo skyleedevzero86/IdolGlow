@@ -112,7 +112,7 @@ class ArchiveArticleConcurrentChangePostgresTest : PostgresIntegrationTest() {
         assertEquals(ROUNDS % 2 == 1, storedMembersOnly())
     }
 
-    @DisplayName("K2 같은 글에 첫 강좌 상세 두 건이 동시에 와도 둘 다 200 이고 줄은 하나이며 나중 것은 고친 것으로 버전을 받는다")
+    @DisplayName("같은 글에 첫 강좌 상세 두 건이 동시에 와도 둘 다 200 이고 줄은 하나이며 나중 것은 고친 것으로 버전을 받는다")
     @Test
     fun concurrentFirstCoursesBothApply() {
         // given

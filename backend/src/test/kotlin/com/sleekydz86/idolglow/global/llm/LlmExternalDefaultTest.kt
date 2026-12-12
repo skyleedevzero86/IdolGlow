@@ -13,7 +13,7 @@ import org.springframework.core.io.FileSystemResource
 @DisplayName("외부 AI 호출 기본값")
 class LlmExternalDefaultTest {
     @Test
-    @DisplayName("AC4 설정이 없으면 코드 기본값은 외부 호출 꺼짐이다")
+    @DisplayName("설정이 없으면 코드 기본값은 외부 호출 꺼짐이다")
     fun codeDefaultIsOff() {
         // given
         val props = LlmGatewayProperties()
@@ -26,7 +26,7 @@ class LlmExternalDefaultTest {
     }
 
     @Test
-    @DisplayName("AC4 환경 변수가 없으면 기본 application.yml 은 외부 호출 꺼짐으로 읽힌다")
+    @DisplayName("환경 변수가 없으면 기본 application.yml 은 외부 호출 꺼짐으로 읽힌다")
     fun baseYamlDefaultIsOff() {
         // given
         val sources = MutablePropertySources()

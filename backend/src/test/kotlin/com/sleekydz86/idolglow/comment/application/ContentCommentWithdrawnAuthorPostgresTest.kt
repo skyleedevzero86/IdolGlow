@@ -30,7 +30,7 @@ class ContentCommentWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
 
-    @DisplayName("H1 탈퇴 회원의 댓글은 목록과 개수에서 빠지고 다른 회원의 댓글은 남는다")
+    @DisplayName("탈퇴 회원의 댓글은 목록과 개수에서 빠지고 다른 회원의 댓글은 남는다")
     @Test
     fun withdrawnAuthorsRootIsHidden() {
         // given
@@ -49,7 +49,7 @@ class ContentCommentWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(1L, page.totalElements)
     }
 
-    @DisplayName("H4 탈퇴 회원의 댓글에 달린 다른 회원의 답글도 함께 빠진다")
+    @DisplayName("탈퇴 회원의 댓글에 달린 다른 회원의 답글도 함께 빠진다")
     @Test
     fun repliesUnderWithdrawnRootAreHidden() {
         // given
@@ -68,7 +68,7 @@ class ContentCommentWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(0L, page.totalElements)
     }
 
-    @DisplayName("H4 탈퇴 회원의 답글과 그 아래 답글만 빠지고 같은 댓글의 다른 답글은 남는다")
+    @DisplayName("탈퇴 회원의 답글과 그 아래 답글만 빠지고 같은 댓글의 다른 답글은 남는다")
     @Test
     fun withdrawnReplyAndItsDescendantsAreHidden() {
         // given
@@ -91,7 +91,7 @@ class ContentCommentWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(1L, page.totalElements)
     }
 
-    @DisplayName("H3 지워진 댓글에 탈퇴 회원의 답글만 남았으면 목록과 개수에서 빠진다")
+    @DisplayName("지워진 댓글에 탈퇴 회원의 답글만 남았으면 목록과 개수에서 빠진다")
     @Test
     fun deletedRootWithOnlyWithdrawnReplyIsHidden() {
         // given
@@ -113,7 +113,7 @@ class ContentCommentWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(emptyList<ContentCommentResult>(), after.items)
     }
 
-    @DisplayName("H8 정지 회원의 댓글은 가리지 않는다")
+    @DisplayName("정지 회원의 댓글은 가리지 않는다")
     @Test
     fun suspendedAuthorsCommentStays() {
         // given
@@ -130,7 +130,7 @@ class ContentCommentWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(1L, page.totalElements)
     }
 
-    @DisplayName("H7 탈퇴 회원을 사용으로 되돌리면 댓글과 답글이 다시 보인다")
+    @DisplayName("탈퇴 회원을 사용으로 되돌리면 댓글과 답글이 다시 보인다")
     @Test
     fun commentsReturnWhenMemberIsRestored() {
         // given
@@ -152,7 +152,7 @@ class ContentCommentWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(1L, page.totalElements)
     }
 
-    @DisplayName("V16 내 댓글 목록에서 탈퇴 회원인 부모 댓글의 내용은 지워진 댓글 문구로 바뀌고 되돌리면 다시 나온다")
+    @DisplayName("내 댓글 목록에서 탈퇴 회원인 부모 댓글의 내용은 지워진 댓글 문구로 바뀌고 되돌리면 다시 나온다")
     @Test
     fun myReviewsHideWithdrawnParentExcerpt() {
         // given

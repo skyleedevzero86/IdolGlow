@@ -51,7 +51,7 @@ class ProductCapacityAdminApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("C12 허용 인원 5 로 등록하면 칸마다 5, 1인 최대는 비워서 4 가 된다")
+    @DisplayName("허용 인원 5 로 등록하면 칸마다 5, 1인 최대는 비워서 4 가 된다")
     fun createSetsCapacityOnSlots() {
         // given
         val admin = admin()
@@ -65,7 +65,7 @@ class ProductCapacityAdminApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("C17 허용 인원을 비워 등록하면 지금처럼 허용 1·1인 최대 1 이다")
+    @DisplayName("허용 인원을 비워 등록하면 지금처럼 허용 1·1인 최대 1 이다")
     fun createWithoutCapacityKeepsSingle() {
         // given
         val admin = admin()
@@ -97,7 +97,7 @@ class ProductCapacityAdminApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("C12 허용 인원 5 상품의 체험 범위를 넓히면 허용 인원을 다시 보내지 않아도 새 칸이 5 다")
+    @DisplayName("허용 인원 5 상품의 체험 범위를 넓히면 허용 인원을 다시 보내지 않아도 새 칸이 5 다")
     fun widenedRangeSlotsInheritCapacity() {
         // given
         val admin = admin()
@@ -113,7 +113,7 @@ class ProductCapacityAdminApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("C13 칸에 3명이 잡혀 있으면 허용 인원을 2 로 줄일 수 없고 아무것도 바뀌지 않는다")
+    @DisplayName("칸에 3명이 잡혀 있으면 허용 인원을 2 로 줄일 수 없고 아무것도 바뀌지 않는다")
     fun updateBelowOccupiedIsRejected() {
         // given
         val admin = admin()
@@ -130,7 +130,7 @@ class ProductCapacityAdminApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("C2 1인 최대가 허용 인원보다 크거나 허용 인원이 10000 을 넘으면 400 이고 상품이 생기지 않는다")
+    @DisplayName("1인 최대가 허용 인원보다 크거나 허용 인원이 10000 을 넘으면 400 이고 상품이 생기지 않는다")
     fun invalidValuesAreRejected() {
         // given
         val admin = admin()

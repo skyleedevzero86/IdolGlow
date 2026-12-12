@@ -11,7 +11,7 @@ import java.sql.DriverManager
 @DisplayName("시간 칸 찜 마이그레이션")
 class SlotWishMigrationTest {
     @Test
-    @DisplayName("W4·W7 postgres 마이그레이션이 slot_wishes 를 만들고 같은 회원·칸 고유 제약과 칸 삭제 연쇄를 건다")
+    @DisplayName("postgres 마이그레이션이 slot_wishes 를 만들고 같은 회원·칸 고유 제약과 칸 삭제 연쇄를 건다")
     fun postgresMigrationCreatesSlotWishes() {
         // given
         PostgreSQLContainer("postgres:17-alpine").use { container ->

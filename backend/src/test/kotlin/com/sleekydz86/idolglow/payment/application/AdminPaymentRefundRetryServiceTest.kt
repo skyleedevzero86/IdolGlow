@@ -16,7 +16,7 @@ class AdminPaymentRefundRetryServiceTest {
     private val adminCancelAuditRecorder = mockk<AdminCancelAuditRecorder>(relaxed = true)
     private val service = AdminPaymentRefundRetryService(paymentRefundService, adminCancelAuditRecorder)
 
-    @DisplayName("K4 재시도가 끝나면 그 환불로 재시도 기록을 한 번 남기고 같은 환불을 돌려준다")
+    @DisplayName("재시도가 끝나면 그 환불로 재시도 기록을 한 번 남기고 같은 환불을 돌려준다")
     @Test
     fun recordsRetryAfterSuccess() {
         // given
@@ -32,7 +32,7 @@ class AdminPaymentRefundRetryServiceTest {
         verify(exactly = 0) { adminCancelAuditRecorder.recordRefundRetryFailed(any(), any()) }
     }
 
-    @DisplayName("K5 재시도할 환불 이력이 없어 거절되면 실패 기록을 남기고 같은 예외를 다시 던진다")
+    @DisplayName("재시도할 환불 이력이 없어 거절되면 실패 기록을 남기고 같은 예외를 다시 던진다")
     @Test
     fun recordsFailureAndRethrowsIllegalState() {
         // given
@@ -45,7 +45,7 @@ class AdminPaymentRefundRetryServiceTest {
         verify(exactly = 0) { adminCancelAuditRecorder.recordRefundRetry(any(), any()) }
     }
 
-    @DisplayName("K5 결제 키가 없어 거절되면 실패 기록을 남기고 같은 예외를 다시 던진다")
+    @DisplayName("결제 키가 없어 거절되면 실패 기록을 남기고 같은 예외를 다시 던진다")
     @Test
     fun recordsFailureAndRethrowsIllegalArgument() {
         // given
@@ -58,7 +58,7 @@ class AdminPaymentRefundRetryServiceTest {
         verify(exactly = 0) { adminCancelAuditRecorder.recordRefundRetry(any(), any()) }
     }
 
-    @DisplayName("K5 DB 오류처럼 거절이 아닌 예외는 기록하지 않고 같은 예외를 그대로 올린다")
+    @DisplayName("DB 오류처럼 거절이 아닌 예외는 기록하지 않고 같은 예외를 그대로 올린다")
     @Test
     fun rethrowsOtherErrorsWithoutAudit() {
         // given

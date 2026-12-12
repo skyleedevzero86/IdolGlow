@@ -25,7 +25,7 @@ class ProductQnaPersistenceMysqlTest : MysqlIntegrationTest() {
 
     @Autowired private lateinit var userJpaRepository: UserJpaRepository
 
-    @DisplayName("Q-4·Q-8 코드 포인트 500자 질문과 1000자 답변을 MySQL 에 저장하고 다시 읽으면 같다")
+    @DisplayName("코드 포인트 500자 질문과 1000자 답변을 MySQL 에 저장하고 다시 읽으면 같다")
     @ParameterizedTest
     @ValueSource(strings = ["가", "😀", "カ", "色"])
     fun storesLongTextAsIs(unit: String) {
@@ -47,7 +47,7 @@ class ProductQnaPersistenceMysqlTest : MysqlIntegrationTest() {
         assertEquals(true, row?.qna?.secret)
     }
 
-    @DisplayName("Q11·Q13 MySQL 에서도 대기 질문 검색은 영문 대소문자를 무시하고 %와 _ 를 글자 그대로 찾으며 일본어·중국어도 찾는다")
+    @DisplayName("MySQL 에서도 대기 질문 검색은 영문 대소문자를 무시하고 %와 _ 를 글자 그대로 찾으며 일본어·중국어도 찾는다")
     @Test
     fun searchesPendingOnMysql() {
         // given

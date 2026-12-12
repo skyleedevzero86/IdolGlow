@@ -30,7 +30,7 @@ class BlockedAccountLeftoverTokenMysqlTest : MysqlIntegrationTest() {
 
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
 
-    @DisplayName("T1 탈퇴한 계정의 예약 생성은 ACCOUNT_WITHDRAWN 으로 거절되고 예약이 생기지 않는다")
+    @DisplayName("탈퇴한 계정의 예약 생성은 ACCOUNT_WITHDRAWN 으로 거절되고 예약이 생기지 않는다")
     @Test
     fun withdrawnAccountCannotReserve() {
         // given
@@ -46,7 +46,7 @@ class BlockedAccountLeftoverTokenMysqlTest : MysqlIntegrationTest() {
         assertEquals(0, count("select count(*) from reservations where reservation_slot_id = ?", slot.slotId))
     }
 
-    @DisplayName("T4 탈퇴한 뒤 자기 리뷰를 지우려 하면 거절되고 리뷰 수와 별점 합계가 한 번 더 줄지 않는다")
+    @DisplayName("탈퇴한 뒤 자기 리뷰를 지우려 하면 거절되고 리뷰 수와 별점 합계가 한 번 더 줄지 않는다")
     @Test
     fun withdrawnAuthorCannotDeleteReview() {
         // given

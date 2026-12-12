@@ -32,7 +32,7 @@ class AccountLoginGuardTest {
     private fun userIn(status: UserAccountStatus) =
         User(id = 3L, email = "b@test.com", nickname = Nickname.of("blocked"), accountStatus = status)
 
-    @DisplayName("L3·N2 막힌 상태 회원의 로그인 연장은 상태별 오류로 거절하고 토큰을 만들지 않는다")
+    @DisplayName("막힌 상태 회원의 로그인 연장은 상태별 오류로 거절하고 토큰을 만들지 않는다")
     @ParameterizedTest(name = "{0} → {1}")
     @CsvSource(
         "WITHDRAWN,ACCOUNT_WITHDRAWN",
@@ -58,7 +58,7 @@ class AccountLoginGuardTest {
         verify(exactly = 0) { jwtProvider.generateToken(any(), any()) }
     }
 
-    @DisplayName("L1·N4 막힌 상태 회원에 이어진 소셜 계정의 로그인은 상태별 오류로 거절하고 토큰을 만들지 않는다")
+    @DisplayName("막힌 상태 회원에 이어진 소셜 계정의 로그인은 상태별 오류로 거절하고 토큰을 만들지 않는다")
     @ParameterizedTest(name = "{0} → {1}")
     @CsvSource(
         "WITHDRAWN,ACCOUNT_WITHDRAWN",
@@ -93,7 +93,7 @@ class AccountLoginGuardTest {
         verify(exactly = 0) { jwtProvider.generateToken(any(), any()) }
     }
 
-    @DisplayName("N4 이어진 소셜 계정이 없어도 이메일이 막힌 회원의 것이면 새 회원을 만들지 않고 거절한다")
+    @DisplayName("이어진 소셜 계정이 없어도 이메일이 막힌 회원의 것이면 새 회원을 만들지 않고 거절한다")
     @ParameterizedTest(name = "{0} → {1}")
     @CsvSource(
         "WITHDRAWN,ACCOUNT_WITHDRAWN",
@@ -122,7 +122,7 @@ class AccountLoginGuardTest {
         verify(exactly = 0) { jwtProvider.generateToken(any(), any()) }
     }
 
-    @DisplayName("N7 승인 대기와 사용 상태는 로그인 검사를 통과한다")
+    @DisplayName("승인 대기와 사용 상태는 로그인 검사를 통과한다")
     @ParameterizedTest
     @EnumSource(value = UserAccountStatus::class, names = ["PENDING", "APPROVED"])
     fun openStatusesPass(status: UserAccountStatus) {

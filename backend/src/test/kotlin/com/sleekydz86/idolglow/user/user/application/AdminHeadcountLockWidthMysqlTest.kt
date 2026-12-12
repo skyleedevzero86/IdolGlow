@@ -29,7 +29,7 @@ class AdminHeadcountLockWidthMysqlTest : MysqlIntegrationTest() {
 
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
 
-    @DisplayName("W12 관리자 행을 잠근 동안에도 일반 회원 행은 바로 고칠 수 있다")
+    @DisplayName("관리자 행을 잠근 동안에도 일반 회원 행은 바로 고칠 수 있다")
     @Test
     fun memberRowStaysWritableWhileAdminsAreLocked() {
         // given

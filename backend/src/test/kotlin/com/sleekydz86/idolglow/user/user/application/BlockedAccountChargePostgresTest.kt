@@ -73,7 +73,7 @@ class BlockedAccountChargePostgresTest : PostgresIntegrationTest() {
             toss("""{"billingKey":"bk-new-${UUID.randomUUID()}","card":{"number":"4330"}}""")
     }
 
-    @DisplayName("L6 일시 정지된 구독이 있는 탈퇴 계정이 카드를 등록해도 토스 카드 발급과 결제 호출이 없다")
+    @DisplayName("일시 정지된 구독이 있는 탈퇴 계정이 카드를 등록해도 토스 카드 발급과 결제 호출이 없다")
     @Test
     fun withdrawnMemberCardRegistrationNeverReachesToss() {
         // given
@@ -95,7 +95,7 @@ class BlockedAccountChargePostgresTest : PostgresIntegrationTest() {
         assertEquals(TossBillingSubscriptionStatus.PAUSED, subscriptionOf(user).status)
     }
 
-    @DisplayName("L8 정지된 계정이 실패 회차를 다시 결제해도 토스 결제 호출이 없고 회차는 실패 그대로다")
+    @DisplayName("정지된 계정이 실패 회차를 다시 결제해도 토스 결제 호출이 없고 회차는 실패 그대로다")
     @Test
     fun suspendedMemberRetryNeverReachesToss() {
         // given
@@ -117,7 +117,7 @@ class BlockedAccountChargePostgresTest : PostgresIntegrationTest() {
         assertEquals(TossBillingChargeStatus.FAILED, charge.status)
     }
 
-    @DisplayName("L9 정지된 계정이 1년권으로 바꿔도 토스 결제 호출이 없고 결제 내역이 생기지 않는다")
+    @DisplayName("정지된 계정이 1년권으로 바꿔도 토스 결제 호출이 없고 결제 내역이 생기지 않는다")
     @Test
     fun suspendedMemberPlanChangeNeverReachesToss() {
         // given
@@ -137,7 +137,7 @@ class BlockedAccountChargePostgresTest : PostgresIntegrationTest() {
         assertEquals(1, subscriptionOf(user).cycleMonths)
     }
 
-    @DisplayName("L10 정지된 계정이 바로 결제해도 토스 결제 호출이 없고 결제 내역이 생기지 않는다")
+    @DisplayName("정지된 계정이 바로 결제해도 토스 결제 호출이 없고 결제 내역이 생기지 않는다")
     @Test
     fun suspendedMemberChargeNowNeverReachesToss() {
         // given
@@ -160,7 +160,7 @@ class BlockedAccountChargePostgresTest : PostgresIntegrationTest() {
         assertEquals(0, chargeRepository.findAllByUserIdOrderByIdDesc(user.id).size)
     }
 
-    @DisplayName("L11 탈퇴 계정이 기본 카드를 바꿔도 기본 카드와 구독 결제 카드가 그대로다")
+    @DisplayName("탈퇴 계정이 기본 카드를 바꿔도 기본 카드와 구독 결제 카드가 그대로다")
     @Test
     fun withdrawnMemberCannotChangeDefaultMethod() {
         // given
@@ -188,7 +188,7 @@ class BlockedAccountChargePostgresTest : PostgresIntegrationTest() {
         assertEquals(current.id, subscriptionOf(user).billingMethod.id)
     }
 
-    @DisplayName("L12 정지된 계정도 카드를 끌 수 있다")
+    @DisplayName("정지된 계정도 카드를 끌 수 있다")
     @Test
     fun suspendedMemberCanDeactivateMethod() {
         // given

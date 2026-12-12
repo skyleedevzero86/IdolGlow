@@ -50,7 +50,7 @@ class WishEverywhereGraphQlPostgresTest : PostgresIntegrationTest() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
-    @DisplayName("K3·결정 7 비로그인이 새 찜 변경을 부르면 오류이고 찜이 생기지 않는다")
+    @DisplayName("비로그인이 새 찜 변경을 부르면 오류이고 찜이 생기지 않는다")
     @Test
     fun anonymousMutationsRejected() {
         // given
@@ -68,7 +68,7 @@ class WishEverywhereGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, count("select count(*) from event_info_wishes where event_key = ?", "KOPIS_PBLPRFR:$contentId"))
     }
 
-    @DisplayName("K3 비로그인이 여러 카드 상태와 내 좋아요를 조회하면 오류이고 데이터를 주지 않는다")
+    @DisplayName("비로그인이 여러 카드 상태와 내 좋아요를 조회하면 오류이고 데이터를 주지 않는다")
     @Test
     fun anonymousQueriesRejected() {
         // when
@@ -80,7 +80,7 @@ class WishEverywhereGraphQlPostgresTest : PostgresIntegrationTest() {
         likes.andExpect(jsonPath("$.errors").exists()).andExpect(jsonPath("$.data.myLikes").doesNotExist())
     }
 
-    @DisplayName("결정 7 회원이 공연·응모 행사를 찜하면 상태·갤러리 결과가 REST 와 같다")
+    @DisplayName("회원이 공연·응모 행사를 찜하면 상태·갤러리 결과가 REST 와 같다")
     @Test
     fun memberResultsMatchRest() {
         // given
@@ -114,7 +114,7 @@ class WishEverywhereGraphQlPostgresTest : PostgresIntegrationTest() {
         rest.andExpect(jsonPath("$.totalElements").value(2))
     }
 
-    @DisplayName("K3 회원의 myLikes 는 REST 내 좋아요와 같은 줄 수다")
+    @DisplayName("회원의 myLikes 는 REST 내 좋아요와 같은 줄 수다")
     @Test
     fun myLikesMatchesRest() {
         // given

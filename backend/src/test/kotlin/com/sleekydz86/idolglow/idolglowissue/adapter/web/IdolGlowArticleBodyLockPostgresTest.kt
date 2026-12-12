@@ -94,7 +94,7 @@ class IdolGlowArticleBodyLockPostgresTest : PostgresIntegrationTest() {
         }
     }
 
-    @DisplayName("AL3 AL4 AL5 로그인하지 않은 방문자는 회원 전용 글의 제목과 요약만 받고 본문·갤러리·인용구는 비어 있다")
+    @DisplayName("로그인하지 않은 방문자는 회원 전용 글의 제목과 요약만 받고 본문·갤러리·인용구는 비어 있다")
     @Test
     fun visitorGetsLockedArticle() {
         // given
@@ -107,7 +107,7 @@ class IdolGlowArticleBodyLockPostgresTest : PostgresIntegrationTest() {
         expectLocked(result)
     }
 
-    @DisplayName("AL3 이용권이 없는 일반 회원은 회원 전용 글의 본문을 받지 못한다")
+    @DisplayName("이용권이 없는 일반 회원은 회원 전용 글의 본문을 받지 못한다")
     @Test
     fun memberWithoutPassGetsLockedArticle() {
         // given
@@ -121,7 +121,7 @@ class IdolGlowArticleBodyLockPostgresTest : PostgresIntegrationTest() {
         expectLocked(result)
     }
 
-    @DisplayName("AL6 이용권이 끝난 회원은 회원 전용 글의 본문을 받지 못한다")
+    @DisplayName("이용권이 끝난 회원은 회원 전용 글의 본문을 받지 못한다")
     @Test
     fun memberWithEndedPassGetsLockedArticle() {
         // given
@@ -135,7 +135,7 @@ class IdolGlowArticleBodyLockPostgresTest : PostgresIntegrationTest() {
         expectLocked(result)
     }
 
-    @DisplayName("AL6 이용권 회원이라도 만료된 토큰으로 부르면 방문자로 보고 본문을 주지 않는다")
+    @DisplayName("이용권 회원이라도 만료된 토큰으로 부르면 방문자로 보고 본문을 주지 않는다")
     @Test
     fun expiredTokenIsTreatedAsVisitor() {
         // given
@@ -149,7 +149,7 @@ class IdolGlowArticleBodyLockPostgresTest : PostgresIntegrationTest() {
         expectLocked(result)
     }
 
-    @DisplayName("AL2 이용권이 살아 있는 회원은 회원 전용 글의 본문·갤러리·인용구를 받는다")
+    @DisplayName("이용권이 살아 있는 회원은 회원 전용 글의 본문·갤러리·인용구를 받는다")
     @Test
     fun activeMemberGetsBody() {
         // given
@@ -163,7 +163,7 @@ class IdolGlowArticleBodyLockPostgresTest : PostgresIntegrationTest() {
         expectOpen(result)
     }
 
-    @DisplayName("AL2 관리자와 운영자는 이용권이 없어도 회원 전용 글의 본문을 받는다")
+    @DisplayName("관리자와 운영자는 이용권이 없어도 회원 전용 글의 본문을 받는다")
     @ParameterizedTest(name = "{0}")
     @EnumSource(value = UserRole::class, names = ["ADMIN", "OPERATOR"])
     fun staffGetsBody(role: UserRole) {
@@ -178,7 +178,7 @@ class IdolGlowArticleBodyLockPostgresTest : PostgresIntegrationTest() {
         expectOpen(result)
     }
 
-    @DisplayName("AL2 승인 담당 역할은 이용권이 없으면 회원 전용 글의 본문을 받지 못한다")
+    @DisplayName("승인 담당 역할은 이용권이 없으면 회원 전용 글의 본문을 받지 못한다")
     @Test
     fun approverWithoutPassGetsLockedArticle() {
         // given
@@ -192,7 +192,7 @@ class IdolGlowArticleBodyLockPostgresTest : PostgresIntegrationTest() {
         expectLocked(result)
     }
 
-    @DisplayName("AL1 AL7 회원 전용 표시가 없는 여행 글은 방문자도 본문을 받고 locked 는 false 다")
+    @DisplayName("회원 전용 표시가 없는 여행 글은 방문자도 본문을 받고 locked 는 false 다")
     @Test
     fun travelArticleWithoutFlagIsOpen() {
         // given
@@ -205,7 +205,7 @@ class IdolGlowArticleBodyLockPostgresTest : PostgresIntegrationTest() {
         expectOpen(result)
     }
 
-    @DisplayName("AL7 아카이브로 분류하지 않은 기사는 방문자도 본문을 받고 locked 는 false 다")
+    @DisplayName("아카이브로 분류하지 않은 기사는 방문자도 본문을 받고 locked 는 false 다")
     @Test
     fun unclassifiedArticleIsOpen() {
         // given

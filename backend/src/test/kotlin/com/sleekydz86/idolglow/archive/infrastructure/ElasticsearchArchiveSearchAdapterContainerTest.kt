@@ -32,7 +32,7 @@ class ElasticsearchArchiveSearchAdapterContainerTest {
             ArchiveSearchProperties(enabled = true, baseUrl = baseUrl, index = indexName),
         )
 
-    @DisplayName("S5 제목과 요약과 태그의 글자로 찾는다")
+    @DisplayName("제목과 요약과 태그의 글자로 찾는다")
     @ParameterizedTest(name = "{0}")
     @CsvSource(
         "성수동, 1",
@@ -61,7 +61,7 @@ class ElasticsearchArchiveSearchAdapterContainerTest {
         assertEquals(listOfNotNull(expectedId.takeIf { it > 0 }), found)
     }
 
-    @DisplayName("S6 늦게 온 낮은 버전은 거절되고 삭제 뒤에 온 낮은 버전의 수정도 글을 되살리지 않는다")
+    @DisplayName("늦게 온 낮은 버전은 거절되고 삭제 뒤에 온 낮은 버전의 수정도 글을 되살리지 않는다")
     @Test
     fun rejectsOlderVersionsAndKeepsDeletion() {
         // given
@@ -79,7 +79,7 @@ class ElasticsearchArchiveSearchAdapterContainerTest {
         assertEquals(listOf("새 제목 강좌"), adapter.search("강좌", 10).map { it.snapshot.title })
     }
 
-    @DisplayName("S14 다시 만들 때 같은 버전은 덮어쓰고 더 높은 버전은 그대로 둔다")
+    @DisplayName("다시 만들 때 같은 버전은 덮어쓰고 더 높은 버전은 그대로 둔다")
     @Test
     fun reindexOverwritesSameVersionOnly() {
         // given
@@ -116,7 +116,7 @@ class ElasticsearchArchiveSearchAdapterContainerTest {
         assertEquals(listOf("ARTICLE-1", "ARTICLE-2"), two)
     }
 
-    @DisplayName("S16 묶음과 하위 메뉴를 주면 그 안에 든 문서만 찾는다")
+    @DisplayName("묶음과 하위 메뉴를 주면 그 안에 든 문서만 찾는다")
     @Test
     fun narrowsByGroupAndSubMenu() {
         // given
@@ -138,7 +138,7 @@ class ElasticsearchArchiveSearchAdapterContainerTest {
         assertEquals(listOf(3L), news)
     }
 
-    @DisplayName("G12 Glow아카이브 묶음으로 좁히면 학교가 함께 나오고 하위 메뉴까지 주면 학교는 빠진다")
+    @DisplayName("Glow아카이브 묶음으로 좁히면 학교가 함께 나오고 하위 메뉴까지 주면 학교는 빠진다")
     @Test
     fun keepsSchoolsInGlowGroup() {
         // given
@@ -157,7 +157,7 @@ class ElasticsearchArchiveSearchAdapterContainerTest {
         assertEquals(listOf("ARTICLE-1"), academy.map { "${it.targetType}-${it.targetId}" })
     }
 
-    @DisplayName("S18 대상 종류를 주면 그 종류의 문서만 찾고 묶음 조건과 함께 걸 수 있다")
+    @DisplayName("대상 종류를 주면 그 종류의 문서만 찾고 묶음 조건과 함께 걸 수 있다")
     @Test
     fun narrowsByTargetType() {
         // given
@@ -182,7 +182,7 @@ class ElasticsearchArchiveSearchAdapterContainerTest {
         assertEquals(emptyList<String>(), travelSchools.map { "${it.targetType}-${it.targetId}" })
     }
 
-    @DisplayName("S7 색인 문서에는 정해진 항목만 있고 본문 항목이 없다")
+    @DisplayName("색인 문서에는 정해진 항목만 있고 본문 항목이 없다")
     @Test
     fun sourceHasNoBody() {
         // given

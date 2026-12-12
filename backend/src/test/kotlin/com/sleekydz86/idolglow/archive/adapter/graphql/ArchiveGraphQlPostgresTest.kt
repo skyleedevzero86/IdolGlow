@@ -73,7 +73,7 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         clean()
     }
 
-    @DisplayName("G1 관리자는 GraphQL 로 학교를 등록하고 고치고 지운다")
+    @DisplayName("관리자는 GraphQL 로 학교를 등록하고 고치고 지운다")
     @Test
     fun adminManagesSchool() {
         // given
@@ -96,7 +96,7 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(emptyList<String>(), storedSchoolNames())
     }
 
-    @DisplayName("G2 날짜 모양이 틀린 학교 등록은 BAD_REQUEST 오류이고 아무것도 저장하지 않는다")
+    @DisplayName("날짜 모양이 틀린 학교 등록은 BAD_REQUEST 오류이고 아무것도 저장하지 않는다")
     @Test
     fun rejectsMalformedSchoolDate() {
         // given
@@ -111,7 +111,7 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(emptyList<String>(), storedSchoolNames())
     }
 
-    @DisplayName("G9 이름이 공백뿐인 학교 등록은 ARCHIVE_SCHOOL_INVALID 이고 저장하지 않는다")
+    @DisplayName("이름이 공백뿐인 학교 등록은 ARCHIVE_SCHOOL_INVALID 이고 저장하지 않는다")
     @Test
     fun rejectsBlankSchoolName() {
         // given
@@ -125,7 +125,7 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(emptyList<String>(), storedSchoolNames())
     }
 
-    @DisplayName("G10 묶음이 빈 글 분류는 ARCHIVE_CLASSIFICATION_INVALID 이고 글의 분류가 그대로다")
+    @DisplayName("묶음이 빈 글 분류는 ARCHIVE_CLASSIFICATION_INVALID 이고 글의 분류가 그대로다")
     @Test
     fun rejectsEmptyGroup() {
         // given
@@ -139,7 +139,7 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, count("select archive_version from idolglow_articles where id = ${article.id}"))
     }
 
-    @DisplayName("G11 수강료가 없는 강좌 상세는 ARCHIVE_COURSE_INVALID 이고 저장하지 않는다")
+    @DisplayName("수강료가 없는 강좌 상세는 ARCHIVE_COURSE_INVALID 이고 저장하지 않는다")
     @Test
     fun rejectsCourseWithoutFee() {
         // given
@@ -154,7 +154,7 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, count("select count(*) from archive_course_details where article_id = ${article.id}"))
     }
 
-    @DisplayName("G12 모르는 정렬 값으로 탭 목록을 읽으면 BAD_REQUEST 오류다")
+    @DisplayName("모르는 정렬 값으로 탭 목록을 읽으면 BAD_REQUEST 오류다")
     @Test
     fun rejectsUnknownSort() {
         // given
@@ -168,7 +168,7 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(400, result.at("/errors/0/extensions/status").asInt())
     }
 
-    @DisplayName("G13 기본값이 있는 인자에 null 을 넣으면 기본값으로 읽는다")
+    @DisplayName("기본값이 있는 인자에 null 을 넣으면 기본값으로 읽는다")
     @Test
     fun explicitNullUsesDefaults() {
         // given
@@ -188,7 +188,7 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, pending.at("/data/adminArchiveDeadLetters").size())
     }
 
-    @DisplayName("G3 로그인하지 않으면 관리자용 조회와 변경 11개가 모두 UNAUTHORIZED 이고 저장된 것이 그대로다")
+    @DisplayName("로그인하지 않으면 관리자용 조회와 변경 11개가 모두 UNAUTHORIZED 이고 저장된 것이 그대로다")
     @Test
     fun anonymousCannotUseAdminOperations() {
         // given
@@ -203,7 +203,7 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(before, storedState())
     }
 
-    @DisplayName("G4 관리자가 아닌 회원은 관리자용 조회와 변경 11개가 모두 FORBIDDEN 이고 저장된 것이 그대로다")
+    @DisplayName("관리자가 아닌 회원은 관리자용 조회와 변경 11개가 모두 FORBIDDEN 이고 저장된 것이 그대로다")
     @Test
     fun memberCannotUseAdminOperations() {
         // given
@@ -218,7 +218,7 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(before, storedState())
     }
 
-    @DisplayName("G5 관리자가 분류한 글은 로그인하지 않아도 탭 목록에 나오고 분류를 빼면 사라진다")
+    @DisplayName("관리자가 분류한 글은 로그인하지 않아도 탭 목록에 나오고 분류를 빼면 사라진다")
     @Test
     fun classifiedArticleAppearsInTabList() {
         // given
@@ -243,7 +243,7 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(true, foundAfter.at("/data/adminArchiveClassification/group").isNull)
     }
 
-    @DisplayName("G6 관리자가 넣은 강좌 상세는 로그인하지 않아도 읽히고 지우면 ARCHIVE_COURSE_NOT_FOUND 다")
+    @DisplayName("관리자가 넣은 강좌 상세는 로그인하지 않아도 읽히고 지우면 ARCHIVE_COURSE_NOT_FOUND 다")
     @Test
     fun courseIsReadableUntilRemoved() {
         // given
@@ -268,7 +268,7 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, count("select count(*) from archive_course_details where article_id = ${article.id}"))
     }
 
-    @DisplayName("G7 추천 강좌가 아닌 글에 강좌 상세를 넣으면 ARCHIVE_COURSE_NOT_ALLOWED 이고 저장하지 않는다")
+    @DisplayName("추천 강좌가 아닌 글에 강좌 상세를 넣으면 ARCHIVE_COURSE_NOT_ALLOWED 이고 저장하지 않는다")
     @Test
     fun rejectsCourseOnOtherSubMenu() {
         // given
@@ -283,7 +283,7 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, count("select count(*) from archive_course_details where article_id = ${article.id}"))
     }
 
-    @DisplayName("G8 관리자는 실패 목록을 읽고 다시 처리하며 두 번째 다시 처리는 ARCHIVE_DEAD_LETTER_ALREADY_REPROCESSED 다")
+    @DisplayName("관리자는 실패 목록을 읽고 다시 처리하며 두 번째 다시 처리는 ARCHIVE_DEAD_LETTER_ALREADY_REPROCESSED 다")
     @Test
     fun adminReprocessesDeadLetterOnce() {
         // given

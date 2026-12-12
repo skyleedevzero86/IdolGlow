@@ -105,7 +105,7 @@ class ArchiveOutboxPostgresTest : PostgresIntegrationTest() {
         assertEquals(3, records.map { it.message.eventId }.distinct().size)
     }
 
-    @DisplayName("V5 같은 분류를 다시 보내면 버전이 그대로이고 변경 기록이 더 남지 않는다")
+    @DisplayName("같은 분류를 다시 보내면 버전이 그대로이고 변경 기록이 더 남지 않는다")
     @Test
     fun sameClassificationLeavesNoRecord() {
         // given
@@ -120,7 +120,7 @@ class ArchiveOutboxPostgresTest : PostgresIntegrationTest() {
         assertEquals(1L, articleVersion())
     }
 
-    @DisplayName("V4 아카이브 글이 아닌 기사를 고치거나 지우면 변경 기록이 남지 않는다")
+    @DisplayName("아카이브 글이 아닌 기사를 고치거나 지우면 변경 기록이 남지 않는다")
     @Test
     fun plainArticleLeavesNoRecord() {
         // given
@@ -136,7 +136,7 @@ class ArchiveOutboxPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, outboxCount())
     }
 
-    @DisplayName("V7 아카이브 글의 제목·요약·태그·본문 중 하나만 고쳐도 수정으로 남고 같은 내용을 다시 저장하면 남지 않는다")
+    @DisplayName("아카이브 글의 제목·요약·태그·본문 중 하나만 고쳐도 수정으로 남고 같은 내용을 다시 저장하면 남지 않는다")
     @Test
     fun recordsMetaAndBodyChanges() {
         // given
@@ -173,7 +173,7 @@ class ArchiveOutboxPostgresTest : PostgresIntegrationTest() {
         assertEquals(5L, articleVersion())
     }
 
-    @DisplayName("V7 아카이브 글의 대표 그림·부제·글쓴이·갤러리 중 하나만 고쳐도 수정으로 남고 같은 내용을 다시 저장하면 남지 않는다")
+    @DisplayName("아카이브 글의 대표 그림·부제·글쓴이·갤러리 중 하나만 고쳐도 수정으로 남고 같은 내용을 다시 저장하면 남지 않는다")
     @Test
     fun recordsPresentationChanges() {
         // given
@@ -203,7 +203,7 @@ class ArchiveOutboxPostgresTest : PostgresIntegrationTest() {
         assertEquals(5L, articleVersion())
     }
 
-    @DisplayName("V3 회원 전용 글의 변경 기록에 본문이 없다")
+    @DisplayName("회원 전용 글의 변경 기록에 본문이 없다")
     @Test
     fun membersOnlyRecordHasNoBody() {
         // given
@@ -252,7 +252,7 @@ class ArchiveOutboxPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, count("select count(*) from idolglow_articles where id = ?", articleId))
     }
 
-    @DisplayName("V1 분류 저장이 되돌려지면 변경 기록도 남지 않는다")
+    @DisplayName("분류 저장이 되돌려지면 변경 기록도 남지 않는다")
     @Test
     fun rollsBackRecordWithClassification() {
         // given
@@ -296,7 +296,7 @@ class ArchiveOutboxPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf("SCHOOL:$schoolId"), records.map { it.message.messageKey() }.distinct())
     }
 
-    @DisplayName("V1 학교 저장이 되돌려지면 학교와 변경 기록이 둘 다 남지 않는다")
+    @DisplayName("학교 저장이 되돌려지면 학교와 변경 기록이 둘 다 남지 않는다")
     @Test
     fun rollsBackRecordWithSchool() {
         // given

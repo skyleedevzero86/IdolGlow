@@ -40,7 +40,7 @@ class ArchiveMetaProjectionPostgresTest : PostgresIntegrationTest() {
         jdbcTemplate.update("delete from consumed_event where consumer_name = ?", ArchiveMetaProjectionService.CONSUMER)
     }
 
-    @DisplayName("P1 버전 1, 2 를 차례로 받으면 2 의 내용이 남는다")
+    @DisplayName("버전 1, 2 를 차례로 받으면 2 의 내용이 남는다")
     @Test
     fun appliesNewerVersion() {
         // given
@@ -56,7 +56,7 @@ class ArchiveMetaProjectionPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, rowCount())
     }
 
-    @DisplayName("P2 버전 2 뒤에 온 버전 1 과 같은 버전 2 는 반영하지 않고 넘긴다")
+    @DisplayName("버전 2 뒤에 온 버전 1 과 같은 버전 2 는 반영하지 않고 넘긴다")
     @Test
     fun skipsOlderOrSameVersion() {
         // given
@@ -73,7 +73,7 @@ class ArchiveMetaProjectionPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, rowCount())
     }
 
-    @DisplayName("P3 같은 변경을 두 번 받아도 한 번 받은 것과 같다")
+    @DisplayName("같은 변경을 두 번 받아도 한 번 받은 것과 같다")
     @Test
     fun appliesSameEventOnce() {
         // given
@@ -90,7 +90,7 @@ class ArchiveMetaProjectionPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, consumedCount(message.eventId))
     }
 
-    @DisplayName("P4 삭제 버전 3 뒤에 수정 버전 2 가 와도 삭제된 채로 남는다")
+    @DisplayName("삭제 버전 3 뒤에 수정 버전 2 가 와도 삭제된 채로 남는다")
     @Test
     fun staleUpdateDoesNotReviveDeleted() {
         // given
@@ -106,7 +106,7 @@ class ArchiveMetaProjectionPostgresTest : PostgresIntegrationTest() {
         assertEquals(3L to true, row().version to row().deleted)
     }
 
-    @DisplayName("P4 삭제가 먼저 와도 삭제 표시가 남아 더 낮은 버전의 등록이 되살리지 못한다")
+    @DisplayName("삭제가 먼저 와도 삭제 표시가 남아 더 낮은 버전의 등록이 되살리지 못한다")
     @Test
     fun deletionFirstLeavesMark() {
         // given
@@ -138,7 +138,7 @@ class ArchiveMetaProjectionPostgresTest : PostgresIntegrationTest() {
         assertEquals(Triple(3L, false, "다시 넣은 글"), Triple(row().version, row().deleted, row().title))
     }
 
-    @DisplayName("P9 삭제 표시를 한 지 기준 시각보다 오래된 줄만 지우고 기준 시각과 같은 줄, 새 삭제 표시, 살아 있는 줄은 남긴다")
+    @DisplayName("삭제 표시를 한 지 기준 시각보다 오래된 줄만 지우고 기준 시각과 같은 줄, 새 삭제 표시, 살아 있는 줄은 남긴다")
     @Test
     fun purgesOnlyOldDeletedMarks() {
         // given
@@ -170,7 +170,7 @@ class ArchiveMetaProjectionPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, consumedCount(message.eventId))
     }
 
-    @DisplayName("L1 같은 대상의 버전 2 와 3 을 같은 순간에 받아도 3 이 남는다")
+    @DisplayName("같은 대상의 버전 2 와 3 을 같은 순간에 받아도 3 이 남는다")
     @Test
     fun concurrentVersionsKeepNewest() {
         // given
@@ -205,7 +205,7 @@ class ArchiveMetaProjectionPostgresTest : PostgresIntegrationTest() {
         assertEquals(List(CONCURRENT_ROUNDS) { 3L }, versions)
     }
 
-    @DisplayName("L4 변경 ID 가 빈 변경은 오류가 나고 아무것도 남기지 않는다")
+    @DisplayName("변경 ID 가 빈 변경은 오류가 나고 아무것도 남기지 않는다")
     @Test
     fun blankEventIdLeavesNothing() {
         // given
@@ -236,7 +236,7 @@ class ArchiveMetaProjectionPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, consumedCount(message.eventId))
     }
 
-    @DisplayName("T7 변경 종류를 모르는 변경은 오류가 나고 이미 있던 내용을 바꾸지 않는다")
+    @DisplayName("변경 종류를 모르는 변경은 오류가 나고 이미 있던 내용을 바꾸지 않는다")
     @Test
     fun unknownChangeTypeKeepsCurrent() {
         // given
@@ -251,7 +251,7 @@ class ArchiveMetaProjectionPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, consumedCount(unknown.eventId))
     }
 
-    @DisplayName("T8 내용이 없는 수정은 오류가 나고 이미 있던 내용을 바꾸지 않는다")
+    @DisplayName("내용이 없는 수정은 오류가 나고 이미 있던 내용을 바꾸지 않는다")
     @Test
     fun updateWithoutSnapshotKeepsCurrent() {
         // given
@@ -266,7 +266,7 @@ class ArchiveMetaProjectionPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, consumedCount(empty.eventId))
     }
 
-    @DisplayName("O1 설정이 꺼져 있으면 중계기와 Kafka 처리기가 뜨지 않는다")
+    @DisplayName("설정이 꺼져 있으면 중계기와 Kafka 처리기가 뜨지 않는다")
     @Test
     fun relayAndListenerAreOffByDefault() {
         // given

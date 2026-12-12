@@ -68,7 +68,7 @@ class ArchiveOutboxRollbackPostgresTest : PostgresIntegrationTest() {
         SecurityContextHolder.clearContext()
     }
 
-    @DisplayName("T1 아카이브 글 2개와 일반 글 1개가 있는 호를 지우면 아카이브 글 2개만 삭제로 남는다")
+    @DisplayName("아카이브 글 2개와 일반 글 1개가 있는 호를 지우면 아카이브 글 2개만 삭제로 남는다")
     @Test
     fun deletingIssueRecordsOnlyArchivedArticles() {
         // given
@@ -84,7 +84,7 @@ class ArchiveOutboxRollbackPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, count("select count(*) from idolglow_articles where slug like ?", "$token%"))
     }
 
-    @DisplayName("T2 아카이브 글 수정이 되돌려지면 제목과 버전과 변경 기록이 그대로다")
+    @DisplayName("아카이브 글 수정이 되돌려지면 제목과 버전과 변경 기록이 그대로다")
     @Test
     fun rollsBackArticleUpdate() {
         // given
@@ -99,7 +99,7 @@ class ArchiveOutboxRollbackPostgresTest : PostgresIntegrationTest() {
         assertEquals(ARCHIVED_COUNT, outboxCount())
     }
 
-    @DisplayName("T3 아카이브 글 삭제가 되돌려지면 글과 변경 기록이 그대로다")
+    @DisplayName("아카이브 글 삭제가 되돌려지면 글과 변경 기록이 그대로다")
     @Test
     fun rollsBackArticleDelete() {
         // given
@@ -114,7 +114,7 @@ class ArchiveOutboxRollbackPostgresTest : PostgresIntegrationTest() {
         assertEquals(ARCHIVED_COUNT, outboxCount())
     }
 
-    @DisplayName("T4 호 삭제가 되돌려지면 호와 글과 변경 기록이 그대로다")
+    @DisplayName("호 삭제가 되돌려지면 호와 글과 변경 기록이 그대로다")
     @Test
     fun rollsBackIssueDelete() {
         // given
@@ -129,7 +129,7 @@ class ArchiveOutboxRollbackPostgresTest : PostgresIntegrationTest() {
         assertEquals(ARCHIVED_COUNT, outboxCount())
     }
 
-    @DisplayName("T5 학교 수정이 되돌려지면 이름과 버전과 변경 기록이 그대로다")
+    @DisplayName("학교 수정이 되돌려지면 이름과 버전과 변경 기록이 그대로다")
     @Test
     fun rollsBackSchoolUpdate() {
         // given
@@ -145,7 +145,7 @@ class ArchiveOutboxRollbackPostgresTest : PostgresIntegrationTest() {
         assertEquals(ARCHIVED_COUNT + 1, outboxCount())
     }
 
-    @DisplayName("T6 학교 삭제가 되돌려지면 학교와 변경 기록이 그대로다")
+    @DisplayName("학교 삭제가 되돌려지면 학교와 변경 기록이 그대로다")
     @Test
     fun rollsBackSchoolDelete() {
         // given

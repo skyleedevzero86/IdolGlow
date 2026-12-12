@@ -56,7 +56,7 @@ class PartnerEventControllerTest {
             ).setControllerAdvice(GlobalExceptionAdvice())
             .build()
 
-    @DisplayName("P1 키 없이 부르면 401")
+    @DisplayName("키 없이 부르면 401")
     @Test
     fun missingKeyIsUnauthorized() {
         // when
@@ -69,7 +69,7 @@ class PartnerEventControllerTest {
         assertEquals(0, callLogs.size)
     }
 
-    @DisplayName("P2 사용 중지된 키로 부르면 403이고 호출 기록을 남긴다")
+    @DisplayName("사용 중지된 키로 부르면 403이고 호출 기록을 남긴다")
     @Test
     fun disabledKeyIsForbidden() {
         // given
@@ -85,7 +85,7 @@ class PartnerEventControllerTest {
         assertEquals(listOf(403), callLogs.map { it.status })
     }
 
-    @DisplayName("P3 분당 한도를 넘기면 429와 Retry-After를 준다")
+    @DisplayName("분당 한도를 넘기면 429와 Retry-After를 준다")
     @Test
     fun overLimitIsTooManyRequests() {
         // given
@@ -104,7 +104,7 @@ class PartnerEventControllerTest {
         assertEquals(listOf(200, 429), callLogs.map { it.status })
     }
 
-    @DisplayName("P7 계약하지 않은 언어를 요청하면 400")
+    @DisplayName("계약하지 않은 언어를 요청하면 400")
     @Test
     fun uncontractedLocaleIsBadRequest() {
         // given

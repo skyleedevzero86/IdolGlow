@@ -43,7 +43,7 @@ class OAuthProviderAvailabilityTest {
         assertDoesNotThrow { withNaver.assertLoginAvailable("naver") }
     }
 
-    @DisplayName("결정 2 카카오는 허용되지만 등록이 없으면 설정 없음으로 거절한다")
+    @DisplayName("카카오는 허용되지만 등록이 없으면 설정 없음으로 거절한다")
     @Test
     fun kakaoWithoutRegistrationIsRejected() {
         // given
@@ -61,7 +61,7 @@ class OAuthProviderAvailabilityTest {
         assertEquals("로그인 설정이 없는 제공자입니다: kakao", error.message)
     }
 
-    @DisplayName("R1 카카오 등록이 있으면 통과한다")
+    @DisplayName("카카오 등록이 있으면 통과한다")
     @Test
     fun kakaoWithRegistrationPasses() {
         // given

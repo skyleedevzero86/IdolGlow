@@ -55,7 +55,7 @@ class EventMetaOutboxPostgresTest : PostgresIntegrationTest() {
         eventMasterJpaRepository.deleteAllInBatch()
     }
 
-    @DisplayName("T1 공연 저장 중 예외가 나면 공연과 outbox가 둘 다 남지 않는다")
+    @DisplayName("공연 저장 중 예외가 나면 공연과 outbox가 둘 다 남지 않는다")
     @Test
     fun rollsBackMasterAndOutboxTogether() {
         // given

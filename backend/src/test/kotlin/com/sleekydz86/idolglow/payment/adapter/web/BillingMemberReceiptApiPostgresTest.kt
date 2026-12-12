@@ -56,7 +56,7 @@ class BillingMemberReceiptApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("M1·M2 본인 회차는 200 과 토스 영수증 주소를 준다")
+    @DisplayName("본인 회차는 200 과 토스 영수증 주소를 준다")
     fun ownChargeReturnsReceipt() {
         // given
         val owner = member()
@@ -70,7 +70,7 @@ class BillingMemberReceiptApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("M1 비로그인은 401 이다")
+    @DisplayName("비로그인은 401 이다")
     fun anonymousIsRejected() {
         // given
         val chargeId = persistCharge(member(), TOSS_RECEIPT, done = true)
@@ -83,7 +83,7 @@ class BillingMemberReceiptApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("M3 남의 회차는 없는 회차와 같이 404 BILLING_CHARGE_NOT_FOUND 다")
+    @DisplayName("남의 회차는 없는 회차와 같이 404 BILLING_CHARGE_NOT_FOUND 다")
     fun otherMembersChargeLooksMissing() {
         // given
         val chargeId = persistCharge(member(), TOSS_RECEIPT, done = true)
@@ -98,7 +98,7 @@ class BillingMemberReceiptApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("M4 결제가 끝나지 않은 회차는 404 BILLING_RECEIPT_NOT_FOUND 다")
+    @DisplayName("결제가 끝나지 않은 회차는 404 BILLING_RECEIPT_NOT_FOUND 다")
     fun pendingChargeHasNoReceipt() {
         // given
         val owner = member()
@@ -120,7 +120,7 @@ class BillingMemberReceiptApiPostgresTest : PostgresIntegrationTest() {
             "",
         ],
     )
-    @DisplayName("M5·M6 토스 https 주소가 아니거나 주소가 없으면 404 BILLING_RECEIPT_NOT_FOUND 다")
+    @DisplayName("토스 https 주소가 아니거나 주소가 없으면 404 BILLING_RECEIPT_NOT_FOUND 다")
     fun nonTossReceiptIsRejected(url: String) {
         // given
         val owner = member()
@@ -134,7 +134,7 @@ class BillingMemberReceiptApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("M8 내 이용권 화면 회차에는 receiptAvailable 이 상태대로 나온다")
+    @DisplayName("내 이용권 화면 회차에는 receiptAvailable 이 상태대로 나온다")
     fun overviewMarksReceiptAvailable() {
         // given
         val owner = member()
@@ -153,7 +153,7 @@ class BillingMemberReceiptApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("M7 GraphQL 은 본인 회차만 주소를 주고 남의 회차·비로그인은 거절한다")
+    @DisplayName("GraphQL 은 본인 회차만 주소를 주고 남의 회차·비로그인은 거절한다")
     fun graphQlFollowsSameRules() {
         // given
         val owner = member()

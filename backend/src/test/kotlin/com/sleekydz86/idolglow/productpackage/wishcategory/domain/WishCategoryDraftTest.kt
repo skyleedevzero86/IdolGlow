@@ -9,7 +9,7 @@ import org.junit.jupiter.params.provider.ValueSource
 
 @DisplayName("WISH 분류 입력 규칙")
 class WishCategoryDraftTest {
-    @DisplayName("K-3 한국어 이름은 코드 포인트 30자까지 받고 31자는 거절한다")
+    @DisplayName("한국어 이름은 코드 포인트 30자까지 받고 31자는 거절한다")
     @ParameterizedTest
     @ValueSource(strings = ["가", "😀", "カ", "色"])
     fun nameLengthBoundary(unit: String) {
@@ -22,7 +22,7 @@ class WishCategoryDraftTest {
         assertEquals("한국어 이름은 30자 이하여야 합니다. length=31", error.message)
     }
 
-    @DisplayName("K-3 공백과 U+00A0 만 있는 한국어 이름은 거절한다")
+    @DisplayName("공백과 U+00A0 만 있는 한국어 이름은 거절한다")
     @Test
     fun blankNameRejected() {
         // when
@@ -32,7 +32,7 @@ class WishCategoryDraftTest {
         assertEquals("한국어 이름은 비울 수 없습니다.", error.message)
     }
 
-    @DisplayName("K-5 비교용 이름은 U+00A0·여러 공백을 한 칸으로 줄이고 영문을 소문자로 바꾼다")
+    @DisplayName("비교용 이름은 U+00A0·여러 공백을 한 칸으로 줄이고 영문을 소문자로 바꾼다")
     @Test
     fun nameKeyNormalizes() {
         // when
@@ -43,7 +43,7 @@ class WishCategoryDraftTest {
         assertEquals("color lab 분석", result.nameKey)
     }
 
-    @DisplayName("K-5 터키어 İ 는 언어 설정과 상관없이 같은 비교용 이름을 만든다")
+    @DisplayName("터키어 İ 는 언어 설정과 상관없이 같은 비교용 이름을 만든다")
     @Test
     fun dottedCapitalIUsesRootLocale() {
         // when
@@ -53,7 +53,7 @@ class WishCategoryDraftTest {
         assertEquals("İstanbul".lowercase(java.util.Locale.ROOT), result.nameKey)
     }
 
-    @DisplayName("K-4 일본어·중국어 이름은 비우면 없음이고 31자는 거절한다")
+    @DisplayName("일본어·중국어 이름은 비우면 없음이고 31자는 거절한다")
     @Test
     fun otherLanguageNames() {
         // when
@@ -68,7 +68,7 @@ class WishCategoryDraftTest {
         assertEquals("중국어 이름은 30자 이하여야 합니다. length=31", error.message)
     }
 
-    @DisplayName("K-6 태그 분류는 태그가 하나도 없으면 거절하고 겹친 태그는 하나로 남긴다")
+    @DisplayName("태그 분류는 태그가 하나도 없으면 거절하고 겹친 태그는 하나로 남긴다")
     @Test
     fun tagRules() {
         // when
@@ -80,7 +80,7 @@ class WishCategoryDraftTest {
         assertEquals(listOf("스파", "헤드스파"), result.tags)
     }
 
-    @DisplayName("K-6 태그는 20개·50자까지 받고 21개·51자는 거절한다")
+    @DisplayName("태그는 20개·50자까지 받고 21개·51자는 거절한다")
     @Test
     fun tagLimits() {
         // when
@@ -96,7 +96,7 @@ class WishCategoryDraftTest {
         assertEquals("태그는 50자 이하여야 합니다. tag=${"가".repeat(51)}", lengthError.message)
     }
 
-    @DisplayName("K-2 할인 중·뜨거워 분류는 태그 없이 받고 보낸 태그는 버린다")
+    @DisplayName("할인 중·뜨거워 분류는 태그 없이 받고 보낸 태그는 버린다")
     @Test
     fun nonTagFiltersIgnoreTags() {
         // when
@@ -108,7 +108,7 @@ class WishCategoryDraftTest {
         assertEquals(emptyList<String>(), sale.tags)
     }
 
-    @DisplayName("K-7 순서는 0 은 받고 -1 은 거절하며 없으면 0 이다")
+    @DisplayName("순서는 0 은 받고 -1 은 거절하며 없으면 0 이다")
     @Test
     fun sortOrderBoundary() {
         // when
@@ -122,7 +122,7 @@ class WishCategoryDraftTest {
         assertEquals("순서는 0 이상이어야 합니다. sortOrder=-1", error.message)
     }
 
-    @DisplayName("K-8 아이콘은 / 경로와 https 주소만 받는다")
+    @DisplayName("아이콘은 / 경로와 https 주소만 받는다")
     @Test
     fun iconAllowList() {
         // when
@@ -139,7 +139,7 @@ class WishCategoryDraftTest {
         assertEquals(List(3) { "아이콘 주소는 / 로 시작하는 사이트 경로 또는 https 주소여야 합니다." }, rejected)
     }
 
-    @DisplayName("K-1 묶음과 거르는 방식은 정해진 값만 받는다")
+    @DisplayName("묶음과 거르는 방식은 정해진 값만 받는다")
     @Test
     fun enumsRejectUnknown() {
         // when

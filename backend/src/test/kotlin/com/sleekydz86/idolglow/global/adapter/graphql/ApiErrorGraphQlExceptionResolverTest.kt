@@ -19,7 +19,7 @@ class ApiErrorGraphQlExceptionResolverTest {
     private val resolver = ApiErrorGraphQlExceptionResolver()
 
     @Test
-    @DisplayName("G2 로그인 필요 업무 예외는 UNAUTHORIZED 분류와 REST와 같은 errorCode와 401을 준다")
+    @DisplayName("로그인 필요 업무 예외는 UNAUTHORIZED 분류와 REST와 같은 errorCode와 401을 준다")
     fun customExceptionCarriesErrorCodeAndStatus() {
         // given
         val exception = CustomException(AuthExceptionType.UNAUTHENTICATED)
@@ -35,7 +35,7 @@ class ApiErrorGraphQlExceptionResolverTest {
     }
 
     @Test
-    @DisplayName("G8 예상하지 못한 예외는 내부 문구를 숨기고 INTERNAL_SERVER_ERROR와 500을 준다")
+    @DisplayName("예상하지 못한 예외는 내부 문구를 숨기고 INTERNAL_SERVER_ERROR와 500을 준다")
     fun unexpectedExceptionHidesDetail() {
         // given
         val exception = UnsupportedOperationException("jdbc:postgresql://내부주소 비밀")
@@ -51,7 +51,7 @@ class ApiErrorGraphQlExceptionResolverTest {
     }
 
     @Test
-    @DisplayName("G5 권한 예외는 처리하지 않고 Spring Security 처리기에 넘긴다")
+    @DisplayName("권한 예외는 처리하지 않고 Spring Security 처리기에 넘긴다")
     fun securityExceptionIsLeftToSecurityResolver() {
         // given
         val exception = AccessDeniedException("거부")

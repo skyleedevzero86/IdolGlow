@@ -14,7 +14,7 @@ import java.sql.SQLException
 
 @DisplayName("user_oauths 제공자 검사 마이그레이션")
 class UserOAuthProviderMigrationTest {
-    @DisplayName("K12 PostgreSQL 마이그레이션은 KAKAO·NAVER 를 받고 다른 제공자는 막으며, 네이버 추가 정보 칸과 SNS 연결 중복 금지가 있다")
+    @DisplayName("PostgreSQL 마이그레이션은 KAKAO·NAVER 를 받고 다른 제공자는 막으며, 네이버 추가 정보 칸과 SNS 연결 중복 금지가 있다")
     @Test
     fun postgresAllowsKakao() {
         // given
@@ -39,7 +39,7 @@ class UserOAuthProviderMigrationTest {
         }
     }
 
-    @DisplayName("K12 MySQL 마이그레이션은 KAKAO·NAVER 를 받고 다른 제공자는 막으며, 네이버 추가 정보 칸과 SNS 연결 중복 금지가 있다")
+    @DisplayName("MySQL 마이그레이션은 KAKAO·NAVER 를 받고 다른 제공자는 막으며, 네이버 추가 정보 칸과 SNS 연결 중복 금지가 있다")
     @Test
     fun mysqlAllowsKakao() {
         // given

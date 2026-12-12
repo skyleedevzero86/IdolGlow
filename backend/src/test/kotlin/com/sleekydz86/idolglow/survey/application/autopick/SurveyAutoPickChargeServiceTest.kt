@@ -33,7 +33,7 @@ class SurveyAutoPickChargeServiceTest {
         every { txService.claim(30L, now) } returns claim
     }
 
-    @DisplayName("A7 자동 예약 경로로 바로 예약하고 성공하면 예약 번호를 후보에 남긴다")
+    @DisplayName("자동 예약 경로로 바로 예약하고 성공하면 예약 번호를 후보에 남긴다")
     @Test
     fun booksWithAutoPickChannel() {
         // given
@@ -58,7 +58,7 @@ class SurveyAutoPickChargeServiceTest {
         verify { txService.book(30L, 77L) }
     }
 
-    @DisplayName("A8 카드 결제가 실패하면 PAYMENT_FAILED 로 남긴다")
+    @DisplayName("카드 결제가 실패하면 PAYMENT_FAILED 로 남긴다")
     @Test
     fun paymentFailure() {
         // given
@@ -73,7 +73,7 @@ class SurveyAutoPickChargeServiceTest {
         verify(exactly = 0) { txService.book(any(), any()) }
     }
 
-    @DisplayName("A8 슬롯이 마감돼 예약을 만들지 못하면 SLOT_UNAVAILABLE 로 남긴다")
+    @DisplayName("슬롯이 마감돼 예약을 만들지 못하면 SLOT_UNAVAILABLE 로 남긴다")
     @Test
     fun slotUnavailable() {
         // given
@@ -86,7 +86,7 @@ class SurveyAutoPickChargeServiceTest {
         verify { txService.fail(30L, SurveyAutoPickFailReason.SLOT_UNAVAILABLE) }
     }
 
-    @DisplayName("D14 집지 못한 후보는 결제하지 않는다")
+    @DisplayName("집지 못한 후보는 결제하지 않는다")
     @Test
     fun unclaimedNotCharged() {
         // given

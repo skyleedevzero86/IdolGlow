@@ -75,7 +75,7 @@ class AdminEventMatchApiPostgresTest : PostgresIntegrationTest() {
         jdbcTemplate.update("delete from event_source_ref where source_id like ?", "%$token%")
     }
 
-    @DisplayName("M1 M2 M3 검토 대기 21건은 1쪽 20건, 2쪽 1건, 3쪽 빈 목록이고 전체 건수는 늘 21이며 확정된 원본은 나오지 않는다")
+    @DisplayName("검토 대기 21건은 1쪽 20건, 2쪽 1건, 3쪽 빈 목록이고 전체 건수는 늘 21이며 확정된 원본은 나오지 않는다")
     @Test
     fun pagesOfTwentyWithTotalCount() {
         // given
@@ -101,7 +101,7 @@ class AdminEventMatchApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(2, second.get("page").asInt())
     }
 
-    @DisplayName("M3 쪽 번호가 1보다 작으면 400 BAD_REQUEST 이다")
+    @DisplayName("쪽 번호가 1보다 작으면 400 BAD_REQUEST 이다")
     @ParameterizedTest(name = "page={0}")
     @ValueSource(strings = ["0", "-1"])
     fun pageBelowOneIsRejected(page: String) {
@@ -118,7 +118,7 @@ class AdminEventMatchApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.message").value("쪽 번호는 1 이상이어야 합니다. page=$page"))
     }
 
-    @DisplayName("M4 M11 한글·일본어·중국어 제목의 두 원본을 비교하면 값이 그대로 나오고 같은 제목·겹치는 기간·같은 장소가 모두 참이다")
+    @DisplayName("한글·일본어·중국어 제목의 두 원본을 비교하면 값이 그대로 나오고 같은 제목·겹치는 기간·같은 장소가 모두 참이다")
     @Test
     fun comparisonKeepsMultilingualText() {
         // given
@@ -148,7 +148,7 @@ class AdminEventMatchApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(title, title), items(listed).map { it.get("title").asString() })
     }
 
-    @DisplayName("M5 비교 대상의 형식이 틀리거나 없는 원본이면 400 BAD_REQUEST 이다")
+    @DisplayName("비교 대상의 형식이 틀리거나 없는 원본이면 400 BAD_REQUEST 이다")
     @ParameterizedTest(name = "left={0}")
     @ValueSource(strings = ["TOUR_API", "|only-id", "TOUR_API|", "TOUR_API|없는-원본"])
     fun badComparisonTargetIsRejected(left: String) {
@@ -163,7 +163,7 @@ class AdminEventMatchApiPostgresTest : PostgresIntegrationTest() {
         response.andExpect(status().isBadRequest).andExpect(jsonPath("$.errorCode").value("BAD_REQUEST"))
     }
 
-    @DisplayName("M6 ADMIN 이 아닌 회원은 목록과 비교 모두 403 FORBIDDEN 이다")
+    @DisplayName("ADMIN 이 아닌 회원은 목록과 비교 모두 403 FORBIDDEN 이다")
     @ParameterizedTest(name = "role={0}")
     @EnumSource(value = UserRole::class, names = ["USER", "OPERATOR", "APPROVER"])
     fun nonAdminIsForbidden(role: UserRole) {
@@ -183,7 +183,7 @@ class AdminEventMatchApiPostgresTest : PostgresIntegrationTest() {
         compare.andExpect(status().isForbidden).andExpect(jsonPath("$.errorCode").value("FORBIDDEN"))
     }
 
-    @DisplayName("M6 로그인하지 않으면 목록과 비교 모두 401 이다")
+    @DisplayName("로그인하지 않으면 목록과 비교 모두 401 이다")
     @Test
     fun anonymousIsUnauthorized() {
         // given
@@ -198,7 +198,7 @@ class AdminEventMatchApiPostgresTest : PostgresIntegrationTest() {
         compare.andExpect(status().isUnauthorized)
     }
 
-    @DisplayName("M7 GraphQL 조회 두 개는 ADMIN 에게 REST 와 같은 값을 준다")
+    @DisplayName("GraphQL 조회 두 개는 ADMIN 에게 REST 와 같은 값을 준다")
     @Test
     fun graphqlMatchesRest() {
         // given
@@ -226,7 +226,7 @@ class AdminEventMatchApiPostgresTest : PostgresIntegrationTest() {
         assertFalse(compared.get("sameVenue").asBoolean())
     }
 
-    @DisplayName("M7 GraphQL 조회 두 개는 일반 회원에게 FORBIDDEN, 비로그인에게 UNAUTHORIZED 분류의 오류를 주고 값은 주지 않는다")
+    @DisplayName("GraphQL 조회 두 개는 일반 회원에게 FORBIDDEN, 비로그인에게 UNAUTHORIZED 분류의 오류를 주고 값은 주지 않는다")
     @Test
     fun graphqlRejectsNonAdmin() {
         // given
@@ -248,7 +248,7 @@ class AdminEventMatchApiPostgresTest : PostgresIntegrationTest() {
         assertTrue(results.all { it.get("data") == null || it.get("data").isNull })
     }
 
-    @DisplayName("M3 GraphQL 쪽 번호 0 은 BAD_REQUEST 오류이다")
+    @DisplayName("GraphQL 쪽 번호 0 은 BAD_REQUEST 오류이다")
     @Test
     fun graphqlPageZeroIsRejected() {
         // given

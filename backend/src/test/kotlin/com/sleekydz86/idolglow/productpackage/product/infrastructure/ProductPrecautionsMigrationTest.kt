@@ -12,7 +12,7 @@ import java.sql.DriverManager
 
 @DisplayName("상품 주의사항 칸 마이그레이션")
 class ProductPrecautionsMigrationTest {
-    @DisplayName("P-1 PostgreSQL 마이그레이션은 비울 수 있는 text 칸 precautions 를 만들고 2000자를 그대로 저장한다")
+    @DisplayName("PostgreSQL 마이그레이션은 비울 수 있는 text 칸 precautions 를 만들고 2000자를 그대로 저장한다")
     @Test
     fun postgres() {
         // given
@@ -30,7 +30,7 @@ class ProductPrecautionsMigrationTest {
         }
     }
 
-    @DisplayName("P-1 MySQL 마이그레이션은 비울 수 있는 text 칸 precautions 를 만들고 2000자를 그대로 저장한다")
+    @DisplayName("MySQL 마이그레이션은 비울 수 있는 text 칸 precautions 를 만들고 2000자를 그대로 저장한다")
     @Test
     fun mysql() {
         // given

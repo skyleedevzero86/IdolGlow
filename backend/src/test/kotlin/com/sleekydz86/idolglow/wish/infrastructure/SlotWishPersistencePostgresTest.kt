@@ -22,7 +22,7 @@ class SlotWishPersistencePostgresTest : PostgresIntegrationTest() {
 
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
 
-    @DisplayName("W4 같은 회원이 같은 시간 칸을 두 번 찜하면 고유 제약으로 거절하고 한 줄만 남는다")
+    @DisplayName("같은 회원이 같은 시간 칸을 두 번 찜하면 고유 제약으로 거절하고 한 줄만 남는다")
     @Test
     fun sameSlotTwiceRejected() {
         // given
@@ -40,7 +40,7 @@ class SlotWishPersistencePostgresTest : PostgresIntegrationTest() {
         assertEquals(1, countSlotWishes(slot.id), "error=$error")
     }
 
-    @DisplayName("W7 관리자가 시간 칸을 지우면 데이터베이스가 그 칸의 찜도 함께 지운다")
+    @DisplayName("관리자가 시간 칸을 지우면 데이터베이스가 그 칸의 찜도 함께 지운다")
     @Test
     fun deletingSlotDeletesWishes() {
         // given

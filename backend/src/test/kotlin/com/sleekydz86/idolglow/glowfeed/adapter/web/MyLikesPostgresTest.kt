@@ -53,7 +53,7 @@ class MyLikesPostgresTest : PostgresIntegrationTest() {
         fixture.cleanup()
     }
 
-    @DisplayName("K1·R19·R20 좋아요를 누른 순서로 제목·경로를 주고, 숨긴 리뷰와 가린 댓글은 빼고, 끝난 행사는 남긴다")
+    @DisplayName("좋아요를 누른 순서로 제목·경로를 주고, 숨긴 리뷰와 가린 댓글은 빼고, 끝난 행사는 남긴다")
     @Test
     fun likesListedNewestFirstWithFilters() {
         // given
@@ -95,7 +95,7 @@ class MyLikesPostgresTest : PostgresIntegrationTest() {
         assertTrue(JsonPath.read<List<String>>(body, "$[*].path").all { it.startsWith("/") })
     }
 
-    @DisplayName("R19 블라인드된 지역사회 글 좋아요는 내 목록에서 빠지고 보이는 글만 남는다")
+    @DisplayName("블라인드된 지역사회 글 좋아요는 내 목록에서 빠지고 보이는 글만 남는다")
     @Test
     fun blindedCommunityPostExcluded() {
         // given
@@ -113,7 +113,7 @@ class MyLikesPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(visible.id.toString()), JsonPath.read<List<String>>(body, "$[*].targetKey"))
     }
 
-    @DisplayName("K1 다른 회원의 좋아요는 내 목록에 나오지 않는다")
+    @DisplayName("다른 회원의 좋아요는 내 목록에 나오지 않는다")
     @Test
     fun otherMembersLikesHidden() {
         // given
@@ -129,7 +129,7 @@ class MyLikesPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, JsonPath.read<List<Any>>(body, "$").size)
     }
 
-    @DisplayName("R19 구분자가 없는 공연 좋아요 키는 목록에서 빠지고 나머지 좋아요는 그대로 나온다")
+    @DisplayName("구분자가 없는 공연 좋아요 키는 목록에서 빠지고 나머지 좋아요는 그대로 나온다")
     @Test
     fun eventLikeWithoutSeparatorSkipped() {
         // given
@@ -145,7 +145,7 @@ class MyLikesPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(article.key), JsonPath.read<List<String>>(body, "$[*].targetKey"))
     }
 
-    @DisplayName("R20 좋아요가 101개면 최근 100개만 주고 가장 오래된 것은 뺀다")
+    @DisplayName("좋아요가 101개면 최근 100개만 주고 가장 오래된 것은 뺀다")
     @Test
     fun likesCappedAtHundred() {
         // given
@@ -165,7 +165,7 @@ class MyLikesPostgresTest : PostgresIntegrationTest() {
         assertEquals("${events.last().source}:${events.last().sourceId}", keys.first())
     }
 
-    @DisplayName("K4 비로그인은 401 이다")
+    @DisplayName("비로그인은 401 이다")
     @Test
     fun anonymousUnauthorized() {
         // when

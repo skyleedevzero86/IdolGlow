@@ -46,7 +46,7 @@ class AdminConcurrentWithdrawPostgresTest : PostgresIntegrationTest() {
         parked.forEach { jdbcTemplate.update("update users set account_status = 'APPROVED' where id = ?", it) }
     }
 
-    @DisplayName("W10 사용 상태 관리자가 둘뿐일 때 둘이 동시에 탈퇴하면 하나만 탈퇴하고 다른 하나는 WITHDRAW_BLOCKED_LAST_ADMIN 이다")
+    @DisplayName("사용 상태 관리자가 둘뿐일 때 둘이 동시에 탈퇴하면 하나만 탈퇴하고 다른 하나는 WITHDRAW_BLOCKED_LAST_ADMIN 이다")
     @RepeatedTest(ROUNDS)
     fun onlyOneOfTwoAdminsWithdraws() {
         // given
@@ -67,7 +67,7 @@ class AdminConcurrentWithdrawPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, activeAdminCount())
     }
 
-    @DisplayName("W11 관리자가 둘일 때 같은 관리자의 탈퇴가 동시에 두 번 오면 둘 다 탈퇴로 끝나고 남은 관리자는 그대로다")
+    @DisplayName("관리자가 둘일 때 같은 관리자의 탈퇴가 동시에 두 번 오면 둘 다 탈퇴로 끝나고 남은 관리자는 그대로다")
     @RepeatedTest(ROUNDS)
     fun sameAdminWithdrawnTwiceAtOnce() {
         // given

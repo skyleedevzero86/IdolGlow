@@ -53,7 +53,7 @@ class ProductPrecautionsApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("P-2·P-10·P-11 관리자가 주의사항을 넣어 만들면 앞뒤 공백을 지워 저장하고 로그인 없이 REST·GraphQL 상세에 나온다")
+    @DisplayName("관리자가 주의사항을 넣어 만들면 앞뒤 공백을 지워 저장하고 로그인 없이 REST·GraphQL 상세에 나온다")
     fun createAndReadPrecautions() {
         // given
         val body = productBody("  촬영 30분 전 도착\n신분증 지참 \n")
@@ -74,7 +74,7 @@ class ProductPrecautionsApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("P-8·P-10 고치기 요청에서 주의사항을 빼면 지우고 상세는 null 을 돌려준다")
+    @DisplayName("고치기 요청에서 주의사항을 빼면 지우고 상세는 null 을 돌려준다")
     fun updateWithoutPrecautionsClears() {
         // given
         val admin = user(UserRole.ADMIN)
@@ -97,7 +97,7 @@ class ProductPrecautionsApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("P-3·P-5 2001자 주의사항으로 고치면 400 BAD_REQUEST 이고 이름과 주의사항이 그대로다")
+    @DisplayName("2001자 주의사항으로 고치면 400 BAD_REQUEST 이고 이름과 주의사항이 그대로다")
     fun overLengthUpdateIsRejectedWithoutChanges() {
         // given
         val admin = user(UserRole.ADMIN)
@@ -119,7 +119,7 @@ class ProductPrecautionsApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("P-3 2001자 주의사항으로 만들면 400 BAD_REQUEST 이고 상품이 생기지 않는다")
+    @DisplayName("2001자 주의사항으로 만들면 400 BAD_REQUEST 이고 상품이 생기지 않는다")
     fun overLengthCreateIsRejected() {
         // given
         val body = productBody("가".repeat(2001))
@@ -133,7 +133,7 @@ class ProductPrecautionsApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("P-7 일반 회원은 주의사항을 고칠 수 없고 403 이다")
+    @DisplayName("일반 회원은 주의사항을 고칠 수 없고 403 이다")
     fun memberCannotUpdate() {
         // given
         val body = productBody("처음 주의사항")
@@ -149,7 +149,7 @@ class ProductPrecautionsApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("P-7 GraphQL createProduct 는 주의사항을 받고 비로그인과 일반 회원은 거절한다")
+    @DisplayName("GraphQL createProduct 는 주의사항을 받고 비로그인과 일반 회원은 거절한다")
     fun graphQlCreateAcceptsPrecautionsForAdminOnly() {
         // given
         val name = "그래프주의${UUID.randomUUID().toString().take(6)}"

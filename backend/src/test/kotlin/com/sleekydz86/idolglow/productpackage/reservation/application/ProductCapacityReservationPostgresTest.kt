@@ -33,7 +33,7 @@ class ProductCapacityReservationPostgresTest : PostgresIntegrationTest() {
     @Autowired private lateinit var dataSource: DataSource
 
     @Test
-    @DisplayName("C5 허용 3 칸에 2명·1명이 잡으면 다음 1명은 CAPACITY_EXCEEDED 이고 차지한 수는 3 이다")
+    @DisplayName("허용 3 칸에 2명·1명이 잡으면 다음 1명은 CAPACITY_EXCEEDED 이고 차지한 수는 3 이다")
     fun fillsUpToCapacity() {
         // given
         val slot = capacitySlot(capacity = 3, perMemberLimit = 3)
@@ -49,7 +49,7 @@ class ProductCapacityReservationPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("C5 남은 수 1 칸에 2명을 요청하면 CAPACITY_EXCEEDED 이고 예약이 생기지 않는다")
+    @DisplayName("남은 수 1 칸에 2명을 요청하면 CAPACITY_EXCEEDED 이고 예약이 생기지 않는다")
     fun rejectsQuantityOverRemaining() {
         // given
         val slot = capacitySlot(capacity = 3, perMemberLimit = 3)
@@ -64,7 +64,7 @@ class ProductCapacityReservationPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("C7 확정 2명이 있는 회원이 1인 최대 2 칸에 1명을 더 요청하면 CAPACITY_MEMBER_LIMIT 이다")
+    @DisplayName("확정 2명이 있는 회원이 1인 최대 2 칸에 1명을 더 요청하면 CAPACITY_MEMBER_LIMIT 이다")
     fun rejectsOverMemberLimit() {
         // given
         val slot = capacitySlot(capacity = 5, perMemberLimit = 2)
@@ -82,7 +82,7 @@ class ProductCapacityReservationPostgresTest : PostgresIntegrationTest() {
 
     @ParameterizedTest(name = "요청 수 {0}")
     @ValueSource(ints = [0, 3])
-    @DisplayName("C3 요청 수가 0 이거나 1인 최대 2 를 넘으면 CAPACITY_QUANTITY_INVALID 이다")
+    @DisplayName("요청 수가 0 이거나 1인 최대 2 를 넘으면 CAPACITY_QUANTITY_INVALID 이다")
     fun rejectsInvalidQuantity(quantity: Int) {
         // given
         val slot = capacitySlot(capacity = 5, perMemberLimit = 2)
@@ -116,7 +116,7 @@ class ProductCapacityReservationPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("C9 금액은 한 사람 금액 × 요청 수이고, 한 사람 금액만 보내면 거절한다")
+    @DisplayName("금액은 한 사람 금액 × 요청 수이고, 한 사람 금액만 보내면 거절한다")
     fun priceIsUnitTimesQuantity() {
         // given
         val slot = capacitySlot(capacity = 3, perMemberLimit = 3)
@@ -134,7 +134,7 @@ class ProductCapacityReservationPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("C15 같은 칸·같은 수는 이어받고, 수가 다르면 앞 예약을 정리하고 같은 만료 시각으로 새로 만든다")
+    @DisplayName("같은 칸·같은 수는 이어받고, 수가 다르면 앞 예약을 정리하고 같은 만료 시각으로 새로 만든다")
     fun resumeOnMultiSlot() {
         // given
         val slot = capacitySlot(capacity = 3, perMemberLimit = 3)
@@ -156,7 +156,7 @@ class ProductCapacityReservationPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("C6 꽉 찬 칸은 다른 트랜잭션이 칸을 잠그고 있어도 기다리지 않고 CAPACITY_EXCEEDED 로 거절한다")
+    @DisplayName("꽉 찬 칸은 다른 트랜잭션이 칸을 잠그고 있어도 기다리지 않고 CAPACITY_EXCEEDED 로 거절한다")
     fun fullSlotIsRejectedWithoutWaiting() {
         // given
         val slot = capacitySlot(capacity = 2, perMemberLimit = 2)
@@ -182,7 +182,7 @@ class ProductCapacityReservationPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("C8 허용 10 칸에 40명이 동시에 1명씩 요청하면 정확히 10명만 잡히고 나머지는 CAPACITY_EXCEEDED 다")
+    @DisplayName("허용 10 칸에 40명이 동시에 1명씩 요청하면 정확히 10명만 잡히고 나머지는 CAPACITY_EXCEEDED 다")
     fun concurrentRequestsNeverExceedCapacity() {
         // given
         val slot = capacitySlot(capacity = CAPACITY, perMemberLimit = 1)

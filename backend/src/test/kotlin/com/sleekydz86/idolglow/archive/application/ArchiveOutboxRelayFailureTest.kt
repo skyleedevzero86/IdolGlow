@@ -48,7 +48,7 @@ class ArchiveOutboxRelayFailureTest {
         logger.detachAppender(appender)
     }
 
-    @DisplayName("L5 앞 변경을 보내지 못하면 뒤 변경은 보내지 않고 실패 기록에 원인 예외가 붙는다")
+    @DisplayName("앞 변경을 보내지 못하면 뒤 변경은 보내지 않고 실패 기록에 원인 예외가 붙는다")
     @Test
     fun stopsAtFirstFailureAndLogsCause() {
         // given

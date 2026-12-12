@@ -21,7 +21,7 @@ class AdminCancelAuditRecorderTest {
     private val paymentRefundJpaRepository = mockk<PaymentRefundJpaRepository>()
     private val recorder = AdminCancelAuditRecorder(adminAuditService, paymentRefundJpaRepository)
 
-    @DisplayName("K7 결제 취소 기록 저장이 실패해도 예외를 올리지 않는다")
+    @DisplayName("결제 취소 기록 저장이 실패해도 예외를 올리지 않는다")
     @Test
     fun paymentCancelAuditFailureIsSwallowed() {
         // given
@@ -37,7 +37,7 @@ class AdminCancelAuditRecorderTest {
         }
     }
 
-    @DisplayName("K7 기록 트랜잭션을 열지 못해도 예외를 올리지 않는다")
+    @DisplayName("기록 트랜잭션을 열지 못해도 예외를 올리지 않는다")
     @Test
     fun transactionFailureIsSwallowed() {
         // given
@@ -51,7 +51,7 @@ class AdminCancelAuditRecorderTest {
         verify(exactly = 1) { adminAuditService.log(any(), any(), any(), any()) }
     }
 
-    @DisplayName("K7 기록할 관리자를 찾지 못해도 예외를 올리지 않는다")
+    @DisplayName("기록할 관리자를 찾지 못해도 예외를 올리지 않는다")
     @Test
     fun unresolvedAdminIsSwallowed() {
         // given
@@ -66,7 +66,7 @@ class AdminCancelAuditRecorderTest {
         verify(exactly = 1) { adminAuditService.log("RESERVATION_CANCEL", "RESERVATION", 3L, "refund=NONE") }
     }
 
-    @DisplayName("K7 예약 취소 기록에서 환불 조회가 실패해도 예외를 올리지 않는다")
+    @DisplayName("예약 취소 기록에서 환불 조회가 실패해도 예외를 올리지 않는다")
     @Test
     fun reservationCancelLookupFailureIsSwallowed() {
         // given
@@ -80,7 +80,7 @@ class AdminCancelAuditRecorderTest {
         verify(exactly = 0) { adminAuditService.log(any(), any(), any(), any()) }
     }
 
-    @DisplayName("K4 환불 재시도 기록은 내용에 환불 ID 와 재시도 뒤 환불 상태를 담는다")
+    @DisplayName("환불 재시도 기록은 내용에 환불 ID 와 재시도 뒤 환불 상태를 담는다")
     @Test
     fun refundRetryAuditContainsRefundIdAndStatus() {
         // given
@@ -98,7 +98,7 @@ class AdminCancelAuditRecorderTest {
         }
     }
 
-    @DisplayName("K5 환불 재시도 실패 기록은 내용에 거절 사유를 담는다")
+    @DisplayName("환불 재시도 실패 기록은 내용에 거절 사유를 담는다")
     @Test
     fun refundRetryFailureAuditContainsReason() {
         // given
@@ -119,7 +119,7 @@ class AdminCancelAuditRecorderTest {
         }
     }
 
-    @DisplayName("K7 환불 재시도 기록 저장이 실패해도 예외를 올리지 않는다")
+    @DisplayName("환불 재시도 기록 저장이 실패해도 예외를 올리지 않는다")
     @Test
     fun refundRetryAuditFailureIsSwallowed() {
         // given

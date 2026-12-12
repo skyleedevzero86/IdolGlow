@@ -8,7 +8,7 @@ import org.junit.jupiter.params.provider.MethodSource
 
 @DisplayName("기사 태그 비교 열쇠")
 class IdolGlowArticleTagKeyTest {
-    @DisplayName("AT1 AT2 MySQL 이 같다고 보는 두 태그는 열쇠가 같다")
+    @DisplayName("MySQL 이 같다고 보는 두 태그는 열쇠가 같다")
     @ParameterizedTest(name = "{0} = {1}")
     @MethodSource("samePairs")
     fun sameTagsShareKey(
@@ -25,7 +25,7 @@ class IdolGlowArticleTagKeyTest {
         assertEquals(keys.first, keys.second)
     }
 
-    @DisplayName("AT3 MySQL 이 다르게 보는 두 태그는 열쇠가 다르다")
+    @DisplayName("MySQL 이 다르게 보는 두 태그는 열쇠가 다르다")
     @ParameterizedTest(name = "{0} ≠ {1}")
     @MethodSource("differentPairs")
     fun differentTagsHaveDifferentKeys(

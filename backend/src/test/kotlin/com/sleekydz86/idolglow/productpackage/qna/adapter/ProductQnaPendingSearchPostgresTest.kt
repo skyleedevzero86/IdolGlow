@@ -46,7 +46,7 @@ class ProductQnaPendingSearchPostgresTest : PostgresIntegrationTest() {
         fixture = ProductQnaWebFixture(mockMvc, jwtProvider, userJpaRepository, productJpaRepository, jdbcTemplate)
     }
 
-    @DisplayName("Q11 검색어는 질문 글을 영문 대소문자 없이 찾고 %와 _ 는 글자 그대로 찾으며 Q13 총 건수는 거른 결과로 센다")
+    @DisplayName("검색어는 질문 글을 영문 대소문자 없이 찾고 %와 _ 는 글자 그대로 찾으며 총 건수는 거른 결과로 센다")
     @Test
     fun questionKeywordMatchesLiterally() {
         // given
@@ -66,7 +66,7 @@ class ProductQnaPendingSearchPostgresTest : PostgresIntegrationTest() {
         assertFalse(body.get("hasNext").asBoolean())
     }
 
-    @DisplayName("Q11 검색어는 상품 이름과 작성자 닉네임에서도 찾는다")
+    @DisplayName("검색어는 상품 이름과 작성자 닉네임에서도 찾는다")
     @Test
     fun productNameAndNicknameMatch() {
         // given
@@ -86,7 +86,7 @@ class ProductQnaPendingSearchPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(byNickname), ids(nicknameBody))
     }
 
-    @DisplayName("Q12 공백뿐인 검색어는 거르지 않고 50자 이모지는 통과하며 51자는 400 BAD_REQUEST 이다")
+    @DisplayName("공백뿐인 검색어는 거르지 않고 50자 이모지는 통과하며 51자는 400 BAD_REQUEST 이다")
     @Test
     fun keywordLengthBoundary() {
         // given
@@ -105,7 +105,7 @@ class ProductQnaPendingSearchPostgresTest : PostgresIntegrationTest() {
         fiftyOne.andExpect(status().isBadRequest).andExpect(jsonPath("$.errorCode").value("BAD_REQUEST"))
     }
 
-    @DisplayName("Q13 GraphQL keyword 는 REST 와 같은 결과이고 USER 는 오류이며 51자는 BAD_REQUEST 이다")
+    @DisplayName("GraphQL keyword 는 REST 와 같은 결과이고 USER 는 오류이며 51자는 BAD_REQUEST 이다")
     @Test
     fun graphqlKeywordMatchesRest() {
         // given

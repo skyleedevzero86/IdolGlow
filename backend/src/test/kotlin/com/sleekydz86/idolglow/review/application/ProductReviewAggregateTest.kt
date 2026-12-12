@@ -38,7 +38,7 @@ class ProductReviewAggregateTest {
             mockk(relaxed = true),
         )
 
-    @DisplayName("공개 상태로 작성한 리뷰는 그 상품의 공개 리뷰 수를 1, 별점 합계를 별점만큼 늘린다 (E4)")
+    @DisplayName("공개 상태로 작성한 리뷰는 그 상품의 공개 리뷰 수를 1, 별점 합계를 별점만큼 늘린다")
     @Test
     fun createReviewAddsContribution() {
         // given

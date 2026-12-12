@@ -46,7 +46,7 @@ class ReservationSlotConflictApiPostgresTest : PostgresIntegrationTest() {
                 .build()
     }
 
-    @DisplayName("T9 GraphQL로 다른 예약이 선점 중인 슬롯을 예약하면 REST와 같은 RESERVATION_SLOT_HELD와 409를 오류 하나로 돌려준다")
+    @DisplayName("GraphQL로 다른 예약이 선점 중인 슬롯을 예약하면 REST와 같은 RESERVATION_SLOT_HELD와 409를 오류 하나로 돌려준다")
     @Test
     fun graphQlRejectionForHeldSlot() {
         // given
@@ -76,7 +76,7 @@ class ReservationSlotConflictApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.errors[0].extensions.status").value(409))
     }
 
-    @DisplayName("G3 GraphQL로 숫자가 아닌 슬롯 ID를 보내면 REST와 같은 BAD_REQUEST와 400을 돌려주고 예약을 만들지 않는다")
+    @DisplayName("GraphQL로 숫자가 아닌 슬롯 ID를 보내면 REST와 같은 BAD_REQUEST와 400을 돌려주고 예약을 만들지 않는다")
     @Test
     fun graphQlRejectsNonNumericSlotId() {
         // given
@@ -105,7 +105,7 @@ class ReservationSlotConflictApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(before, rowCounts(slot))
     }
 
-    @DisplayName("T1 예약이 확정된 슬롯을 예약하면 409와 RESERVATION_SLOT_ALREADY_BOOKED를 돌려주고 예약·결제를 만들지 않는다")
+    @DisplayName("예약이 확정된 슬롯을 예약하면 409와 RESERVATION_SLOT_ALREADY_BOOKED를 돌려주고 예약·결제를 만들지 않는다")
     @Test
     fun rejectsBookedSlot() {
         // given
@@ -125,7 +125,7 @@ class ReservationSlotConflictApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(SlotState(booked = true, holdReservationId = null), slotState(slot))
     }
 
-    @DisplayName("T2 다른 예약이 선점 중인 슬롯을 예약하면 409와 RESERVATION_SLOT_HELD를 돌려주고 슬롯 선점을 바꾸지 않는다")
+    @DisplayName("다른 예약이 선점 중인 슬롯을 예약하면 409와 RESERVATION_SLOT_HELD를 돌려주고 슬롯 선점을 바꾸지 않는다")
     @Test
     fun rejectsHeldSlot() {
         // given
@@ -147,7 +147,7 @@ class ReservationSlotConflictApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(heldBefore, holdExpiresAt(slot))
     }
 
-    @DisplayName("T3 선점 만료 시각이 지난 슬롯은 새 예약을 받고 선점을 새 예약으로 바꾼다")
+    @DisplayName("선점 만료 시각이 지난 슬롯은 새 예약을 받고 선점을 새 예약으로 바꾼다")
     @Test
     fun acceptsSlotWithExpiredHold() {
         // given
@@ -172,7 +172,7 @@ class ReservationSlotConflictApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(SlotState(booked = false, holdReservationId = newId), slotState(slot))
     }
 
-    @DisplayName("T4 요청한 상품에 속하지 않는 슬롯이면 400과 BAD_REQUEST를 돌려준다")
+    @DisplayName("요청한 상품에 속하지 않는 슬롯이면 400과 BAD_REQUEST를 돌려준다")
     @Test
     fun rejectsSlotOfOtherProduct() {
         // given
@@ -188,7 +188,7 @@ class ReservationSlotConflictApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.errorCode").value("BAD_REQUEST"))
     }
 
-    @DisplayName("T5 관리자가 예약 확정 슬롯을 지우면 409와 RESERVATION_SLOT_ALREADY_BOOKED를 돌려주고 슬롯을 남긴다")
+    @DisplayName("관리자가 예약 확정 슬롯을 지우면 409와 RESERVATION_SLOT_ALREADY_BOOKED를 돌려주고 슬롯을 남긴다")
     @Test
     fun adminCannotDeleteBookedSlot() {
         // given
@@ -205,7 +205,7 @@ class ReservationSlotConflictApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, slotRows(slot))
     }
 
-    @DisplayName("T5 관리자가 선점 중 슬롯을 지우면 409와 RESERVATION_SLOT_HELD를 돌려주고 슬롯을 남긴다")
+    @DisplayName("관리자가 선점 중 슬롯을 지우면 409와 RESERVATION_SLOT_HELD를 돌려주고 슬롯을 남긴다")
     @Test
     fun adminCannotDeleteHeldSlot() {
         // given
@@ -222,7 +222,7 @@ class ReservationSlotConflictApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, slotRows(slot))
     }
 
-    @DisplayName("T5 관리자는 시작 시각이 지난 빈 슬롯을 지울 수 있다")
+    @DisplayName("관리자는 시작 시각이 지난 빈 슬롯을 지울 수 있다")
     @Test
     fun adminCanDeleteStartedEmptySlot() {
         // given
@@ -240,7 +240,7 @@ class ReservationSlotConflictApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, slotRows(slot))
     }
 
-    @DisplayName("T5 관리자가 자동 추천 후보가 걸린 빈 슬롯을 지우면 400과 BAD_REQUEST를 돌려주고 슬롯과 후보를 남긴다")
+    @DisplayName("관리자가 자동 추천 후보가 걸린 빈 슬롯을 지우면 400과 BAD_REQUEST를 돌려주고 슬롯과 후보를 남긴다")
     @Test
     fun adminCannotDeleteSlotWithAutoPickCandidate() {
         // given
@@ -272,7 +272,7 @@ class ReservationSlotConflictApiPostgresTest : PostgresIntegrationTest() {
         )
     }
 
-    @DisplayName("T5 일반 회원은 슬롯 삭제에서 403을 받고 슬롯은 남는다")
+    @DisplayName("일반 회원은 슬롯 삭제에서 403을 받고 슬롯은 남는다")
     @Test
     fun memberCannotDeleteSlot() {
         // given

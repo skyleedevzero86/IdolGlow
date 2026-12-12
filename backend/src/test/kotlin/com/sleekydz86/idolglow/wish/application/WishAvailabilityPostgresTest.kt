@@ -26,7 +26,7 @@ class WishAvailabilityPostgresTest : PostgresIntegrationTest() {
     private val today: LocalDate = LocalDate.now()
     private val now: LocalDateTime = LocalDateTime.of(today, LocalTime.NOON)
 
-    @DisplayName("R5 이벤트 종료일 당일은 판매 중이고 다음 날부터 끝난 상품이다")
+    @DisplayName("이벤트 종료일 당일은 판매 중이고 다음 날부터 끝난 상품이다")
     @Test
     fun eventEndBoundary() {
         // given
@@ -40,7 +40,7 @@ class WishAvailabilityPostgresTest : PostgresIntegrationTest() {
         assertEquals(setOf(ended.id), result)
     }
 
-    @DisplayName("R5 남은 칸이 없으면 끝난 상품이고, 오늘 지금 이후 칸이 하나라도 있으면 판매 중이다")
+    @DisplayName("남은 칸이 없으면 끝난 상품이고, 오늘 지금 이후 칸이 하나라도 있으면 판매 중이다")
     @Test
     fun openSlotDecidesEnded() {
         // given
@@ -56,7 +56,7 @@ class WishAvailabilityPostgresTest : PostgresIntegrationTest() {
         assertEquals(setOf(pastOnly.id, upToNoon.id), result)
     }
 
-    @DisplayName("R3·R5 남은 칸이 모두 예약되면 끝난 상품이다")
+    @DisplayName("남은 칸이 모두 예약되면 끝난 상품이다")
     @Test
     fun allBookedIsEnded() {
         // given
@@ -73,7 +73,7 @@ class WishAvailabilityPostgresTest : PostgresIntegrationTest() {
         assertEquals(setOf(booked.id), result)
     }
 
-    @DisplayName("R4 결제 중 선점된 칸만 남은 상품은 끝나지 않은 상품이다")
+    @DisplayName("결제 중 선점된 칸만 남은 상품은 끝나지 않은 상품이다")
     @Test
     fun heldOnlyIsOpen() {
         // given

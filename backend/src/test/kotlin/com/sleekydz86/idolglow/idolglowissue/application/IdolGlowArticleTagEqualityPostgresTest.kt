@@ -27,7 +27,7 @@ class IdolGlowArticleTagEqualityPostgresTest : PostgresIntegrationTest() {
         scenarios.cleanup()
     }
 
-    @DisplayName("AT5 표기만 다른 같은 태그로 고치면 오류 없이 기존 태그 줄의 표기만 바뀐다")
+    @DisplayName("표기만 다른 같은 태그로 고치면 오류 없이 기존 태그 줄의 표기만 바뀐다")
     @ParameterizedTest(name = "{0} → {1}")
     @CsvSource("kpop,KPOP", "café,cafe", "ｱｲﾄﾞﾙ,アイドル", "ＫＰＯＰ,kpop", "あいどる,アイドル", "tm,™")
     fun renamesWhenOnlySpellingChanges(
@@ -46,7 +46,7 @@ class IdolGlowArticleTagEqualityPostgresTest : PostgresIntegrationTest() {
         assertEquals(rowIds, scenarios.tagRowIds())
     }
 
-    @DisplayName("AT4 한 요청에 같은 태그가 여럿이면 오류 없이 처음 나온 표기와 순서만 남는다")
+    @DisplayName("한 요청에 같은 태그가 여럿이면 오류 없이 처음 나온 표기와 순서만 남는다")
     @Test
     fun mergesSameTagsInOneRequest() {
         // given
@@ -59,7 +59,7 @@ class IdolGlowArticleTagEqualityPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf("kpop", "트렌드", "Café", "케이 팝", "ｱｲﾄﾞﾙ"), scenarios.storedTags())
     }
 
-    @DisplayName("AT3 MySQL 이 다르게 보는 태그는 함께 넣어도 모두 남는다")
+    @DisplayName("MySQL 이 다르게 보는 태그는 함께 넣어도 모두 남는다")
     @Test
     fun keepsDifferentTags() {
         // given

@@ -54,7 +54,7 @@ class LuckyDrawRunPostgresTest : PostgresIntegrationTest() {
         fixture.restore()
     }
 
-    @DisplayName("D18 추첨 시각 1초 전에는 뽑지 않고, 추첨 시각에는 스케줄러가 뽑는다")
+    @DisplayName("추첨 시각 1초 전에는 뽑지 않고, 추첨 시각에는 스케줄러가 뽑는다")
     @Test
     fun drawsOnlyWhenDue() {
         // given
@@ -75,7 +75,7 @@ class LuckyDrawRunPostgresTest : PostgresIntegrationTest() {
         assertEquals(2, winnerRows(draw.id))
     }
 
-    @DisplayName("D22 저장한 씨앗과 응모권으로 다시 계산하면 같은 당첨자 순서가 나온다")
+    @DisplayName("저장한 씨앗과 응모권으로 다시 계산하면 같은 당첨자 순서가 나온다")
     @Test
     fun reproducibleFromStoredSeedAndTickets() {
         // given
@@ -102,7 +102,7 @@ class LuckyDrawRunPostgresTest : PostgresIntegrationTest() {
         assertEquals(WeightedDrawer.draw(seed, candidates, 3), winners(draw.id))
     }
 
-    @DisplayName("D19 이미 추첨한 추첨을 다시 실행하면 아무것도 바꾸지 않는다")
+    @DisplayName("이미 추첨한 추첨을 다시 실행하면 아무것도 바꾸지 않는다")
     @Test
     fun runIsIdempotent() {
         // given
@@ -121,7 +121,7 @@ class LuckyDrawRunPostgresTest : PostgresIntegrationTest() {
         assertEquals(4, ticketRows(draw.id))
     }
 
-    @DisplayName("R23 두 스레드가 같은 추첨을 동시에 실행해도 당첨자 행은 한 벌만 생긴다")
+    @DisplayName("두 스레드가 같은 추첨을 동시에 실행해도 당첨자 행은 한 벌만 생긴다")
     @Test
     fun concurrentRunsDrawOnce() {
         // given
@@ -150,7 +150,7 @@ class LuckyDrawRunPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, results.count { it })
     }
 
-    @DisplayName("D24 응모자가 없으면 당첨자 없이 추첨을 끝낸다")
+    @DisplayName("응모자가 없으면 당첨자 없이 추첨을 끝낸다")
     @Test
     fun noEntrants() {
         // given
@@ -166,7 +166,7 @@ class LuckyDrawRunPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, winnerRows(draw.id))
     }
 
-    @DisplayName("D25 당첨자마다 LUCKY_DRAW_WON 알림을 만들고, 알림을 끈 회원은 만들지 않으며 추첨 결과는 그대로다")
+    @DisplayName("당첨자마다 LUCKY_DRAW_WON 알림을 만들고, 알림을 끈 회원은 만들지 않으며 추첨 결과는 그대로다")
     @Test
     fun notifiesWinnersAfterCommit() {
         // given

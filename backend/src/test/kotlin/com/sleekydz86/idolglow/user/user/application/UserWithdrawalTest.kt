@@ -49,7 +49,7 @@ class UserWithdrawalTest {
         every { userRepository.save(any()) } answers { firstArg() }
     }
 
-    @DisplayName("W2 조건에 걸리지 않으면 상태가 WITHDRAWN 으로 바뀐다")
+    @DisplayName("조건에 걸리지 않으면 상태가 WITHDRAWN 으로 바뀐다")
     @Test
     fun withdrawsWhenNothingBlocks() {
         // given
@@ -67,7 +67,7 @@ class UserWithdrawalTest {
         verify(exactly = 1) { commentCounter.recountCommentsOfAuthor(7L) }
     }
 
-    @DisplayName("W7·G1 앞으로 이용할 예약이 있으면 WITHDRAW_BLOCKED_BY_RESERVATION 이고 상태는 그대로다")
+    @DisplayName("앞으로 이용할 예약이 있으면 WITHDRAW_BLOCKED_BY_RESERVATION 이고 상태는 그대로다")
     @Test
     fun upcomingReservationBlocks() {
         // given
@@ -85,7 +85,7 @@ class UserWithdrawalTest {
         verify(exactly = 0) { userRepository.save(any()) }
     }
 
-    @DisplayName("W8·G2 살아 있는 이용권이 있으면 WITHDRAW_BLOCKED_BY_SUBSCRIPTION 이고 상태는 그대로다")
+    @DisplayName("살아 있는 이용권이 있으면 WITHDRAW_BLOCKED_BY_SUBSCRIPTION 이고 상태는 그대로다")
     @Test
     fun liveSubscriptionBlocks() {
         // given
@@ -102,7 +102,7 @@ class UserWithdrawalTest {
         assertEquals(UserAccountStatus.APPROVED, user.accountStatus)
     }
 
-    @DisplayName("W10·G3 사용 상태 관리자가 한 명뿐이면 그 관리자는 WITHDRAW_BLOCKED_LAST_ADMIN 이다")
+    @DisplayName("사용 상태 관리자가 한 명뿐이면 그 관리자는 WITHDRAW_BLOCKED_LAST_ADMIN 이다")
     @Test
     fun lastAdminBlocks() {
         // given
@@ -119,7 +119,7 @@ class UserWithdrawalTest {
         assertEquals(UserAccountStatus.APPROVED, admin.accountStatus)
     }
 
-    @DisplayName("G3 관리자가 한 명뿐이어도 일반 회원의 탈퇴는 막지 않는다")
+    @DisplayName("관리자가 한 명뿐이어도 일반 회원의 탈퇴는 막지 않는다")
     @Test
     fun lastAdminRuleDoesNotApplyToMembers() {
         // given
@@ -135,7 +135,7 @@ class UserWithdrawalTest {
         assertEquals(UserAccountStatus.WITHDRAWN, user.accountStatus)
     }
 
-    @DisplayName("G4 마지막 관리자·예약·이용권에 모두 걸리면 마지막 관리자 오류가 먼저다")
+    @DisplayName("마지막 관리자·예약·이용권에 모두 걸리면 마지막 관리자 오류가 먼저다")
     @Test
     fun lastAdminIsCheckedFirst() {
         // given
@@ -151,7 +151,7 @@ class UserWithdrawalTest {
         assertEquals(UserExceptionType.WITHDRAW_BLOCKED_LAST_ADMIN, thrown.getExceptionType())
     }
 
-    @DisplayName("G4 예약과 이용권에 함께 걸리면 예약 오류가 먼저다")
+    @DisplayName("예약과 이용권에 함께 걸리면 예약 오류가 먼저다")
     @Test
     fun reservationIsCheckedBeforeSubscription() {
         // given
@@ -167,7 +167,7 @@ class UserWithdrawalTest {
         assertEquals(UserExceptionType.WITHDRAW_BLOCKED_BY_RESERVATION, thrown.getExceptionType())
     }
 
-    @DisplayName("W9 이미 탈퇴한 회원이 다시 요청하면 검사도 저장도 하지 않고 끝난다")
+    @DisplayName("이미 탈퇴한 회원이 다시 요청하면 검사도 저장도 하지 않고 끝난다")
     @Test
     fun repeatedWithdrawIsNoOp() {
         // given
@@ -183,7 +183,7 @@ class UserWithdrawalTest {
         verify(exactly = 0) { reservationRepository.existsUpcomingByUserId(any(), any()) }
     }
 
-    @DisplayName("S5 정지 상태 회원의 본인 탈퇴는 ACCOUNT_STATUS_TRANSITION_NOT_ALLOWED 다")
+    @DisplayName("정지 상태 회원의 본인 탈퇴는 ACCOUNT_STATUS_TRANSITION_NOT_ALLOWED 다")
     @Test
     fun suspendedMemberCannotWithdraw() {
         // given
@@ -199,7 +199,7 @@ class UserWithdrawalTest {
         assertEquals(UserAccountStatus.SUSPENDED, user.accountStatus)
     }
 
-    @DisplayName("S5 정지 상태 회원은 남은 예약이 있어도 예약 오류가 아니라 ACCOUNT_STATUS_TRANSITION_NOT_ALLOWED 다")
+    @DisplayName("정지 상태 회원은 남은 예약이 있어도 예약 오류가 아니라 ACCOUNT_STATUS_TRANSITION_NOT_ALLOWED 다")
     @Test
     fun transitionIsCheckedBeforeWithdrawConditions() {
         // given
@@ -216,7 +216,7 @@ class UserWithdrawalTest {
         assertEquals(UserAccountStatus.SUSPENDED, user.accountStatus)
     }
 
-    @DisplayName("V7 G6 조건에 걸려 탈퇴가 거절되면 리뷰 집계를 다시 세지 않는다")
+    @DisplayName("조건에 걸려 탈퇴가 거절되면 리뷰 집계를 다시 세지 않는다")
     @Test
     fun blockedWithdrawalDoesNotRecount() {
         // given

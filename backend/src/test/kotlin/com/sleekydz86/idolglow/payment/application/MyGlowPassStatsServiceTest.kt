@@ -46,7 +46,7 @@ class MyGlowPassStatsServiceTest {
         every { paymentRepository.findWithReservationByUserIdAndStatusIn(USER_ID, any()) } returns emptyList()
     }
 
-    @DisplayName("M2·M3 누적 결제와 시작일은 DONE 회차만 쓰고 취소·실패 회차는 뺀다")
+    @DisplayName("누적 결제와 시작일은 DONE 회차만 쓰고 취소·실패 회차는 뺀다")
     @Test
     fun paidUsesDoneChargesOnly() {
         // given
@@ -67,7 +67,7 @@ class MyGlowPassStatsServiceTest {
         assertThat(stats.membershipSince).isEqualTo(LocalDate.of(2026, 6, 1))
     }
 
-    @DisplayName("M3 결제 완료 회차가 없으면 시작일은 비어 있다")
+    @DisplayName("결제 완료 회차가 없으면 시작일은 비어 있다")
     @Test
     fun noDoneChargeMeansNoStartDate() {
         // when
@@ -78,7 +78,7 @@ class MyGlowPassStatsServiceTest {
         assertThat(stats.totalPaid).isZero()
     }
 
-    @DisplayName("M4 아낀 금액은 결제 완료된 BOOKED·COMPLETED 예약 할인만 더하고 환불 예약은 뺀다")
+    @DisplayName("아낀 금액은 결제 완료된 BOOKED·COMPLETED 예약 할인만 더하고 환불 예약은 뺀다")
     @Test
     fun savedSumsBookedDiscount() {
         // given
@@ -95,7 +95,7 @@ class MyGlowPassStatsServiceTest {
         assertThat(stats.savedByDiscount).isEqualTo(2_500L)
     }
 
-    @DisplayName("M5 일반 오픈 1초 전에 확정한 예약은 선예약이고, 오픈 시각에 확정한 예약은 아니다")
+    @DisplayName("일반 오픈 1초 전에 확정한 예약은 선예약이고, 오픈 시각에 확정한 예약은 아니다")
     @Test
     fun earlyBookingBoundary() {
         // given
@@ -111,7 +111,7 @@ class MyGlowPassStatsServiceTest {
         assertThat(stats.earlyBookings).isEqualTo(1)
     }
 
-    @DisplayName("M6 회원 혜택 무료 취소 구간은 방문 3일 전 제외, 방문 1일 전 포함이다")
+    @DisplayName("회원 혜택 무료 취소 구간은 방문 3일 전 제외, 방문 1일 전 포함이다")
     @Test
     fun freeCancelBoundary() {
         // given
@@ -129,7 +129,7 @@ class MyGlowPassStatsServiceTest {
         assertThat(stats.freeCancels).isEqualTo(2)
     }
 
-    @DisplayName("M6 운영자가 취소한 예약은 무료 취소로 세지 않는다")
+    @DisplayName("운영자가 취소한 예약은 무료 취소로 세지 않는다")
     @Test
     fun adminCancelNotCounted() {
         // given

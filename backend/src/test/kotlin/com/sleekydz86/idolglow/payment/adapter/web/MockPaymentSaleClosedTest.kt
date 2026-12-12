@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 @DisplayName("모의 결제 웹훅 판매 마감")
 class MockPaymentSaleClosedTest {
     @Test
-    @DisplayName("D3 모의 결제 성공이 판매 마감 뒤에 오면 409 PRODUCT_NOT_ON_SALE 를 돌려준다")
+    @DisplayName("모의 결제 성공이 판매 마감 뒤에 오면 409 PRODUCT_NOT_ON_SALE 를 돌려준다")
     fun saleClosedReturnsConflict() {
         // given
         val service = mockk<ReservationPaymentService>()

@@ -36,7 +36,7 @@ class MyGlowPassStatsApiPostgresTest : PostgresIntegrationTest() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
-    @DisplayName("M1 비로그인은 401 이다")
+    @DisplayName("비로그인은 401 이다")
     @Test
     fun anonymousRejected() {
         // when
@@ -46,7 +46,7 @@ class MyGlowPassStatsApiPostgresTest : PostgresIntegrationTest() {
         result.andExpect(status().isUnauthorized)
     }
 
-    @DisplayName("M1·M4 본인 결제 완료 예약 할인만 더하고 다른 회원 예약은 넣지 않는다")
+    @DisplayName("본인 결제 완료 예약 할인만 더하고 다른 회원 예약은 넣지 않는다")
     @Test
     fun sumsOwnBookedDiscountOnly() {
         // given

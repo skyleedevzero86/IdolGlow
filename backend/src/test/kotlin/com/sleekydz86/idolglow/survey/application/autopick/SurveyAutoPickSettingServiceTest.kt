@@ -61,7 +61,7 @@ class SurveyAutoPickSettingServiceTest {
         every { counter.bookedInMonth(USER_ID, now) } returns 0L
     }
 
-    @DisplayName("A2 상품이 0개거나 11개면 400 AUTO_PICK_INVALID_PRODUCTS 이다")
+    @DisplayName("상품이 0개거나 11개면 400 AUTO_PICK_INVALID_PRODUCTS 이다")
     @ParameterizedTest(name = "상품 {0}개")
     @ValueSource(ints = [0, 11])
     fun productCountOutsideRangeRejected(count: Int) {
@@ -74,7 +74,7 @@ class SurveyAutoPickSettingServiceTest {
         verify(exactly = 0) { settingRepository.save(any()) }
     }
 
-    @DisplayName("A2 상품이 1개와 10개면 저장한다")
+    @DisplayName("상품이 1개와 10개면 저장한다")
     @ParameterizedTest(name = "상품 {0}개")
     @ValueSource(ints = [1, 10])
     fun productCountBoundaryAccepted(count: Int) {
@@ -86,7 +86,7 @@ class SurveyAutoPickSettingServiceTest {
         verify { productRepository.saveAll(match<List<SurveyAutoPickProduct>> { it.size == count }) }
     }
 
-    @DisplayName("A2 예산 상한이 -1 이면 400 AUTO_PICK_INVALID_MAX_PRICE 이고 0 이면 저장한다")
+    @DisplayName("예산 상한이 -1 이면 400 AUTO_PICK_INVALID_MAX_PRICE 이고 0 이면 저장한다")
     @Test
     fun maxPriceBoundary() {
         // when
@@ -98,7 +98,7 @@ class SurveyAutoPickSettingServiceTest {
         assertThat(zero).isNull()
     }
 
-    @DisplayName("A2 없는 상품이 있으면 404 AUTO_PICK_PRODUCT_NOT_FOUND 이다")
+    @DisplayName("없는 상품이 있으면 404 AUTO_PICK_PRODUCT_NOT_FOUND 이다")
     @Test
     fun unknownProductRejected() {
         // given
@@ -111,7 +111,7 @@ class SurveyAutoPickSettingServiceTest {
         assertThat(error).isEqualTo(AutoPickExceptionType.PRODUCT_NOT_FOUND)
     }
 
-    @DisplayName("A3 Glow Pass 회원이 아니면 켤 때 403 AUTO_PICK_MEMBERSHIP_REQUIRED 이다")
+    @DisplayName("Glow Pass 회원이 아니면 켤 때 403 AUTO_PICK_MEMBERSHIP_REQUIRED 이다")
     @Test
     fun enableRequiresMembership() {
         // given
@@ -125,7 +125,7 @@ class SurveyAutoPickSettingServiceTest {
         assertThat(error?.httpStatusCode).isEqualTo(403)
     }
 
-    @DisplayName("A3 기본 카드가 없으면 켤 때 400 BILLING_METHOD_REQUIRED 이다")
+    @DisplayName("기본 카드가 없으면 켤 때 400 BILLING_METHOD_REQUIRED 이다")
     @Test
     fun enableRequiresCard() {
         // given
@@ -138,7 +138,7 @@ class SurveyAutoPickSettingServiceTest {
         assertThat(error).isEqualTo(QuickBookExceptionType.BILLING_METHOD_REQUIRED)
     }
 
-    @DisplayName("A3 끄는 저장은 회원·카드 조건을 보지 않는다")
+    @DisplayName("끄는 저장은 회원·카드 조건을 보지 않는다")
     @Test
     fun disableSkipsReadiness() {
         // given
@@ -152,7 +152,7 @@ class SurveyAutoPickSettingServiceTest {
         assertThat(error).isNull()
     }
 
-    @DisplayName("A6 다른 회원의 후보는 404 AUTO_PICK_CANDIDATE_NOT_FOUND 이고 상태가 그대로다")
+    @DisplayName("다른 회원의 후보는 404 AUTO_PICK_CANDIDATE_NOT_FOUND 이고 상태가 그대로다")
     @Test
     fun skipOtherUsersCandidateRejected() {
         // given
@@ -167,7 +167,7 @@ class SurveyAutoPickSettingServiceTest {
         assertThat(candidate.status).isEqualTo(SurveyAutoPickStatus.SCHEDULED)
     }
 
-    @DisplayName("A6 결제 예정 시각이 되면 409 AUTO_PICK_SKIP_CLOSED 이고, 1초 전이면 건너뛴다")
+    @DisplayName("결제 예정 시각이 되면 409 AUTO_PICK_SKIP_CLOSED 이고, 1초 전이면 건너뛴다")
     @Test
     fun skipClosesAtChargeTime() {
         // given
@@ -187,7 +187,7 @@ class SurveyAutoPickSettingServiceTest {
         assertThat(early.status).isEqualTo(SurveyAutoPickStatus.SKIPPED)
     }
 
-    @DisplayName("A1 기존 설정이 있으면 새로 만들지 않고 고친다")
+    @DisplayName("기존 설정이 있으면 새로 만들지 않고 고친다")
     @Test
     fun updatesExistingSetting() {
         // given

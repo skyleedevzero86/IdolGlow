@@ -16,7 +16,7 @@ class UserAccountStatusTransitionTest {
     private fun userIn(status: UserAccountStatus) =
         User(email = "t@test.com", nickname = Nickname.of("tester"), accountStatus = status)
 
-    @DisplayName("S2 표에 있는 이동은 상태를 바꾼다")
+    @DisplayName("표에 있는 이동은 상태를 바꾼다")
     @ParameterizedTest(name = "{0} → {1}")
     @CsvSource(
         "PENDING,APPROVED",
@@ -43,7 +43,7 @@ class UserAccountStatusTransitionTest {
         assertEquals(to, user.accountStatus)
     }
 
-    @DisplayName("S2 표에 없는 이동은 ACCOUNT_STATUS_TRANSITION_NOT_ALLOWED 로 거절하고 상태를 그대로 둔다")
+    @DisplayName("표에 없는 이동은 ACCOUNT_STATUS_TRANSITION_NOT_ALLOWED 로 거절하고 상태를 그대로 둔다")
     @ParameterizedTest(name = "{0} → {1}")
     @CsvSource(
         "PENDING,SUSPENDED",
@@ -73,7 +73,7 @@ class UserAccountStatusTransitionTest {
         assertEquals(from, user.accountStatus)
     }
 
-    @DisplayName("S3 같은 상태로 바꾸는 요청은 거절하지 않고 상태를 그대로 둔다")
+    @DisplayName("같은 상태로 바꾸는 요청은 거절하지 않고 상태를 그대로 둔다")
     @ParameterizedTest
     @EnumSource(UserAccountStatus::class)
     fun sameStatusIsNoOp(status: UserAccountStatus) {
@@ -87,7 +87,7 @@ class UserAccountStatusTransitionTest {
         assertEquals(status, user.accountStatus)
     }
 
-    @DisplayName("N1 거절·정지·탈퇴만 로그인을 막는다")
+    @DisplayName("거절·정지·탈퇴만 로그인을 막는다")
     @Test
     fun onlyBlockedStatusesBlockLogin() {
         // given

@@ -30,7 +30,7 @@ class SurveyAutoPickRepositoryPostgresTest : PostgresIntegrationTest() {
 
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
 
-    @DisplayName("D17 대상 상품의 날짜 범위 안 슬롯만 찾는다")
+    @DisplayName("대상 상품의 날짜 범위 안 슬롯만 찾는다")
     @Test
     fun findsSlotsOfTargetProductsInRange() {
         // given
@@ -54,7 +54,7 @@ class SurveyAutoPickRepositoryPostgresTest : PostgresIntegrationTest() {
         assertThat(outOfRange).isEmpty()
     }
 
-    @DisplayName("D16 이번 달 확정된 AUTO_PICK 예약만 세고 일반 예약과 다음 달 확정은 뺀다")
+    @DisplayName("이번 달 확정된 AUTO_PICK 예약만 세고 일반 예약과 다음 달 확정은 뺀다")
     @Test
     fun countsAutoPickBookedThisMonthOnly() {
         // given
@@ -72,7 +72,7 @@ class SurveyAutoPickRepositoryPostgresTest : PostgresIntegrationTest() {
         assertThat(count).isEqualTo(1L)
     }
 
-    @DisplayName("A10 같은 회원과 같은 슬롯 후보를 두 번 저장하면 고유 제약으로 막는다")
+    @DisplayName("같은 회원과 같은 슬롯 후보를 두 번 저장하면 고유 제약으로 막는다")
     @Test
     fun uniqueUserSlot() {
         // given

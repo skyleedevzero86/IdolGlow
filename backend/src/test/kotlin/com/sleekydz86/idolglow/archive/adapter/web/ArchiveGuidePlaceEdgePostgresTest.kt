@@ -71,7 +71,7 @@ class ArchiveGuidePlaceEdgePostgresTest : PostgresIntegrationTest() {
         jdbcTemplate.update("delete from admin_audit_logs where target_type = 'ARCHIVE_GUIDE_PLACE'")
     }
 
-    @DisplayName("G3 종류 없이 조회하면 공개와 관리자 주소 모두 400 ARCHIVE_GUIDE_PLACE_INVALID 이다")
+    @DisplayName("종류 없이 조회하면 공개와 관리자 주소 모두 400 ARCHIVE_GUIDE_PLACE_INVALID 이다")
     @Test
     fun listWithoutKindIsBadRequest() {
         // given
@@ -86,7 +86,7 @@ class ArchiveGuidePlaceEdgePostgresTest : PostgresIntegrationTest() {
         admin.andExpect(status().isBadRequest).andExpect(errorCode(INVALID))
     }
 
-    @DisplayName("G4 보이는 순서가 같으면 먼저 등록한 것이 먼저 온다")
+    @DisplayName("보이는 순서가 같으면 먼저 등록한 것이 먼저 온다")
     @Test
     fun sameOrderKeepsCreationOrder() {
         // given
@@ -105,7 +105,7 @@ class ArchiveGuidePlaceEdgePostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$[2].code").value("afterThat"))
     }
 
-    @DisplayName("G5 범위의 끝 값은 등록된다")
+    @DisplayName("범위의 끝 값은 등록된다")
     @ParameterizedTest(name = "{0}")
     @CsvSource(
         delimiter = '|',
@@ -141,7 +141,7 @@ class ArchiveGuidePlaceEdgePostgresTest : PostgresIntegrationTest() {
         assertEquals(1, placeCount(), case)
     }
 
-    @DisplayName("G5 범위를 한 칸 벗어난 값은 400 ARCHIVE_GUIDE_PLACE_INVALID 이고 저장하지 않는다")
+    @DisplayName("범위를 한 칸 벗어난 값은 400 ARCHIVE_GUIDE_PLACE_INVALID 이고 저장하지 않는다")
     @ParameterizedTest(name = "{0}")
     @CsvSource(
         delimiter = '|',
@@ -182,7 +182,7 @@ class ArchiveGuidePlaceEdgePostgresTest : PostgresIntegrationTest() {
         assertEquals(0, placeCount(), case)
     }
 
-    @DisplayName("P4 지역이 있어도 가게는 속한 지역을 가질 수 없고 동네를 없는 지역으로 옮길 수 없다")
+    @DisplayName("지역이 있어도 가게는 속한 지역을 가질 수 없고 동네를 없는 지역으로 옮길 수 없다")
     @Test
     fun parentCodeOnlyForSpotAndMustExist() {
         // given
@@ -200,7 +200,7 @@ class ArchiveGuidePlaceEdgePostgresTest : PostgresIntegrationTest() {
         assertEquals(2, placeCount())
     }
 
-    @DisplayName("P4 지역이 있어도 아카데미는 속한 지역을 가질 수 없고 아무것도 저장하지 않는다")
+    @DisplayName("지역이 있어도 아카데미는 속한 지역을 가질 수 없고 아무것도 저장하지 않는다")
     @Test
     fun academyCannotHaveParentCode() {
         // given
@@ -214,7 +214,7 @@ class ArchiveGuidePlaceEdgePostgresTest : PostgresIntegrationTest() {
         assertEquals(1, placeCount())
     }
 
-    @DisplayName("G7 없는 안내 장소를 지우면 404 ARCHIVE_GUIDE_PLACE_NOT_FOUND 이다")
+    @DisplayName("없는 안내 장소를 지우면 404 ARCHIVE_GUIDE_PLACE_NOT_FOUND 이다")
     @Test
     fun deleteMissingIsNotFound() {
         // given
@@ -228,7 +228,7 @@ class ArchiveGuidePlaceEdgePostgresTest : PostgresIntegrationTest() {
         assertEquals(1, placeCount())
     }
 
-    @DisplayName("G10 등록과 수정과 삭제가 관리자 감사 기록에 하나씩 남는다")
+    @DisplayName("등록과 수정과 삭제가 관리자 감사 기록에 하나씩 남는다")
     @Test
     fun writesAuditLogs() {
         // given
@@ -244,7 +244,7 @@ class ArchiveGuidePlaceEdgePostgresTest : PostgresIntegrationTest() {
         assertEquals(expected, auditActions(id))
     }
 
-    @DisplayName("G11 GraphQL 수정과 삭제는 로그인하지 않으면 오류이고 관리자의 수정은 version 을 올린다")
+    @DisplayName("GraphQL 수정과 삭제는 로그인하지 않으면 오류이고 관리자의 수정은 version 을 올린다")
     @Test
     fun graphQlUpdateDeleteNeedAdmin() {
         // given
@@ -269,7 +269,7 @@ class ArchiveGuidePlaceEdgePostgresTest : PostgresIntegrationTest() {
         assertEquals(1, placeCount())
     }
 
-    @DisplayName("P5 동네 등록이 끝나지 않은 동안 온 지역 삭제는 기다렸다가 409 ARCHIVE_GUIDE_PLACE_IN_USE 가 된다")
+    @DisplayName("동네 등록이 끝나지 않은 동안 온 지역 삭제는 기다렸다가 409 ARCHIVE_GUIDE_PLACE_IN_USE 가 된다")
     @Test
     fun regionDeleteWaitsForSpotCreate() {
         // given

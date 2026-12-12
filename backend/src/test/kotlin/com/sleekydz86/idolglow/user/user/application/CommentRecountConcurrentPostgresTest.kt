@@ -37,7 +37,7 @@ class CommentRecountConcurrentPostgresTest : PostgresIntegrationTest() {
 
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
 
-    @DisplayName("N4 다시 세기가 글 잠금을 기다리는 동안 커밋된 댓글도 댓글 수에 들어간다")
+    @DisplayName("다시 세기가 글 잠금을 기다리는 동안 커밋된 댓글도 댓글 수에 들어간다")
     @Test
     fun recountSeesCommentCommittedWhileWaiting() {
         // given

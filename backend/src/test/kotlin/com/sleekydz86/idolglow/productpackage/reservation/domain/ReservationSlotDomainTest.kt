@@ -29,7 +29,7 @@ class ReservationSlotDomainTest {
         assertTrue(isCurrentlyHeld(slot))
     }
 
-    @DisplayName("T6 다른 예약이 선점 중이면 hold 를 RESERVATION_SLOT_HELD로 거부한다")
+    @DisplayName("다른 예약이 선점 중이면 hold 를 RESERVATION_SLOT_HELD로 거부한다")
     @Test
     fun rejectsHoldWhenSlotHeldByOther() {
         // given
@@ -48,7 +48,7 @@ class ReservationSlotDomainTest {
         assertEquals(1L, slot.holdReservationId)
     }
 
-    @DisplayName("T6 예약이 확정된 슬롯은 hold 를 RESERVATION_SLOT_ALREADY_BOOKED로 거부한다")
+    @DisplayName("예약이 확정된 슬롯은 hold 를 RESERVATION_SLOT_ALREADY_BOOKED로 거부한다")
     @Test
     fun rejectsHoldWhenSlotBooked() {
         // given
@@ -67,7 +67,7 @@ class ReservationSlotDomainTest {
         assertTrue(slot.isStatusBooked)
     }
 
-    @DisplayName("T7 예약 확정이면서 선점 정보가 남은 슬롯은 RESERVATION_SLOT_ALREADY_BOOKED로 거부한다")
+    @DisplayName("예약 확정이면서 선점 정보가 남은 슬롯은 RESERVATION_SLOT_ALREADY_BOOKED로 거부한다")
     @Test
     fun bookedCheckComesBeforeHeldCheck() {
         // given
@@ -81,7 +81,7 @@ class ReservationSlotDomainTest {
         assertEquals(ReservationExceptionType.SLOT_ALREADY_BOOKED, error.getExceptionType())
     }
 
-    @DisplayName("T7 다른 예약이 만료 전 선점 중이면 RESERVATION_SLOT_HELD로 거부한다")
+    @DisplayName("다른 예약이 만료 전 선점 중이면 RESERVATION_SLOT_HELD로 거부한다")
     @Test
     fun heldSlotIsRejected() {
         // given
@@ -95,7 +95,7 @@ class ReservationSlotDomainTest {
         assertEquals(ReservationExceptionType.SLOT_HELD, error.getExceptionType())
     }
 
-    @DisplayName("T7 선점 만료 시각이 지금과 같으면 선점 중으로 보지 않는다")
+    @DisplayName("선점 만료 시각이 지금과 같으면 선점 중으로 보지 않는다")
     @Test
     fun holdExpiringNowIsNotHeld() {
         // given
@@ -109,7 +109,7 @@ class ReservationSlotDomainTest {
         assertEquals(1L, state.holdReservationId)
     }
 
-    @DisplayName("T7 다른 상품의 슬롯이면 충돌이 아니라 IllegalArgumentException으로 거부한다")
+    @DisplayName("다른 상품의 슬롯이면 충돌이 아니라 IllegalArgumentException으로 거부한다")
     @Test
     fun otherProductIsBadRequest() {
         // given
@@ -192,7 +192,7 @@ class ReservationSlotDomainTest {
         return product.reservationSlots.first()
     }
 
-    @DisplayName("R10 체험 칸 시작 시각이 지금과 같으면 SLOT_ALREADY_STARTED 로 거절한다")
+    @DisplayName("체험 칸 시작 시각이 지금과 같으면 SLOT_ALREADY_STARTED 로 거절한다")
     @Test
     fun slotStartingNowIsRejected() {
         // given
@@ -207,7 +207,7 @@ class ReservationSlotDomainTest {
         assertEquals("SLOT_ALREADY_STARTED", error.getExceptionType().errorCode)
     }
 
-    @DisplayName("R10 체험 칸 시작 1초 전이면 예약할 수 있다")
+    @DisplayName("체험 칸 시작 1초 전이면 예약할 수 있다")
     @Test
     fun slotStartingOneSecondLaterIsAvailable() {
         // given

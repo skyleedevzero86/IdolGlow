@@ -25,7 +25,7 @@ class FestivalFeedTest {
     private val localized = mockk<EventLocalizedTextService>()
     private val feed = FestivalFeed(tour, sjw, kopis, culture, localized)
 
-    @DisplayName("F3 관광공사, 그날 진행 중인 서울문화재단, KOPIS, 문화정보 캘린더 순서로 합친다")
+    @DisplayName("관광공사, 그날 진행 중인 서울문화재단, KOPIS, 문화정보 캘린더 순서로 합친다")
     @Test
     fun mergesInOrder() {
         // given
@@ -38,7 +38,7 @@ class FestivalFeedTest {
         assertEquals(listOf("tour-1", "sjw-on", "kopis-1", "culture-1"), result.map { it.contentId })
     }
 
-    @DisplayName("F3 문화정보 캘린더는 1쪽에만 넣는다")
+    @DisplayName("문화정보 캘린더는 1쪽에만 넣는다")
     @Test
     fun cultureOnlyOnFirstPage() {
         // given
@@ -52,7 +52,7 @@ class FestivalFeedTest {
         verify(exactly = 0) { culture.listEventsForCalendarDayWithCompleteness(any(), any(), any()) }
     }
 
-    @DisplayName("F1 하이픈 날짜는 숫자 8자리로 바꿔 모든 출처에 같은 날짜로 묻는다")
+    @DisplayName("하이픈 날짜는 숫자 8자리로 바꿔 모든 출처에 같은 날짜로 묻는다")
     @Test
     fun normalizesHyphenDate() {
         // given
@@ -66,7 +66,7 @@ class FestivalFeedTest {
         verify { kopis.listPerformances("20261205", "20261205", 1, 20, "11", "02") }
     }
 
-    @DisplayName("F1 날짜 형식이 틀리면 기존 REST 와 같은 문구로 거절하고 출처를 부르지 않는다")
+    @DisplayName("날짜 형식이 틀리면 기존 REST 와 같은 문구로 거절하고 출처를 부르지 않는다")
     @Test
     fun rejectsBadDate() {
         // when
@@ -77,7 +77,7 @@ class FestivalFeedTest {
         verify(exactly = 0) { tour.listByDate(any(), any(), any(), any()) }
     }
 
-    @DisplayName("F4 요청 언어가 있으면 번역을 적용하고, 없으면 원문 그대로 둔다")
+    @DisplayName("요청 언어가 있으면 번역을 적용하고, 없으면 원문 그대로 둔다")
     @Test
     fun appliesRequestedLanguage() {
         // given

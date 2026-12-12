@@ -10,7 +10,7 @@ import org.junit.jupiter.params.provider.MethodSource
 
 @DisplayName("카카오 사용자 정보")
 class KakaoUserInfoTest {
-    @DisplayName("K3 이메일이 있고 유효·인증이면 쓸 수 있는 이메일로 앞뒤 공백을 뺀 값을 준다")
+    @DisplayName("이메일이 있고 유효·인증이면 쓸 수 있는 이메일로 앞뒤 공백을 뺀 값을 준다")
     @Test
     fun usableEmailWhenValidAndVerified() {
         // given
@@ -24,7 +24,7 @@ class KakaoUserInfoTest {
         assertEquals("kakao@idolglow.test", info.email)
     }
 
-    @DisplayName("K3 이메일 조건 하나라도 어기면 쓸 수 있는 이메일이 없다")
+    @DisplayName("이메일 조건 하나라도 어기면 쓸 수 있는 이메일이 없다")
     @ParameterizedTest(name = "{0}")
     @MethodSource("unusableAccounts")
     fun noUsableEmail(
@@ -42,7 +42,7 @@ class KakaoUserInfoTest {
         assertEquals("", info.email, label)
     }
 
-    @DisplayName("K1 회원번호는 최상위 id 를 문자열로 쓴다")
+    @DisplayName("회원번호는 최상위 id 를 문자열로 쓴다")
     @Test
     fun idFromTopLevel() {
         // given
@@ -68,7 +68,7 @@ class KakaoUserInfoTest {
         assertEquals("카카오 회원번호(id)가 없습니다.", error.message)
     }
 
-    @DisplayName("K8 닉네임과 사진은 kakao_account.profile 에서 읽고, 없으면 null 이다")
+    @DisplayName("닉네임과 사진은 kakao_account.profile 에서 읽고, 없으면 null 이다")
     @Test
     fun profileFields() {
         // given

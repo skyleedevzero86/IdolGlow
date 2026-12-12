@@ -14,7 +14,7 @@ import org.springframework.security.oauth2.core.ClientAuthenticationMethod
 class OAuth2ClientRegistrationConfigTest {
     private val config = OAuth2ClientRegistrationConfig()
 
-    @DisplayName("결정 1 카카오 키가 둘 다 있으면 카카오 등록을 더하고 구글 등록은 그대로 둔다")
+    @DisplayName("카카오 키가 둘 다 있으면 카카오 등록을 더하고 구글 등록은 그대로 둔다")
     @Test
     fun addsKakaoWhenConfigured() {
         // when
@@ -33,7 +33,7 @@ class OAuth2ClientRegistrationConfigTest {
         assertEquals(setOf("profile_nickname", "profile_image", "account_email"), kakao.scopes)
     }
 
-    @DisplayName("R13 카카오 키가 하나라도 비면 카카오 등록 없이 앱 설정이 만들어진다")
+    @DisplayName("카카오 키가 하나라도 비면 카카오 등록 없이 앱 설정이 만들어진다")
     @Test
     fun skipsKakaoWhenAnyKeyMissing() {
         // when

@@ -65,7 +65,7 @@ class ConcurrentReservationPostgresTest : PostgresIntegrationTest() {
         assertEquals(1L, reserved)
     }
 
-    @DisplayName("T-6 같은 슬롯에 100명이 동시에 예약해도 1명만 성공하고, 나머지 99명은 모두 '이미 선점' 거절을 받는다")
+    @DisplayName("같은 슬롯에 100명이 동시에 예약해도 1명만 성공하고, 나머지 99명은 모두 '이미 선점' 거절을 받는다")
     @Test
     fun hundredConcurrentReservationsAllowOnlyOne() {
         // given
@@ -111,7 +111,7 @@ class ConcurrentReservationPostgresTest : PostgresIntegrationTest() {
         )
     }
 
-    @DisplayName("T-4 이미 선점된 슬롯은 다른 트랜잭션이 슬롯 행을 잠그고 있어도 잠금을 기다리지 않고 바로 '이미 선점'으로 거절한다")
+    @DisplayName("이미 선점된 슬롯은 다른 트랜잭션이 슬롯 행을 잠그고 있어도 잠금을 기다리지 않고 바로 '이미 선점'으로 거절한다")
     @Test
     fun alreadyHeldSlotIsRejectedWithoutWaitingForRowLock() {
         // given

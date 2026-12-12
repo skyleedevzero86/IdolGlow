@@ -48,7 +48,7 @@ class AdminUserServiceStatusTest {
         return user
     }
 
-    @DisplayName("M2·R1·B6 정지로 바꾸면 USER_STATUS_UPDATE 기록에 이전 상태와 새 상태, 구독 멈춤 여부를 남긴다")
+    @DisplayName("정지로 바꾸면 USER_STATUS_UPDATE 기록에 이전 상태와 새 상태, 구독 멈춤 여부를 남긴다")
     @Test
     fun recordsFromAndTo() {
         // given
@@ -65,7 +65,7 @@ class AdminUserServiceStatusTest {
         verify(exactly = 1) { blockedAccountBilling.pauseAutoRenewal(9L) }
     }
 
-    @DisplayName("S3·R3 같은 상태로 바꾸면 저장도 기록도 하지 않는다")
+    @DisplayName("같은 상태로 바꾸면 저장도 기록도 하지 않는다")
     @Test
     fun sameStatusWritesNothing() {
         // given
@@ -79,7 +79,7 @@ class AdminUserServiceStatusTest {
         verify(exactly = 0) { adminAuditService.log(any(), any(), any(), any()) }
     }
 
-    @DisplayName("M3 표에 없는 이동은 ACCOUNT_STATUS_TRANSITION_NOT_ALLOWED 이고 기록하지 않는다")
+    @DisplayName("표에 없는 이동은 ACCOUNT_STATUS_TRANSITION_NOT_ALLOWED 이고 기록하지 않는다")
     @Test
     fun forbiddenMoveIsRejectedWithoutAudit() {
         // given
@@ -96,7 +96,7 @@ class AdminUserServiceStatusTest {
         verify(exactly = 0) { guard.assertCanWithdraw(any(), any()) }
     }
 
-    @DisplayName("M1 탈퇴로 바꿀 때 탈퇴 조건에 걸리면 그 오류로 거절하고 상태는 그대로다")
+    @DisplayName("탈퇴로 바꿀 때 탈퇴 조건에 걸리면 그 오류로 거절하고 상태는 그대로다")
     @Test
     fun withdrawGuardAppliesToAdminChange() {
         // given
@@ -114,7 +114,7 @@ class AdminUserServiceStatusTest {
         verify(exactly = 0) { adminAuditService.log(any(), any(), any(), any()) }
     }
 
-    @DisplayName("M1 정지로 바꿀 때는 탈퇴 조건을 검사하지 않는다")
+    @DisplayName("정지로 바꿀 때는 탈퇴 조건을 검사하지 않는다")
     @Test
     fun guardIsOnlyForWithdrawal() {
         // given
@@ -127,7 +127,7 @@ class AdminUserServiceStatusTest {
         verify(exactly = 0) { guard.assertCanWithdraw(any(), any()) }
     }
 
-    @DisplayName("V7 탈퇴로 가거나 탈퇴에서 벗어나는 변경은 그 회원의 리뷰 집계를 다시 세고 그 밖의 변경은 세지 않는다")
+    @DisplayName("탈퇴로 가거나 탈퇴에서 벗어나는 변경은 그 회원의 리뷰 집계를 다시 세고 그 밖의 변경은 세지 않는다")
     @ParameterizedTest(name = "{0} → {1} 다시 세기 {2}회")
     @CsvSource(
         "APPROVED,WITHDRAWN,1",
