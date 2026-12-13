@@ -11,9 +11,11 @@ import shellStyles from "../AdminMarketingPage/AdminMarketingPage.module.css";
 import { AdminMarketingShell } from "../AdminMarketingPage/AdminMarketingShell";
 import { formatIdolGlowDateTime, formatIdolGlowTime } from "../../../shared/format/idolGlowDateTime";
 import plainStyles from "../MyPagePage/MyPagePlain.module.css";
+import { useI18n } from "../../i18n/I18nProvider";
 
 export function MyPaymentsPage() {
   const { accessToken, authReady, user } = useAuth();
+  const { t, formatCurrency } = useI18n();
   const [payments, setPayments] = useState<readonly MyPaymentSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +35,7 @@ export function MyPaymentsPage() {
         setError(
           loadError instanceof Error
             ? loadError.message
-            : "결제 내역을 불러오지 못했습니다.",
+            : t("payments.loadFailed"),
         );
       } finally {
         setLoading(false);
@@ -45,15 +47,15 @@ export function MyPaymentsPage() {
   const handlePaymentCancel = async (paymentId: number) => {
     if (!accessToken) return;
     const reason = window.prompt(
-      "취소 사유를 입력해 주세요.",
-      "사용자 결제 취소",
+      t("payments.cancelReasonPrompt"),
+      t("payments.cancelReasonDefault"),
     );
     if (reason === null) return;
     setActingPaymentId(paymentId);
     setError(null);
     try {
       const updated = await cancelMyPayment(accessToken, paymentId, reason);
-      if (!updated) throw new Error("결제 취소에 실패했습니다.");
+      if (!updated) throw new Error(t("payments.cancelFailed"));
       setPayments((previous) =>
         previous.map((payment) =>
           payment.paymentId === paymentId ? updated : payment,
@@ -63,7 +65,7 @@ export function MyPaymentsPage() {
       setError(
         cancelError instanceof Error
           ? cancelError.message
-          : "결제 취소에 실패했습니다.",
+          : t("payments.cancelFailed"),
       );
     } finally {
       setActingPaymentId(null);
@@ -80,7 +82,7 @@ export function MyPaymentsPage() {
       setError(
         receiptError instanceof Error
           ? receiptError.message
-          : "영수증 출력에 실패했습니다.",
+          : t("payments.receiptFailed"),
       );
     } finally {
       setActingPaymentId(null);
@@ -94,7 +96,7 @@ export function MyPaymentsPage() {
     return (
       <main className={shellStyles.page}>
         <div className={shellStyles.loading}>
-          결제 정보를 불러오는 중입니다.
+          {t("payments.loading")}
         </div>
       </main>
     );
@@ -103,24 +105,24 @@ export function MyPaymentsPage() {
   return (
     <AdminMarketingShell
       currentPath="/my-payments"
-      title="결제 내역"
-      description="최근 결제 상태와 취소 가능 기간을 확인할 수 있습니다."
-      statusText={user ? `${user.nickname || user.email}님의 결제 내역` : null}
+      title={t("payments.title")}
+      description={t("payments.description")}
+      statusText={user ? t("payments.ofUser", { name: user.nickname || user.email }) : null}
       classNames={{
         toolbarCard: plainStyles.flatToolbar,
       }}
       stats={[
-        { label: "결제 건수", value: loading ? "…" : String(payments.length) },
+        { label: t("payments.count"), value: loading ? "…" : String(payments.length) },
         {
-          label: "총 결제금액",
-          value: loading ? "…" : `${new Intl.NumberFormat("ko-KR").format(totalAmount)}원`,
+          label: t("payments.total"),
+          value: loading ? "…" : formatCurrency(totalAmount),
         },
-        { label: "취소 가능", value: loading ? "…" : String(cancelableCount) },
+        { label: t("payments.cancelable"), value: loading ? "…" : String(cancelableCount) },
       ]}
     >
       <section className={`${shellStyles.panel} ${plainStyles.flatPanel}`}>
         <div className={shellStyles.panelHeader}>
-          <h2 className={shellStyles.panelTitle}>결제 관리</h2>
+          <h2 className={shellStyles.panelTitle}>{t("payments.manage")}</h2>
         </div>
         <div className={shellStyles.panelBody}>
           {error ? (
@@ -128,10 +130,10 @@ export function MyPaymentsPage() {
           ) : null}
           {loading ? (
             <div className={shellStyles.empty}>
-              결제 내역을 불러오는 중입니다.
+              {t("payments.listLoading")}
             </div>
           ) : payments.length === 0 ? (
-            <div className={shellStyles.empty}>결제 이력이 없습니다.</div>
+            <div className={shellStyles.empty}>{t("payments.empty")}</div>
           ) : (
             <div className={plainStyles.userPaymentList}>
               {payments.map((payment) => (
@@ -151,24 +153,19 @@ export function MyPaymentsPage() {
                       {formatIdolGlowTime(payment.visitEndTime)}
                     </span>
                     <span className={plainStyles.userPaymentText}>
-                      결제상태: {payment.status}
+                      {t("payments.statusLine", { status: payment.status })}
                     </span>
                     <span className={plainStyles.userPaymentText}>
-                      결제금액:{" "}
-                      {new Intl.NumberFormat("ko-KR").format(
-                        payment.amount,
-                      )}
-                      원
+                      {t("payments.amountLine", { amount: formatCurrency(payment.amount) })}
                     </span>
                     {payment.cancelDeadlineAt ? (
                       <span className={plainStyles.userPaymentText}>
-                        사용자 취소 가능 기한:{" "}
-                        {formatIdolGlowDateTime(payment.cancelDeadlineAt)}
+                        {t("payments.deadlineLine", { date: formatIdolGlowDateTime(payment.cancelDeadlineAt) })}
                       </span>
                     ) : null}
                     {payment.failureReason ? (
                       <span className={plainStyles.userPaymentText}>
-                        실패사유: {payment.failureReason}
+                        {t("payments.failureLine", { reason: payment.failureReason })}
                       </span>
                     ) : null}
                   </div>
@@ -184,7 +181,7 @@ export function MyPaymentsPage() {
                         !payment.receiptAvailable
                       }
                     >
-                      영수증 출력
+                      {t("payments.receipt")}
                     </button>
                     <button
                       type="button"
@@ -197,7 +194,7 @@ export function MyPaymentsPage() {
                         !payment.canCancel
                       }
                     >
-                      결제 취소
+                      {t("payments.cancel")}
                     </button>
                   </div>
                 </article>
