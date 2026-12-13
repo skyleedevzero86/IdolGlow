@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useI18n } from "../i18n/I18nProvider";
 import { createArticleUseCases, type VolumeGroup, type AdjacentArticles } from "../../domains/article/application/articleUseCases";
 import { createMockArticleRepository } from "../../domains/article/infrastructure/mockArticleRepository";
 import type { ArticleDetailViewModel, ArticleViewModel, CategoryType, SortOption } from "../../domains/article/domain/article.types";
@@ -13,6 +14,7 @@ interface AsyncState<T> {
 }
 
 export const useArticlesGroupedByVolume = (sortBy: SortOption = 'latest') => {
+  const { lang } = useI18n();
   const [state, setState] = useState<AsyncState<readonly VolumeGroup[]>>({
     data: null,
     loading: true,
@@ -42,12 +44,13 @@ export const useArticlesGroupedByVolume = (sortBy: SortOption = 'latest') => {
     return () => {
       isMounted = false;
     };
-  }, [sortBy]);
+  }, [sortBy, lang]);
 
   return state;
 };
 
 export const useInfiniteArticles = (sortBy: SortOption = 'latest', pageSize = 6) => {
+  const { lang } = useI18n();
   const [articles, setArticles] = useState<ArticleViewModel[]>([]);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -74,7 +77,7 @@ export const useInfiniteArticles = (sortBy: SortOption = 'latest', pageSize = 6)
     } finally {
       setLoading(false);
     }
-  }, [sortBy, pageSize]);
+  }, [sortBy, pageSize, lang]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: sortBy change should trigger reset
   useEffect(() => {
@@ -82,7 +85,7 @@ export const useInfiniteArticles = (sortBy: SortOption = 'latest', pageSize = 6)
     setPage(1);
     setHasMore(true);
     setInitialLoad(true);
-  }, [sortBy]);
+  }, [sortBy, lang]);
 
   useEffect(() => {
     if (initialLoad) {
@@ -160,6 +163,7 @@ export const useSearchArticles = () => {
 };
 
 export const useArticleDetail = (id: string) => {
+  const { lang } = useI18n();
   const [state, setState] = useState<AsyncState<ArticleDetailViewModel>>({
     data: null,
     loading: true,
@@ -193,12 +197,13 @@ export const useArticleDetail = (id: string) => {
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, lang]);
 
   return state;
 };
 
 export const useAdjacentArticles = (currentId: string) => {
+  const { lang } = useI18n();
   const [state, setState] = useState<AsyncState<AdjacentArticles>>({
     data: null,
     loading: true,
@@ -228,12 +233,13 @@ export const useAdjacentArticles = (currentId: string) => {
     return () => {
       isMounted = false;
     };
-  }, [currentId]);
+  }, [currentId, lang]);
 
   return state;
 };
 
 export const useArticlesByCategory = (category: CategoryType, limit = 6) => {
+  const { lang } = useI18n();
   const [state, setState] = useState<AsyncState<readonly ArticleViewModel[]>>({
     data: null,
     loading: true,
@@ -263,12 +269,13 @@ export const useArticlesByCategory = (category: CategoryType, limit = 6) => {
     return () => {
       isMounted = false;
     };
-  }, [category, limit]);
+  }, [category, limit, lang]);
 
   return state;
 };
 
 export const useLatestArticles = (limit = 6) => {
+  const { lang } = useI18n();
   const [state, setState] = useState<AsyncState<readonly ArticleViewModel[]>>({
     data: null,
     loading: true,
@@ -298,12 +305,13 @@ export const useLatestArticles = (limit = 6) => {
     return () => {
       isMounted = false;
     };
-  }, [limit]);
+  }, [limit, lang]);
 
   return state;
 };
 
 export const usePopularArticles = (limit = 6) => {
+  const { lang } = useI18n();
   const [state, setState] = useState<AsyncState<readonly ArticleViewModel[]>>({
     data: null,
     loading: true,
@@ -333,7 +341,7 @@ export const usePopularArticles = (limit = 6) => {
     return () => {
       isMounted = false;
     };
-  }, [limit]);
+  }, [limit, lang]);
 
   return state;
 };

@@ -6,6 +6,7 @@ import {
   previewRecommendationMailUnsubscribe,
 } from "../../../shared/data/recommendationMailApi";
 import styles from "./RecommendationMailUnsubscribePage.module.css";
+import { useI18n } from "../../i18n/I18nProvider";
 
 type PageState =
   | { readonly kind: "loading" }
@@ -27,6 +28,7 @@ function isClosableState(state: PageState): boolean {
 }
 
 export function RecommendationMailUnsubscribePage() {
+  const { t } = useI18n();
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token")?.trim() ?? "";
   const [state, setState] = useState<PageState>({ kind: "loading" });
@@ -78,7 +80,7 @@ export function RecommendationMailUnsubscribePage() {
           setState({
             kind: "error",
             message:
-              e instanceof Error ? e.message : "링크를 확인하지 못했습니다.",
+              e instanceof Error ? e.message : t("unsub.checkFailed"),
           });
         }
       });
@@ -95,7 +97,7 @@ export function RecommendationMailUnsubscribePage() {
       setState({ kind: "done", message: result.message });
     } catch (e) {
       setSubmitError(
-        e instanceof Error ? e.message : "수신 거부를 처리하지 못했습니다.",
+        e instanceof Error ? e.message : t("unsub.failed"),
       );
     } finally {
       setSubmitting(false);
@@ -106,18 +108,17 @@ export function RecommendationMailUnsubscribePage() {
     <main className={styles.root}>
       <section className={styles.sheet}>
         <header className={styles.header}>
-          <p className={styles.kicker}>상품 추천 메일</p>
-          <h1 className={styles.title}>메일 수신 거부</h1>
+          <p className={styles.kicker}>{t("unsub.kicker")}</p>
+          <h1 className={styles.title}>{t("unsub.title")}</h1>
         </header>
 
         {state.kind === "loading" ? (
-          <p className={styles.body}>링크를 확인하는 중입니다…</p>
+          <p className={styles.body}>{t("unsub.checking")}</p>
         ) : null}
 
         {state.kind === "missing" ? (
           <p className={styles.body}>
-            수신 거부 링크가 올바르지 않아요. 메일에 있는 링크를 다시 눌러
-            주세요.
+            {t("unsub.badLink")}
           </p>
         ) : null}
 
@@ -127,9 +128,7 @@ export function RecommendationMailUnsubscribePage() {
 
         {state.kind === "ready" && !state.preview.valid ? (
           <p className={styles.body}>
-            만료되었거나 올바르지 않은 링크예요. 가장 최근에 받은 메일의
-            링크를 눌러 주시거나, 로그인 후 마이페이지에서 수신 설정을 바꿔
-            주세요.
+            {t("unsub.expired")}
           </p>
         ) : null}
 
@@ -140,14 +139,13 @@ export function RecommendationMailUnsubscribePage() {
             {state.preview.maskedEmail ? (
               <dl className={styles.infoList}>
                 <div className={styles.infoRow}>
-                  <dt>받는 이메일</dt>
+                  <dt>{t("unsub.email")}</dt>
                   <dd>{state.preview.maskedEmail}</dd>
                 </div>
               </dl>
             ) : null}
             <p className={styles.done}>
-              이미 상품 추천 메일 수신을 거부한 상태예요. 더 이상 메일을 보내지
-              않아요.
+              {t("unsub.already")}
             </p>
           </>
         ) : null}
@@ -158,17 +156,16 @@ export function RecommendationMailUnsubscribePage() {
           <>
             <dl className={styles.infoList}>
               <div className={styles.infoRow}>
-                <dt>받는 이메일</dt>
+                <dt>{t("unsub.email")}</dt>
                 <dd>{state.preview.maskedEmail ?? "-"}</dd>
               </div>
               <div className={styles.infoRow}>
-                <dt>대상</dt>
-                <dd>상품 추천 메일 (광고성 정보)</dd>
+                <dt>{t("unsub.target")}</dt>
+                <dd>{t("unsub.targetValue")}</dd>
               </div>
             </dl>
             <p className={styles.body}>
-              아래 버튼을 누르면 상품 추천 메일을 더 이상 보내지 않아요.
-              소식지 구독 등 다른 메일 설정은 바뀌지 않아요.
+              {t("unsub.confirm")}
             </p>
             {submitError ? (
               <p className={styles.error}>{submitError}</p>
@@ -180,7 +177,7 @@ export function RecommendationMailUnsubscribePage() {
                 onClick={() => void handleConfirm()}
                 disabled={submitting}
               >
-                {submitting ? "처리 중…" : "수신 거부"}
+                {submitting ? t("unsub.processing") : t("unsub.button")}
               </button>
             </div>
           </>
@@ -194,15 +191,15 @@ export function RecommendationMailUnsubscribePage() {
           <div className={styles.footer}>
             <output className={styles.closeNotice} aria-live="polite">
               {closeBlocked
-                ? "브라우저에서 이 탭을 닫아 주세요."
-                : "잠시 후 이 창이 닫힙니다."}
+                ? t("unsub.closeTab")
+                : t("unsub.closing")}
             </output>
             <button
               type="button"
               className={styles.secondaryButton}
               onClick={tryCloseWindow}
             >
-              창 닫기
+              {t("unsub.closeWindow")}
             </button>
           </div>
         ) : null}

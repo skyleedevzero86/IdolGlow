@@ -1,3 +1,5 @@
+import { apiErrorFromBody, readApiError, serverTextOr } from '../shared/data/apiClient';
+import { translateNow } from '../ui/i18n/I18nProvider';
 import { acceptLanguageHeader } from '../ui/i18n/uiLangStorage';
 import { getApiBaseUrl } from './authConfig';
 import { getCookie } from './cookieUtil';
@@ -103,7 +105,7 @@ async function requestAuthedBlob(accessToken: string, path: string): Promise<Blo
     credentials: 'include',
   });
   if (!res.ok) {
-    throw new Error(`다운로드에 실패했습니다. (${res.status})`);
+    throw new Error(translateNow('auth.err.downloadFailed', { status: res.status }));
   }
   return res.blob();
 }
@@ -138,11 +140,17 @@ export type MypagePrimaryPromo = {
 
 export const MYPAGE_PRIMARY_PROMO_FALLBACK: MypagePrimaryPromo = {
   variant: 'DEFAULT',
-  textBeforeHighlight: '아티클부터 이벤트까지, ',
+  get textBeforeHighlight() {
+    return translateNow('mypage.promo.primaryBefore');
+  },
   highlight: 'IDOL GLOW',
-  textAfterHighlight: '와 함께하는 문화 큐레이션',
+  get textAfterHighlight() {
+    return translateNow('mypage.promo.primaryAfter');
+  },
   href: '/articles',
-  ctaLabel: '둘러보기 →',
+  get ctaLabel() {
+    return translateNow('mypage.promo.cta');
+  },
 };
 
 export type MypageSecondaryPromo = {
@@ -164,11 +172,19 @@ export const MYPAGE_PROMO_STRIP_FALLBACK: MypagePromoStrip = {
   primary: MYPAGE_PRIMARY_PROMO_FALLBACK,
   secondary: {
     variant: 'EMPTY',
-    textBeforeStrong: '예약·이용 후 ',
-    strong: '리뷰와 일정',
-    textAfterStrong: ' 을 정리해 보세요.',
+    get textBeforeStrong() {
+      return translateNow('mypage.promo.secondaryBefore');
+    },
+    get strong() {
+      return translateNow('mypage.promo.secondaryStrong');
+    },
+    get textAfterStrong() {
+      return translateNow('mypage.promo.secondaryAfter');
+    },
     metricValue: 0,
-    metricUnit: '건 예약',
+    get metricUnit() {
+      return translateNow('mypage.promo.metricUnit');
+    },
     href: '/mypage#recent-bookings',
   },
 };
@@ -365,14 +381,8 @@ export async function changePassword(
   if (res.status === 204 || res.ok) {
     return { ok: true };
   }
-  let message = '비밀번호 변경에 실패했습니다. 입력값을 확인해 주세요.';
-  try {
-    const errBody = (await res.json()) as { message?: string };
-    if (typeof errBody?.message === 'string' && errBody.message.trim()) {
-      message = errBody.message.trim();
-    }
-  } catch {}
-  return { ok: false, message };
+  const error = await readApiError(res, 'auth.err.passwordChangeFailed');
+  return { ok: false, message: error.message };
 }
 
 export type UploadProfileImageResult =
@@ -392,14 +402,8 @@ export async function uploadProfileImage(
     body: fd,
   });
   if (!res.ok) {
-    let message = '이미지 업로드에 실패했습니다. 잠시 후 다시 시도해 주세요.';
-    try {
-      const body = (await res.json()) as { message?: string };
-      if (typeof body?.message === 'string' && body.message.trim()) {
-        message = body.message.trim();
-      }
-    } catch {}
-    return { ok: false, message };
+    const error = await readApiError(res, 'auth.err.imageUploadFailed');
+    return { ok: false, message: error.message };
   }
   const user = (await res.json()) as UserLoginInfo;
   return { ok: true, user };
@@ -467,15 +471,14 @@ export async function signupWithPassword(body: {
   const text = await res.text();
   if (!res.ok) {
     try {
-      const j = JSON.parse(text) as { message?: string };
-      return { ok: false, message: j.message ?? '회원가입에 실패했습니다.' };
+      return { ok: false, message: apiErrorFromBody(res.status, JSON.parse(text), 'auth.err.signupFailed').message };
     } catch {
-      return { ok: false, message: '회원가입에 실패했습니다.' };
+      return { ok: false, message: translateNow('auth.err.signupFailed') };
     }
   }
   const data = JSON.parse(text) as AccessTokenJson;
   const token = data.accessToken ?? '';
-  if (!token) return { ok: false, message: '응답에 토큰이 없습니다.' };
+  if (!token) return { ok: false, message: translateNow('auth.err.noToken') };
   return { ok: true, accessToken: token };
 }
 
@@ -492,15 +495,14 @@ export async function loginWithPassword(body: {
   const text = await res.text();
   if (!res.ok) {
     try {
-      const j = JSON.parse(text) as { message?: string };
-      return { ok: false, message: j.message ?? '로그인에 실패했습니다.' };
+      return { ok: false, message: apiErrorFromBody(res.status, JSON.parse(text), 'auth.err.loginFailed').message };
     } catch {
-      return { ok: false, message: '로그인에 실패했습니다.' };
+      return { ok: false, message: translateNow('auth.err.loginFailed') };
     }
   }
   const data = JSON.parse(text) as PasswordLoginJson;
   if (!data.accessToken) {
-    return { ok: false, message: '응답에 토큰이 없습니다.' };
+    return { ok: false, message: translateNow('auth.err.noToken') };
   }
   return {
     ok: true,
@@ -520,7 +522,7 @@ export async function requestTemporaryPassword(email: string): Promise<{ sent: b
   const data = (await res.json()) as { sent?: boolean; message?: string };
   return {
     sent: Boolean(data.sent),
-    message: data.message?.trim() || '요청을 처리했습니다.',
+    message: serverTextOr(data.message, 'auth.msg.requestDone'),
   };
 }
 
@@ -537,7 +539,7 @@ export async function requestAccountIdReminder(
   const data = (await res.json()) as { sent?: boolean; message?: string };
   return {
     sent: Boolean(data.sent),
-    message: data.message?.trim() || '요청을 처리했습니다.',
+    message: serverTextOr(data.message, 'auth.msg.requestDone'),
   };
 }
 

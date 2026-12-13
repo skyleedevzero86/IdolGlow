@@ -10,8 +10,44 @@ import {
   type PublicNoticeSummary,
 } from '../../../shared/data/publicNoticesApi';
 import styles from './HomeDiscovery.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
+import type { MessageKey } from '../../i18n/messages';
+import { useContentTranslations } from '../../i18n/useContentTranslations';
+import { TranslatedText } from '../Translated/Translated';
 
 const ALL_LABEL = '모두';
+
+const MENU_LABEL_KEYS: Readonly<Record<string, MessageKey>> = {
+  '모두': 'home.menu.all',
+  '예약 판매': 'home.menu.reserve',
+  '경험': 'home.menu.experience',
+  '음식 및 음료': 'home.menu.food',
+  '케이팝': 'home.menu.kpop',
+  '미용실': 'home.menu.salon',
+  'K-뷰티': 'home.menu.kbeauty',
+  '피부과': 'home.menu.derma',
+  '뜨거워': 'home.menu.hot',
+  '색상 분석': 'home.menu.colorAnalysis',
+  '스파 및 미학': 'home.menu.spa',
+  '뷰티 메이크업': 'home.menu.makeup',
+  '미적 요소': 'home.menu.aesthetic',
+  '헤드 스파 및 치료': 'home.menu.headSpa',
+  '컬러 및 펌': 'home.menu.colorPerm',
+  '아웃핏 렌탈': 'home.menu.outfit',
+  '신분증 및 초상화': 'home.menu.portrait',
+  '프라이빗 스크럽': 'home.menu.scrub',
+  '스킨케어': 'home.menu.skincare',
+  '의학': 'home.menu.medical',
+  '네일 및 메이크업': 'home.menu.nail',
+  '배우고 빛나기': 'home.menu.learn',
+  '반영구적': 'home.menu.semi',
+};
+
+const NOTICE_MESSAGE_KEYS = {
+  loading: 'home.discovery.loading',
+  empty: 'home.discovery.empty',
+  failed: 'home.discovery.failed',
+} as const satisfies Record<string, MessageKey>;
 
 type MenuGroup = 'travel' | 'beauty';
 
@@ -57,9 +93,11 @@ const BEAUTY_ITEMS = [
 export const HomeDiscovery = () => {
   const [selection, setSelection] = useState<MenuSelection | null>(null);
   const [notices, setNotices] = useState<readonly PublicNoticeSummary[]>([]);
-  const [noticeMessage, setNoticeMessage] = useState('게시글을 불러오는 중입니다.');
+  const { t, formatCurrency } = useI18n();
+  const [noticeMessage, setNoticeMessage] = useState<keyof typeof NOTICE_MESSAGE_KEYS | null>('loading');
   const [products, setProducts] = useState<readonly ProductRecommendationItem[]>([]);
   const [latestEventPath, setLatestEventPath] = useState('/events');
+  const eventTranslations = useContentTranslations('EVENT', notices.map(notice => notice.documentId));
 
   useEffect(() => {
     let cancelled = false;
@@ -70,11 +108,11 @@ export const HomeDiscovery = () => {
           return;
         }
         setNotices(posts.slice(0, 3));
-        setNoticeMessage(posts.length === 0 ? '게시글이 없습니다.' : '');
+        setNoticeMessage(posts.length === 0 ? 'empty' : null);
       } catch {
         if (!cancelled) {
           setNotices([]);
-          setNoticeMessage('게시글을 불러오지 못했습니다.');
+          setNoticeMessage('failed');
         }
       }
     })();
@@ -127,14 +165,14 @@ export const HomeDiscovery = () => {
       <Link to={latestEventPath} className={styles.shotLink}>
         <img
           src="/home-kpop-style.png"
-          alt="당신만의 K-POP 스타일을 발견하세요. 넘버원 테크의 포트라"
+          alt={t('home.discovery.kpopAlt')}
           className={styles.shot}
         />
       </Link>
       <Link to="/my-survey" className={styles.shotLink}>
         <img
           src="/home-trip-finder.png"
-          alt="설문으로 완성하는 로컬 여행 추천. New Trip Finder"
+          alt={t('home.discovery.tripAlt')}
           className={styles.shot}
         />
       </Link>
@@ -146,16 +184,16 @@ export const HomeDiscovery = () => {
             ArchiveBuzz
           </h2>
           <Link to="/events" className={styles.moreLink}>
-            더 보기
+            {t('common.more')}
           </Link>
         </div>
-        {noticeMessage ? <p className={styles.noticeEmpty}>{noticeMessage}</p> : null}
+        {noticeMessage ? <p className={styles.noticeEmpty}>{t(NOTICE_MESSAGE_KEYS[noticeMessage])}</p> : null}
         {notices.length > 0 ? (
           <ul className={styles.noticeList}>
             {notices.map(notice => (
               <li key={notice.documentId}>
                 <Link to={`/events/${notice.documentId}`} className={styles.noticeLink}>
-                  {notice.title}
+                  <TranslatedText translation={eventTranslations(notice.documentId)} field="title" original={notice.title} />
                 </Link>
               </li>
             ))}
@@ -163,7 +201,7 @@ export const HomeDiscovery = () => {
         ) : null}
       </section>
 
-      {products.length > 0 ? <ProductGrid items={products} /> : null}
+      {products.length > 0 ? <ProductGrid items={products} formatPrice={value => formatPrice(value, t, formatCurrency)} /> : null}
     </div>
   );
 };
@@ -179,11 +217,16 @@ function CategoryMenu({
   readonly selection: MenuSelection | null;
   readonly onSelect: (selection: MenuSelection) => void;
 }) {
+  const { t } = useI18n();
+  const label = (value: string): string => {
+    const key = MENU_LABEL_KEYS[value];
+    return key ? t(key) : value;
+  };
   return (
-    <nav className={styles.menu} aria-label="홈 분류">
+    <nav className={styles.menu} aria-label={t('home.discovery.menu')}>
       <section className={styles.panel}>
         <Link to="/search?q=여행" className={styles.panelLink}>
-          <h2 className={styles.panelTitle}>여행</h2>
+          <h2 className={styles.panelTitle}>{t('home.discovery.travel')}</h2>
           <Chevron />
         </Link>
         <ul className={styles.iconList}>
@@ -200,7 +243,7 @@ function CategoryMenu({
                   alt=""
                   className={`${styles.iconImage} ${chosen(selection, 'travel', item.label) ? styles.iconImageOn : ''}`}
                 />
-                <span className={styles.iconLabel}>{item.label}</span>
+                <span className={styles.iconLabel}>{label(item.label)}</span>
               </button>
             </li>
           ))}
@@ -215,7 +258,7 @@ function CategoryMenu({
                 onClick={() => onSelect({ group: 'travel', label: chip })}
               >
                 {chip === '뜨거워' ? <img src="/home-menu/flame.png" alt="" className={styles.flame} /> : null}
-                {chip}
+                {label(chip)}
               </button>
             </li>
           ))}
@@ -224,7 +267,7 @@ function CategoryMenu({
 
       <section className={styles.panel}>
         <Link to="/search?q=K뷰티" className={styles.panelLink}>
-          <h2 className={styles.panelTitle}>K 뷰티 탐험</h2>
+          <h2 className={styles.panelTitle}>{t('home.discovery.beauty')}</h2>
           <Chevron />
         </Link>
         <ul className={styles.beautyList}>
@@ -237,7 +280,7 @@ function CategoryMenu({
                 onClick={() => onSelect({ group: 'beauty', label: item.label })}
               >
                 <img src={item.src} alt="" className={styles.beautyImage} />
-                <span>{item.label}</span>
+                <span>{label(item.label)}</span>
               </button>
             </li>
           ))}
@@ -255,7 +298,14 @@ function Chevron() {
   );
 }
 
-function ProductGrid({ items }: { readonly items: readonly ProductRecommendationItem[] }) {
+function ProductGrid({
+  items,
+  formatPrice,
+}: {
+  readonly items: readonly ProductRecommendationItem[];
+  readonly formatPrice: (value: number) => string;
+}) {
+  const translations = useContentTranslations('PRODUCT', items.map(item => item.id));
   return (
     <ul className={styles.productGrid}>
       {items.map(item => (
@@ -266,7 +316,12 @@ function ProductGrid({ items }: { readonly items: readonly ProductRecommendation
             ) : (
               <span className={styles.productFallback} />
             )}
-            <span className={styles.productName}>{item.name}</span>
+            <TranslatedText
+              translation={translations(item.id)}
+              field="name"
+              original={item.name}
+              className={styles.productName}
+            />
             <span className={styles.productMeta}>{formatPrice(item.minPrice)}</span>
           </Link>
         </li>
@@ -275,9 +330,13 @@ function ProductGrid({ items }: { readonly items: readonly ProductRecommendation
   );
 }
 
-function formatPrice(value: number): string {
+function formatPrice(
+  value: number,
+  t: (key: MessageKey) => string,
+  formatCurrency: (value: number) => string,
+): string {
   if (!Number.isFinite(value) || value <= 0) {
-    return '가격 문의';
+    return t('product.priceInquiry');
   }
-  return `${Math.round(value).toLocaleString('ko-KR')}원`;
+  return formatCurrency(Math.round(value));
 }

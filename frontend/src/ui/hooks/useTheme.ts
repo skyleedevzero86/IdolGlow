@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 type Theme = 'light' | 'dark';
 
-const STORAGE_KEY = 'culture-webzine-theme';
+const STORAGE_KEY = 'culture-idolglow-theme';
 
 const getInitialTheme = (): Theme => {
   if (typeof window === 'undefined') {

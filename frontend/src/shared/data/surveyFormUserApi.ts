@@ -1,3 +1,4 @@
+import { readApiError } from './apiClient';
 import { getApiBaseUrl } from '../../auth/authConfig';
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
 import {
@@ -106,25 +107,11 @@ function sanitizeSurveyRecommendation(raw: unknown): SurveyRecommendationRespons
   };
 }
 
-interface ErrorBody {
-  readonly message?: string;
-}
-
 const withAuth = (accessToken: string, headers?: HeadersInit): HeadersInit => ({
   Authorization: `Bearer ${accessToken}`,
   'Accept-Language': acceptLanguageHeader(),
   ...headers,
 });
-
-async function readErrorMessage(response: Response): Promise<string> {
-  try {
-    const body = (await response.json()) as ErrorBody;
-    if (body.message?.trim()) {
-      return body.message;
-    }
-  } catch {}
-  return response.status >= 500 ? '서버 처리 중 오류가 발생했습니다.' : '요청을 처리하지 못했습니다.';
-}
 
 export async function fetchCurrentSurveyForm(accessToken: string | null): Promise<SurveyFormResponse | null> {
   const headers: HeadersInit = {
@@ -143,7 +130,7 @@ export async function fetchCurrentSurveyForm(accessToken: string | null): Promis
     return null;
   }
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as SurveyFormResponse;
 }
@@ -156,7 +143,7 @@ export async function fetchCurrentParticipantCount(): Promise<number> {
     headers: { 'Accept-Language': acceptLanguageHeader() },
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   const body = (await response.json()) as { readonly count?: number };
   return typeof body.count === 'number' ? body.count : 0;
@@ -173,7 +160,7 @@ export async function submitCurrentSurveyForm(
     body: JSON.stringify(input),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as SurveySubmissionResponse;
 }
@@ -189,7 +176,7 @@ export async function fetchMyLatestSurveySubmission(accessToken: string): Promis
     return null;
   }
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as SurveySubmissionResponse;
 }
@@ -210,7 +197,7 @@ export async function generateSurveyRecommendation(
     },
   );
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return sanitizeSurveyRecommendation(await response.json());
 }
@@ -231,7 +218,7 @@ export async function fetchMyLatestSurveyRecommendation(
     return null;
   }
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return sanitizeSurveyRecommendation(await response.json());
 }

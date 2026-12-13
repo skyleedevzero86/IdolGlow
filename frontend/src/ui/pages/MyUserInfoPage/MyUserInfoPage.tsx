@@ -25,6 +25,7 @@ import shellStyles from "../AdminMarketingPage/AdminMarketingPage.module.css";
 import { AdminMarketingShell } from "../AdminMarketingPage/AdminMarketingShell";
 import plainStyles from "../MyPagePage/MyPagePlain.module.css";
 import styles from "./MyUserInfoPage.module.css";
+import { translateNow, useI18n } from "../../i18n/I18nProvider";
 
 type TabKey = "profile" | "sns";
 type AccountProviderId = "GOOGLE" | "NAVER" | "KAKAO" | "IDOLGLOW";
@@ -32,9 +33,9 @@ type AccountProviderId = "GOOGLE" | "NAVER" | "KAKAO" | "IDOLGLOW";
 const MAX_PROFILE_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const PROVIDER_LABELS: Record<AccountProviderId, string> = {
-  GOOGLE: "구글",
-  NAVER: "네이버",
-  KAKAO: "카카오",
+  GOOGLE: "Google",
+  NAVER: "Naver",
+  KAKAO: "Kakao",
   IDOLGLOW: "Idolglow",
 };
 
@@ -90,16 +91,16 @@ const accountTypeLabel = (user: UserLoginInfo): string => {
   const snsLabel = providerIds.map((id) => PROVIDER_LABELS[id]).join(", ");
   const hasPassword = hasIdolglowPassword(user);
   if (hasPassword && providerIds.length > 0) return `Idolglow + ${snsLabel}`;
-  if (providerIds.length > 0) return `${snsLabel} 연동 계정`;
-  return "Idolglow 일반가입";
+  if (providerIds.length > 0) return translateNow("userinfo.snsAccount", { providers: snsLabel });
+  return translateNow("userinfo.regular");
 };
 
 const validateImageFile = (file: File): string | null => {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    return "JPEG, PNG, WebP 이미지만 업로드할 수 있습니다.";
+    return translateNow("profile.imageType");
   }
   if (file.size > MAX_PROFILE_IMAGE_BYTES) {
-    return "프로필 이미지는 5MB 이하만 업로드할 수 있습니다.";
+    return translateNow("profile.imageSize");
   }
   return null;
 };
@@ -147,6 +148,7 @@ function SnsProfileForm({
   readonly user: UserLoginInfo;
   readonly onApplied: (latest?: UserLoginInfo) => Promise<void>;
 }) {
+  const { t } = useI18n();
   const nickId = useId();
   const fileId = useId();
   const [nickname, setNickname] = useState(user.nickname);
@@ -198,12 +200,12 @@ function SnsProfileForm({
     try {
       const latest = await updateProfile(accessToken, { profileImageUrl: "" });
       if (!latest) {
-        setError("연동 프로필 이미지로 되돌리지 못했습니다.");
+        setError(t("userinfo.revertFailed"));
         return;
       }
       setPickedFile(null);
       await onApplied(latest);
-      setMessage("연동 계정의 프로필 이미지로 되돌렸습니다.");
+      setMessage(t("userinfo.reverted"));
     } finally {
       setSaving(false);
     }
@@ -217,7 +219,7 @@ function SnsProfileForm({
 
       const nick = nickname.trim();
       if (!NICKNAME_PATTERN.test(nick)) {
-        setError("닉네임은 한글·영문·숫자 2~10자만 사용할 수 있습니다.");
+        setError(t("userinfo.nicknameRule"));
         return;
       }
 
@@ -236,7 +238,7 @@ function SnsProfileForm({
         if (nick !== user.nickname) {
           const updated = await updateProfile(accessToken, { nickname: nick });
           if (!updated) {
-            setError("닉네임 저장에 실패했습니다. 다시 시도해 주세요.");
+            setError(t("profile.nicknameSaveFailed"));
             return;
           }
           latest = updated;
@@ -245,7 +247,7 @@ function SnsProfileForm({
         if (!latest) {
           const updated = await updateProfile(accessToken, { nickname: nick });
           if (!updated) {
-            setError("저장에 실패했습니다. 다시 시도해 주세요.");
+            setError(t("profile.saveFailed"));
             return;
           }
           latest = updated;
@@ -253,7 +255,7 @@ function SnsProfileForm({
 
         setPickedFile(null);
         await onApplied(latest);
-        setMessage("개인정보를 저장했습니다.");
+        setMessage(t("userinfo.saved"));
       } finally {
         setSaving(false);
       }
@@ -269,7 +271,7 @@ function SnsProfileForm({
 
       <div className={styles.field}>
         <label htmlFor={fileId} className={styles.label}>
-          프로필 사진 업로드
+          {t("profile.upload")}
         </label>
         <input
           id={fileId}
@@ -279,8 +281,7 @@ function SnsProfileForm({
           onChange={handleFileChange}
         />
         <p className={styles.hint}>
-          JPEG / PNG / WebP, 최대 5MB. 업로드 시 서버에 저장되며 아래 URL
-          입력보다 우선합니다.
+          {t("profile.uploadHint")}
         </p>
       </div>
 
@@ -291,16 +292,16 @@ function SnsProfileForm({
           onClick={() => void handleResetLinkedImage()}
           disabled={saving}
         >
-          연동(SNS) 프로필 이미지로 되돌리기
+          {t("profile.revertSocial")}
         </button>
         <p className={styles.hint}>
-          저장된 커스텀 이미지를 지우고 연동 계정 사진을 씁니다.
+          {t("profile.revertHint")}
         </p>
       </div>
 
       <div className={styles.field}>
         <label htmlFor={nickId} className={styles.label}>
-          닉네임
+          {t("profile.nickname")}
         </label>
         <input
           id={nickId}
@@ -311,17 +312,17 @@ function SnsProfileForm({
           maxLength={10}
           autoComplete="nickname"
         />
-        <p className={styles.hint}>한글·영문·숫자 2~10자 (표시 이름)</p>
+        <p className={styles.hint}>{t("profile.nicknameHint")}</p>
       </div>
 
       <FormFeedback message={message} error={error} />
 
       <div className={styles.actions}>
         <Link to="/mypage" className={styles.secondaryButton}>
-          취소
+          {t("common.cancel")}
         </Link>
         <button type="submit" className={styles.primaryButton} disabled={saving}>
-          {saving ? "저장 중" : "저장"}
+          {saving ? t("common.savingShort") : t("common.save")}
         </button>
       </div>
     </form>
@@ -337,6 +338,7 @@ function PasswordProfileForm({
   readonly user: UserLoginInfo;
   readonly onApplied: (latest?: UserLoginInfo) => Promise<void>;
 }) {
+  const { t } = useI18n();
   const emailId = useId();
   const nickId = useId();
   const fileId = useId();
@@ -404,78 +406,78 @@ function PasswordProfileForm({
     const target = email.trim().toLowerCase();
     setEmailMessage(null);
     if (!target) {
-      setEmailMessage("이메일을 입력해 주세요.");
+      setEmailMessage(t("auth.err.emailRequired"));
       return;
     }
     if (target === user.email.trim().toLowerCase()) {
-      setEmailMessage("현재 사용 중인 이메일입니다.");
+      setEmailMessage(t("userinfo.emailCurrent"));
       return;
     }
     const checked = await checkSignupEmail(target);
     if (!checked) {
-      setEmailMessage("이메일 중복확인 중 오류가 발생했습니다.");
+      setEmailMessage(t("userinfo.emailCheckError"));
       return;
     }
     if (checked.available) {
-      setEmailMessage("사용 가능한 이메일입니다.");
+      setEmailMessage(t("auth.msg.emailAvailable"));
       return;
     }
     if (checked.code === "INVALID_FORMAT") {
-      setEmailMessage("올바른 이메일 형식을 입력해 주세요.");
+      setEmailMessage(t("auth.err.emailFormat"));
       return;
     }
-    setEmailMessage("이미 가입된 이메일입니다.");
+    setEmailMessage(t("auth.err.emailTaken"));
   }, [email, user.email]);
 
   const handleEmailVerification = useCallback(async () => {
     const target = email.trim().toLowerCase();
     setEmailMessage(null);
     if (!target) {
-      setEmailMessage("이메일을 입력해 주세요.");
+      setEmailMessage(t("auth.err.emailRequired"));
       return;
     }
     if (target === user.email.trim().toLowerCase()) {
-      setEmailMessage("현재 이메일은 추가 인증이 필요하지 않습니다.");
+      setEmailMessage(t("userinfo.emailNoVerify"));
       return;
     }
     const checked = await checkSignupEmail(target);
     if (!checked?.available) {
-      setEmailMessage("사용 가능한 이메일인지 먼저 확인해 주세요.");
+      setEmailMessage(t("userinfo.emailCheckFirst"));
       return;
     }
     const result = await requestSignupEmailVerification(target);
     if (!result?.sent) {
-      setEmailMessage("인증 메일 발송에 실패했습니다.");
+      setEmailMessage(t("auth.err.verifyMailFailed"));
       return;
     }
-    setEmailMessage("인증 메일을 발송했습니다. 메일 링크를 확인해 주세요.");
+    setEmailMessage(t("userinfo.verifyMailSent"));
   }, [email, user.email]);
 
   const handleNicknameDupCheck = useCallback(async () => {
     const nick = nickname.trim();
     setNicknameMessage(null);
     if (!nick) {
-      setNicknameMessage("별명을 입력해 주세요.");
+      setNicknameMessage(t("auth.err.nicknameRequired"));
       return;
     }
     if (nick === user.nickname) {
-      setNicknameMessage("현재 사용 중인 별명입니다.");
+      setNicknameMessage(t("userinfo.nicknameCurrent"));
       return;
     }
     const checked = await checkSignupNickname(nick);
     if (!checked) {
-      setNicknameMessage("별명 중복확인 중 오류가 발생했습니다.");
+      setNicknameMessage(t("userinfo.nicknameCheckError"));
       return;
     }
     if (checked.available) {
-      setNicknameMessage("사용 가능한 별명입니다.");
+      setNicknameMessage(t("auth.msg.nicknameAvailable"));
       return;
     }
     if (checked.code === "INVALID_FORMAT") {
-      setNicknameMessage("별명은 한글·영문·숫자 2~10자만 사용할 수 있습니다.");
+      setNicknameMessage(t("userinfo.nicknameRule2"));
       return;
     }
-    setNicknameMessage("이미 사용 중인 별명입니다.");
+    setNicknameMessage(t("userinfo.nicknameTaken"));
   }, [nickname, user.nickname]);
 
   const handleSubmit = useCallback(
@@ -486,7 +488,7 @@ function PasswordProfileForm({
 
       const nick = nickname.trim();
       if (!NICKNAME_PATTERN.test(nick)) {
-        setError("별명은 한글·영문·숫자 2~10자만 사용할 수 있습니다.");
+        setError(t("userinfo.nicknameRule2"));
         return;
       }
 
@@ -498,19 +500,19 @@ function PasswordProfileForm({
 
       if (shouldChangePassword) {
         if (!currentPw || !nextPw || !nextPwConfirm) {
-          setError("비밀번호를 변경하려면 현재 비밀번호와 새 비밀번호를 모두 입력해 주세요.");
+          setError(t("userinfo.passwordBoth"));
           return;
         }
         if (nextPw !== nextPwConfirm) {
-          setError("새 비밀번호와 비밀번호 확인이 일치하지 않습니다.");
+          setError(t("auth.err.newPasswordMismatch"));
           return;
         }
         if (nextPw.length < 8 || nextPw.length > 72) {
-          setError("새 비밀번호는 8~72자여야 합니다.");
+          setError(t("profile.passwordLength"));
           return;
         }
         if (!/[a-zA-Z]/.test(nextPw) || !/[0-9]/.test(nextPw)) {
-          setError("새 비밀번호는 영문과 숫자를 각각 1자 이상 포함해야 합니다.");
+          setError(t("profile.passwordMix"));
           return;
         }
       }
@@ -541,7 +543,7 @@ function PasswordProfileForm({
         if (nick !== user.nickname) {
           const updated = await updateProfile(accessToken, { nickname: nick });
           if (!updated) {
-            setError("별명 저장에 실패했습니다. 다시 시도해 주세요.");
+            setError(t("userinfo.nicknameSaveFailed"));
             return;
           }
           latest = updated;
@@ -566,12 +568,12 @@ function PasswordProfileForm({
         setCurrentPassword("");
         setNewPassword("");
         setNewPasswordConfirm("");
-        setMessage("회원 정보를 저장했습니다.");
+        setMessage(t("userinfo.memberSaved"));
         if (email.trim().toLowerCase() !== user.email.trim().toLowerCase()) {
-          setEmailMessage("이메일 변경은 인증 완료 후 별도 반영됩니다.");
+          setEmailMessage(t("userinfo.emailChangeLater"));
         }
       } catch (saveError) {
-        setError(saveError instanceof Error ? saveError.message : "저장에 실패했습니다.");
+        setError(saveError instanceof Error ? saveError.message : t("userinfo.saveFailed"));
       } finally {
         setSaving(false);
       }
@@ -599,7 +601,7 @@ function PasswordProfileForm({
 
       <div className={styles.field}>
         <label htmlFor={emailId} className={styles.visuallyHidden}>
-          이메일
+          {t("auth.email")}
         </label>
         <div className={styles.inputAttach}>
           <input
@@ -608,15 +610,15 @@ function PasswordProfileForm({
             className={styles.attachInput}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="이메일 주소 입력"
+            placeholder={t("auth.emailPlaceholder")}
             autoComplete="email"
           />
           <div className={styles.attachButtons}>
             <button type="button" className={styles.attachButton} onClick={() => void handleEmailDupCheck()}>
-              중복확인
+              {t("auth.checkDuplicate")}
             </button>
             <button type="button" className={styles.attachButton} onClick={() => void handleEmailVerification()}>
-              인증메일
+              {t("auth.verifyMail")}
             </button>
           </div>
         </div>
@@ -625,7 +627,7 @@ function PasswordProfileForm({
 
       <div className={styles.field}>
         <label htmlFor={nickId} className={styles.visuallyHidden}>
-          별명
+          {t("auth.nickname")}
         </label>
         <div className={styles.inputAttach}>
           <input
@@ -634,13 +636,13 @@ function PasswordProfileForm({
             className={styles.attachInput}
             value={nickname}
             onChange={(event) => setNickname(event.target.value)}
-            placeholder="별명 입력 (2~10자 한글·영문·숫자)"
+            placeholder={t("auth.nicknamePlaceholder")}
             maxLength={10}
             autoComplete="nickname"
           />
           <div className={styles.inputGroupAppendCompact}>
             <button type="button" className={styles.attachButton} onClick={() => void handleNicknameDupCheck()}>
-              중복확인
+              {t("auth.checkDuplicate")}
             </button>
           </div>
         </div>
@@ -649,7 +651,7 @@ function PasswordProfileForm({
 
       <div className={styles.field}>
         <label htmlFor={fileId} className={styles.visuallyHidden}>
-          프로필 사진
+          {t("auth.avatar")}
         </label>
         <input
           id={fileId}
@@ -658,12 +660,12 @@ function PasswordProfileForm({
           className={styles.joinFileInput}
           onChange={handleFileChange}
         />
-        <p className={styles.hint}>선택: JPEG / PNG / WebP, 5MB 이하</p>
+        <p className={styles.hint}>{t("auth.avatarHint")}</p>
       </div>
 
       <div className={styles.passwordGrid}>
         <label htmlFor={currentPwId} className={styles.visuallyHidden}>
-          현재 비밀번호
+          {t("profile.currentPassword")}
         </label>
         <input
           id={currentPwId}
@@ -671,11 +673,11 @@ function PasswordProfileForm({
           className={`${styles.input} ${styles.passwordFull}`}
           value={currentPassword}
           onChange={(event) => setCurrentPassword(event.target.value)}
-          placeholder="현재 비밀번호"
+          placeholder={t("profile.currentPassword")}
           autoComplete="current-password"
         />
         <label htmlFor={newPwId} className={styles.visuallyHidden}>
-          새 비밀번호
+          {t("profile.newPassword")}
         </label>
         <input
           id={newPwId}
@@ -683,12 +685,12 @@ function PasswordProfileForm({
           className={styles.input}
           value={newPassword}
           onChange={(event) => setNewPassword(event.target.value)}
-          placeholder="8자 이상, 영문·숫자 포함"
+          placeholder={t("auth.passwordRulePlaceholder")}
           autoComplete="new-password"
           maxLength={72}
         />
         <label htmlFor={confirmPwId} className={styles.visuallyHidden}>
-          비밀번호 확인
+          {t("auth.passwordConfirm")}
         </label>
         <input
           id={confirmPwId}
@@ -696,7 +698,7 @@ function PasswordProfileForm({
           className={styles.input}
           value={newPasswordConfirm}
           onChange={(event) => setNewPasswordConfirm(event.target.value)}
-          placeholder="비밀번호 확인"
+          placeholder={t("auth.passwordConfirm")}
           autoComplete="new-password"
           maxLength={72}
         />
@@ -709,18 +711,18 @@ function PasswordProfileForm({
           checked={subscribeToUpdates}
           onChange={(event) => setSubscribeToUpdates(event.target.checked)}
         />
-        <label htmlFor={subscribeId}>웹진 Idol Glow 구독하기</label>
+        <label htmlFor={subscribeId}>{t("auth.subscribe")}</label>
       </div>
-      <p className={styles.hint}>문화예술 콘텐츠를 이메일로 받아보세요!</p>
+      <p className={styles.hint}>{t("auth.subscribeHint")}</p>
 
       <FormFeedback message={message} error={error} />
 
       <div className={styles.actions}>
         <Link to="/mypage" className={styles.secondaryButton}>
-          취소
+          {t("common.cancel")}
         </Link>
         <button type="submit" className={styles.primaryButton} disabled={saving}>
-          {saving ? "저장 중" : "저장"}
+          {saving ? t("common.savingShort") : t("common.save")}
         </button>
       </div>
     </form>
@@ -743,6 +745,7 @@ function FormFeedback({
 }
 
 function SnsConnectionsTab({ user }: { readonly user: UserLoginInfo }) {
+  const { t } = useI18n();
   const providerIds = getProviderIdsFromUser(user);
   const linkedOauthProviderIds = providerIds.filter((id) => id !== "IDOLGLOW");
   const linkedOauthSet = new Set(linkedOauthProviderIds);
@@ -760,7 +763,7 @@ function SnsConnectionsTab({ user }: { readonly user: UserLoginInfo }) {
   return (
     <section className={styles.connectionPanel} aria-labelledby="sns-connect-heading">
       <h2 id="sns-connect-heading" className={styles.visuallyHidden}>
-        SNS 연동
+        {t("userinfo.sns")}
       </h2>
       <ul className={styles.connectionList}>
         {oauthRows.map((row) => {
@@ -769,15 +772,15 @@ function SnsConnectionsTab({ user }: { readonly user: UserLoginInfo }) {
             <li key={row.id} className={styles.connectionRow}>
               <div className={styles.connectionMeta}>
                 <span className={styles.providerName}>{PROVIDER_LABELS[row.id]}</span>
-                <span className={styles.providerStatus}>{connected ? user.email : "연결되지 않음"}</span>
+                <span className={styles.providerStatus}>{connected ? user.email : t("userinfo.notConnected")}</span>
               </div>
               {connected ? (
                 <button type="button" className={styles.connectButtonDisabled} disabled>
-                  연결됨
+                  {t("userinfo.connected")}
                 </button>
               ) : (
                 <a href={row.href} className={styles.connectButton}>
-                  연결해
+                  {t("userinfo.connect")}
                 </a>
               )}
             </li>
@@ -788,19 +791,19 @@ function SnsConnectionsTab({ user }: { readonly user: UserLoginInfo }) {
           <div className={styles.connectionMeta}>
             <span className={styles.providerName}>{PROVIDER_LABELS.IDOLGLOW}</span>
             <span className={styles.providerStatus}>
-              {idolglowConnected ? user.email : "연결되지 않음"}
+              {idolglowConnected ? user.email : t("userinfo.notConnected")}
             </span>
           </div>
           {idolglowConnected ? (
             <button type="button" className={styles.connectButtonDisabled} disabled>
-              연결됨
+              {t("userinfo.connected")}
             </button>
           ) : (
             <Link
               to="/?login=1&join=1&redirect=%2Fmypage%2FuserInfo%3Ftab%3Dsns"
               className={styles.connectButton}
             >
-              연결해
+              {t("userinfo.connect")}
             </Link>
           )}
         </li>
@@ -810,6 +813,7 @@ function SnsConnectionsTab({ user }: { readonly user: UserLoginInfo }) {
 }
 
 export function MyUserInfoPage() {
+  const { t } = useI18n();
   const { accessToken, authReady, user, applyLoginUser, refreshUser } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab: TabKey = searchParams.get("tab") === "sns" ? "sns" : "profile";
@@ -832,7 +836,7 @@ export function MyUserInfoPage() {
   if (!authReady) {
     return (
       <main className={shellStyles.page}>
-        <div className={shellStyles.loading}>개인정보를 불러오는 중입니다.</div>
+        <div className={shellStyles.loading}>{t("userinfo.loading")}</div>
       </main>
     );
   }
@@ -840,7 +844,7 @@ export function MyUserInfoPage() {
   if (!user || !accessToken) {
     return (
       <main className={shellStyles.page}>
-        <div className={shellStyles.denied}>로그인이 필요합니다.</div>
+        <div className={shellStyles.denied}>{t("comment.loginRequired")}</div>
       </main>
     );
   }
@@ -869,22 +873,22 @@ export function MyUserInfoPage() {
   return (
     <AdminMarketingShell
       currentPath="/mypage/userInfo"
-      title="개인정보 변경"
-      description={`${user.nickname || user.email}님의 계정 정보를 관리합니다.`}
+      title={t("userinfo.title")}
+      description={t("userinfo.manage", { name: user.nickname || user.email })}
       statusText={`${accountTypeLabel(user)} · ${user.email}`}
       classNames={{
         toolbarCard: plainStyles.flatToolbar,
       }}
       stats={[
-        { label: "가입 구분", value: accountTypeLabel(user) },
-        { label: "SNS 연동", value: linkedProviderIds.length > 0 ? `${linkedProviderIds.length}개` : "없음" },
-        { label: "Idolglow", value: hasIdolglowPassword(user) ? "연결됨" : "미연결" },
+        { label: t("userinfo.accountType"), value: accountTypeLabel(user) },
+        { label: t("userinfo.sns"), value: linkedProviderIds.length > 0 ? t("userinfo.snsCount", { count: linkedProviderIds.length }) : t("article.none") },
+        { label: "Idolglow", value: hasIdolglowPassword(user) ? t("userinfo.connected") : t("userinfo.disconnected") },
       ]}
     >
       <section className={`${shellStyles.panel} ${plainStyles.flatPanel} ${styles.panel}`}>
-        <div className={styles.tabList} role="tablist" aria-label="개인정보 설정 메뉴">
-          {tabButton("profile", "개인정보 변경")}
-          {tabButton("sns", "SNS 연동")}
+        <div className={styles.tabList} role="tablist" aria-label={t("userinfo.tabs")}>
+          {tabButton("profile", t("userinfo.title"))}
+          {tabButton("sns", t("userinfo.sns"))}
         </div>
 
         <div className={styles.tabPanel} role="tabpanel">

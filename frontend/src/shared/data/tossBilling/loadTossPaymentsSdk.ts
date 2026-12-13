@@ -27,7 +27,7 @@ export async function loadTossPaymentsSdk(): Promise<TossPaymentsFactory> {
     const existing = document.querySelector<HTMLScriptElement>(`script[src="${SDK_SRC}"]`);
     if (existing) {
       existing.addEventListener('load', () => resolve(), { once: true });
-      existing.addEventListener('error', () => reject(new Error('토스페이먼츠 SDK 로드에 실패했습니다.')), {
+      existing.addEventListener('error', () => reject(new Error(translateNow('billing.err.sdkLoad'))), {
         once: true,
       });
       return;
@@ -36,12 +36,14 @@ export async function loadTossPaymentsSdk(): Promise<TossPaymentsFactory> {
     script.src = SDK_SRC;
     script.async = true;
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error('토스페이먼츠 SDK 로드에 실패했습니다.'));
+    script.onerror = () => reject(new Error(translateNow('billing.err.sdkLoad')));
     document.head.appendChild(script);
   });
 
   if (typeof window.TossPayments !== 'function') {
-    throw new Error('토스페이먼츠 SDK를 초기화하지 못했습니다.');
+    throw new Error(translateNow('billing.err.sdkInit'));
   }
   return window.TossPayments;
 }
+
+import { translateNow } from '../../../ui/i18n/I18nProvider';

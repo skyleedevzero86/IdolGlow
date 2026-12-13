@@ -2,6 +2,7 @@ import type { TossBillingCharge } from '../../../../shared/data/tossBilling/type
 import type { TossBillingMethod } from '../../../../shared/data/tossBilling/types/TossBillingMethod';
 import { formatIdolGlowDateTime } from '../../../../shared/format/idolGlowDateTime';
 import styles from '../BillingPage.module.css';
+import { useI18n } from '../../../i18n/I18nProvider';
 
 type BillingChargeListProps = {
   readonly charges: readonly TossBillingCharge[];
@@ -20,13 +21,14 @@ export function BillingChargeList({
   onRetryThisCycle,
   onRetryAndSetDefault,
 }: BillingChargeListProps) {
+  const { t, formatCurrency } = useI18n();
   const selected = methods.find(method => method.id === selectedMethodId) ?? null;
 
   return (
     <section className={styles.card}>
-      <h2 className={styles.cardTitle}>자동결제 내역</h2>
+      <h2 className={styles.cardTitle}>{t("billing.chargeHistory")}</h2>
       {charges.length === 0 ? (
-        <p className={styles.meta}>아직 결제 내역이 없습니다.</p>
+        <p className={styles.meta}>{t("billing.noCharges")}</p>
       ) : (
         <ul className={styles.chargeList}>
           {charges.map(charge => {
@@ -34,7 +36,7 @@ export function BillingChargeList({
             return (
               <li key={charge.id} className={styles.chargeItem}>
                 <p className={styles.chargeTitle}>
-                  {charge.orderName} · {charge.amount.toLocaleString('ko-KR')}원 · {charge.status}
+                  {charge.orderName} · {formatCurrency(charge.amount)} · {charge.status}
                 </p>
                 <p className={styles.chargeMeta}>
                   {charge.orderId}
@@ -45,7 +47,7 @@ export function BillingChargeList({
                   <ul className={styles.attemptList}>
                     {charge.attempts.map(attempt => (
                       <li key={attempt.id} className={styles.attemptItem}>
-                        시도 {attempt.attemptNo}: {attempt.cardCompany ?? '카드'}{' '}
+                        {t('billing.attempt', { no: attempt.attemptNo, card: attempt.cardCompany ?? t('billing.card') })}{' '}
                         {attempt.cardNumber ?? ''} · {attempt.status}
                         {attempt.failMessage ? ` · ${attempt.failMessage}` : ''}
                       </li>
@@ -61,8 +63,8 @@ export function BillingChargeList({
                       onClick={() => onRetryThisCycle(charge.id)}
                     >
                       {selected
-                        ? `${selected.cardCompany ?? '선택 카드'}로 미납만 결제`
-                        : '위에서 카드를 선택한 뒤 미납 결제'}
+                        ? t('billing.payUnpaidWith', { card: selected.cardCompany ?? t('billing.selectedCard') })
+                        : t("billing.selectCardFirst")}
                     </button>
                     <button
                       type="button"
@@ -70,7 +72,7 @@ export function BillingChargeList({
                       disabled={busy || !selected}
                       onClick={() => onRetryAndSetDefault(charge.id)}
                     >
-                      미납 결제 + 기본 카드도 변경
+                      {t("billing.payAndChange")}
                     </button>
                   </div>
                 ) : null}

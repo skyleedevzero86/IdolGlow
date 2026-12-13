@@ -1,4 +1,5 @@
 import styles from "./SimplePager.module.css";
+import { useI18n } from "../../i18n/I18nProvider";
 
 type SimplePagerProps = {
   readonly page: number;
@@ -26,9 +27,11 @@ export function SimplePager({
   page,
   totalPages,
   onChange,
-  label = "페이지",
+  label,
   groupSize = 5,
 }: SimplePagerProps) {
+  const { t } = useI18n();
+  const pagerLabel = label ?? t("common.page");
   const pages = Math.max(1, totalPages);
   if (pages <= 1) return null;
   const groupStart = Math.floor(page / groupSize) * groupSize;
@@ -39,11 +42,11 @@ export function SimplePager({
   );
 
   return (
-    <nav className={styles.pager} aria-label={label}>
+    <nav className={styles.pager} aria-label={pagerLabel}>
       <button
         type="button"
         className={styles.arrow}
-        aria-label="이전 페이지"
+        aria-label={t("common.prevPage")}
         disabled={page <= 0}
         onClick={() => onChange(page - 1)}
       >
@@ -63,7 +66,7 @@ export function SimplePager({
       <button
         type="button"
         className={styles.arrow}
-        aria-label="다음 페이지"
+        aria-label={t("common.nextPage")}
         disabled={page >= pages - 1}
         onClick={() => onChange(page + 1)}
       >

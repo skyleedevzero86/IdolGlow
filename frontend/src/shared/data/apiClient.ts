@@ -1,14 +1,50 @@
 import { getApiBaseUrl } from "../../auth/authConfig";
 import { refreshExpiredSession } from "../../auth/sessionRefresh";
-import { acceptLanguageHeader } from "../../ui/i18n/uiLangStorage";
+import { translateNow } from "../../ui/i18n/I18nProvider";
+import { MESSAGES, type MessageKey } from "../../ui/i18n/messages";
+import { acceptLanguageHeader, readUiLang } from "../../ui/i18n/uiLangStorage";
+
+export type ApiErrorDetail = {
+  readonly serverMessage?: string | null;
+  readonly errorCode?: string | null;
+  readonly fallbackKey?: MessageKey | null;
+};
+
+const isMessageKey = (value: string): value is MessageKey =>
+  value in MESSAGES.ko;
+
+const statusFallbackKey = (status: number): MessageKey => {
+  if (status === 401) return "apiError.status401";
+  if (status === 403) return "apiError.status403";
+  if (status === 404) return "apiError.status404";
+  if (status >= 500) return "apiError.status5xx";
+  return "apiError.statusOther";
+};
 
 export class ApiError extends Error {
   readonly status: number;
+  readonly errorCode: string | null;
+  readonly serverMessage: string | null;
+  readonly fallbackKey: MessageKey | null;
 
-  constructor(message: string, status: number) {
-    super(message);
+  constructor(status: number, detail: ApiErrorDetail = {}) {
+    super(detail.serverMessage ?? "");
     this.name = "ApiError";
     this.status = status;
+    this.errorCode = detail.errorCode ?? null;
+    this.serverMessage = detail.serverMessage ?? null;
+    this.fallbackKey = detail.fallbackKey ?? null;
+    Object.defineProperty(this, "message", {
+      get: () => this.displayMessage(),
+      configurable: true,
+    });
+  }
+
+  displayMessage(): string {
+    if (this.serverMessage && readUiLang() === "ko") return this.serverMessage;
+    const codeKey = this.errorCode ? `apiError.${this.errorCode}` : "";
+    if (isMessageKey(codeKey)) return translateNow(codeKey);
+    return translateNow(this.fallbackKey ?? statusFallbackKey(this.status));
   }
 }
 
@@ -30,24 +66,41 @@ type ApiRequestOptions = {
   readonly signal?: AbortSignal;
 };
 
-const statusFallbackMessage = (status: number): string => {
-  if (status === 401) return "로그인이 필요합니다.";
-  if (status === 403) return "권한이 없습니다.";
-  if (status === 404) return "요청한 정보를 찾을 수 없습니다.";
-  if (status >= 500) return "서버 요청 처리 중 오류가 발생했습니다.";
-  return "요청을 처리하지 못했습니다.";
-};
+const trimmedText = (value: unknown): string | null =>
+  typeof value === "string" && value.trim() ? value.trim() : null;
 
-async function readErrorMessage(response: Response): Promise<string> {
+export function apiErrorFromBody(
+  status: number,
+  body: unknown,
+  fallbackKey?: MessageKey,
+): ApiError {
+  const fields: { readonly message?: unknown; readonly errorCode?: unknown } =
+    body && typeof body === "object" ? body : {};
+  return new ApiError(status, {
+    serverMessage: trimmedText(fields.message),
+    errorCode: trimmedText(fields.errorCode),
+    fallbackKey,
+  });
+}
+
+export async function readApiError(
+  response: Response,
+  fallbackKey?: MessageKey,
+): Promise<ApiError> {
   try {
-    const body = (await response.json()) as { message?: unknown };
-    if (typeof body.message === "string" && body.message.trim()) {
-      return body.message.trim();
-    }
+    return apiErrorFromBody(
+      response.status,
+      await response.json(),
+      fallbackKey,
+    );
   } catch {
-    return statusFallbackMessage(response.status);
+    return new ApiError(response.status, { fallbackKey });
   }
-  return statusFallbackMessage(response.status);
+}
+
+export function serverTextOr(value: unknown, key: MessageKey): string {
+  const text = trimmedText(value);
+  return text && readUiLang() === "ko" ? text : translateNow(key);
 }
 
 export function buildApiUrl(
@@ -81,7 +134,7 @@ export async function apiRequest<T>(
     }
     const refreshed = await refreshExpiredSession(options.accessToken);
     if (!refreshed || refreshed === options.accessToken) {
-      throw new ApiError("로그인이 만료되었어요. 다시 로그인해 주세요.", 401);
+      throw new ApiError(401, { fallbackKey: "apiError.sessionExpired" });
     }
     return sendApiRequest<T>(path, { ...options, accessToken: refreshed });
   }
@@ -119,14 +172,11 @@ async function sendApiRequest<T>(
     if (error instanceof DOMException && error.name === "AbortError") {
       throw error;
     }
-    throw new ApiError(
-      "서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.",
-      0,
-    );
+    throw new ApiError(0, { fallbackKey: "apiError.network" });
   }
 
   if (!response.ok) {
-    throw new ApiError(await readErrorMessage(response), response.status);
+    throw await readApiError(response);
   }
   if (response.status === 204) {
     return undefined as T;

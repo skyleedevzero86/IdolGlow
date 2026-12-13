@@ -1,3 +1,4 @@
+import { readApiError } from './apiClient';
 import { getApiBaseUrl } from '../../auth/authConfig';
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
 
@@ -15,10 +16,6 @@ export interface ProductRecommendationItem {
   readonly averageRating?: number;
   readonly reviewCount?: number;
   readonly tourAttractionPickCount?: number;
-}
-
-interface ErrorBody {
-  readonly message?: string;
 }
 
 function safeImageUrl(url: string | null | undefined): string | null {
@@ -135,16 +132,6 @@ const withOptionalAuth = (accessToken: string | null, headers?: HeadersInit): He
   ...headers,
 });
 
-async function readErrorMessage(response: Response): Promise<string> {
-  try {
-    const body = (await response.json()) as ErrorBody;
-    if (body.message?.trim()) {
-      return body.message;
-    }
-  } catch {}
-  return response.status >= 500 ? '서버 처리 중 오류가 발생했습니다.' : '요청을 처리하지 못했습니다.';
-}
-
 export async function fetchLatestInKoreaRecommendations(
   size?: number,
   tag?: string | null,
@@ -161,7 +148,7 @@ export async function fetchLatestInKoreaRecommendations(
     headers: withOptionalAuth(null),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return ((await response.json()) as ProductRecommendationItem[]).map(sanitizeProductRecommendationItem);
 }
@@ -186,7 +173,7 @@ export async function fetchAdminPickedRecommendations(
     headers: withOptionalAuth(null),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return ((await response.json()) as ProductRecommendationItem[]).map(sanitizeProductRecommendationItem);
 }
@@ -202,7 +189,7 @@ export async function replaceLatestInKoreaRecommendations(
     body: JSON.stringify({ productIds: [...productIds] }),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as { readonly productCount: number };
 }
@@ -219,7 +206,7 @@ export async function updateProductAdminRecommendation(
     body: JSON.stringify({ recommended }),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as { readonly productId: number; readonly recommended: boolean };
 }
@@ -236,7 +223,7 @@ export async function updateProductRecommendationScore(
     body: JSON.stringify({ score }),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as { readonly productId: number; readonly recommendationScore: number };
 }
@@ -254,7 +241,7 @@ export async function fetchPersonalizedRecommendations(
     headers: withOptionalAuth(accessToken),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return sanitizePersonalizedRecommendationList(await response.json());
 }

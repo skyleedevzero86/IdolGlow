@@ -12,8 +12,10 @@ import { firstMarkdownImage } from "../../../shared/data/recentViewsStore";
 import { renderIdolGlowMarkdown } from "../../../shared/markdown/idolGlowMarkdown";
 import { useRecordContentView } from "../../hooks/useContentView";
 import styles from "./NoticePublicDetailPage.module.css";
+import { translateNow, useI18n } from "../../i18n/I18nProvider";
+import { pickTranslated, useContentTranslations } from "../../i18n/useContentTranslations";
+import { TranslatedText, TranslationStatusBar, useShowOriginal } from "../../components/Translated/Translated";
 
-const CATEGORY_LABEL = "Glow 소식";
 const RELATED_VISIBLE = 3;
 const SLIDE_MS = 4000;
 const HIDDEN_ROW_TAGS = new Set([
@@ -141,6 +143,8 @@ function RelatedCard({
   readonly item: PublicNoticeSummary;
   readonly accent: boolean;
 }) {
+  const { t } = useI18n();
+  const translation = useContentTranslations("NOTICE", [item.documentId])(item.documentId);
   return (
     <Link to={`/notices/${item.documentId}`} className={styles.card}>
       {item.thumbnailImageUrl ? (
@@ -149,9 +153,9 @@ function RelatedCard({
         <span className={styles.cardFallback} aria-hidden="true" />
       )}
       <span className={accent ? styles.chip : styles.chipPlain}>
-        {CATEGORY_LABEL}
+        {t("notice.category")}
       </span>
-      <p className={styles.cardTitle}>{item.title}</p>
+      <TranslatedText as="p" className={styles.cardTitle} translation={translation} field="title" original={item.title} />
     </Link>
   );
 }
@@ -163,6 +167,7 @@ function RelatedTrack({
   readonly items: readonly PublicNoticeSummary[];
   readonly columns: number;
 }) {
+  const { t } = useI18n();
   const count = items.length;
   const maxIndex = slideLimit(count, columns);
   const canSlide = count >= 1;
@@ -214,7 +219,7 @@ function RelatedTrack({
       }}
     >
       <h2 id="related-notices-title" className={styles.relatedTitle}>
-        같이 보면 좋은 콘텐츠
+        {t("notice.related")}
       </h2>
       {canSlide ? (
         <>
@@ -222,7 +227,7 @@ function RelatedTrack({
             type="button"
             className={`${styles.arrow} ${styles.arrowPrev}`}
             onClick={goPrev}
-            aria-label="이전 콘텐츠"
+            aria-label={t("quick.prev")}
           >
             <Chevron direction="left" />
           </button>
@@ -233,7 +238,7 @@ function RelatedTrack({
               moveNext();
               restart.current();
             }}
-            aria-label="다음 콘텐츠"
+            aria-label={t("quick.next")}
           >
             <Chevron direction="right" />
           </button>
@@ -271,7 +276,9 @@ function RelatedContents({
 }
 
 export const NoticePublicDetailPage = () => {
+  const { t } = useI18n();
   const { documentId } = useParams<{ documentId: string }>();
+  const [showOriginal, toggleOriginal] = useShowOriginal();
   const [item, setItem] = useState<PublicNoticeDetail | null>(null);
   const [related, setRelated] = useState<readonly PublicNoticeSummary[]>([]);
   const [loading, setLoading] = useState(false);
@@ -298,7 +305,7 @@ export const NoticePublicDetailPage = () => {
         setError(
           loadError instanceof Error
             ? loadError.message
-            : "공지를 불러오지 못했습니다.",
+            : translateNow("notice.detailFailed"),
         );
       } finally {
         if (!cancelled) setLoading(false);
@@ -310,9 +317,13 @@ export const NoticePublicDetailPage = () => {
     };
   }, [documentId]);
 
+  const translationOf = useContentTranslations("NOTICE", item ? [item.documentId] : []);
+  const translation = translationOf(item?.documentId);
+  const titleText = pickTranslated(translation, "title", item?.title ?? "", showOriginal);
+  const bodyText = pickTranslated(translation, "body", item?.markdown ?? "", showOriginal);
   const html = useMemo(
-    () => renderIdolGlowMarkdown(item?.markdown ?? ""),
-    [item?.markdown],
+    () => renderIdolGlowMarkdown(bodyText.text),
+    [bodyText.text],
   );
   const viewEntry = useMemo(
     () =>
@@ -336,14 +347,14 @@ export const NoticePublicDetailPage = () => {
   if (loading) {
     return (
       <main className={styles.main}>
-        <p className={styles.status}>불러오는 중입니다.</p>
+        <p className={styles.status}>{t("common.loading")}</p>
       </main>
     );
   }
   if (error || !item) {
     return (
       <main className={styles.main}>
-        <p className={styles.status}>{error ?? "공지가 없습니다."}</p>
+        <p className={styles.status}>{error ?? t("notice.notFound")}</p>
       </main>
     );
   }
@@ -352,11 +363,12 @@ export const NoticePublicDetailPage = () => {
     <main className={styles.main} id="main-content">
       <article className={styles.section}>
         <div className={styles.wrap}>
-          <h1 className={styles.title}>{item.title}</h1>
+          <h1 className={styles.title} lang={titleText.lang}>{titleText.text}</h1>
           <div className={styles.meta}>
-            <span className={styles.badge}>{CATEGORY_LABEL}</span>
+            <span className={styles.badge}>{t("notice.category")}</span>
             <p className={styles.date}>{formatNewsDate(item.updatedAt)}</p>
           </div>
+          <TranslationStatusBar translation={translation} showOriginal={showOriginal} onToggleOriginal={toggleOriginal} />
           {tags.length > 0 ? (
             <p className={styles.tags}>
               {tags.map((tag) => `#${tag}`).join(" ")}
@@ -377,12 +389,13 @@ export const NoticePublicDetailPage = () => {
           ))}
           <div
             className={styles.body}
+            lang={bodyText.lang}
             // biome-ignore lint/security/noDangerouslySetInnerHtml: trusted internal content
             dangerouslySetInnerHTML={{ __html: html }}
           />
           <div className={styles.listWrap}>
             <Link to="/notices" className={styles.listButton}>
-              목록보기
+              {t("common.listView")}
               <ListIcon />
             </Link>
           </div>

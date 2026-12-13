@@ -33,15 +33,17 @@ import shellStyles from "../AdminMarketingPage/AdminMarketingPage.module.css";
 import { AdminMarketingShell } from "../AdminMarketingPage/AdminMarketingShell";
 import plainStyles from "../MyPagePage/MyPagePlain.module.css";
 import styles from "./MyReviewsPage.module.css";
+import { useI18n } from "../../i18n/I18nProvider";
+import type { MessageKey } from "../../i18n/messages";
 
 const PAGE_SIZE = 10;
 
 type TabId = "views" | "reviews" | "posts";
 
-const TABS: readonly { readonly id: TabId; readonly label: string }[] = [
-  { id: "views", label: "최근 본 콘텐츠" },
-  { id: "reviews", label: "내가 남긴 리뷰" },
-  { id: "posts", label: "내 게시글" },
+const TABS: readonly { readonly id: TabId; readonly labelKey: MessageKey }[] = [
+  { id: "views", labelKey: "reviews.tab.views" },
+  { id: "reviews", labelKey: "reviews.tab.reviews" },
+  { id: "posts", labelKey: "reviews.tab.posts" },
 ];
 
 const parseTab = (raw: string | null): TabId =>
@@ -106,6 +108,7 @@ function usePagedResource<T>(
 }
 
 export function MyReviewsPage() {
+  const { t } = useI18n();
   const { accessToken, authReady, user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = parseTab(searchParams.get("tab"));
@@ -134,17 +137,17 @@ export function MyReviewsPage() {
   const views = usePagedResource<ContentView>(
     ready && tab === "views",
     loadViews,
-    "최근 본 콘텐츠를 불러오지 못했습니다.",
+    t("reviews.viewsFailed"),
   );
   const reviews = usePagedResource<MyReview>(
     ready && tab === "reviews",
     loadReviews,
-    "내가 남긴 리뷰를 불러오지 못했습니다.",
+    t("reviews.reviewsFailed"),
   );
   const posts = usePagedResource<GlowCommunityPost>(
     ready && tab === "posts",
     loadPosts,
-    "내 게시글을 불러오지 못했습니다.",
+    t("reviews.postsFailed"),
   );
 
   useEffect(() => {
@@ -156,7 +159,7 @@ export function MyReviewsPage() {
       .then((response) => {
         if (cancelled) return;
         if (response == null) {
-          setProductError("상품 리뷰를 불러오지 못했습니다.");
+          setProductError(t("reviews.productFailed"));
           return;
         }
         setProductReviews(response);
@@ -179,31 +182,31 @@ export function MyReviewsPage() {
 
   const removeView = async (view: ContentView) => {
     if (!accessToken) return;
-    if (!window.confirm(`「${view.title}」 기록을 삭제할까요?`)) return;
+    if (!window.confirm(t("reviews.confirmDeleteOne", { title: view.title }))) return;
     try {
       await deleteContentView(view.id, accessToken);
       views.reload();
     } catch (error) {
-      setActionError(apiErrorMessage(error, "기록을 삭제하지 못했습니다."));
+      setActionError(apiErrorMessage(error, t("reviews.deleteFailed")));
     }
   };
 
   const removeAllViews = async () => {
     if (!accessToken) return;
-    if (!window.confirm("최근 본 콘텐츠 기록을 모두 삭제할까요?")) return;
+    if (!window.confirm(t("reviews.confirmDeleteAll"))) return;
     try {
       await clearContentViews(accessToken);
       views.setPage(0);
       views.reload();
     } catch (error) {
-      setActionError(apiErrorMessage(error, "기록을 삭제하지 못했습니다."));
+      setActionError(apiErrorMessage(error, t("reviews.deleteFailed")));
     }
   };
 
   if (!authReady) {
     return (
       <main className={shellStyles.page}>
-        <div className={shellStyles.loading}>정보를 불러오는 중입니다.</div>
+        <div className={shellStyles.loading}>{t("reviews.loading")}</div>
       </main>
     );
   }
@@ -221,18 +224,18 @@ export function MyReviewsPage() {
   return (
     <AdminMarketingShell
       currentPath="/myreviewsfh"
-      title="나의 리뷰"
-      description="최근 본 콘텐츠, 내가 남긴 댓글·리뷰, 지역사회 게시글을 한곳에서 확인합니다."
-      statusText={user ? `${user.nickname || user.email}님의 활동` : null}
+      title={t("reviews.title")}
+      description={t("reviews.description")}
+      statusText={user ? t("reviews.ofUser", { name: user.nickname || user.email }) : null}
       classNames={{ toolbarCard: plainStyles.flatToolbar }}
       stats={[
-        { label: "최근 본 콘텐츠", value: countLabel(views) },
-        { label: "내가 남긴 리뷰", value: countLabel(reviews) },
-        { label: "내 게시글", value: countLabel(posts) },
+        { label: t("reviews.tab.views"), value: countLabel(views) },
+        { label: t("reviews.tab.reviews"), value: countLabel(reviews) },
+        { label: t("reviews.tab.posts"), value: countLabel(posts) },
       ]}
     >
       <section className={styles.panel}>
-        <div className={styles.tabs} role="tablist" aria-label="나의 리뷰 메뉴">
+        <div className={styles.tabs} role="tablist" aria-label={t("reviews.menu")}>
           {TABS.map((item) => (
             <button
               key={item.id}
@@ -242,7 +245,7 @@ export function MyReviewsPage() {
               className={tab === item.id ? styles.tabActive : styles.tab}
               onClick={() => selectTab(item.id)}
             >
-              {item.label}
+              {t(item.labelKey)}
             </button>
           ))}
         </div>
@@ -256,14 +259,14 @@ export function MyReviewsPage() {
         {tab === "views" ? (
           <div className={styles.tabBody}>
             <div className={styles.sectionHead}>
-              <h2>최근 본 콘텐츠</h2>
+              <h2>{t("reviews.tab.views")}</h2>
               {views.data && views.data.totalElements > 0 ? (
                 <button
                   type="button"
                   className={styles.ghostButton}
                   onClick={() => void removeAllViews()}
                 >
-                  전체 삭제
+                  {t("reviews.deleteAll")}
                 </button>
               ) : null}
             </div>
@@ -271,10 +274,10 @@ export function MyReviewsPage() {
               <p className={styles.errorBox}>{views.error}</p>
             ) : null}
             {views.loading && !views.data ? (
-              <p className={styles.status}>불러오는 중입니다.</p>
+              <p className={styles.status}>{t("common.loading")}</p>
             ) : null}
             {views.data && views.data.items.length === 0 ? (
-              <p className={styles.status}>아직 본 콘텐츠가 없습니다.</p>
+              <p className={styles.status}>{t("reviews.noViews")}</p>
             ) : null}
             {views.data && views.data.items.length > 0 ? (
               <ul className={styles.rows}>
@@ -294,7 +297,7 @@ export function MyReviewsPage() {
                     <button
                       type="button"
                       className={styles.iconButton}
-                      aria-label={`${view.title} 기록 삭제`}
+                      aria-label={t("reviews.deleteOneAria", { title: view.title })}
                       onClick={() => void removeView(view)}
                     >
                       ×
@@ -307,7 +310,7 @@ export function MyReviewsPage() {
               page={views.page}
               totalPages={views.data?.totalPages ?? 1}
               onChange={views.setPage}
-              label="최근 본 콘텐츠 페이지"
+              label={t("reviews.viewsPaging")}
             />
           </div>
         ) : null}
@@ -315,16 +318,16 @@ export function MyReviewsPage() {
         {tab === "reviews" ? (
           <div className={styles.tabBody}>
             <div className={styles.sectionHead}>
-              <h2>댓글·답글</h2>
+              <h2>{t("reviews.comments")}</h2>
             </div>
             {reviews.error ? (
               <p className={styles.errorBox}>{reviews.error}</p>
             ) : null}
             {reviews.loading && !reviews.data ? (
-              <p className={styles.status}>불러오는 중입니다.</p>
+              <p className={styles.status}>{t("common.loading")}</p>
             ) : null}
             {reviews.data && reviews.data.items.length === 0 ? (
-              <p className={styles.status}>아직 남긴 댓글이 없습니다.</p>
+              <p className={styles.status}>{t("reviews.noComments")}</p>
             ) : null}
             {reviews.data && reviews.data.items.length > 0 ? (
               <ul className={styles.rows}>
@@ -367,36 +370,36 @@ export function MyReviewsPage() {
               page={reviews.page}
               totalPages={reviews.data?.totalPages ?? 1}
               onChange={reviews.setPage}
-              label="내가 남긴 리뷰 페이지"
+              label={t("reviews.reviewsPaging")}
             />
 
             <div className={styles.sectionHead}>
-              <h2>상품 리뷰 · 방문 인증</h2>
+              <h2>{t("reviews.productReviews")}</h2>
             </div>
             {productError ? (
               <p className={styles.errorBox}>{productError}</p>
             ) : null}
             {productLoading ? (
-              <p className={styles.status}>상품 리뷰를 불러오는 중입니다.</p>
+              <p className={styles.status}>{t("reviews.productLoading")}</p>
             ) : null}
             {!productLoading && !productError && productReviews.length === 0 ? (
-              <p className={styles.status}>아직 작성한 상품 리뷰가 없습니다.</p>
+              <p className={styles.status}>{t("reviews.noProductReviews")}</p>
             ) : null}
             {!productLoading && productReviews.length > 0 ? (
               <ul className={styles.rows}>
                 {productReviews.map((review) => (
                   <li key={review.reviewId} className={styles.reviewRow}>
                     <div className={styles.rowMain}>
-                      <span className={styles.typeBadge}>상품</span>
+                      <span className={styles.typeBadge}>{t("reviews.product")}</span>
                       <Link
                         to={`/products/${review.productId}`}
                         className={styles.rowTitle}
                       >
-                        상품 #{review.productId}
+                        {t("reviews.productNo", { id: review.productId })}
                       </Link>
                       <span
                         className={styles.rating}
-                        aria-label={`평점 ${review.rating}점`}
+                        aria-label={t("reviews.ratingAria", { rating: review.rating })}
                       >
                         {ratingStars(review.rating)}
                       </span>
@@ -406,17 +409,17 @@ export function MyReviewsPage() {
                     </div>
                     <div className={styles.chips}>
                       {review.verifiedPurchase ? (
-                        <span className={styles.chip}>방문 인증</span>
+                        <span className={styles.chip}>{t("reviews.visitVerified")}</span>
                       ) : null}
                       <span
                         className={
                           review.hidden ? styles.chipHidden : styles.chip
                         }
                       >
-                        {review.hidden ? "비공개" : "공개"}
+                        {review.hidden ? t("reviews.private") : t("reviews.public")}
                       </span>
                       <span className={styles.chip}>
-                        도움 {review.helpfulCount}
+                        {t("reviews.helpful", { count: review.helpfulCount })}
                       </span>
                     </div>
                     <p className={styles.excerpt}>{review.content}</p>
@@ -446,19 +449,19 @@ export function MyReviewsPage() {
         {tab === "posts" ? (
           <div className={styles.tabBody}>
             <div className={styles.sectionHead}>
-              <h2>지역사회 게시글</h2>
+              <h2>{t("reviews.community")}</h2>
               <Link to="/glow?tab=local" className={styles.ghostButton}>
-                지역사회 가기
+                {t("reviews.goCommunity")}
               </Link>
             </div>
             {posts.error ? (
               <p className={styles.errorBox}>{posts.error}</p>
             ) : null}
             {posts.loading && !posts.data ? (
-              <p className={styles.status}>불러오는 중입니다.</p>
+              <p className={styles.status}>{t("common.loading")}</p>
             ) : null}
             {posts.data && posts.data.items.length === 0 ? (
-              <p className={styles.status}>아직 작성한 게시글이 없습니다.</p>
+              <p className={styles.status}>{t("reviews.noPosts")}</p>
             ) : null}
             {posts.data && posts.data.items.length > 0 ? (
               <ul className={styles.rows}>
@@ -474,7 +477,7 @@ export function MyReviewsPage() {
                         {glowCommunityTagLabel(post)}
                       </span>
                       {post.blinded ? (
-                        <span className={styles.blindBadge}>블라인드</span>
+                        <span className={styles.blindBadge}>{t("community.blinded")}</span>
                       ) : null}
                       <Link
                         to={glowCommunityPostPath(post.id)}
@@ -487,10 +490,12 @@ export function MyReviewsPage() {
                       </time>
                     </div>
                     <p className={styles.postStats}>
-                      좋아요 {post.likeCount.toLocaleString()} · 댓글{" "}
-                      {post.commentCount.toLocaleString()}
+                      {t("reviews.postStats", {
+                        likes: post.likeCount.toLocaleString(),
+                        comments: post.commentCount.toLocaleString(),
+                      })}
                       {post.blinded && post.blindReason
-                        ? ` · 블라인드 사유: ${post.blindReason}`
+                        ? t("reviews.blindReason", { reason: post.blindReason })
                         : ""}
                     </p>
                   </li>
@@ -501,7 +506,7 @@ export function MyReviewsPage() {
               page={posts.page}
               totalPages={posts.data?.totalPages ?? 1}
               onChange={posts.setPage}
-              label="내 게시글 페이지"
+              label={t("reviews.postsPaging")}
             />
           </div>
         ) : null}

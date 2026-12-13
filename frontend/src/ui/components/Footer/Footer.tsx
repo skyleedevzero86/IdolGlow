@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import styles from './Footer.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 const SOCIAL_LINKS = [
   {
@@ -33,16 +34,17 @@ const SOCIAL_LINKS = [
 
 export const Footer = () => {
   const currentYear = new Date().getFullYear();
+  const { t } = useI18n();
 
   return (
     <footer className={styles.footer}>
       <div className={styles.footerInner}>
-        <Link to="/" className={styles.logo} aria-label="IDOL GLOW 홈으로 이동">
+        <Link to="/" className={styles.logo} aria-label={t('footer.home')}>
           <span>Idol</span>
           <span className={styles.logoAccent}>Glow</span>
         </Link>
 
-        <nav aria-label="소셜 미디어 링크">
+        <nav aria-label={t('footer.social')}>
           <ul className={styles.socialLinks}>
             {SOCIAL_LINKS.map(link => (
               <li key={link.name}>
@@ -51,7 +53,7 @@ export const Footer = () => {
                   className={styles.socialLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`${link.name} 페이지로 이동 (새 창에서 열림)`}
+                  aria-label={t('common.newWindow', { name: link.name })}
                 >
                   {link.icon}
                 </a>

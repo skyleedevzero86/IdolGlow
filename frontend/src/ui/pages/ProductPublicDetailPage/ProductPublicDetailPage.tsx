@@ -19,9 +19,15 @@ import { fetchUserSurvey, saveUserSurvey } from "../../../shared/data/userSurvey
 import { ContentComments } from "../../components/ContentComments/ContentComments";
 import { useRecordContentView } from "../../hooks/useContentView";
 import styles from "./ProductPublicDetailPage.module.css";
+import { useI18n } from "../../i18n/I18nProvider";
+import { useContentTranslations } from "../../i18n/useContentTranslations";
+import { TranslatedText, TranslationStatusBar, useShowOriginal } from "../../components/Translated/Translated";
 
 export function ProductPublicDetailPage() {
+  const { t, formatCurrency } = useI18n();
   const { id } = useParams<{ id: string }>();
+  const [showOriginal, toggleOriginal] = useShowOriginal();
+  const productTranslation = useContentTranslations("PRODUCT", id ? [id] : [])(id);
   const { user, accessToken } = useAuth();
   const navigate = useNavigate();
   const [placeSaveState, setPlaceSaveState] = useState<
@@ -69,7 +75,7 @@ export function ProductPublicDetailPage() {
 
   useEffect(() => {
     if (!Number.isFinite(productId) || productId <= 0) {
-      setError("상품 ID가 올바르지 않습니다.");
+      setError(t("product.invalidId"));
       setLoading(false);
       return;
     }
@@ -85,7 +91,7 @@ export function ProductPublicDetailPage() {
         setError(
           loadError instanceof Error
             ? loadError.message
-            : "상품 상세 정보를 불러오지 못했습니다.",
+            : t("product.loadFailed"),
         );
       } finally {
         setLoading(false);
@@ -116,7 +122,7 @@ export function ProductPublicDetailPage() {
       setAttractionError(
         loadError instanceof Error
           ? loadError.message
-          : "주변 관광지 추천 정보를 불러오지 못했습니다.",
+          : t("product.tourFailed"),
       );
     } finally {
       setAttractionLoading(false);
@@ -172,12 +178,12 @@ export function ProductPublicDetailPage() {
       setPickedAttractions([]);
       setPlaceSaveState({
         kind: "done",
-        message: addedCount > 0 ? `내 취향·여행 장소에 ${addedCount}곳을 추가했어요.` : "이미 내 취향·여행에 담긴 장소예요.",
+        message: addedCount > 0 ? t("product.added", { count: addedCount }) : t("product.alreadyAdded"),
       });
     } catch (saveError) {
       setPlaceSaveState({
         kind: "error",
-        message: saveError instanceof Error ? saveError.message : "장소를 저장하지 못했습니다.",
+        message: saveError instanceof Error ? saveError.message : t("product.saveFailed"),
       });
     }
   }, [accessToken, pickedAttractions]);
@@ -187,23 +193,24 @@ export function ProductPublicDetailPage() {
       <section className={styles.panel}>
         <div className={styles.panelBody}>
           <div className={styles.metaRow}>
-            <Link to="/my-payments">결제 내역으로</Link>
+            <Link to="/my-payments">{t("product.toPayments")}</Link>
           </div>
-          {loading ? <p className={styles.helper}>상품 정보를 불러오는 중입니다.</p> : null}
+          {loading ? <p className={styles.helper}>{t("product.loading")}</p> : null}
           {error ? <p className={styles.error}>{error}</p> : null}
           {!loading && !error && product ? (
             <>
-              <h1 className={styles.title}>{product.name}</h1>
-              <p className={styles.description}>{product.description}</p>
+              <TranslatedText as="h1" className={styles.title} translation={productTranslation} field="name" original={product.name} showOriginal={showOriginal} />
+              <TranslationStatusBar translation={productTranslation} showOriginal={showOriginal} onToggleOriginal={toggleOriginal} />
+              <TranslatedText as="p" className={styles.description} translation={productTranslation} field="description" original={product.description} showOriginal={showOriginal} />
               <div className={styles.metaRow}>
                 <span className={styles.chip}>
-                  최저가 {new Intl.NumberFormat("ko-KR").format(product.minPrice)}원
+                  {t("product.minPrice", { price: formatCurrency(product.minPrice) })}
                 </span>
                 <span className={styles.chip}>
-                  총합 {new Intl.NumberFormat("ko-KR").format(product.totalPrice)}원
+                  {t("product.totalPrice", { price: formatCurrency(product.totalPrice) })}
                 </span>
                 <span className={styles.chip}>
-                  태그 {product.tagNames.length > 0 ? product.tagNames.join(", ") : "없음"}
+                  {t("product.tags", { tags: product.tagNames.length > 0 ? product.tagNames.join(", ") : t("article.none") })}
                 </span>
               </div>
             </>
@@ -214,13 +221,13 @@ export function ProductPublicDetailPage() {
       {!loading && !error && product ? (
         <section className={styles.panel}>
           <div className={styles.panelBody}>
-            <h2 className={styles.title}>상품 기준 주변/연계 관광지 추천</h2>
+            <h2 className={styles.title}>{t("product.tourTitle")}</h2>
             <div className={styles.tourFilterTopSpacer} aria-hidden />
             <div className={styles.tourFilterGrid}>
               <div className={styles.tourFilterField}>
                 <select
                   className={styles.select}
-                  aria-label="광역 지역"
+                  aria-label={t("product.region")}
                   value={tourAreaCode}
                   onChange={event => setTourAreaCode(Number(event.target.value))}
                 >
@@ -234,7 +241,7 @@ export function ProductPublicDetailPage() {
               <div className={styles.tourFilterField}>
                 <select
                   className={styles.select}
-                  aria-label="지역구"
+                  aria-label={t("product.district")}
                   value={tourSignguCode}
                   onChange={event => setTourSignguCode(Number(event.target.value))}
                 >
@@ -248,13 +255,13 @@ export function ProductPublicDetailPage() {
               <div className={styles.tourFilterField}>
                 <select
                   className={styles.select}
-                  aria-label="기준 연도"
+                  aria-label={t("product.baseYear")}
                   value={tourYear}
                   onChange={event => setTourYear(Number(event.target.value))}
                 >
                   {tourYearOptions.map(year => (
                     <option key={year} value={year}>
-                      {year}년
+                      {t("product.year", { year })}
                     </option>
                   ))}
                 </select>
@@ -262,13 +269,13 @@ export function ProductPublicDetailPage() {
               <div className={styles.tourFilterField}>
                 <select
                   className={styles.select}
-                  aria-label="기준 월"
+                  aria-label={t("product.baseMonth")}
                   value={tourMonth}
                   onChange={event => setTourMonth(Number(event.target.value))}
                 >
                   {Array.from({ length: 12 }, (_, index) => index + 1).map(month => (
                     <option key={month} value={month}>
-                      {String(month).padStart(2, "0")}월
+                      {t("product.month", { month: String(month).padStart(2, "0") })}
                     </option>
                   ))}
                 </select>
@@ -276,13 +283,13 @@ export function ProductPublicDetailPage() {
               <div className={styles.tourFilterField}>
                 <select
                   className={styles.select}
-                  aria-label="최대 건수"
+                  aria-label={t("product.maxCount")}
                   value={tourResultLimit}
                   onChange={event => setTourResultLimit(Number(event.target.value))}
                 >
                   {[50, 100, 200, 500, 1000].map(limit => (
                     <option key={limit} value={limit}>
-                      {limit}건
+                      {t("product.limit", { count: limit })}
                     </option>
                   ))}
                 </select>
@@ -293,23 +300,23 @@ export function ProductPublicDetailPage() {
                 onClick={() => void handleTourSearch()}
                 disabled={attractionLoading}
               >
-                {attractionLoading ? "조회 중..." : "추천 조회"}
+                {attractionLoading ? t("product.searching") : t("product.search")}
               </button>
             </div>
-            {attractionLoading ? <p className={styles.helper}>추천 관광지 정보를 불러오는 중입니다.</p> : null}
+            {attractionLoading ? <p className={styles.helper}>{t("product.tourLoading")}</p> : null}
             {!attractionLoading && attractionError ? <p className={styles.error}>{attractionError}</p> : null}
             {!attractionLoading && !attractionError && !attractionData ? (
-              <p className={styles.tourSearchPrompt}>조건을 선택한 뒤 추천 조회를 눌러 주세요.</p>
+              <p className={styles.tourSearchPrompt}>{t("product.tourPrompt")}</p>
             ) : null}
             {placeSaveState.kind === "done" ? (
               <div className={styles.tourSavedPanel}>
-                <p className={styles.tourSavedMessage}>{placeSaveState.message} Glow 추천 화면으로 이동할까요?</p>
+                <p className={styles.tourSavedMessage}>{t("product.savedAsk", { message: placeSaveState.message ?? "" })}</p>
                 <div className={styles.tourPickedActions}>
                   <button type="button" className={styles.primaryButton} onClick={() => navigate("/user/glow-recommendation")}>
-                    Glow 추천으로 이동
+                    {t("product.goGlow")}
                   </button>
                   <button type="button" className={styles.ghostButton} onClick={() => setPlaceSaveState({ kind: "idle" })}>
-                    계속 추가하기
+                    {t("product.keepAdding")}
                   </button>
                 </div>
               </div>
@@ -317,7 +324,7 @@ export function ProductPublicDetailPage() {
             {pickedAttractions.length > 0 ? (
               <div className={styles.tourPickedPanel}>
                 <div className={styles.tourPickedHeader}>
-                  <span className={styles.tourPickedTitle}>선택한 장소 {pickedAttractions.length}곳</span>
+                  <span className={styles.tourPickedTitle}>{t("product.picked", { count: pickedAttractions.length })}</span>
                   <div className={styles.tourPickedActions}>
                     {user && accessToken ? (
                       <button
@@ -326,20 +333,20 @@ export function ProductPublicDetailPage() {
                         disabled={placeSaveState.kind === "saving"}
                         onClick={() => void addPickedToMySurvey()}
                       >
-                        {placeSaveState.kind === "saving" ? "추가 중..." : "내 취향·여행에 추가"}
+                        {placeSaveState.kind === "saving" ? t("product.adding") : t("product.addToMine")}
                       </button>
                     ) : null}
                     <button type="button" className={styles.ghostButton} onClick={() => clearPickedAttractions()}>
-                      선택 비우기
+                      {t("product.clearPicked")}
                     </button>
                   </div>
                 </div>
                 {!user || !accessToken ? (
-                  <p className={styles.tourPickedNote}>로그인하면 고른 장소를 내 취향·여행에 담아 둘 수 있어요.</p>
+                  <p className={styles.tourPickedNote}>{t("product.loginToSave")}</p>
                 ) : null}
                 {placeSaveState.kind === "needSurvey" ? (
                   <p className={styles.tourPickedNote}>
-                    아직 저장한 취향·여행이 없어요. <Link to="/user/glow-recommendation">Glow 추천에서 취향·여행을 먼저 저장해 주세요.</Link>
+                    {t("product.needSurvey")} <Link to="/user/glow-recommendation">{t("product.needSurveyLink")}</Link>
                   </p>
                 ) : null}
                 {placeSaveState.kind === "error" ? <p className={styles.error}>{placeSaveState.message}</p> : null}
@@ -352,7 +359,7 @@ export function ProductPublicDetailPage() {
                         className={styles.tourPickedRemove}
                         onClick={() => removePickedAttraction(item.attractionCode)}
                       >
-                        제거
+                        {t("product.remove")}
                       </button>
                     </li>
                   ))}
@@ -363,12 +370,15 @@ export function ProductPublicDetailPage() {
               <>
                 {attractionData.requestedBaseYm && attractionData.requestedBaseYm !== attractionData.baseYm ? (
                   <p className={styles.helper}>
-                    {formatTourBaseYmLabel(attractionData.requestedBaseYm)} 자료가 아직 없어 {formatTourBaseYmLabel(attractionData.baseYm)} 기준으로 보여 드려요.
+                    {t("product.baseFallback", {
+                      requested: formatTourBaseYmLabel(attractionData.requestedBaseYm),
+                      used: formatTourBaseYmLabel(attractionData.baseYm),
+                    })}
                   </p>
                 ) : null}
                 {attractionData.attractions.length === 0 ? (
                   <p className={styles.empty}>
-                    추천 결과가 없습니다. 기준연월·구역을 바꿔 보시거나 잠시 후 다시 시도해 주세요.
+                    {t("product.noTour")}
                   </p>
                 ) : (
                   <ul className={styles.tourAddressList}>

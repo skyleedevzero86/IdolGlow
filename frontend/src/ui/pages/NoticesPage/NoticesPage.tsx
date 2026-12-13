@@ -5,10 +5,13 @@ import {
   fetchPublicNotices,
 } from "../../../shared/data/publicNoticesApi";
 import styles from "./NoticesPage.module.css";
+import { translateNow, useI18n } from "../../i18n/I18nProvider";
+import { pickTranslated, useContentTranslations } from "../../i18n/useContentTranslations";
+import { TranslatedText, TranslationStatusBar, useShowOriginal } from "../../components/Translated/Translated";
+import type { TranslationLookup } from "../../../shared/data/contentTranslationApi";
 
 const PAGE_SIZE = 8;
 const PAGE_WINDOW = 10;
-const CATEGORY_LABEL = "Glow 소식";
 const HIDDEN_ROW_TAGS = new Set([
   "notice-pinned",
   "notice-board",
@@ -62,7 +65,14 @@ const PrevIcon = () => (
   </svg>
 );
 
-function NewsRow({ item }: { readonly item: PublicNoticeSummary }) {
+function NewsRow({
+  item,
+  translation,
+}: {
+  readonly item: PublicNoticeSummary;
+  readonly translation: TranslationLookup | undefined;
+}) {
+  const { t } = useI18n();
   const tags = visibleTags(item.tags);
   return (
     <li className={styles.item}>
@@ -73,8 +83,8 @@ function NewsRow({ item }: { readonly item: PublicNoticeSummary }) {
           <span className={styles.thumbFallback} aria-hidden="true" />
         )}
         <div className={styles.info}>
-          <p className={styles.category}>{CATEGORY_LABEL}</p>
-          <h2 className={styles.subject}>{item.title}</h2>
+          <p className={styles.category}>{t("notice.category")}</p>
+          <TranslatedText as="h2" className={styles.subject} translation={translation} field="title" original={item.title} />
           {tags.length > 0 ? (
             <p className={styles.tags}>
               {tags.map((tag) => `#${tag}`).join(" ")}
@@ -88,7 +98,9 @@ function NewsRow({ item }: { readonly item: PublicNoticeSummary }) {
 }
 
 export const NoticesPage = () => {
+  const { t } = useI18n();
   const [items, setItems] = useState<readonly PublicNoticeSummary[]>([]);
+  const translations = useContentTranslations("NOTICE", items.map((item) => item.documentId));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
@@ -106,7 +118,7 @@ export const NoticesPage = () => {
         setError(
           loadError instanceof Error
             ? loadError.message
-            : "소식을 불러오지 못했습니다.",
+            : translateNow("notice.loadFailed"),
         );
       } finally {
         setLoading(false);
@@ -130,28 +142,28 @@ export const NoticesPage = () => {
       <section className={styles.section} aria-labelledby="glow-news-title">
         <div className={styles.wrap}>
           <h1 id="glow-news-title" className={styles.title}>
-            {CATEGORY_LABEL}
+            {t("notice.category")}
           </h1>
           {error ? <p className={styles.error}>{error}</p> : null}
-          {loading ? <p className={styles.empty}>불러오는 중입니다.</p> : null}
+          {loading ? <p className={styles.empty}>{t("common.loading")}</p> : null}
           {!loading && !error && items.length === 0 ? (
-            <p className={styles.empty}>등록된 소식이 없습니다.</p>
+            <p className={styles.empty}>{t("notice.empty")}</p>
           ) : null}
           {!loading && !error && items.length > 0 ? (
             <ul className={styles.list}>
               {items.map((item) => (
-                <NewsRow key={item.documentId} item={item} />
+                <NewsRow key={item.documentId} item={item} translation={translations(item.documentId)} />
               ))}
             </ul>
           ) : null}
           {!loading && !error && totalPages > 0 && items.length > 0 ? (
-            <nav className={styles.paging} aria-label="소식 페이지">
+            <nav className={styles.paging} aria-label={t("notice.paging")}>
               {page > 1 ? (
                 <button
                   type="button"
                   className={styles.pageArrow}
                   onClick={() => goToPage(page - 1)}
-                  aria-label="이전 페이지"
+                  aria-label={t("common.prevPage")}
                 >
                   <PrevIcon />
                 </button>
@@ -174,7 +186,7 @@ export const NoticesPage = () => {
                   type="button"
                   className={styles.pageArrow}
                   onClick={() => goToPage(page + 1)}
-                  aria-label="다음 페이지"
+                  aria-label={t("common.nextPage")}
                 >
                   <NextIcon />
                 </button>

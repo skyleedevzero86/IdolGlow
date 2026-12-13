@@ -7,6 +7,7 @@ import { ArticleCard } from '../../components/ArticleCard/ArticleCard';
 import { SortFilter } from '../../components/SortFilter/SortFilter';
 import { LoadingSpinner } from '../../components/LoadingSpinner/LoadingSpinner';
 import styles from './ArticleListPage.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 type ArticleListPageProps = {
   readonly embed?: boolean;
@@ -14,6 +15,7 @@ type ArticleListPageProps = {
 
 export const ArticleListPage = ({ embed = false }: ArticleListPageProps) => {
   const [searchParams] = useSearchParams();
+  const { t } = useI18n();
   const searchQuery = (searchParams.get('q') ?? '').trim();
 
   const [sortBy, setSortBy] = useState<SortOption>('latest');
@@ -32,8 +34,8 @@ export const ArticleListPage = ({ embed = false }: ArticleListPageProps) => {
   }, [articles, searchQuery]);
 
   const listTitle = searchQuery
-    ? `「${searchQuery}」 검색 ${displayedArticles.length}건`
-    : `전체 ${articles.length}건`;
+    ? t('article.searchCount', { query: searchQuery, count: displayedArticles.length })
+    : t('article.totalCount', { count: articles.length });
 
   const { observerRef } = useInfiniteScroll(loadMore, {
     threshold: 0.1,
@@ -49,10 +51,9 @@ export const ArticleListPage = ({ embed = false }: ArticleListPageProps) => {
     <>
       <div className={styles.container}>
         <header className={styles.header}>
-          <h1 className={styles.title}>아티클</h1>
+          <h1 className={styles.title}>{t("article.title")}</h1>
           <p className={styles.description}>
-            문화와 예술의 다양한 이야기를 만나보세요.
-            전시, 공연, 아카이브 등 풍성한 콘텐츠가 준비되어 있습니다.
+            {t('article.description')}
           </p>
         </header>
 
@@ -64,7 +65,7 @@ export const ArticleListPage = ({ embed = false }: ArticleListPageProps) => {
 
         {error && (
           <div role="alert" className={styles.error}>
-            <p>아티클을 불러오는 중 오류가 발생했습니다.</p>
+            <p>{t("article.loadError")}</p>
           </div>
         )}
 
@@ -76,14 +77,14 @@ export const ArticleListPage = ({ embed = false }: ArticleListPageProps) => {
 
         {!loading && searchQuery && displayedArticles.length === 0 && (
           <p className={styles.emptySearch} role="status">
-            「{searchQuery}」에 맞는 아티클이 없습니다.
+            {t('article.noSearchResult', { query: searchQuery })}
           </p>
         )}
 
         <div ref={observerRef} className={styles.scrollTrigger}>
-          {loading && <LoadingSpinner text="아티클을 불러오는 중..." />}
+          {loading && <LoadingSpinner text={t("article.loading")} />}
           {!loading && !hasMore && articles.length > 0 && (
-            <p className={styles.endMessage}>모든 아티클을 불러왔습니다.</p>
+            <p className={styles.endMessage}>{t("article.allLoaded")}</p>
           )}
         </div>
       </div>

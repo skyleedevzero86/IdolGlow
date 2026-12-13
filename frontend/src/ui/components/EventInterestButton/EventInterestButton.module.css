@@ -1,0 +1,61 @@
+.interest {
+  border-top: 1px solid #e5e7eb;
+  padding: 1rem;
+}
+
+.button,
+.active {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  background: #fff;
+  color: #374151;
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.active {
+  border-color: #111827;
+  background: #111827;
+  color: #fff;
+}
+
+.button:disabled,
+.active:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.hint {
+  margin: 0.5rem 0 0;
+  color: #6b7280;
+  font-size: 0.8rem;
+}
+
+.error {
+  margin: 0.5rem 0 0;
+  color: #b91c1c;
+  font-size: 0.8rem;
+}
+
+:global(html[data-theme='dark']) .interest {
+  border-color: #334155;
+}
+
+:global(html[data-theme='dark']) .button {
+  border-color: #334155;
+  background: #111827;
+  color: #e2e8f0;
+}
+
+:global(html[data-theme='dark']) .active {
+  border-color: #e2e8f0;
+  background: #e2e8f0;
+  color: #111827;
+}
+
+:global(html[data-theme='dark']) .hint {
+  color: #94a3b8;
+}

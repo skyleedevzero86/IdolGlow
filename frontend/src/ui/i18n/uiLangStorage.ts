@@ -35,11 +35,15 @@ export function readUiLang(): UiLang {
   return isUiLang(stored) ? stored : 'ko';
 }
 
+export const UI_LANG_CHANGED_EVENT = "idolglow:ui-lang-changed";
+
 export function writeUiLang(lang: UiLang): void {
   try {
     window.localStorage.setItem(UI_LANG_STORAGE_KEY, lang);
   } catch {
     return;
+  } finally {
+    window.dispatchEvent(new CustomEvent<UiLang>(UI_LANG_CHANGED_EVENT, { detail: lang }));
   }
 }
 

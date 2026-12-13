@@ -1,39 +1,57 @@
+import { translate, translateNow } from "../../ui/i18n/I18nProvider";
+import type { MessageKey } from "../../ui/i18n/messages";
+
 export const SEOUL_AREA_CODE = 11;
 
+type DistrictOption = { readonly label: string; readonly signguCode: number };
+
 export const TOUR_AREA_OPTIONS: readonly { readonly label: string; readonly areaCode: number }[] = [
-  { label: "서울특별시", areaCode: 11 },
+  {
+    get label() {
+      return translateNow("eventInfo.region.seoul");
+    },
+    areaCode: 11,
+  },
 ];
 
-const DISTRICT_ENTRIES: readonly { readonly label: string; readonly signguCode: number }[] = [
-  { label: "강남구", signguCode: 11680 },
-  { label: "강동구", signguCode: 11740 },
-  { label: "강북구", signguCode: 11305 },
-  { label: "강서구", signguCode: 11500 },
-  { label: "관악구", signguCode: 11620 },
-  { label: "광진구", signguCode: 11215 },
-  { label: "구로구", signguCode: 11530 },
-  { label: "금천구", signguCode: 11545 },
-  { label: "노원구", signguCode: 11350 },
-  { label: "도봉구", signguCode: 11320 },
-  { label: "동대문구", signguCode: 11230 },
-  { label: "동작구", signguCode: 11590 },
-  { label: "마포구", signguCode: 11440 },
-  { label: "서대문구", signguCode: 11410 },
-  { label: "서초구", signguCode: 11650 },
-  { label: "성동구", signguCode: 11200 },
-  { label: "성북구", signguCode: 11290 },
-  { label: "송파구", signguCode: 11710 },
-  { label: "양천구", signguCode: 11470 },
-  { label: "영등포구", signguCode: 11560 },
-  { label: "용산구", signguCode: 11170 },
-  { label: "은평구", signguCode: 11380 },
-  { label: "종로구", signguCode: 11110 },
-  { label: "중구", signguCode: 11140 },
-  { label: "중랑구", signguCode: 11260 },
+const DISTRICT_ENTRIES: readonly { readonly labelKey: MessageKey; readonly signguCode: number }[] = [
+  { labelKey: "tour.district.gangnam", signguCode: 11680 },
+  { labelKey: "tour.district.gangdong", signguCode: 11740 },
+  { labelKey: "tour.district.gangbuk", signguCode: 11305 },
+  { labelKey: "tour.district.gangseo", signguCode: 11500 },
+  { labelKey: "tour.district.gwanak", signguCode: 11620 },
+  { labelKey: "tour.district.gwangjin", signguCode: 11215 },
+  { labelKey: "tour.district.guro", signguCode: 11530 },
+  { labelKey: "tour.district.geumcheon", signguCode: 11545 },
+  { labelKey: "tour.district.nowon", signguCode: 11350 },
+  { labelKey: "tour.district.dobong", signguCode: 11320 },
+  { labelKey: "tour.district.dongdaemun", signguCode: 11230 },
+  { labelKey: "tour.district.dongjak", signguCode: 11590 },
+  { labelKey: "tour.district.mapo", signguCode: 11440 },
+  { labelKey: "tour.district.seodaemun", signguCode: 11410 },
+  { labelKey: "tour.district.seocho", signguCode: 11650 },
+  { labelKey: "tour.district.seongdong", signguCode: 11200 },
+  { labelKey: "tour.district.seongbuk", signguCode: 11290 },
+  { labelKey: "tour.district.songpa", signguCode: 11710 },
+  { labelKey: "tour.district.yangcheon", signguCode: 11470 },
+  { labelKey: "tour.district.yeongdeungpo", signguCode: 11560 },
+  { labelKey: "tour.district.yongsan", signguCode: 11170 },
+  { labelKey: "tour.district.eunpyeong", signguCode: 11380 },
+  { labelKey: "tour.district.jongno", signguCode: 11110 },
+  { labelKey: "tour.district.jung", signguCode: 11140 },
+  { labelKey: "tour.district.jungnang", signguCode: 11260 },
 ];
 
-export const SEOUL_DISTRICT_SIGNGU_OPTIONS: readonly { readonly label: string; readonly signguCode: number }[] =
-  [...DISTRICT_ENTRIES].sort((a, b) => a.label.localeCompare(b.label, "ko"));
+const districtOption = (entry: (typeof DISTRICT_ENTRIES)[number]): DistrictOption => ({
+  get label() {
+    return translateNow(entry.labelKey);
+  },
+  signguCode: entry.signguCode,
+});
+
+export const SEOUL_DISTRICT_SIGNGU_OPTIONS: readonly DistrictOption[] = [...DISTRICT_ENTRIES]
+  .sort((a, b) => translate("ko", a.labelKey).localeCompare(translate("ko", b.labelKey), "ko"))
+  .map(districtOption);
 
 export function getDefaultTourBaseYmSeoul(): string {
   const formatter = new Intl.DateTimeFormat("en-US", {
@@ -88,5 +106,5 @@ export function formatTourSpotLabel(item: {
 
 export function formatTourBaseYmLabel(baseYm: string): string {
   const matched = /^(\d{4})(\d{2})$/.exec(baseYm);
-  return matched ? `${matched[1]}년 ${Number(matched[2])}월` : baseYm;
+  return matched ? translateNow("glowReco.yearMonth", { year: matched[1], month: Number(matched[2]) }) : baseYm;
 }

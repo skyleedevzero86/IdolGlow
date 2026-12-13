@@ -11,21 +11,24 @@ import styles from './GlowPage.module.css';
 import { GlowCommunity } from './GlowCommunity';
 import { GlowRecentReviews } from './GlowRecentReviews';
 import { GlowTrendVolumes } from './GlowTrendVolumes';
+import { useI18n } from '../../i18n/I18nProvider';
+import type { MessageKey } from '../../i18n/messages';
 
 type GlowFilter = 'all' | 'trend' | 'news' | 'recent' | 'local';
 
-const FILTERS: readonly { readonly id: GlowFilter; readonly label: string }[] = [
-  { id: 'all', label: '전체' },
-  { id: 'trend', label: '트렌드' },
-  { id: 'news', label: 'glow정보' },
-  { id: 'recent', label: '최근리뷰' },
-  { id: 'local', label: '지역사회' },
+const FILTERS: readonly { readonly id: GlowFilter; readonly labelKey: MessageKey }[] = [
+  { id: 'all', labelKey: 'glow.tab.all' },
+  { id: 'trend', labelKey: 'glow.tab.trend' },
+  { id: 'news', labelKey: 'glow.tab.news' },
+  { id: 'recent', labelKey: 'glow.tab.recent' },
+  { id: 'local', labelKey: 'glow.tab.local' },
 ];
 
 const parseGlowFilter = (raw: string | null): GlowFilter =>
   raw === 'trend' || raw === 'news' || raw === 'recent' || raw === 'local' ? raw : 'all';
 
 export const GlowPage = () => {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -91,7 +94,7 @@ export const GlowPage = () => {
   }, []);
 
   const filterBar = (
-    <div className={styles.filterBar} aria-label="콘텐츠 카테고리">
+    <div className={styles.filterBar} aria-label={t("glow.categories")}>
               {FILTERS.map((filter) => (
                 <button
                   type="button"
@@ -99,7 +102,7 @@ export const GlowPage = () => {
                   className={activeFilter === filter.id ? styles.activeFilter : undefined}
                   onClick={() => setActiveFilter(filter.id)}
                 >
-                  {filter.label}
+                  {t(filter.labelKey)}
                 </button>
               ))}
             </div>
@@ -112,11 +115,11 @@ export const GlowPage = () => {
 
       <div className={homeStyles.socialBar}>
         <div className={homeStyles.socialBarInner}>
-          <nav className={homeStyles.idolglowQuickNav} aria-label="웹진 바로가기">
+          <nav className={homeStyles.idolglowQuickNav} aria-label={t("home.quickNav")}>
             <ul className={`${homeStyles.idolglowWrap} ${homeStyles.blue}`}>
               <li>
                 <Link to="/glow?tab=trend" className={homeStyles.idolglowLink}>
-                  트렌드 보기
+                  {t("home.viewTrends")}
                 </Link>
               </li>
               <li>
@@ -125,7 +128,7 @@ export const GlowPage = () => {
                   className={homeStyles.idolglowActionButton}
                   onClick={() => setSubscribeOpen(true)}
                 >
-                  구독 신청
+                  {t("home.subscribe")}
                 </button>
               </li>
             </ul>
@@ -133,12 +136,12 @@ export const GlowPage = () => {
         </div>
       </div>
 
-      <section ref={contentSectionRef} className={styles.contentSection} aria-label="GLOW 콘텐츠 목록">
+      <section ref={contentSectionRef} className={styles.contentSection} aria-label={t("glow.list")}>
         <div className={styles.contentInner}>
           {activeFilter === 'trend' ? (
             <GlowTrendVolumes filterBar={filterBar} />
           ) : activeFilter === 'news' ? (
-            <EventInfoBrowser variant="embedded" heading="Glow 행사정보" filterBar={filterBar} />
+            <EventInfoBrowser variant="embedded" heading={t("glow.eventInfo")} filterBar={filterBar} />
           ) : activeFilter === 'recent' ? (
             <GlowRecentReviews filterBar={filterBar} />
           ) : activeFilter === 'local' ? (

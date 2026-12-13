@@ -1,9 +1,6 @@
+import { readApiError } from './apiClient';
 import { getApiBaseUrl } from '../../auth/authConfig';
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
-
-interface ErrorBody {
-  readonly message?: string;
-}
 
 export interface SubscriptionRequest {
   readonly email: string;
@@ -20,20 +17,6 @@ export interface SubscriptionResponse {
   readonly active: boolean;
 }
 
-async function readErrorMessage(response: Response): Promise<string> {
-  try {
-    const body = (await response.json()) as ErrorBody;
-    if (body.message?.trim()) {
-      return body.message;
-    }
-  } catch {
-  }
-
-  return response.status >= 500
-    ? '서버 요청 처리 중 오류가 발생했습니다.'
-    : '구독 신청을 처리하지 못했습니다.';
-}
-
 export async function registerIdolGlowSubscription(
   payload: SubscriptionRequest
 ): Promise<SubscriptionResponse> {
@@ -48,7 +31,7 @@ export async function registerIdolGlowSubscription(
   });
 
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response, response.status >= 500 ? undefined : 'newsletter.failed');
   }
 
   return (await response.json()) as SubscriptionResponse;

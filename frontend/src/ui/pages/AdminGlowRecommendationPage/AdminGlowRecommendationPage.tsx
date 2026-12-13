@@ -20,6 +20,7 @@ import { PersonalizedRecommendationSection } from '../MySurveyPage/SurveyRecomme
 import shellStyles from '../AdminMarketingPage/AdminMarketingPage.module.css';
 import shellToolbar from '../AdminUsersPage/AdminUsersShellToolbar.module.css';
 import styles from './AdminGlowRecommendationPage.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 const ISO_YMD = /^\d{4}-\d{2}-\d{2}$/;
 const TOUR_FALLBACK_SIZE = 20;
@@ -81,6 +82,7 @@ function resolveBaseYmOrNull(year: number | null, month: number | null): string 
 }
 
 export function AdminGlowRecommendationPage() {
+  const { t } = useI18n();
   const { accessToken, authReady, user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -184,7 +186,7 @@ export function AdminGlowRecommendationPage() {
           setPresetRows(hydratedRows);
         }
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : '취향·여행 정보를 불러오지 못했습니다.');
+        if (!cancelled) setError(e instanceof Error ? e.message : t("survey.travelLoadFailed"));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -325,7 +327,7 @@ export function AdminGlowRecommendationPage() {
 
         setAttractionData({
           productId: 0,
-          productName: '전체',
+          productName: t('glowReco.all'),
           district: '',
           areaCode: tourAreaCode,
           signguCode: tourSignguCode ?? 0,
@@ -382,7 +384,7 @@ export function AdminGlowRecommendationPage() {
     } catch (e) {
       setAttractionData(null);
       setTourFallback(false);
-      setAttractionError(e instanceof Error ? e.message : '추천 관광지 조회에 실패했습니다.');
+      setAttractionError(e instanceof Error ? e.message : t("glowReco.attractionFailed"));
     } finally {
       setAttractionLoading(false);
     }
@@ -432,15 +434,15 @@ export function AdminGlowRecommendationPage() {
     if (!accessToken) return;
 
     const places = dedupeLabels(presetRows.map(p => p.label));
-    if (!concept) return setError('선호 컨셉을 선택해 주세요.');
-    if (!idolName.trim()) return setError('아이돌(또는 그룹) 이름을 입력해 주세요.');
+    if (!concept) return setError(t("glowReco.conceptRequired"));
+    if (!idolName.trim()) return setError(t("survey.idolRequired"));
     const start = visitStartDate.trim();
     const end = visitEndDate.trim();
-    if (!start || !end) return setError('방문 시작일·종료일을 입력해 주세요.');
+    if (!start || !end) return setError(t("glowReco.datesRequired"));
     if (!isValidIsoYmd(start) || !isValidIsoYmd(end)) {
-      return setError('방문 시작일·종료일은 YYYY-MM-DD 형식(예: 2026-04-24)으로 입력해 주세요.');
+      return setError(t("glowReco.dateFormat"));
     }
-    if (end < start) return setError('방문 종료일은 시작일 이후여야 합니다.');
+    if (end < start) return setError(t("glowReco.endAfterStart"));
 
     setSaving(true);
     setError(null);
@@ -450,7 +452,7 @@ export function AdminGlowRecommendationPage() {
         await clearAdminSurveyPlaces(accessToken);
         setPlaceRows([]);
         setPresetRows([]);
-        setMessage('선택한 장소를 모두 비웠습니다.');
+        setMessage(t("glowReco.cleared"));
         setRecommendationReloadKey(key => key + 1);
         return;
       }
@@ -465,22 +467,22 @@ export function AdminGlowRecommendationPage() {
       });
       setSurveyId(res.id);
       surveyPlacesHydratedKey.current = `${user?.id ?? ''}|${res.id}`;
-      setMessage('취향·여행 정보를 저장했습니다.');
+      setMessage(t("survey.travelSaved"));
       setRecommendationReloadKey(key => key + 1);
     } catch (e) {
-      setError(e instanceof Error ? e.message : '저장에 실패했습니다.');
+      setError(e instanceof Error ? e.message : t("userinfo.saveFailed"));
     } finally {
       setSaving(false);
     }
   };
 
-  if (!authReady) return <main className={shellStyles.page}><div className={shellStyles.loading}>로그인 정보를 확인하는 중입니다.</div></main>;
-  if (!accessToken || !user) return <main className={shellStyles.page}><div className={shellStyles.denied}>로그인한 회원만 이 화면을 사용할 수 있습니다.</div></main>;
+  if (!authReady) return <main className={shellStyles.page}><div className={shellStyles.loading}>{t("glowReco.checkingLogin")}</div></main>;
+  if (!accessToken || !user) return <main className={shellStyles.page}><div className={shellStyles.denied}>{t("glowReco.membersOnly")}</div></main>;
 
   return (
     <AdminMarketingShell
       currentPath="/user/glow-recommendation"
-      title="Glow추천"
+      title={t("glowReco.title")}
       description=""
       classNames={{
         toolbarCard: shellToolbar.toolbarCard,
@@ -488,32 +490,32 @@ export function AdminGlowRecommendationPage() {
         title: shellToolbar.title,
         statusText: shellToolbar.statusText,
       }}
-      statusText={error ? error : loading ? '취향·여행 정보를 불러오는 중입니다.' : null}
+      statusText={error ? error : loading ? t("glowReco.travelLoading") : null}
       stats={[]}
     >
       <div className={styles.container}>
         <div className={styles.sheet}>
           <form className={styles.form} onSubmit={handleSubmit}>
             <section className={styles.panel}>
-              <div className={styles.panelHeader}><h2 className={styles.panelTitle}>취향·여행</h2></div>
+              <div className={styles.panelHeader}><h2 className={styles.panelTitle}>{t("glowReco.travel")}</h2></div>
 
               <div className={styles.formBody}>
                 <label className={`${styles.field} ${styles.fullWidth}`}>
-                <span className={styles.label}>선호 컨셉</span>
+                <span className={styles.label}>{t("survey.concept")}</span>
                 <select className={styles.select} value={concept} onChange={e => setConcept((e.target.value || '') as SurveyConceptType | '')}>
-                  <option value="">전체</option>
+                  <option value="">{t("glowReco.all")}</option>
                   {USER_SURVEY_CONCEPT_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
                 </label>
 
                 <label className={`${styles.field} ${styles.fullWidth}`}>
-                <span className={styles.label}>아이돌 / 그룹</span>
+                <span className={styles.label}>{t("glowReco.idolGroup")}</span>
                 <input className={styles.input} value={idolName} onChange={e => setIdolName(e.target.value)} />
                 </label>
 
                 <div className={styles.gridTwo}>
                 <label className={styles.field}>
-                  <span className={styles.label}>방문 시작일</span>
+                  <span className={styles.label}>{t("survey.visitStart")}</span>
                   <input
                     className={styles.input}
                     type="date"
@@ -522,7 +524,7 @@ export function AdminGlowRecommendationPage() {
                   />
                 </label>
                 <label className={styles.field}>
-                  <span className={styles.label}>방문 종료일</span>
+                  <span className={styles.label}>{t("survey.visitEnd")}</span>
                   <input
                     className={styles.input}
                     type="date"
@@ -533,8 +535,8 @@ export function AdminGlowRecommendationPage() {
                 </div>
                 <div className={styles.gridTwo}>
                   <label className={styles.field}>
-                    <span className={styles.label}>방문 시작 시간</span>
-                    <div className={styles.timeButtonGroup} role="group" aria-label="방문 시작 시간">
+                    <span className={styles.label}>{t("glowReco.startTime")}</span>
+                    <div className={styles.timeButtonGroup} role="group" aria-label={t("glowReco.startTime")}>
                       {TIME_SLOT_OPTIONS.map(time => (
                         <button
                           key={`start-${time}`}
@@ -548,8 +550,8 @@ export function AdminGlowRecommendationPage() {
                     </div>
                   </label>
                   <label className={styles.field}>
-                    <span className={styles.label}>방문 종료 시간</span>
-                    <div className={styles.timeButtonGroup} role="group" aria-label="방문 종료 시간">
+                    <span className={styles.label}>{t("glowReco.endTime")}</span>
+                    <div className={styles.timeButtonGroup} role="group" aria-label={t("glowReco.endTime")}>
                       {TIME_SLOT_OPTIONS.map(time => (
                         <button
                           key={`end-${time}`}
@@ -564,12 +566,12 @@ export function AdminGlowRecommendationPage() {
                   </label>
                 </div>
                 <div className={styles.glowTourSection}>
-                <h3 className={styles.glowTourTitle}>취향 선택</h3>
+                <h3 className={styles.glowTourTitle}>{t("glowReco.pickTaste")}</h3>
                 <div className={styles.glowTourFilterGrid}>
                   <div className={styles.glowTourFilterField}>
                     <select
                       className={styles.select}
-                      aria-label="기준 상품"
+                      aria-label={t("glowReco.baseProduct")}
                       value={referenceProductId ?? ''}
                       onChange={e => {
                         const nextValue = e.target.value.trim();
@@ -587,12 +589,12 @@ export function AdminGlowRecommendationPage() {
                         setAttractionError(null);
                       }}
                     >
-                      <option value="">전체</option>
+                      <option value="">{t("glowReco.all")}</option>
                       {products.map(product => <option key={product.id} value={product.id}>{product.name}</option>)}
                     </select>
                   </div>
                   <div className={styles.glowTourFilterField}>
-                    <select className={styles.select} aria-label="광역 지역" value={tourAreaCode} onChange={e => {
+                    <select className={styles.select} aria-label={t("glowReco.area")} value={tourAreaCode} onChange={e => {
                       setTourAreaCode(Number(e.target.value));
                       setAttractionError(null);
                     }}>
@@ -600,43 +602,43 @@ export function AdminGlowRecommendationPage() {
                     </select>
                   </div>
                   <div className={styles.glowTourFilterField}>
-                    <select className={styles.select} aria-label="지역구" value={tourSignguCode ?? ''} onChange={e => {
+                    <select className={styles.select} aria-label={t("glowReco.district")} value={tourSignguCode ?? ''} onChange={e => {
                       setTourSignguCode(e.target.value ? Number(e.target.value) : null);
                       setAttractionError(null);
                     }}>
-                      <option value="">전체</option>
+                      <option value="">{t("glowReco.all")}</option>
                       {SEOUL_DISTRICT_SIGNGU_OPTIONS.map(option => <option key={option.signguCode} value={option.signguCode}>{option.label}</option>)}
                     </select>
                   </div>
                   <div className={styles.glowTourFilterField}>
-                    <select className={styles.select} aria-label="기준 연도" value={tourYear ?? ''} onChange={e => {
+                    <select className={styles.select} aria-label={t("glowReco.baseYear")} value={tourYear ?? ''} onChange={e => {
                       setTourYear(e.target.value ? Number(e.target.value) : null);
                       setAttractionError(null);
                     }}>
-                      <option value="">전체</option>
-                      {tourYearOptions.map(year => <option key={year} value={year}>{year}년</option>)}
+                      <option value="">{t("glowReco.all")}</option>
+                      {tourYearOptions.map(year => <option key={year} value={year}>{t('glowReco.year', { year })}</option>)}
                     </select>
                   </div>
                   <div className={styles.glowTourFilterField}>
-                    <select className={styles.select} aria-label="기준 월" value={tourMonth ?? ''} onChange={e => {
+                    <select className={styles.select} aria-label={t("glowReco.baseMonth")} value={tourMonth ?? ''} onChange={e => {
                       setTourMonth(e.target.value ? Number(e.target.value) : null);
                       setAttractionError(null);
                     }}>
-                      <option value="">전체</option>
-                      {Array.from({ length: 12 }, (_, index) => index + 1).map(month => <option key={month} value={month}>{String(month).padStart(2, '0')}월</option>)}
+                      <option value="">{t("glowReco.all")}</option>
+                      {Array.from({ length: 12 }, (_, index) => index + 1).map(month => <option key={month} value={month}>{t('glowReco.month', { month: String(month).padStart(2, '0') })}</option>)}
                     </select>
                   </div>
                   <button type="button" className={styles.glowTourPrimaryButton} onClick={() => void handleTourSearch()} disabled={attractionLoading}>
-                    {attractionLoading ? '조회 중...' : '추천 조회'}
+                    {attractionLoading ? t("glowReco.searching") : t("glowReco.search")}
                   </button>
                 </div>
 
                 {productTourPicks.length > 0 ? (
                   <div className={styles.glowTourRegisteredPanel}>
                     <div className={styles.glowTourRegisteredHeader}>
-                      <span className={styles.glowTourRegisteredTitle}>이 상품에 등록된 연계 장소 {productTourPicks.length}곳</span>
+                      <span className={styles.glowTourRegisteredTitle}>{t('glowReco.registered', { count: productTourPicks.length })}</span>
                       <button type="button" className={styles.glowTourGhostButton} onClick={() => applyProductRegisteredPicksToPlaces()}>
-                        설문 장소로 덮어쓰기
+                        {t("glowReco.overwrite")}
                       </button>
                     </div>
                     <ul className={styles.glowTourRegisteredList}>
@@ -645,25 +647,25 @@ export function AdminGlowRecommendationPage() {
                         return (
                           <li key={pick.attractionCode || label} className={styles.glowTourRegisteredRow}>
                             <span className={styles.glowTourRegisteredLabel}>{label}</span>
-                            <button type="button" className={styles.glowTourGhostButton} onClick={() => addProductPickToPlaces(pick)}>추가</button>
+                            <button type="button" className={styles.glowTourGhostButton} onClick={() => addProductPickToPlaces(pick)}>{t("glowReco.add")}</button>
                           </li>
                         );
                       })}
                     </ul>
                   </div>
                 ) : (
-                  <p className={styles.glowTourInlineNote}>이 상품에는 연계 관광지가 없습니다. 추천 조회를 누르면 해당 구의 인기 관광지를 보여 드려요.</p>
+                  <p className={styles.glowTourInlineNote}>{t("glowReco.noLinked")}</p>
                 )}
-                {attractionLoading && <p className={styles.glowTourInlineNote}>추천 관광지 정보를 불러오는 중입니다.</p>}
+                {attractionLoading && <p className={styles.glowTourInlineNote}>{t("glowReco.attractionLoading")}</p>}
                 {!attractionLoading && attractionError && <p className={styles.glowTourErrorInline}>{attractionError}</p>}
                 {!attractionLoading && !attractionError && !attractionData && (
-                  <p className={styles.glowTourSearchPrompt}>조건을 선택한 뒤 추천 조회를 눌러 주세요.</p>
+                  <p className={styles.glowTourSearchPrompt}>{t("glowReco.searchPrompt")}</p>
                 )}
 
                 {visiblePickedRows.length > 0 ? (
                   <div className={styles.glowTourPickedPanel}>
                     <div className={styles.glowTourPickedHeader}>
-                      <span className={styles.glowTourPickedTitle}>선택한 장소 {visiblePickedRows.length}곳</span>
+                      <span className={styles.glowTourPickedTitle}>{t('glowReco.picked', { count: visiblePickedRows.length })}</span>
                     </div>
                     <ul className={styles.glowTourPickedList}>
                       {visiblePickedRows.map(row => (
@@ -679,11 +681,11 @@ export function AdminGlowRecommendationPage() {
                   <>
                     {attractionData.requestedBaseYm && attractionData.requestedBaseYm !== attractionData.baseYm ? (
                       <p className={styles.glowTourSearchPrompt}>
-                        {formatTourBaseYmLabel(attractionData.requestedBaseYm)} 자료가 아직 없어 {formatTourBaseYmLabel(attractionData.baseYm)} 기준으로 보여 드려요.
+                        {t('glowReco.fallbackMonth', { requested: formatTourBaseYmLabel(attractionData.requestedBaseYm), actual: formatTourBaseYmLabel(attractionData.baseYm) })}
                       </p>
                     ) : null}
                     {tourFallback ? (
-                      <p className={styles.glowTourInlineNote}>상품에 등록된 연계 장소가 없어 해당 구의 인기 관광지를 보여 드려요</p>
+                      <p className={styles.glowTourInlineNote}>{t("glowReco.popularFallback")}</p>
                     ) : null}
                     {productTourPicks.length > 0 ? (
                       <label className={styles.glowTourFilterToggle}>
@@ -692,14 +694,14 @@ export function AdminGlowRecommendationPage() {
                           checked={showOnlyRegisteredPicks}
                           onChange={e => setShowOnlyRegisteredPicks(e.target.checked)}
                         />
-                        <span>상품에 등록한 연계 장소만 목록에 표시</span>
+                        <span>{t("glowReco.registeredOnly")}</span>
                       </label>
                     ) : null}
                     {displayedAttractions.length === 0 ? (
                       <p className={styles.glowTourInlineNote}>
                         {showOnlyRegisteredPicks
-                          ? '등록된 연계 장소가 현재 검색 조건 결과에 없습니다. 지역·년월을 바꾸거나 «등록 장소만»을 끄고 다시 조회해 보세요.'
-                          : '추천 결과가 없습니다. 조건을 바꿔 다시 시도해 주세요.'}
+                          ? t("glowReco.registeredMissing")
+                          : t("glowReco.noResults")}
                       </p>
                     ) : (
                       <ul className={styles.glowTourAddressList}>
@@ -744,15 +746,15 @@ export function AdminGlowRecommendationPage() {
             </section>
 
             {message ? <p className={styles.message}>{message}</p> : null}
-            <div className={styles.actionBar}><button type="submit" className={styles.submitButton} disabled={saving || loading}>{saving ? '저장 중…' : '취향·여행 저장'}</button></div>
+            <div className={styles.actionBar}><button type="submit" className={styles.submitButton} disabled={saving || loading}>{saving ? t("common.savingEllipsis") : t("glowReco.saveTravel")}</button></div>
           </form>
         </div>
         <PersonalizedRecommendationSection
           accessToken={accessToken}
           hasUserSurvey={surveyId != null}
           reloadKey={recommendationReloadKey}
-          title="내 취향 추천 상품"
-          emptyMessage="취향·여행을 저장하면 추천을 볼 수 있어요"
+          title={t("glowReco.myPicks")}
+          emptyMessage={t("glowReco.myPicksEmpty")}
           className={styles.recommendationSection}
         />
       </div>

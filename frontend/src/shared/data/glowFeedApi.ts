@@ -1,3 +1,4 @@
+import { translateNow } from "../../ui/i18n/I18nProvider";
 import { type OffsetPage, apiRequest } from "./apiClient";
 
 export type GlowFeedCategory = "trend" | "news" | "recent" | "local";
@@ -30,10 +31,18 @@ export type GlowFeedItem = {
 export type GlowFeedHighlightSort = "latest" | "popular";
 
 export const GLOW_FEED_CATEGORY_LABELS: Record<GlowFeedCategory, string> = {
-  trend: "트렌드",
-  news: "glow정보",
-  recent: "최근리뷰",
-  local: "지역사회",
+  get trend() {
+    return translateNow("glow.tab.trend");
+  },
+  get news() {
+    return translateNow("glow.tab.news");
+  },
+  get recent() {
+    return translateNow("glow.tab.recent");
+  },
+  get local() {
+    return translateNow("glow.tab.local");
+  },
 };
 
 export function fetchGlowFeed(

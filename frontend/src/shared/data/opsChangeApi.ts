@@ -98,6 +98,23 @@ export function createEventMatchMerge(
   });
 }
 
+export function createEventMasterMerge(
+  accessToken: string | null,
+  fromGlobalId: string,
+  intoGlobalId: string,
+): Promise<OpsChangeItem> {
+  return requestJson<OpsChangeItem>('/admin/ops-changes', {
+    method: 'POST',
+    headers: withHeaders(accessToken, true),
+    body: JSON.stringify({
+      type: 'EVENT_MASTER_MERGE',
+      target: fromGlobalId,
+      payload: JSON.stringify({ intoGlobalId }),
+      requestedByKind: 'USER',
+    }),
+  });
+}
+
 export function postOpsAction(
   accessToken: string | null,
   requestId: number,

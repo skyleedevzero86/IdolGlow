@@ -8,6 +8,7 @@ import {
 } from '../../../shared/data/glowReviewApi';
 import glowStyles from './GlowPage.module.css';
 import styles from './GlowRecentReviews.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 const PHOTO_PAGE_SIZE = 24;
 const REVIEW_COUNT = 6;
@@ -26,15 +27,18 @@ const StarIcon = () => (
   </svg>
 );
 
-const Stars = ({ rating }: { readonly rating: number }) => (
-  <span className={styles.stars} role="img" aria-label={`별점 ${rating}점`}>
-    {Array.from({ length: 5 }, (_, index) => (
-      <span key={index} className={index < Math.round(rating) ? styles.starOn : styles.starOff}>
-        <StarIcon />
-      </span>
-    ))}
-  </span>
-);
+const Stars = ({ rating }: { readonly rating: number }) => {
+  const { t } = useI18n();
+  return (
+    <span className={styles.stars} role="img" aria-label={t('glow.rating', { rating })}>
+      {Array.from({ length: 5 }, (_, index) => (
+        <span key={index} className={index < Math.round(rating) ? styles.starOn : styles.starOff}>
+          <StarIcon />
+        </span>
+      ))}
+    </span>
+  );
+};
 
 const ReviewCard = ({ review }: { readonly review: GlowTodayReview }) => {
   return (
@@ -67,6 +71,7 @@ const ReviewCard = ({ review }: { readonly review: GlowTodayReview }) => {
 };
 
 export const GlowRecentReviews = ({ filterBar }: { readonly filterBar: ReactNode }) => {
+  const { t } = useI18n();
   const [photos, setPhotos] = useState<readonly GlowTodayPhoto[]>([]);
   const [photoPage, setPhotoPage] = useState(0);
   const [photoHasNext, setPhotoHasNext] = useState(false);
@@ -128,14 +133,14 @@ export const GlowRecentReviews = ({ filterBar }: { readonly filterBar: ReactNode
       {filterBar}
 
       <section aria-labelledby="today-photo-title">
-        <h2 id="today-photo-title" className={styles.sectionTitle}>오늘의 사진</h2>
+        <h2 id="today-photo-title" className={styles.sectionTitle}>{t("glow.todayPhoto")}</h2>
         <div className={styles.photoGrid}>
           {photos.map((photo) => (
             <button
               key={photo.id}
               type="button"
               className={styles.photoButton}
-              aria-label={`${photo.placeName} 사진 크게 보기`}
+              aria-label={t('glow.photoEnlarge', { name: photo.placeName })}
               onClick={() => setActivePhoto(photo)}
             >
               <img src={photo.imageUrl} alt="" loading="lazy" />
@@ -145,7 +150,7 @@ export const GlowRecentReviews = ({ filterBar }: { readonly filterBar: ReactNode
         <button
           type="button"
           className={glowStyles.moreButton}
-          aria-label={photoLoading ? '사진 불러오는 중' : '사진 더 보기'}
+          aria-label={photoLoading ? t("glow.photoLoading") : t("glow.photoMore")}
           aria-busy={photoLoading}
           disabled={photoLoading}
           onClick={loadMorePhotos}
@@ -161,20 +166,20 @@ export const GlowRecentReviews = ({ filterBar }: { readonly filterBar: ReactNode
           ))}
         </span>
         <span className={styles.promoText}>
-          <strong>당신만의 K-POP 스타일을 발견하세요</strong>
-          <span>넘버원 테크의 포트라</span>
+          <strong>{t("glow.kpopStyle")}</strong>
+          <span>{t("glow.kpopStyleSub")}</span>
         </span>
       </Link>
 
       <section aria-labelledby="today-review-title">
-        <h2 id="today-review-title" className={styles.sectionTitle}>오늘의 리뷰</h2>
+        <h2 id="today-review-title" className={styles.sectionTitle}>{t("glow.todayReview")}</h2>
         <div className={styles.reviewGrid}>
           {reviews.map((review) => (
             <ReviewCard key={review.id} review={review} />
           ))}
         </div>
         {!reviewLoading && reviews.length === 0 ? (
-          <p className={styles.empty} role="status">아직 등록된 리뷰가 없습니다.</p>
+          <p className={styles.empty} role="status">{t("glow.noReview")}</p>
         ) : null}
       </section>
 
@@ -184,10 +189,10 @@ export const GlowRecentReviews = ({ filterBar }: { readonly filterBar: ReactNode
             className={styles.photoViewer}
             role="dialog"
             aria-modal="true"
-            aria-label={`${activePhoto.placeName} 사진`}
+            aria-label={t('glow.photo', { name: activePhoto.placeName })}
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <button type="button" className={styles.viewerClose} aria-label="사진 닫기" onClick={() => setActivePhoto(null)}>
+            <button type="button" className={styles.viewerClose} aria-label={t("glow.photoClose")} onClick={() => setActivePhoto(null)}>
               ×
             </button>
             <img src={activePhoto.imageUrl.replace('w=480&h=300', 'w=1200&h=760')} alt={activePhoto.caption} />

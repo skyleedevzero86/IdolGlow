@@ -8,6 +8,7 @@ import {
 } from '../../../shared/data/integratedSearchApi';
 import { recordSearchKeyword } from '../../../shared/data/popularSearchApi';
 import styles from './IntegratedSearchPage.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 function SectionBlock({
   section,
@@ -18,6 +19,7 @@ function SectionBlock({
   readonly keyword: string;
   readonly previewLimit: number | null;
 }) {
+  const { t, formatNumber } = useI18n();
   const isListStyle = section.id === 'menu' || section.id === 'event';
   const visibleItems =
     previewLimit == null ? section.items : section.items.slice(0, previewLimit);
@@ -32,7 +34,7 @@ function SectionBlock({
           {section.totalCount > 0 ? (
             <span className={styles.sectionCount}>
               {' '}
-              ({section.totalCount.toLocaleString('ko-KR')}건)
+              {t('search.count', { count: formatNumber(section.totalCount) })}
             </span>
           ) : null}
         </h2>
@@ -45,7 +47,7 @@ function SectionBlock({
       ) : null}
 
       {section.totalCount === 0 && !section.emptyActionLabel ? (
-        <p className={styles.emptyText}>검색 결과가 없습니다.</p>
+        <p className={styles.emptyText}>{t("search.noResult")}</p>
       ) : null}
 
       {section.totalCount > 0 && isListStyle ? (
@@ -89,7 +91,7 @@ function SectionBlock({
 
       {showMore && section.moreHref ? (
         <Link to={section.moreHref} className={styles.moreButton}>
-          {section.title} 검색결과 더보기 +
+          {t('search.more', { title: section.title })}
         </Link>
       ) : null}
     </section>
@@ -97,6 +99,7 @@ function SectionBlock({
 }
 
 export function IntegratedSearchPage() {
+  const { t, formatNumber } = useI18n();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const keywordFromUrl = (searchParams.get('q') ?? '').trim();
@@ -126,7 +129,7 @@ export function IntegratedSearchPage() {
         }
       } catch {
         if (!cancelled) {
-          setError('검색 결과를 불러오지 못했습니다.');
+          setError(t("search.loadFailed"));
           setResult(null);
         }
       } finally {
@@ -170,16 +173,16 @@ export function IntegratedSearchPage() {
         <nav className={styles.breadcrumb} aria-label="breadcrumb">
           <Link to="/">HOME</Link>
           <span aria-hidden="true"> &gt; </span>
-          <span>통합검색</span>
+          <span>{t("search.panel")}</span>
         </nav>
 
         <header className={styles.header}>
-          <h1 className={styles.title}>통합검색</h1>
+          <h1 className={styles.title}>{t("search.panel")}</h1>
         </header>
 
         <form className={styles.searchBox} onSubmit={handleSubmit} role="search">
           <label className={styles.searchLabel} htmlFor="integrated-search-input">
-            검색어
+            {t("search.keyword")}
           </label>
           <div className={styles.searchRow}>
             <input
@@ -187,28 +190,24 @@ export function IntegratedSearchPage() {
               className={styles.searchInput}
               value={inputValue}
               onChange={event => setInputValue(event.target.value)}
-              placeholder="검색어를 입력해 주세요."
+              placeholder={t("search.enterKeyword")}
               autoComplete="off"
             />
             <button type="submit" className={styles.searchButton}>
-              검색
+              {t("common.search")}
             </button>
           </div>
         </form>
 
         {keywordFromUrl ? (
           <p className={styles.summary} role="status">
-            &apos;{keywordFromUrl}&apos;(으)로 총{' '}
-            <strong className={styles.summaryCount}>
-              {(result?.totalCount ?? 0).toLocaleString('ko-KR')}건
-            </strong>
-            이 검색되었습니다.
+            {t('search.summary', { keyword: keywordFromUrl, count: formatNumber(result?.totalCount ?? 0) })}
           </p>
         ) : (
-          <p className={styles.summary}>검색어를 입력해 주세요.</p>
+          <p className={styles.summary}>{t("search.enterKeyword")}</p>
         )}
 
-        {loading ? <p className={styles.status}>검색 중입니다...</p> : null}
+        {loading ? <p className={styles.status}>{t("search.searching")}</p> : null}
         {error ? (
           <p className={styles.error} role="alert">
             {error}
@@ -229,9 +228,9 @@ export function IntegratedSearchPage() {
 
         {!loading && !error && keywordFromUrl && (result?.totalCount ?? 0) === 0 ? (
           <div className={styles.zeroBox}>
-            <p>검색 결과가 없습니다.</p>
+            <p>{t("search.noResult")}</p>
             <button type="button" className={styles.searchButton} onClick={() => navigate('/articles')}>
-              아티클 둘러보기
+              {t("search.browseArticles")}
             </button>
           </div>
         ) : null}

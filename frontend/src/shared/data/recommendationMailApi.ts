@@ -1,3 +1,4 @@
+import { readApiError, serverTextOr } from './apiClient';
 import { getApiBaseUrl } from '../../auth/authConfig';
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
 
@@ -32,10 +33,6 @@ export interface RecommendationMailUnsubscribeResult {
   readonly message: string;
 }
 
-interface ErrorBody {
-  readonly message?: string;
-}
-
 const withAuth = (accessToken: string, headers?: HeadersInit): HeadersInit => ({
   Authorization: `Bearer ${accessToken}`,
   'Accept-Language': acceptLanguageHeader(),
@@ -46,16 +43,6 @@ const publicHeaders = (headers?: HeadersInit): HeadersInit => ({
   'Accept-Language': acceptLanguageHeader(),
   ...headers,
 });
-
-async function readErrorMessage(response: Response): Promise<string> {
-  try {
-    const body = (await response.json()) as ErrorBody;
-    if (body.message?.trim()) {
-      return body.message;
-    }
-  } catch {}
-  return response.status >= 500 ? '서버 처리 중 오류가 발생했습니다.' : '요청을 처리하지 못했습니다.';
-}
 
 const optionalString = (value: unknown): string | null =>
   typeof value === 'string' && value.trim().length > 0 ? value : null;
@@ -83,7 +70,7 @@ export async function fetchRecommendationMailSetting(accessToken: string): Promi
     headers: withAuth(accessToken),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return sanitizeSetting(await response.json());
 }
@@ -103,7 +90,7 @@ export async function subscribeRecommendationMail(
     }),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return sanitizeSetting(await response.json());
 }
@@ -115,7 +102,7 @@ export async function unsubscribeRecommendationMail(accessToken: string): Promis
     headers: withAuth(accessToken),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return sanitizeSetting(await response.json());
 }
@@ -131,7 +118,7 @@ export async function previewRecommendationMailUnsubscribe(
     headers: publicHeaders(),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   const body = (await response.json()) as Record<string, unknown>;
   return {
@@ -150,11 +137,11 @@ export async function confirmRecommendationMailUnsubscribe(
     body: JSON.stringify({ token }),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   const body = (await response.json()) as Record<string, unknown>;
   return {
     processed: body.processed === true,
-    message: optionalString(body.message) ?? '수신 거부 요청을 처리했습니다.',
+    message: serverTextOr(body.message, 'recoMail.unsubscribeDone'),
   };
 }

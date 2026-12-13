@@ -3,8 +3,9 @@ import type { Article, ArticleFilterCriteria, CategoryType, PaginatedResult } fr
 import { mapDTOToEntity } from "./articleMapper";
 import { filterByCategory, filterByVolume, paginate, sortArticles } from "../application/articleService";
 import { mockArticles } from "../../../shared/data/mockArticles";
+import { localizeMockArticle } from "../../../shared/data/mockArticleTranslations";
 
-const getArticleEntities = (): readonly Article[] => mockArticles.map(mapDTOToEntity);
+const getArticleEntities = (): readonly Article[] => mockArticles.map(localizeMockArticle).map(mapDTOToEntity);
 
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 

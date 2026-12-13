@@ -7,10 +7,12 @@ import {
   startTossBillingSubscription,
 } from '../../../shared/data/tossBilling/tossBillingApi';
 import styles from './BillingPage.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 const SET_AS_DEFAULT_KEY = 'tossBilling.setAsDefault';
 
 export function BillingSuccessPage() {
+  const { t } = useI18n();
   const { accessToken, authReady } = useAuth();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -20,14 +22,14 @@ export function BillingSuccessPage() {
   useEffect(() => {
     if (!authReady) return;
     if (!accessToken) {
-      setError('로그인이 필요합니다.');
+      setError(t("comment.loginRequired"));
       return;
     }
 
     const customerKey = searchParams.get('customerKey')?.trim() ?? '';
     const authKey = searchParams.get('authKey')?.trim() ?? '';
     if (!customerKey || !authKey) {
-      setError('카드 인증 정보가 없습니다. customerKey/authKey를 확인하세요.');
+      setError(t("billing.noAuthInfo"));
       return;
     }
 
@@ -47,7 +49,7 @@ export function BillingSuccessPage() {
         }
       } catch (issueError) {
         if (!cancelled) {
-          setError(issueError instanceof Error ? issueError.message : '빌링키 발급에 실패했습니다.');
+          setError(issueError instanceof Error ? issueError.message : t("billing.issueFailed"));
         }
       }
     })();
@@ -60,13 +62,13 @@ export function BillingSuccessPage() {
   return (
     <main className={styles.page}>
       <div className={styles.container}>
-        <h1 className={styles.title}>카드 등록 성공</h1>
-        {done ? <p className={styles.success}>카드를 등록했습니다. 빌링 페이지로 이동합니다.</p> : null}
+        <h1 className={styles.title}>{t("billing.cardSuccessTitle")}</h1>
+        {done ? <p className={styles.success}>{t("billing.cardSuccess")}</p> : null}
         {error ? <p className={styles.error}>{error}</p> : null}
-        {!done && !error ? <p className={styles.status}>빌링키를 발급하는 중입니다...</p> : null}
+        {!done && !error ? <p className={styles.status}>{t("billing.issuing")}</p> : null}
         <div className={styles.rowActions}>
           <Link to="/billing" className={styles.primaryButton}>
-            빌링 페이지로
+            {t("billing.toBilling")}
           </Link>
         </div>
       </div>

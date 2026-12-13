@@ -7,6 +7,7 @@ import {
 } from '../../../auth/authApi';
 import { NICKNAME_PATTERN } from '../../../lib/nicknameValidation';
 import styles from './ProfileEditModal.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 type ProfileEditModalProps = {
   readonly open: boolean;
@@ -23,6 +24,7 @@ export function ProfileEditModal({
   user,
   onApplied,
 }: ProfileEditModalProps) {
+  const { t } = useI18n();
   const titleId = useId();
   const nickId = useId();
   const urlId = useId();
@@ -86,7 +88,7 @@ export function ProfileEditModal({
     try {
       const next = await updateProfile(accessToken, { profileImageUrl: '' });
       if (!next) {
-        setError('이미지 초기화에 실패했습니다.');
+        setError(t("profile.resetFailed"));
         return;
       }
       setProfileImageUrl(next.picture ?? '');
@@ -103,7 +105,7 @@ export function ProfileEditModal({
       setError(null);
       const nick = nickname.trim();
       if (!NICKNAME_PATTERN.test(nick)) {
-        setError('닉네임은 한글·영문·숫자 2~10자입니다.');
+        setError(t("profile.nicknameRule"));
         return;
       }
 
@@ -113,19 +115,19 @@ export function ProfileEditModal({
       const anyPw = pwTrim.length > 0 || nwTrim.length > 0 || nw2Trim.length > 0;
       if (showPasswordChange && anyPw) {
         if (!pwTrim || !nwTrim || !nw2Trim) {
-          setError('비밀번호를 바꿀 경우 현재·새·확인을 모두 입력해 주세요.');
+          setError(t("profile.passwordAll"));
           return;
         }
         if (nwTrim !== nw2Trim) {
-          setError('새 비밀번호와 확인이 일치하지 않습니다.');
+          setError(t("profile.passwordMismatch"));
           return;
         }
         if (nwTrim.length < 8 || nwTrim.length > 72) {
-          setError('새 비밀번호는 8~72자여야 합니다.');
+          setError(t("profile.passwordLength"));
           return;
         }
         if (!/[a-zA-Z]/.test(nwTrim) || !/[0-9]/.test(nwTrim)) {
-          setError('새 비밀번호는 영문과 숫자를 각각 1자 이상 포함해야 합니다.');
+          setError(t("profile.passwordMix"));
           return;
         }
       }
@@ -135,11 +137,11 @@ export function ProfileEditModal({
         try {
           const u = new URL(url);
           if (u.protocol !== 'http:' && u.protocol !== 'https:') {
-            setError('이미지 주소는 http 또는 https 로 시작해야 합니다.');
+            setError(t("profile.urlScheme"));
             return;
           }
         } catch {
-          setError('올바른 이미지 URL을 입력해 주세요.');
+          setError(t("profile.urlInvalid"));
           return;
         }
       }
@@ -168,7 +170,7 @@ export function ProfileEditModal({
           if (nick !== user.nickname) {
             const nextNick = await updateProfile(accessToken, { nickname: nick });
             if (!nextNick) {
-              setError('닉네임 저장에 실패했습니다. 다시 시도해 주세요.');
+              setError(t("profile.nicknameSaveFailed"));
               return;
             }
             latest = nextNick;
@@ -179,7 +181,7 @@ export function ProfileEditModal({
             ...(showImageUrlField ? { profileImageUrl: url } : {}),
           });
           if (!next) {
-            setError('저장에 실패했습니다. 다시 시도해 주세요.');
+            setError(t("profile.saveFailed"));
             return;
           }
           latest = next;
@@ -221,11 +223,11 @@ export function ProfileEditModal({
         aria-labelledby={titleId}
         onClick={ev => ev.stopPropagation()}
       >
-        <button type="button" className={styles.dismiss} onClick={onClose} aria-label="닫기">
+        <button type="button" className={styles.dismiss} onClick={onClose} aria-label={t("common.close")}>
           ×
         </button>
         <h2 id={titleId} className={styles.title}>
-          프로필 수정
+          {t("profile.title")}
         </h2>
         <form onSubmit={handleSubmit} className={styles.form}>
           <div className={styles.previewWrap}>
@@ -243,15 +245,15 @@ export function ProfileEditModal({
               <div className={styles.previewPh} aria-hidden>
                 <span className={styles.previewPhLabel}>
                   {previewBroken && previewSrc
-                    ? '미리보기 불가'
-                    : '이미지 없음'}
+                    ? t("profile.previewUnavailable")
+                    : t("profile.noImage")}
                 </span>
               </div>
             )}
           </div>
           <div className={styles.field}>
             <label htmlFor={fileId} className={styles.label}>
-              프로필 사진 업로드
+              {t("profile.upload")}
             </label>
             <input
               id={fileId}
@@ -261,7 +263,7 @@ export function ProfileEditModal({
               onChange={e => setPickedFile(e.target.files?.[0] ?? null)}
             />
             <p className={styles.hint}>
-              JPEG / PNG / WebP, 최대 5MB. 업로드 시 서버(MinIO 등)에 저장되며 아래 URL 입력보다 우선합니다.
+              {t("profile.uploadHint")}
             </p>
           </div>
           {oauthOnly ? (
@@ -272,15 +274,15 @@ export function ProfileEditModal({
                 onClick={() => void handleResetLinkedImage()}
                 disabled={saving}
               >
-                연동(SNS) 프로필 이미지로 되돌리기
+                {t("profile.revertSocial")}
               </button>
-              <p className={styles.hint}>저장된 커스텀 이미지를 지우고 연동 계정 사진을 씁니다.</p>
+              <p className={styles.hint}>{t("profile.revertHint")}</p>
             </div>
           ) : null}
           {showImageUrlField ? (
             <div className={styles.field}>
               <label htmlFor={urlId} className={styles.label}>
-                프로필 이미지 URL
+                {t("profile.imageUrl")}
               </label>
               <input
                 id={urlId}
@@ -292,7 +294,7 @@ export function ProfileEditModal({
                 autoComplete="off"
               />
               <p className={styles.hint}>
-                파일을 올리지 않을 때만 사용합니다. 비우고 저장하면 커스텀 이미지가 제거됩니다.
+                {t("profile.urlHint")}
               </p>
               <button
                 type="button"
@@ -302,16 +304,16 @@ export function ProfileEditModal({
                   setPickedFile(null);
                 }}
               >
-                이미지 URL 비우기
+                {t("profile.clearUrl")}
               </button>
             </div>
           ) : null}
           {showPasswordChange ? (
             <div className={styles.fieldGroup}>
-              <p className={styles.sectionLabel}>비밀번호 변경</p>
+              <p className={styles.sectionLabel}>{t("auth.changePassword")}</p>
               <div className={styles.field}>
                 <label htmlFor={curPwId} className={styles.label}>
-                  현재 비밀번호
+                  {t("profile.currentPassword")}
                 </label>
                 <input
                   id={curPwId}
@@ -324,7 +326,7 @@ export function ProfileEditModal({
               </div>
               <div className={styles.field}>
                 <label htmlFor={newPwId} className={styles.label}>
-                  새 비밀번호
+                  {t("profile.newPassword")}
                 </label>
                 <input
                   id={newPwId}
@@ -337,7 +339,7 @@ export function ProfileEditModal({
               </div>
               <div className={styles.field}>
                 <label htmlFor={newPw2Id} className={styles.label}>
-                  새 비밀번호 확인
+                  {t("auth.newPasswordConfirm")}
                 </label>
                 <input
                   id={newPw2Id}
@@ -348,12 +350,12 @@ export function ProfileEditModal({
                   autoComplete="new-password"
                 />
               </div>
-              <p className={styles.hint}>8자 이상, 영문·숫자 각 1자 이상. 바꾸지 않으면 비워 두세요.</p>
+              <p className={styles.hint}>{t("profile.passwordHint")}</p>
             </div>
           ) : null}
           <div className={styles.field}>
             <label htmlFor={nickId} className={styles.label}>
-              닉네임
+              {t("profile.nickname")}
             </label>
             <input
               id={nickId}
@@ -364,7 +366,7 @@ export function ProfileEditModal({
               maxLength={10}
               autoComplete="nickname"
             />
-            <p className={styles.hint}>한글·영문·숫자 2~10자 (표시 이름)</p>
+            <p className={styles.hint}>{t("profile.nicknameHint")}</p>
           </div>
           {error ? (
             <p className={styles.error} role="alert">
@@ -373,10 +375,10 @@ export function ProfileEditModal({
           ) : null}
           <div className={styles.actions}>
             <button type="button" className={styles.secondaryBtn} onClick={onClose} disabled={saving}>
-              취소
+              {t("common.cancel")}
             </button>
             <button type="submit" className={styles.primaryBtn} disabled={saving}>
-              {saving ? '저장 중…' : '저장'}
+              {saving ? t("common.savingEllipsis") : t("common.save")}
             </button>
           </div>
         </form>

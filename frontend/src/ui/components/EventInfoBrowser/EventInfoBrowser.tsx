@@ -11,6 +11,8 @@ import {
 } from "../../../shared/data/festivalInfoApi";
 import { GlowCommunityLoginPrompt } from "../../pages/GlowPage/GlowCommunityLoginPrompt";
 import styles from "./EventInfoBrowser.module.css";
+import { intlLocaleNow, translateNow, useI18n } from "../../i18n/I18nProvider";
+import type { MessageKey } from "../../i18n/messages";
 
 const PAGE_SIZE = 8;
 
@@ -87,9 +89,25 @@ const FALLBACK_REGION_OPTIONS: readonly TourCodeItem[] = [
   makeTourCodeItem("52", "전북특별자치도"),
 ];
 
-const REGION_LABEL_BY_CODE = new Map(
-  FALLBACK_REGION_OPTIONS.map(option => [(option.lDongRegnCd ?? option.code ?? "").trim(), option.lDongRegnNm ?? option.name ?? ""]),
-);
+const REGION_KEY_BY_CODE: ReadonlyMap<string, MessageKey> = new Map<string, MessageKey>([
+  ["11", "eventInfo.region.seoul"],
+  ["26", "eventInfo.region.busan"],
+  ["27", "eventInfo.region.daegu"],
+  ["28", "eventInfo.region.incheon"],
+  ["29", "eventInfo.region.gwangju"],
+  ["30", "eventInfo.region.daejeon"],
+  ["31", "eventInfo.region.ulsan"],
+  ["36", "eventInfo.region.sejong"],
+  ["41", "eventInfo.region.gyeonggi"],
+  ["43", "eventInfo.region.chungbuk"],
+  ["44", "eventInfo.region.chungnam"],
+  ["46", "eventInfo.region.jeonnam"],
+  ["47", "eventInfo.region.gyeongbuk"],
+  ["48", "eventInfo.region.gyeongnam"],
+  ["50", "eventInfo.region.jeju"],
+  ["51", "eventInfo.region.gangwon"],
+  ["52", "eventInfo.region.jeonbuk"],
+]);
 
 function regionCodeOf(item: TourCodeItem): string {
   return (item.lDongRegnCd ?? item.code ?? "").trim();
@@ -97,7 +115,9 @@ function regionCodeOf(item: TourCodeItem): string {
 
 function regionLabelOf(item: TourCodeItem): string {
   const code = regionCodeOf(item);
-  return REGION_LABEL_BY_CODE.get(code) || (item.lDongRegnNm ?? item.name ?? code).trim() || code;
+  const key = REGION_KEY_BY_CODE.get(code);
+  if (key) return translateNow(key);
+  return (item.lDongRegnNm ?? item.name ?? code).trim() || code;
 }
 
 function codeKeyOf(item: TourCodeItem): string {
@@ -127,8 +147,11 @@ function mergeRegionOptions(apiRows: readonly TourCodeItem[]): readonly TourCode
   return Array.from(map.values());
 }
 
-const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
-const WEEKDAY_FULL = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+const weekdayName = (date: Date, style: "short" | "long"): string =>
+  new Intl.DateTimeFormat(intlLocaleNow(), { weekday: style }).format(date);
+
+const WEEKDAY_HEADERS = (): string[] =>
+  Array.from({ length: 7 }, (_, index) => weekdayName(new Date(2024, 0, 7 + index), "short"));
 
 function dateToInput(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -145,7 +168,7 @@ function toApiDate(yyyyMmDd: string): string {
 }
 
 function formatPeriod(start: string | null, end: string | null): string {
-  if (!start && !end) return "일정 정보 없음";
+  if (!start && !end) return translateNow("eventInfo.noSchedule");
   const s = start && /^\d{8}$/.test(start) ? toInputDate(start) : start ?? "-";
   const e = end && /^\d{8}$/.test(end) ? toInputDate(end) : end ?? "-";
   return `${s} ~ ${e}`;
@@ -213,6 +236,7 @@ type MonthCalendarProps = {
 };
 
 function MonthCalendar({ year, month, selectedDateStr, onPick }: MonthCalendarProps) {
+  const { intlLocale } = useI18n();
   const cells = useMemo(() => buildMonthGrid(year, month), [year, month]);
   const selected = new Date(`${selectedDateStr}T12:00:00`);
   const isSelectedDay = (day: number | null) => {
@@ -228,10 +252,10 @@ function MonthCalendar({ year, month, selectedDateStr, onPick }: MonthCalendarPr
   return (
     <div className={styles.monthBlock}>
       <div className={styles.monthTitle}>
-        {year}년 {month}월
+        {new Intl.DateTimeFormat(intlLocale, { year: "numeric", month: "long" }).format(new Date(year, month - 1, 1))}
       </div>
       <div className={styles.monthWeekdays}>
-        {WEEKDAY.map(d => (
+        {WEEKDAY_HEADERS().map(d => (
           <span key={d} className={styles.monthWeekday}>
             {d}
           </span>
@@ -274,6 +298,7 @@ export function EventInfoBrowser({
   heading,
   filterBar,
 }: EventInfoBrowserProps) {
+  const { t } = useI18n();
   const { accessToken, authReady } = useAuth();
   const navigate = useNavigate();
   const [date, setDate] = useState(dateToInput(new Date()));
@@ -347,7 +372,7 @@ export function EventInfoBrowser({
       } catch (e) {
         if (cancelled) return;
         if (pageNo === 1) setItems([]);
-        setError(e instanceof Error ? e.message : "행사 정보를 불러오지 못했습니다.");
+        setError(e instanceof Error ? e.message : t("eventInfo.loadFailed"));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -605,7 +630,7 @@ export function EventInfoBrowser({
               d.setDate(d.getDate() - 7);
               setDate(dateToInput(d));
             }}
-            aria-label="이전 날짜"
+            aria-label={t("eventInfo.prevDate")}
           >
             ‹
           </button>
@@ -621,7 +646,7 @@ export function EventInfoBrowser({
                   className={`${isActive ? styles.dayBtnActive : styles.dayBtn} ${isSun && !isActive ? styles.dayBtnSun : ""}`}
                   onClick={() => setDate(day)}
                 >
-                  <span>{WEEKDAY[dt.getDay()]}</span>
+                  <span>{weekdayName(dt, "short")}</span>
                   <strong>{dt.getDate()}</strong>
                 </button>
               );
@@ -635,7 +660,7 @@ export function EventInfoBrowser({
               d.setDate(d.getDate() + 7);
               setDate(dateToInput(d));
             }}
-            aria-label="다음 날짜"
+            aria-label={t("eventInfo.nextDate")}
           >
             ›
           </button>
@@ -643,7 +668,7 @@ export function EventInfoBrowser({
             <button
               type="button"
               className={styles.calendarTrigger}
-              aria-label="달력에서 날짜 선택"
+              aria-label={t("eventInfo.pickDate")}
               aria-expanded={calendarOpen}
               aria-haspopup="dialog"
               onClick={() => setCalendarOpen(v => !v)}
@@ -655,7 +680,7 @@ export function EventInfoBrowser({
                 className={styles.calendarPopover}
                 // biome-ignore lint/a11y/useSemanticElements: anchored popover shares the existing calendar layout
                 role="dialog"
-                aria-label="날짜 선택 달력"
+                aria-label={t("eventInfo.calendar")}
               >
                 <div className={styles.monthRow}>
                   {calendarMonths.map(({ year: y, month: m }) => (
@@ -681,9 +706,9 @@ export function EventInfoBrowser({
           open={advancedSearchOpen}
           onToggle={e => setAdvancedSearchOpen((e.currentTarget as HTMLDetailsElement).open)}
         >
-          <summary>상세검색</summary>
+          <summary>{t("eventInfo.advanced")}</summary>
           <div className={styles.filterGrid}>
-            <input className={styles.searchInput} placeholder="키워드 (선택)" value={keyword} onChange={e => setKeyword(e.target.value)} />
+            <input className={styles.searchInput} placeholder={t("eventInfo.keyword")} value={keyword} onChange={e => setKeyword(e.target.value)} />
             <select
               className={styles.searchSelect}
               value={selectedRegion}
@@ -692,7 +717,7 @@ export function EventInfoBrowser({
                 setSelectedDistrict("");
               }}
             >
-              <option value="">지역 전체</option>
+              <option value="">{t("eventInfo.allRegions")}</option>
               {regionOptions.map(r => {
                 const v = (r.lDongRegnCd ?? r.code ?? "").trim();
                 const label = regionLabelOf(r);
@@ -709,7 +734,7 @@ export function EventInfoBrowser({
               onChange={e => setSelectedDistrict(e.target.value)}
               disabled={!selectedRegion || districtLoading}
             >
-              <option value="">시군구 전체</option>
+              <option value="">{t("eventInfo.allDistricts")}</option>
               {districtOptions.map(d => {
                 const v = (d.lDongSignguCd ?? d.code ?? "").trim();
                 const label = (d.lDongSignguNm ?? d.name ?? v).trim() || v;
@@ -729,7 +754,7 @@ export function EventInfoBrowser({
                 setSelectedLcls3("");
               }}
             >
-              <option value="">대분류</option>
+              <option value="">{t("eventInfo.category1")}</option>
               {lcls1Options.map(c => (
                 <option key={c.lclsSystm1Cd} value={c.lclsSystm1Cd ?? ""}>
                   {c.lclsSystm1Nm}
@@ -745,7 +770,7 @@ export function EventInfoBrowser({
               }}
               disabled={!selectedLcls1}
             >
-              <option value="">중분류</option>
+              <option value="">{t("eventInfo.category2")}</option>
               {lcls2Options.map(c => (
                 <option key={c.lclsSystm2Cd} value={c.lclsSystm2Cd ?? ""}>
                   {c.lclsSystm2Nm}
@@ -753,7 +778,7 @@ export function EventInfoBrowser({
               ))}
             </select>
             <select className={styles.searchSelect} value={selectedLcls3} onChange={e => setSelectedLcls3(e.target.value)} disabled={!selectedLcls2}>
-              <option value="">소분류</option>
+              <option value="">{t("eventInfo.category3")}</option>
               {lcls3Options.map(c => (
                 <option key={c.lclsSystm3Cd} value={c.lclsSystm3Cd ?? ""}>
                   {c.lclsSystm3Nm}
@@ -765,26 +790,26 @@ export function EventInfoBrowser({
             <button
               type="button"
               className={styles.filterResetBtn}
-              aria-label="검색"
+              aria-label={t("common.search")}
               onClick={submitSearch}
             >
-              조건 초기화
+              {t("glow.resetFilters")}
             </button>
-            {tourSearchMode ? <span className={styles.filterModeBadge}>검색 모드</span> : null}
+            {tourSearchMode ? <span className={styles.filterModeBadge}>{t("eventInfo.searchMode")}</span> : null}
             {tourSearchMode ? (
               <button type="button" className={styles.filterModeBadge} onClick={resetSearch}>
-                초기화
+                {t("eventInfo.reset")}
               </button>
             ) : null}
           </div>
         </details>
 
         <p className={styles.currentDate}>
-          {date} ({WEEKDAY_FULL[selectedDate.getDay()]})
-          {tourSearchMode ? <span className={styles.searchModeNote}> · 상단 날짜와 무관한 검색 결과입니다</span> : null}
+          {date} ({weekdayName(selectedDate, "long")})
+          {tourSearchMode ? <span className={styles.searchModeNote}>{t("eventInfo.searchModeNote")}</span> : null}
         </p>
         {error ? <p className={styles.error}>{error}</p> : null}
-        {loading && pageNo === 1 ? <p className={styles.status}>행사 정보를 불러오는 중…</p> : null}
+        {loading && pageNo === 1 ? <p className={styles.status}>{t("eventInfo.loading")}</p> : null}
 
         <ul className={styles.cardGrid}>
           {items.map(item => {
@@ -796,7 +821,7 @@ export function EventInfoBrowser({
                   <div className={styles.cardText}>
                     <h3>{item.title}</h3>
                     <p>{formatPeriod(item.eventStartDate, item.eventEndDate)}</p>
-                    <p className={styles.place}>📍 {item.address || "장소 정보 없음"}</p>
+                    <p className={styles.place}>📍 {item.address || t("eventInfo.noPlace")}</p>
                   </div>
                   <div className={styles.cardThumb}>
                     {image ? <img src={image} alt={item.title} loading="lazy" decoding="async" /> : <div className={styles.thumbFallback}>NO IMAGE</div>}
@@ -804,11 +829,11 @@ export function EventInfoBrowser({
                 </button>
                 <div className={styles.cardLinks}>
                   <button type="button" onClick={() => openEventDetail(item)}>
-                    상세페이지
+                    {t("eventInfo.detail")}
                   </button>
                   {hasMapTarget ? (
-                    <button type="button" onClick={() => openEventDetail(item, "#store-info")} aria-label={`${item.title} 지도 보기`}>
-                      지도
+                    <button type="button" onClick={() => openEventDetail(item, "#store-info")} aria-label={t("eventInfo.mapAria", { title: item.title })}>
+                      {t("eventInfo.map")}
                     </button>
                   ) : null}
                 </div>
@@ -819,20 +844,20 @@ export function EventInfoBrowser({
 
         {!loading && items.length === 0 ? (
           <p className={styles.status}>
-            {tourSearchMode ? "조건에 맞는 행사가 없습니다. 키워드나 지역을 바꿔 보세요." : "선택한 날짜에 진행 중인 행사가 없습니다."}
+            {tourSearchMode ? t("eventInfo.noMatch") : t("eventInfo.noneOnDate")}
           </p>
         ) : null}
         {hasMore ? (
           <div className={styles.moreWrap}>
             <button type="button" className={styles.moreButton} onClick={() => setPageNo(v => v + 1)} disabled={loading}>
-              {loading ? "불러오는 중…" : "더 보기"}
+              {loading ? t("common.loadingEllipsisShort") : t("common.more")}
             </button>
           </div>
         ) : null}
       </div>
       {guestDetailPath ? (
         <GlowCommunityLoginPrompt
-          message="로그인하면 행사 상세 정보를 볼 수 있어요."
+          message={t("eventInfo.loginForDetail")}
           redirectTo={guestDetailPath}
           onClose={closeGuestPrompt}
         />

@@ -1,3 +1,4 @@
+import { translateNow } from '../../ui/i18n/I18nProvider';
 import { getApiBaseUrl } from '../../auth/authConfig';
 
 const SITE_HOME_CONTENT_CACHE_KEY = 'idolglow:site-home-content';
@@ -121,16 +122,16 @@ export async function fetchSiteHomeContent(): Promise<SiteHomeContentResponse> {
       cache: 'no-store',
     });
   } catch {
-    throw new Error('홈 콘텐츠 서버에 연결할 수 없습니다. 백엔드 실행 상태를 확인해 주세요.');
+    throw new Error(translateNow('home.err.connect'));
   }
 
   if (!response.ok) {
     if (response.status === 500) {
       throw new Error(
-        '홈 API가 서버 오류(500)를 반환했습니다. 백엔드 콘솔 로그를 보고, PostgreSQL/MySQL에 Flyway V2(통합 마이그레이션)가 적용됐는지 확인해 주세요.',
+        translateNow('home.err.server500'),
       );
     }
-    throw new Error('홈 화면 콘텐츠를 불러오지 못했습니다.');
+    throw new Error(translateNow('home.err.load'));
   }
 
   const content = (await response.json()) as SiteHomeContentResponse;

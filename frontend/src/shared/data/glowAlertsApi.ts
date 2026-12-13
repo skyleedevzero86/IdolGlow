@@ -1,3 +1,4 @@
+import { translateNow } from '../../ui/i18n/I18nProvider';
 import { getApiBaseUrl } from '../../auth/authConfig';
 
 export type GlowAlertTab = 'alert' | 'conversation';
@@ -344,10 +345,10 @@ function buildFallbackCategories(items: GlowAlertItem[], readIds: Set<number>): 
     category === 'all' ? effectiveItems.length : effectiveItems.filter(item => item.category === category).length;
 
   return [
-    { id: 'all', label: '전체', count: count('all') },
-    { id: 'verification', label: '회원인증', count: count('verification') },
-    { id: 'activity', label: '활동소식', count: count('activity') },
-    { id: 'finance', label: '금융·자산', count: count('finance') },
+    { id: 'all', label: translateNow('alerts.category.all'), count: count('all') },
+    { id: 'verification', label: translateNow('alerts.category.verification'), count: count('verification') },
+    { id: 'activity', label: translateNow('alerts.category.activity'), count: count('activity') },
+    { id: 'finance', label: translateNow('alerts.category.finance'), count: count('finance') },
   ];
 }
 
@@ -375,11 +376,11 @@ function formatRelativeTime(value: string, now: Date): string {
   if (Number.isNaN(receivedAt.getTime())) return '';
   const diffMinutes = Math.max(0, Math.floor((now.getTime() - receivedAt.getTime()) / 60000));
 
-  if (diffMinutes < 1) return '방금 전';
-  if (diffMinutes < 60) return `${diffMinutes}분전`;
-  if (diffMinutes < 60 * 24) return `${Math.floor(diffMinutes / 60)}시간전`;
-  if (diffMinutes < 60 * 24 * 7) return `${Math.floor(diffMinutes / (60 * 24))}일전`;
-  return `${Math.max(1, Math.floor(diffMinutes / (60 * 24 * 7)))}주전`;
+  if (diffMinutes < 1) return translateNow('time.justNow');
+  if (diffMinutes < 60) return translateNow('time.minutesAgo', { count: diffMinutes });
+  if (diffMinutes < 60 * 24) return translateNow('time.hoursAgo', { count: Math.floor(diffMinutes / 60) });
+  if (diffMinutes < 60 * 24 * 7) return translateNow('time.daysAgo', { count: Math.floor(diffMinutes / (60 * 24)) });
+  return translateNow('time.weeksAgo', { count: Math.max(1, Math.floor(diffMinutes / (60 * 24 * 7))) });
 }
 
 function readStoredAlertIds(): Set<number> {

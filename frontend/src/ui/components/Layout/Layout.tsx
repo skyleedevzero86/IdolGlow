@@ -4,14 +4,16 @@ import { Footer } from '../Footer/Footer';
 import { QuickMenu } from '../QuickMenu/QuickMenu';
 import { useStaticContentViewTracker } from '../../hooks/useContentView';
 import styles from './Layout.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 export const Layout = () => {
   useStaticContentViewTracker();
+  const { t } = useI18n();
 
   return (
     <div className={styles.layout}>
       <a href="#main-content" className="skip-link">
-        본문으로 바로가기
+        {t('layout.skipToContent')}
       </a>
 
       <Header />

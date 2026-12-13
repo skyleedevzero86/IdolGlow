@@ -37,20 +37,30 @@ import {
 } from "./GlowCommunityIcons";
 import { GlowCommunityLoginPrompt } from "./GlowCommunityLoginPrompt";
 import { GlowCommunityPostDetail } from "./GlowCommunityPostDetail";
+import { useI18n } from "../../i18n/I18nProvider";
+import type { MessageKey } from "../../i18n/messages";
+import { useContentTranslations } from "../../i18n/useContentTranslations";
+import { TranslatedText } from "../../components/Translated/Translated";
 
 const PAGE_SIZE = 8;
 const RECENT_KEYWORDS_KEY = "idolglow:glow-community-recent-keywords";
 const MAX_RECENT_KEYWORDS = 10;
 const COLLAPSED_KEYWORD_COUNT = 5;
 
+const TAG_KEYS: Readonly<Record<string, MessageKey>> = {
+  talk: "community.tag.talk",
+  question: "community.tag.question",
+  travel: "community.tag.travel",
+};
+
 const TAG_FILTERS: readonly {
   readonly id: GlowCommunityTagFilter;
-  readonly label: string;
+  readonly labelKey: MessageKey;
 }[] = [
-  { id: "all", label: "전체" },
-  { id: "talk", label: GLOW_COMMUNITY_TAG_LABELS.talk },
-  { id: "question", label: GLOW_COMMUNITY_TAG_LABELS.question },
-  { id: "travel", label: GLOW_COMMUNITY_TAG_LABELS.travel },
+  { id: "all", labelKey: "glow.tab.all" },
+  { id: "talk", labelKey: "community.tag.talk" },
+  { id: "question", labelKey: "community.tag.question" },
+  { id: "travel", labelKey: "community.tag.travel" },
 ];
 
 const readRecentKeywords = (): string[] => {
@@ -102,6 +112,7 @@ const PostActions = ({
   onDelete,
   onReport,
 }: PostActionsProps) => {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -119,7 +130,7 @@ const PostActions = ({
       <button
         type="button"
         className={styles.menuButton}
-        aria-label="게시글 메뉴"
+        aria-label={t("community.postMenu")}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
@@ -137,7 +148,7 @@ const PostActions = ({
                   onEdit(post);
                 }}
               >
-                수정하기
+                {t("community.edit")}
               </button>
               <button
                 type="button"
@@ -147,7 +158,7 @@ const PostActions = ({
                   onDelete(post);
                 }}
               >
-                삭제하기
+                {t("community.delete")}
               </button>
             </>
           ) : (
@@ -159,7 +170,7 @@ const PostActions = ({
                 onReport(post);
               }}
             >
-              신고하기
+              {t("community.report")}
             </button>
           )}
         </div>
@@ -172,8 +183,13 @@ export const GlowCommunity = ({
   filterBar,
 }: { readonly filterBar: ReactNode }) => {
   const { authReady, user, accessToken } = useAuth();
+  const { t } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
   const tag = parseTagFilter(searchParams.get("tag"));
+  const tagText = (post: GlowCommunityPost): string => {
+    const key = TAG_KEYS[post.tag];
+    return key ? t(key) : glowCommunityTagLabel(post);
+  };
   const sort = parseSort(searchParams.get("sort"));
   const page = parsePage(searchParams.get("page"));
   const keyword = (searchParams.get("q") ?? "").trim();
@@ -195,6 +211,10 @@ export const GlowCommunity = ({
   const [reloadKey, setReloadKey] = useState(0);
   const [highlights, setHighlights] = useState<readonly GlowCommunityPost[]>(
     [],
+  );
+  const postTranslations = useContentTranslations(
+    "GLOW_COMMUNITY_POST",
+    [...posts, ...highlights].map((post) => post.id),
   );
   const [highlightError, setHighlightError] = useState<string | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -252,7 +272,7 @@ export const GlowCommunity = ({
         setPosts([]);
         setTotalElements(0);
         setTotalPages(1);
-        setListError(apiErrorMessage(error, "게시글을 불러오지 못했습니다."));
+        setListError(apiErrorMessage(error, t("community.loadFailed")));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -274,7 +294,7 @@ export const GlowCommunity = ({
         if (cancelled) return;
         setHighlights([]);
         setHighlightError(
-          apiErrorMessage(error, "하이라이트를 불러오지 못했습니다."),
+          apiErrorMessage(error, t("community.highlightFailed")),
         );
       });
     return () => {
@@ -374,7 +394,7 @@ export const GlowCommunity = ({
 
   const handleLike = async (post: GlowCommunityPost) => {
     if (!loggedIn || !accessToken) {
-      setLoginMessage("좋아요를 누르려면 로그인해 주세요.");
+      setLoginMessage(t("like.loginRequired"));
       return;
     }
     try {
@@ -391,13 +411,13 @@ export const GlowCommunity = ({
       setPosts((current) => current.map(apply));
       setHighlights((current) => current.map(apply));
     } catch (error) {
-      setNotice(apiErrorMessage(error, "좋아요를 처리하지 못했습니다."));
+      setNotice(apiErrorMessage(error, t("community.likeFailed")));
     }
   };
 
   const openWrite = () => {
     if (!loggedIn) {
-      setLoginMessage("글을 쓰려면 로그인해 주세요.");
+      setLoginMessage(t("community.loginToWrite"));
       return;
     }
     setEditorPost(null);
@@ -412,35 +432,35 @@ export const GlowCommunity = ({
   const handleDelete = async (post: GlowCommunityPost) => {
     if (!accessToken) return;
     if (
-      !window.confirm("이 게시글을 삭제할까요? 삭제한 글은 되돌릴 수 없습니다.")
+      !window.confirm(t("community.confirmDelete"))
     )
       return;
     try {
       await deleteGlowCommunityPost(post.id, accessToken);
       setReloadKey((value) => value + 1);
-      setNotice("게시글을 삭제했습니다.");
+      setNotice(t("community.deleted"));
     } catch (error) {
-      setNotice(apiErrorMessage(error, "게시글을 삭제하지 못했습니다."));
+      setNotice(apiErrorMessage(error, t("community.deleteFailed")));
     }
   };
 
   const handleReport = async (post: GlowCommunityPost) => {
     if (!loggedIn || !accessToken) {
-      setLoginMessage("신고하려면 로그인해 주세요.");
+      setLoginMessage(t("community.loginToReport"));
       return;
     }
     if (
       !window.confirm(
-        "이 게시글을 신고할까요? 신고가 누적되면 블라인드 처리됩니다.",
+        t("community.confirmReport"),
       )
     ) {
       return;
     }
     try {
       await reportGlowCommunityPost(post.id, accessToken);
-      setNotice("신고가 접수되었습니다.");
+      setNotice(t("community.reported"));
     } catch (error) {
-      setNotice(apiErrorMessage(error, "신고를 접수하지 못했습니다."));
+      setNotice(apiErrorMessage(error, t("community.reportFailed")));
     }
   };
 
@@ -466,10 +486,10 @@ export const GlowCommunity = ({
             setEditorOpen(false);
             setReloadKey((value) => value + 1);
             if (created) {
-              setNotice("게시글을 등록했습니다.");
+              setNotice(t("community.created"));
               openPost(saved.id);
             } else {
-              setNotice("게시글을 수정했습니다.");
+              setNotice(t("community.updated"));
             }
           }}
         />
@@ -492,7 +512,7 @@ export const GlowCommunity = ({
           postId={postId}
           onBack={closePost}
           onDeleted={() => {
-            setNotice("게시글을 삭제했습니다.");
+            setNotice(t("community.deleted"));
             setReloadKey((value) => value + 1);
             updateParams({ post: null }, { push: false });
           }}
@@ -510,13 +530,13 @@ export const GlowCommunity = ({
           post.liked || post.likedByMe ? styles.likedButton : undefined
         }
         aria-pressed={post.liked || post.likedByMe}
-        aria-label={`좋아요 ${post.likeCount}`}
+        aria-label={t("community.likes", { count: post.likeCount })}
         onClick={() => void handleLike(post)}
       >
         <ThumbIcon />
         {post.likeCount}
       </button>
-      <span aria-label={`댓글 ${post.commentCount}`}>
+      <span aria-label={t("community.comments", { count: post.commentCount })}>
         <CommentIcon />
         {post.commentCount}
       </span>
@@ -531,7 +551,7 @@ export const GlowCommunity = ({
         <div
           className={styles.tagChips}
           role="tablist"
-          aria-label="게시글 말머리"
+          aria-label={t("community.tagFilter")}
         >
           {TAG_FILTERS.map((option) => (
             <button
@@ -549,7 +569,7 @@ export const GlowCommunity = ({
                 })
               }
             >
-              # {option.label}
+              # {t(option.labelKey)}
             </button>
           ))}
         </div>
@@ -558,7 +578,7 @@ export const GlowCommunity = ({
           className={styles.writeButton}
           onClick={openWrite}
         >
-          쓰기
+          {t("community.write")}
         </button>
       </div>
 
@@ -567,14 +587,14 @@ export const GlowCommunity = ({
         aria-labelledby="community-highlight-title"
       >
         <h2 id="community-highlight-title" className={styles.sectionTitle}>
-          하이라이트
+          {t("community.highlight")}
         </h2>
         {highlightError ? (
           <p className={styles.inlineError}>{highlightError}</p>
         ) : null}
         {!highlightError && highlights.length === 0 ? (
           <p className={styles.inlineStatus}>
-            아직 하이라이트 게시글이 없습니다.
+            {t("community.noHighlight")}
           </p>
         ) : null}
         {highlights.length > 0 ? (
@@ -583,7 +603,7 @@ export const GlowCommunity = ({
               <button
                 type="button"
                 className={`${styles.slideButton} ${styles.slidePrev}`}
-                aria-label="이전 하이라이트"
+                aria-label={t("community.prevHighlight")}
                 onClick={() => scrollHighlights(-1)}
               >
                 <ChevronIcon direction="left" />
@@ -597,7 +617,7 @@ export const GlowCommunity = ({
               {highlights.map((post) => (
                 <article key={post.id} className={styles.highlightCard}>
                   <span className={styles.tagBadge}>
-                    {glowCommunityTagLabel(post)}
+                    {tagText(post)}
                   </span>
                   <h3>
                     <Link
@@ -607,7 +627,7 @@ export const GlowCommunity = ({
                         openPost(post.id);
                       }}
                     >
-                      {post.title}
+                      <TranslatedText translation={postTranslations(post.id)} field="title" original={post.title} />
                     </Link>
                   </h3>
                   {renderCounts(post)}
@@ -618,7 +638,7 @@ export const GlowCommunity = ({
               <button
                 type="button"
                 className={`${styles.slideButton} ${styles.slideNext}`}
-                aria-label="다음 하이라이트"
+                aria-label={t("community.nextHighlight")}
                 onClick={() => scrollHighlights(1)}
               >
                 <ChevronIcon direction="right" />
@@ -637,30 +657,30 @@ export const GlowCommunity = ({
         <input
           type="search"
           value={keywordInput}
-          placeholder="검색어를 입력해 주세요 (최근 검색어 최대 10개가 저장됩니다)"
-          aria-label="게시글 검색"
+          placeholder={t("community.searchPlaceholder")}
+          aria-label={t("community.searchAria")}
           onChange={(event) => setKeywordInput(event.target.value)}
         />
         {keywordInput ? (
           <button
             type="button"
             className={styles.clearButton}
-            aria-label="검색어 지우기"
+            aria-label={t("community.clearSearch")}
             onClick={() => applyKeyword("")}
           >
             ×
           </button>
         ) : null}
-        <button type="submit" className={styles.searchButton} aria-label="검색">
+        <button type="submit" className={styles.searchButton} aria-label={t("common.search")}>
           <SearchIcon />
         </button>
       </form>
 
       <div className={styles.keywordBlock}>
         <div className={styles.keywordRow}>
-          <span className={styles.keywordLabel}>AI 추천 검색어</span>
+          <span className={styles.keywordLabel}>{t("community.aiKeywords")}</span>
           {suggestedKeywords.length > 0 ? (
-            <ul className={styles.keywordChips} aria-label="AI 추천 검색어">
+            <ul className={styles.keywordChips} aria-label={t("community.aiKeywords")}>
               {visibleSuggestions.map((item) => (
                 <li key={item}>
                   <button
@@ -678,8 +698,8 @@ export const GlowCommunity = ({
           ) : (
             <span className={styles.keywordEmpty}>
               {keywordsError
-                ? "추천 검색어를 불러오지 못했습니다."
-                : "추천 검색어를 준비 중입니다."}
+                ? t("community.aiKeywordsFailed")
+                : t("community.aiKeywordsPreparing")}
             </span>
           )}
           {suggestedKeywords.length > COLLAPSED_KEYWORD_COUNT ? (
@@ -689,14 +709,14 @@ export const GlowCommunity = ({
               aria-expanded={showAllKeywords}
               onClick={() => setShowAllKeywords((value) => !value)}
             >
-              {showAllKeywords ? "− 접기" : "+ 모두 보기"}
+              {showAllKeywords ? t("community.collapse") : t("community.expand")}
             </button>
           ) : null}
         </div>
         {recentKeywords.length > 0 ? (
           <div className={styles.keywordRow}>
-            <span className={styles.keywordLabel}>최근 검색어</span>
-            <ul className={styles.keywordChips} aria-label="최근 검색어">
+            <span className={styles.keywordLabel}>{t("community.recentKeywords")}</span>
+            <ul className={styles.keywordChips} aria-label={t("community.recentKeywords")}>
               {recentKeywords.map((item) => (
                 <li key={item}>
                   <button type="button" onClick={() => applyKeyword(item)}>
@@ -705,7 +725,7 @@ export const GlowCommunity = ({
                   <button
                     type="button"
                     className={styles.removeKeyword}
-                    aria-label={`${item} 검색어 삭제`}
+                    aria-label={t("community.deleteSearch", { keyword: item })}
                     onClick={() => removeRecentKeyword(item)}
                   >
                     ×
@@ -719,15 +739,15 @@ export const GlowCommunity = ({
 
       <div className={styles.listHeader} ref={listTopRef}>
         <p>
-          총 <strong>{totalElements.toLocaleString()}</strong>개의 게시글
+          {t("community.total", { count: totalElements.toLocaleString() })}
           {keyword ? (
             <span className={styles.keywordResult}>
               {" "}
-              · 「{keyword}」 검색 결과
+              {t("community.searchResult", { keyword })}
             </span>
           ) : null}
         </p>
-        <div className={styles.sortTabs} role="tablist" aria-label="정렬">
+        <div className={styles.sortTabs} role="tablist" aria-label={t("community.sort")}>
           {(["latest", "popular"] as const).map((option) => (
             <button
               key={option}
@@ -742,7 +762,7 @@ export const GlowCommunity = ({
                 })
               }
             >
-              {option === "latest" ? "최신" : "인기"}
+              {option === "latest" ? t("community.sortLatest") : t("community.sortPopular")}
             </button>
           ))}
         </div>
@@ -760,10 +780,10 @@ export const GlowCommunity = ({
             <div className={styles.postHead}>
               <span className={styles.badgeRow}>
                 <span className={styles.tagBadge}>
-                  {glowCommunityTagLabel(post)}
+                  {tagText(post)}
                 </span>
                 {post.blinded ? (
-                  <span className={styles.blindBadge}>블라인드</span>
+                  <span className={styles.blindBadge}>{t("community.blinded")}</span>
                 ) : null}
               </span>
               {loggedIn ? (
@@ -789,7 +809,7 @@ export const GlowCommunity = ({
                   openPost(post.id);
                 }}
               >
-                {post.title}
+                <TranslatedText translation={postTranslations(post.id)} field="title" original={post.title} />
               </Link>
             </h3>
             {renderCounts(post)}
@@ -798,13 +818,13 @@ export const GlowCommunity = ({
       </ul>
 
       {loading && posts.length === 0 ? (
-        <p className={styles.status}>게시글을 불러오는 중입니다.</p>
+        <p className={styles.status}>{t("community.loading")}</p>
       ) : null}
       {!loading && !listError && posts.length === 0 ? (
         <p className={styles.status} aria-live="polite">
           {keyword
-            ? `「${keyword}」에 맞는 게시글이 없습니다.`
-            : "아직 등록된 게시글이 없습니다."}
+            ? t("community.noSearchResult", { keyword })
+            : t("community.empty")}
         </p>
       ) : null}
 
@@ -812,7 +832,7 @@ export const GlowCommunity = ({
         page={page}
         totalPages={totalPages}
         onChange={goToPage}
-        label="게시글 페이지"
+        label={t("community.paging")}
       />
 
       {overlays}
