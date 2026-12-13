@@ -5,6 +5,7 @@ import {
   type SurveyFormResponse,
 } from '../../../shared/data/surveyFormUserApi';
 import styles from './MySurveyPage.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 type SurveyQuestion = SurveyFormResponse['questions'][number];
 
@@ -109,6 +110,7 @@ export function MySurveyBoard({
   initialSlideIndex,
   onSlideIndex,
 }: MySurveyBoardProps) {
+  const { t } = useI18n();
   const questions = useMemo(
     () => [...form.questions].sort((a, b) => a.order - b.order),
     [form.questions],
@@ -131,9 +133,9 @@ export function MySurveyBoard({
   return (
     <section className={styles.board}>
       <header className={styles.boardHeader}>
-        <p className={styles.boardKicker}>설문 참여</p>
+        <p className={styles.boardKicker}>{t("survey.kicker")}</p>
         <h1 className={styles.boardTitle}>{form.title}</h1>
-        {writtenDate ? <p className={styles.boardMeta}>작성일: {writtenDate}</p> : null}
+        {writtenDate ? <p className={styles.boardMeta}>{t('survey.writtenDate', { date: writtenDate })}</p> : null}
         {description ? <p className={styles.boardDescription}>{description}</p> : null}
         <div className={styles.slideTrack} aria-hidden="true">
           <span style={{ width: `${progress}%` }} />
@@ -154,7 +156,7 @@ export function MySurveyBoard({
           onSubmit={onSubmit}
         />
       ) : (
-        <p className={styles.questionDesc}>등록된 문항이 없습니다.</p>
+        <p className={styles.questionDesc}>{t("survey.noQuestions")}</p>
       )}
     </section>
   );
@@ -185,6 +187,7 @@ function QuestionAnswer({
   readonly onNext: (() => void) | null;
   readonly onSubmit: () => void;
 }) {
+  const { t } = useI18n();
   const description = plainDescription(question.description);
   const limit = isTripQuestion(question.title) ? null : textLimit(question.description);
 
@@ -194,7 +197,7 @@ function QuestionAnswer({
         <span className={styles.questionNo}>{index + 1}</span>
         <span>
           {question.title}
-          {question.required ? <em className={styles.requiredMark}> [필수]</em> : null}
+          {question.required ? <em className={styles.requiredMark}>{t("survey.required")}</em> : null}
         </span>
       </h2>
       <p className={styles.answerProgress}>{index + 1} / {total}</p>
@@ -202,12 +205,12 @@ function QuestionAnswer({
       <AnswerControl question={question} draft={draft} limit={limit} onText={onText} onSingle={onSingle} onToggle={onToggle} />
       <div className={styles.answerFooter}>
         <div className={styles.buttonRow}>
-          {onPrevious ? <button type="button" className={styles.secondaryButton} onClick={onPrevious}>이전</button> : null}
-          {onNext ? <button type="button" className={styles.secondaryButton} onClick={onNext}>다음</button> : null}
+          {onPrevious ? <button type="button" className={styles.secondaryButton} onClick={onPrevious}>{t("survey.prev")}</button> : null}
+          {onNext ? <button type="button" className={styles.secondaryButton} onClick={onNext}>{t("survey.next")}</button> : null}
         </div>
         {onNext ? null : (
           <button type="button" className={styles.listButton} onClick={onSubmit} disabled={submitting}>
-            {submitting ? '제출 중…' : '설문 제출'}
+            {submitting ? t("survey.submitting") : t("survey.submit")}
           </button>
         )}
       </div>
@@ -230,6 +233,7 @@ function AnswerControl({
   readonly onSingle: (questionId: number, option: string) => void;
   readonly onToggle: (questionId: number, option: string, checked: boolean) => void;
 }) {
+  const { t } = useI18n();
   if (question.type === 'SHORT_TEXT' && isTripQuestion(question.title)) {
     return <TripFields questionId={question.id} text={draft.text} onText={onText} />;
   }
@@ -242,7 +246,7 @@ function AnswerControl({
           value={draft.text}
           maxLength={limit ?? undefined}
           onChange={event => onText(question.id, event.target.value)}
-          placeholder="한 줄로 입력해 주세요."
+          placeholder={t("survey.oneLine")}
         />
         {limit ? <span className={styles.charCount}>{draft.text.length} / {limit}</span> : null}
       </label>
@@ -256,7 +260,7 @@ function AnswerControl({
           value={draft.text}
           maxLength={limit ?? undefined}
           onChange={event => onText(question.id, event.target.value)}
-          placeholder="답변을 입력해 주세요."
+          placeholder={t("survey.answerPlaceholder")}
         />
         {limit ? <span className={styles.charCount}>{draft.text.length} / {limit}</span> : null}
       </label>
@@ -299,6 +303,7 @@ function TripFields({
   readonly text: string;
   readonly onText: (questionId: number, text: string) => void;
 }) {
+  const { t } = useI18n();
   const [region, dates, people, budget] = splitTrip(text);
   const [startDate, endDate] = splitDateRange(dates);
   const update = (next: readonly [string, string, string, string]) => onText(questionId, joinTrip(next));
@@ -307,24 +312,24 @@ function TripFields({
   return (
     <div className={styles.tripGrid}>
       <label className={styles.answerField}>
-        <span className={styles.labelText}>지역</span>
-        <input className={styles.input} value={region} onChange={event => update([event.target.value, dates, people, budget])} placeholder="예: 서울" />
+        <span className={styles.labelText}>{t("survey.region")}</span>
+        <input className={styles.input} value={region} onChange={event => update([event.target.value, dates, people, budget])} placeholder={t("survey.regionPlaceholder")} />
       </label>
       <label className={styles.answerField}>
-        <span className={styles.labelText}>여행 시작일</span>
+        <span className={styles.labelText}>{t("survey.tripStart")}</span>
         <input className={styles.input} type="date" value={startDate} onChange={event => updateDates(event.target.value, endDate)} />
       </label>
       <label className={styles.answerField}>
-        <span className={styles.labelText}>여행 종료일</span>
+        <span className={styles.labelText}>{t("survey.tripEnd")}</span>
         <input className={styles.input} type="date" value={endDate} min={startDate || undefined} onChange={event => updateDates(startDate, event.target.value)} />
       </label>
       <label className={styles.answerField}>
-        <span className={styles.labelText}>인원</span>
-        <input className={styles.input} value={people} onChange={event => update([region, dates, event.target.value, budget])} placeholder="예: 2명" />
+        <span className={styles.labelText}>{t("survey.people")}</span>
+        <input className={styles.input} value={people} onChange={event => update([region, dates, event.target.value, budget])} placeholder={t("survey.peoplePlaceholder")} />
       </label>
       <label className={styles.answerField}>
-        <span className={styles.labelText}>1인당 체험 예산</span>
-        <input className={styles.input} value={budget} onChange={event => update([region, dates, people, event.target.value])} placeholder="예: 1인 15만 원" />
+        <span className={styles.labelText}>{t("survey.budget")}</span>
+        <input className={styles.input} value={budget} onChange={event => update([region, dates, people, event.target.value])} placeholder={t("survey.budgetPlaceholder")} />
       </label>
     </div>
   );

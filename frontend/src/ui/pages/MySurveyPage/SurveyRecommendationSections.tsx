@@ -12,41 +12,49 @@ import {
   fetchMyLatestSurveyRecommendation,
 } from "../../../shared/data/surveyFormUserApi";
 import styles from "./MySurveyPage.module.css";
+import { formatCurrencyNow, translateNow, useI18n } from "../../i18n/I18nProvider";
+import type { MessageKey } from "../../i18n/messages";
+import { useContentTranslations } from "../../i18n/useContentTranslations";
+import type { TranslationLookup } from "../../../shared/data/contentTranslationApi";
+import { TranslatedText } from "../../components/Translated/Translated";
 
 const PERSONALIZED_SIZE = 6;
 const PERSONALIZED_REASON_LINES = 3;
 const LLM_POLL_INTERVAL_MS = 3000;
 const LLM_POLL_LIMIT = 5;
 
-const SIGNAL_TYPE_LABEL: Record<SurveyUsedSignalType, string> = {
-  CONCEPT: "컨셉",
-  IDOL: "아이돌",
-  PLACE: "장소",
-  TAG: "태그",
-  BEHAVIOR_TAG: "찜·리뷰 태그",
-  VISIT_PERIOD: "방문 기간",
+const SIGNAL_TYPE_LABEL: Record<SurveyUsedSignalType, MessageKey> = {
+  CONCEPT: "survey.signal.concept",
+  IDOL: "survey.signal.idol",
+  PLACE: "survey.signal.place",
+  TAG: "survey.signal.tag",
+  BEHAVIOR_TAG: "survey.signal.behaviorTag",
+  VISIT_PERIOD: "survey.signal.visitPeriod",
 };
 
-const SIGNAL_SOURCE_LABEL: Record<SurveyUsedSignalSource, string> = {
-  FORM: "설문 응답",
-  USER_SURVEY: "취향·여행 정보",
-  ACTIVITY: "찜·리뷰 활동",
+const SIGNAL_SOURCE_LABEL: Record<SurveyUsedSignalSource, MessageKey> = {
+  FORM: "survey.source.form",
+  USER_SURVEY: "survey.source.userSurvey",
+  ACTIVITY: "survey.source.activity",
 };
 
 function formatPrice(value: number): string {
   if (!Number.isFinite(value) || value <= 0) {
-    return "가격 문의";
+    return translateNow("product.priceInquiry");
   }
-  return `${Math.round(value).toLocaleString("ko-KR")}원~`;
+  return translateNow("survey.priceFrom", { price: formatCurrencyNow(Math.round(value)) });
 }
 
 export function RecommendationProductCard({
   item,
   maxReasons,
+  translation,
 }: {
   readonly item: PersonalizedRecommendationItem;
   readonly maxReasons: number;
+  readonly translation?: TranslationLookup;
 }) {
+  const { t } = useI18n();
   const reasons = item.reasons.slice(0, maxReasons);
   return (
     <li className={styles.recoCard}>
@@ -57,7 +65,7 @@ export function RecommendationProductCard({
           ) : null}
         </span>
         <span className={styles.recoBody}>
-          <span className={styles.recoName}>{item.name}</span>
+          <TranslatedText translation={translation} field="name" original={item.name} className={styles.recoName} />
           <span className={styles.recoPrice}>{formatPrice(item.minPrice)}</span>
           {reasons.length > 0 ? (
             <ul className={styles.recoReasons}>
@@ -75,21 +83,22 @@ export function RecommendationProductCard({
 function UsedSignalChips({
   signals,
 }: { readonly signals: readonly SurveyUsedSignal[] }) {
+  const { t } = useI18n();
   if (signals.length === 0) {
     return null;
   }
   return (
     <div className={styles.signalBlock}>
-      <p className={styles.signalHeading}>반영한 응답</p>
+      <p className={styles.signalHeading}>{t("survey.usedSignals")}</p>
       <ul className={styles.signalChips}>
         {signals.map((signal) => (
           <li
             key={`${signal.source}-${signal.type}`}
             className={styles.signalChip}
           >
-            <strong>{SIGNAL_TYPE_LABEL[signal.type]}</strong>
+            <strong>{t(SIGNAL_TYPE_LABEL[signal.type])}</strong>
             <span>{signal.values.join(", ")}</span>
-            <em>{SIGNAL_SOURCE_LABEL[signal.source]}</em>
+            <em>{t(SIGNAL_SOURCE_LABEL[signal.source])}</em>
           </li>
         ))}
       </ul>
@@ -101,8 +110,8 @@ export function PersonalizedRecommendationSection({
   accessToken,
   hasUserSurvey,
   reloadKey,
-  title = "내 설문 기반 추천",
-  emptyMessage = "설문을 저장하면 추천을 볼 수 있어요.",
+  title,
+  emptyMessage,
   className,
 }: {
   readonly accessToken: string | null;
@@ -112,9 +121,11 @@ export function PersonalizedRecommendationSection({
   readonly emptyMessage?: string;
   readonly className?: string;
 }) {
+  const { t } = useI18n();
   const [items, setItems] = useState<readonly PersonalizedRecommendationItem[]>(
     [],
   );
+  const productTranslations = useContentTranslations("PRODUCT", items.map((item) => item.id));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const enabled = Boolean(accessToken) && hasUserSurvey;
@@ -135,7 +146,7 @@ export function PersonalizedRecommendationSection({
       .catch((e: unknown) => {
         if (!cancelled) {
           setError(
-            e instanceof Error ? e.message : "추천 상품을 불러오지 못했습니다.",
+            e instanceof Error ? e.message : t("survey.recoFailed"),
           );
         }
       })
@@ -153,24 +164,24 @@ export function PersonalizedRecommendationSection({
   return (
     <section className={className ? `${styles.recoSection} ${className}` : styles.recoSection}>
       <div className={styles.recoHeader}>
-        <h2 className={styles.sectionHeading}>{title}</h2>
+        <h2 className={styles.sectionHeading}>{title ?? t("survey.personalTitle")}</h2>
         <p className={styles.recoHint}>
-          예약은 상품 상세 화면에서 직접 진행해 주세요.
+          {t("survey.bookOnDetail")}
         </p>
       </div>
       {!enabled ? (
-        <p className={styles.recoEmpty}>{emptyMessage}</p>
+        <p className={styles.recoEmpty}>{emptyMessage ?? t("survey.personalEmpty")}</p>
       ) : loading ? (
-        <p className={styles.recoEmpty}>추천 상품을 불러오는 중…</p>
+        <p className={styles.recoEmpty}>{t("survey.recoLoading")}</p>
       ) : error ? (
         <p className={styles.error}>{error}</p>
       ) : items.length === 0 ? (
-        <p className={styles.recoEmpty}>지금 보여 드릴 상품이 없어요.</p>
+        <p className={styles.recoEmpty}>{t("survey.noProducts")}</p>
       ) : (
         <>
           {popularFallback ? (
             <p className={styles.recoNotice}>
-              설문과 맞는 상품이 없어 인기 상품을 보여 드려요
+              {t("survey.popularFallback")}
             </p>
           ) : null}
           <ul className={styles.recoGrid}>
@@ -179,6 +190,7 @@ export function PersonalizedRecommendationSection({
                 key={item.id}
                 item={item}
                 maxReasons={PERSONALIZED_REASON_LINES}
+                translation={productTranslations(item.id)}
               />
             ))}
           </ul>
@@ -195,8 +207,13 @@ export function FormRecommendationSection({
   readonly accessToken: string;
   readonly reloadKey: number;
 }) {
+  const { t } = useI18n();
   const [result, setResult] = useState<SurveyRecommendationResponse | null>(
     null,
+  );
+  const productTranslations = useContentTranslations(
+    "PRODUCT",
+    (result?.recommendedProducts ?? []).map((item) => item.id),
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -214,7 +231,7 @@ export function FormRecommendationSection({
       } catch (e) {
         if (!silent) {
           setError(
-            e instanceof Error ? e.message : "설문 추천을 불러오지 못했습니다.",
+            e instanceof Error ? e.message : t("survey.formRecoFailed"),
           );
         }
       } finally {
@@ -244,7 +261,7 @@ export function FormRecommendationSection({
   if (loading) {
     return (
       <section className={styles.recoSection}>
-        <p className={styles.recoEmpty}>설문 추천 결과를 불러오는 중…</p>
+        <p className={styles.recoEmpty}>{t("survey.formRecoLoading")}</p>
       </section>
     );
   }
@@ -258,7 +275,7 @@ export function FormRecommendationSection({
           className={styles.secondaryButton}
           onClick={() => void load(false)}
         >
-          다시 불러오기
+          {t("survey.reload")}
         </button>
       </section>
     );
@@ -275,7 +292,7 @@ export function FormRecommendationSection({
   return (
     <section className={styles.recoSection}>
       <div className={styles.recoHeader}>
-        <p className={styles.boardKicker}>설문 추천 결과</p>
+        <p className={styles.boardKicker}>{t("survey.recoKicker")}</p>
         <h2 className={styles.resultTitle}>{result.title}</h2>
         {result.subtitle ? (
           <p className={styles.resultSub}>{result.subtitle}</p>
@@ -285,18 +302,18 @@ export function FormRecommendationSection({
         <p className={styles.resultNarrative}>{result.narrative}</p>
       ) : null}
       {result.llmPending ? (
-        <p className={styles.recoHint}>추천 문장을 다듬는 중이에요.</p>
+        <p className={styles.recoHint}>{t("survey.polishing")}</p>
       ) : null}
       <UsedSignalChips signals={result.usedSignals} />
 
-      <h3 className={styles.recoSubheading}>추천 상품</h3>
+      <h3 className={styles.recoSubheading}>{t("survey.recoProducts")}</h3>
       {result.recommendedProducts.length === 0 ? (
-        <p className={styles.recoEmpty}>지금 보여 드릴 상품이 없어요.</p>
+        <p className={styles.recoEmpty}>{t("survey.noProducts")}</p>
       ) : (
         <>
           {popularFallback ? (
             <p className={styles.recoNotice}>
-              설문과 맞는 상품이 없어 인기 상품을 보여 드려요
+              {t("survey.popularFallback")}
             </p>
           ) : null}
           <ul className={styles.recoGrid}>
@@ -305,6 +322,7 @@ export function FormRecommendationSection({
                 key={item.id}
                 item={item}
                 maxReasons={PERSONALIZED_REASON_LINES}
+                translation={productTranslations(item.id)}
               />
             ))}
           </ul>
@@ -313,7 +331,7 @@ export function FormRecommendationSection({
 
       {result.attractions.length > 0 ? (
         <>
-          <h3 className={styles.recoSubheading}>함께 둘러볼 관광지</h3>
+          <h3 className={styles.recoSubheading}>{t("survey.nearbySpots")}</h3>
           <ol className={styles.attractionList}>
             {result.attractions.map((attraction) => (
               <li key={attraction.attractionCode}>
