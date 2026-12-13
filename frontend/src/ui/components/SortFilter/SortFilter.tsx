@@ -1,6 +1,8 @@
 import { memo, useCallback, type ReactNode } from 'react';
 import type { SortOption } from "../../../domains/article/domain/article.types";
 import styles from './SortFilter.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
+import type { MessageKey } from '../../i18n/messages';
 
 interface SortFilterProps {
   readonly currentSort: SortOption;
@@ -9,10 +11,10 @@ interface SortFilterProps {
   readonly toolbarExtra?: ReactNode;
 }
 
-const SORT_OPTIONS: readonly { value: SortOption; label: string }[] = [
-  { value: 'latest', label: '최신순' },
-  { value: 'popular', label: '인기상품' },
-  { value: 'likes', label: '공감 순' },
+const SORT_OPTIONS: readonly { value: SortOption; labelKey: MessageKey }[] = [
+  { value: 'latest', labelKey: 'sort.latest' },
+  { value: 'popular', labelKey: 'sort.popular' },
+  { value: 'likes', labelKey: 'sort.likes' },
 ];
 
 export const SortFilter = memo<SortFilterProps>(({
@@ -21,12 +23,13 @@ export const SortFilter = memo<SortFilterProps>(({
   title = 'CONTENTS',
   toolbarExtra,
 }) => {
+  const { t } = useI18n();
   const handleClick = useCallback((sort: SortOption) => {
     onSortChange(sort);
   }, [onSortChange]);
 
   return (
-    <fieldset className={styles.container} aria-label="정렬 옵션">
+    <fieldset className={styles.container} aria-label={t('sort.aria')}>
       <h2 className={styles.title}>{title}</h2>
 
       <div className={styles.toolbarEnd}>
@@ -40,7 +43,7 @@ export const SortFilter = memo<SortFilterProps>(({
               onClick={() => handleClick(option.value)}
               aria-pressed={currentSort === option.value}
             >
-              {option.label}
+              {t(option.labelKey)}
             </button>
           ))}
         </div>

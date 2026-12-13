@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/I18nProvider';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSearchArticles } from '../../hooks/useArticles';
@@ -26,6 +27,7 @@ export const SearchModal = memo<SearchModalProps>(({ isOpen, onClose }) => {
   const [inputValue, setInputValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const { results, loading, searchTerm, search, clearSearch } = useSearchArticles();
+  const { t } = useI18n();
 
   useEffect(() => {
     if (isOpen && inputRef.current) {
@@ -88,7 +90,7 @@ export const SearchModal = memo<SearchModalProps>(({ isOpen, onClose }) => {
     <div
       className={`${styles.overlay} ${isOpen ? styles.overlayOpen : ''}`}
       onClick={handleOverlayClick}
-      aria-label="검색 오버레이"
+      aria-label={t('search.modal.overlay')}
     >
       <div className={styles.modal}>
         <div className={styles.searchInputWrapper}>
@@ -99,16 +101,16 @@ export const SearchModal = memo<SearchModalProps>(({ isOpen, onClose }) => {
             ref={inputRef}
             type="text"
             className={styles.searchInput}
-            placeholder="제목, 태그, 카테고리로 검색..."
+            placeholder={t('search.modal.placeholder')}
             value={inputValue}
             onChange={handleInputChange}
-            aria-label="검색어 입력"
+            aria-label={t('search.modal.input')}
           />
           <button
             type="button"
             className={styles.closeButton}
             onClick={handleClose}
-            aria-label="검색 닫기"
+            aria-label={t('search.modal.close')}
           >
             <CloseIcon />
           </button>
@@ -117,19 +119,19 @@ export const SearchModal = memo<SearchModalProps>(({ isOpen, onClose }) => {
         <div className={styles.results}>
           {loading && (
             <div className={styles.loading}>
-              <LoadingSpinner text="검색 중..." />
+              <LoadingSpinner text={t('search.modal.searching')} />
             </div>
           )}
 
           {!loading && !searchTerm && (
             <p className={styles.hint}>
-              제목, 태그, 카테고리로 검색할 수 있습니다.
+              {t('search.modal.hint')}
             </p>
           )}
 
           {!loading && searchTerm && results.length === 0 && (
             <p className={styles.noResults}>
-              "{searchTerm}"에 대한 검색 결과가 없습니다.
+              {t('search.modal.noResult', { term: searchTerm })}
             </p>
           )}
 
