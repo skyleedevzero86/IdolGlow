@@ -16,6 +16,9 @@ import { SafeMarkdown } from "../SafeMarkdown/SafeMarkdown";
 import { SimplePager } from "../SimplePager/SimplePager";
 import { CommentComposer } from "./CommentComposer";
 import styles from "./ContentComments.module.css";
+import { useI18n } from "../../i18n/I18nProvider";
+import { pickTranslated, type TranslationGetter, useContentTranslations } from "../../i18n/useContentTranslations";
+import { TranslationStatusBar, useShowOriginal } from "../Translated/Translated";
 
 const PAGE_SIZE = 10;
 const MAX_HASH_SEARCH_PAGES = 20;
@@ -55,7 +58,11 @@ type CommentItemProps = {
   readonly onSubmitEdit: (commentId: number, markdown: string) => Promise<void>;
   readonly onDelete: (comment: ContentComment) => void;
   readonly onRequireLogin: () => void;
+  readonly translationOf: TranslationGetter;
 };
+
+const collectIds = (items: readonly ContentComment[]): number[] =>
+  items.flatMap((item) => [item.id, ...collectIds(item.replies)]);
 
 function CommentItem({
   comment,
@@ -70,7 +77,12 @@ function CommentItem({
   onSubmitEdit,
   onDelete,
   onRequireLogin,
+  translationOf,
 }: CommentItemProps) {
+  const { t } = useI18n();
+  const [showOriginal, toggleOriginal] = useShowOriginal();
+  const translation = translationOf(comment.id);
+  const body = pickTranslated(translation, "content", comment.contentMarkdown, showOriginal);
   const depth = Math.max(1, Math.min(COMMENT_MAX_DEPTH, comment.depth || 1));
   const editing = editingId === comment.id;
   const replying = replyingTo === comment.id;
@@ -89,14 +101,14 @@ function CommentItem({
     <li className={styles.commentNode} data-depth={depth}>
       <article id={`comment-${comment.id}`} className={classes}>
         {comment.deleted ? (
-          <p className={styles.deleted}>삭제된 댓글입니다.</p>
+          <p className={styles.deleted}>{t("comment.deleted")}</p>
         ) : (
           <>
             <header className={styles.commentHead}>
               <strong className={styles.author}>
-                {comment.authorName || "알 수 없음"}
+                {comment.authorName || t("comment.unknownAuthor")}
                 {comment.mine ? (
-                  <span className={styles.mineBadge}>내 댓글</span>
+                  <span className={styles.mineBadge}>{t("comment.mine")}</span>
                 ) : null}
               </strong>
               <time
@@ -104,20 +116,30 @@ function CommentItem({
                 dateTime={comment.createdAt ?? undefined}
               >
                 {formatIdolGlowDateTime(comment.createdAt)}
-                {edited ? " · 수정됨" : ""}
+                {edited ? ` · ${t("comment.edited")}` : ""}
               </time>
             </header>
             {editing && accessToken ? (
               <CommentComposer
                 accessToken={accessToken}
                 initialValue={comment.contentMarkdown}
-                label="댓글 수정"
-                submitLabel="수정"
+                label={t("comment.editLabel")}
+                submitLabel={t("comment.save")}
                 onSubmit={(markdown) => onSubmitEdit(comment.id, markdown)}
                 onCancel={() => onEdit(null)}
               />
             ) : (
-              <SafeMarkdown markdown={comment.contentMarkdown} compact />
+              <>
+                <div lang={body.lang}>
+                  <SafeMarkdown markdown={body.text} compact />
+                </div>
+                <TranslationStatusBar
+                  translation={translation}
+                  showOriginal={showOriginal}
+                  onToggleOriginal={toggleOriginal}
+                  compact
+                />
+              </>
             )}
             {!editing ? (
               <div className={styles.commentActions}>
@@ -133,12 +155,12 @@ function CommentItem({
                     }}
                     aria-expanded={replying}
                   >
-                    {replying ? "답글 취소" : "답글"}
+                    {replying ? t("comment.cancelReply") : t("comment.reply")}
                   </button>
                 ) : null}
                 {comment.mine ? (
                   <button type="button" onClick={() => onEdit(comment.id)}>
-                    수정
+                    {t("comment.save")}
                   </button>
                 ) : null}
                 {comment.mine || canModerate ? (
@@ -147,7 +169,7 @@ function CommentItem({
                     className={styles.dangerAction}
                     onClick={() => onDelete(comment)}
                   >
-                    삭제
+                    {t("comment.delete")}
                   </button>
                 ) : null}
               </div>
@@ -159,9 +181,9 @@ function CommentItem({
         <div className={styles.replyComposer}>
           <CommentComposer
             accessToken={accessToken}
-            label={`${comment.authorName || "댓글"}에게 답글`}
-            placeholder="답글을 입력해 주세요. 마크다운과 이미지를 쓸 수 있어요."
-            submitLabel="답글 등록"
+            label={t("comment.replyTo", { name: comment.authorName || t("comment.heading") })}
+            placeholder={t("comment.replyPlaceholder")}
+            submitLabel={t("comment.replySubmit")}
             onSubmit={(markdown) => onSubmitReply(comment.id, markdown)}
             onCancel={() => onReply(null)}
           />
@@ -184,6 +206,7 @@ function CommentItem({
               onSubmitEdit={onSubmitEdit}
               onDelete={onDelete}
               onRequireLogin={onRequireLogin}
+              translationOf={translationOf}
             />
           ))}
         </ul>
@@ -197,9 +220,10 @@ export function ContentComments({
   targetKey,
   targetTitle,
   targetPath,
-  heading = "댓글",
+  heading,
   className,
 }: ContentCommentsProps) {
+  const { t } = useI18n();
   const { accessToken, authReady, user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -213,6 +237,7 @@ export function ContentComments({
   const [reloadKey, setReloadKey] = useState(0);
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const translationOf = useContentTranslations("CONTENT_COMMENT", collectIds(comments));
   const [highlightId, setHighlightId] = useState<number | null>(null);
   const [composerKey, setComposerKey] = useState(0);
   const [loadedKey, setLoadedKey] = useState("");
@@ -254,7 +279,7 @@ export function ContentComments({
       .catch((loadError: unknown) => {
         if (cancelled) return;
         setComments([]);
-        setError(apiErrorMessage(loadError, "댓글을 불러오지 못했습니다."));
+        setError(apiErrorMessage(loadError, t("comment.loadFailed")));
         setLoadedKey(requestKey);
       })
       .finally(() => {
@@ -290,7 +315,7 @@ export function ContentComments({
       return;
     }
     state.done = true;
-    setNotice("해당 댓글을 찾을 수 없습니다. 삭제되었을 수 있습니다.");
+    setNotice(t("comment.notFound"));
   }, [comments, error, loadedKey, location.hash, page, requestKey, totalPages]);
 
   useEffect(() => {
@@ -309,7 +334,7 @@ export function ContentComments({
   const reload = () => setReloadKey((value) => value + 1);
 
   const submitTopLevel = async (markdown: string) => {
-    if (!accessToken) throw new Error("로그인이 필요합니다.");
+    if (!accessToken) throw new Error(t("comment.loginRequired"));
     const created = await createContentComment(
       {
         targetType,
@@ -343,7 +368,7 @@ export function ContentComments({
   };
 
   const submitReply = async (parentId: number, markdown: string) => {
-    if (!accessToken) throw new Error("로그인이 필요합니다.");
+    if (!accessToken) throw new Error(t("comment.loginRequired"));
     const created = await createContentComment(
       {
         targetType,
@@ -373,7 +398,7 @@ export function ContentComments({
   };
 
   const submitEdit = async (commentId: number, markdown: string) => {
-    if (!accessToken) throw new Error("로그인이 필요합니다.");
+    if (!accessToken) throw new Error(t("comment.loginRequired"));
     await updateContentComment(commentId, markdown, accessToken);
     setEditingId(null);
     reload();
@@ -384,15 +409,15 @@ export function ContentComments({
     const replyCount = countReplies(comment);
     const message =
       replyCount > 0
-        ? "이 댓글을 삭제할까요? 답글이 있어 '삭제된 댓글입니다'로 표시됩니다."
-        : "이 댓글을 삭제할까요?";
+        ? t("comment.confirmDeleteWithReplies")
+        : t("comment.confirmDelete");
     if (!window.confirm(message)) return;
     try {
       await deleteContentComment(comment.id, accessToken);
-      setNotice("댓글을 삭제했습니다.");
+      setNotice(t("comment.deletedNotice"));
       reload();
     } catch (deleteError) {
-      setNotice(apiErrorMessage(deleteError, "댓글을 삭제하지 못했습니다."));
+      setNotice(apiErrorMessage(deleteError, t("comment.deleteFailed")));
     }
   };
 
@@ -412,7 +437,7 @@ export function ContentComments({
           id={`comments-${targetType}-${targetKey}`}
           className={styles.heading}
         >
-          {heading}
+          {heading ?? t("comment.heading")}
           <span className={styles.count}>{totalElements.toLocaleString()}</span>
         </h2>
       </header>
@@ -421,20 +446,20 @@ export function ContentComments({
         <CommentComposer
           key={composerKey}
           accessToken={accessToken}
-          label="댓글 쓰기"
-          placeholder="댓글을 입력해 주세요. 마크다운과 이미지를 쓸 수 있어요."
-          submitLabel="댓글 등록"
+          label={t("comment.write")}
+          placeholder={t("comment.placeholder")}
+          submitLabel={t("comment.submit")}
           onSubmit={submitTopLevel}
         />
       ) : authReady ? (
         <div className={styles.loginPrompt}>
-          <p>댓글을 쓰려면 로그인해 주세요.</p>
+          <p>{t("comment.loginToWrite")}</p>
           <button
             type="button"
             className={styles.primaryButton}
             onClick={requireLogin}
           >
-            로그인
+            {t("header.login")}
           </button>
         </div>
       ) : null}
@@ -451,11 +476,11 @@ export function ContentComments({
       ) : null}
 
       {loading && comments.length === 0 ? (
-        <p className={styles.status}>댓글을 불러오는 중입니다.</p>
+        <p className={styles.status}>{t("comment.loading")}</p>
       ) : null}
       {!loading && !error && comments.length === 0 ? (
         <p className={styles.status}>
-          아직 댓글이 없습니다. 첫 댓글을 남겨 보세요.
+          {t("comment.empty")}
         </p>
       ) : null}
 
@@ -465,6 +490,7 @@ export function ContentComments({
             <CommentItem
               key={comment.id}
               comment={comment}
+              translationOf={translationOf}
               canModerate={canModerate}
               accessToken={loggedIn ? accessToken : null}
               highlightId={highlightId}
@@ -491,7 +517,7 @@ export function ContentComments({
         page={page}
         totalPages={totalPages}
         onChange={changePage}
-        label="댓글 페이지"
+        label={t("comment.paging")}
       />
     </section>
   );

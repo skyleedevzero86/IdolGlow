@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.async
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
+import java.time.LocalDateTime
 import java.util.UUID
 
 class ProductQnaWebFixture(
@@ -78,6 +79,13 @@ class ProductQnaWebFixture(
             question,
             secret,
         )!!
+
+    fun stampCreatedAt(
+        qnaId: Long,
+        createdAt: LocalDateTime,
+    ) {
+        jdbcTemplate.update("update product_qnas set created_at = ? where id = ?", createdAt, qnaId)
+    }
 
     fun answerDirectly(
         qnaId: Long,

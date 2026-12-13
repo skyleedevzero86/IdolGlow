@@ -39,7 +39,7 @@ class ProductQnaConcurrencyPostgresTest : PostgresIntegrationTest() {
 
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
 
-    @DisplayName("Q-9 직원 둘이 같은 질문에 동시에 답변하면 하나만 저장되고 다른 하나는 PRODUCT_QNA_ALREADY_ANSWERED 이다")
+    @DisplayName("직원 둘이 같은 질문에 동시에 답변하면 하나만 저장되고 다른 하나는 PRODUCT_QNA_ALREADY_ANSWERED 이다")
     @Test
     fun concurrentAnswersOnlyOneWins() {
         // given

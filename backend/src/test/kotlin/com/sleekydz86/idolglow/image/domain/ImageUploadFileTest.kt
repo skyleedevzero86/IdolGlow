@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 
 @DisplayName("이미지 파일 검사")
 class ImageUploadFileTest {
-    @DisplayName("R3 앞부분 바이트로 PNG·JPG·GIF·WEBP 를 판별한다")
+    @DisplayName("앞부분 바이트로 PNG·JPG·GIF·WEBP 를 판별한다")
     @Test
     fun detectsFourFormats() {
         // when
@@ -24,7 +24,7 @@ class ImageUploadFileTest {
         assertEquals(ImageFormat.WEBP, webp)
     }
 
-    @DisplayName("R3 RIFF 로 시작해도 WEBP 표시가 없거나 너무 짧으면 판별하지 않는다")
+    @DisplayName("RIFF 로 시작해도 WEBP 표시가 없거나 너무 짧으면 판별하지 않는다")
     @Test
     fun rejectsLookAlikes() {
         // when
@@ -38,7 +38,7 @@ class ImageUploadFileTest {
         assertNull(text)
     }
 
-    @DisplayName("R5 0바이트는 EMPTY, 10MB 는 받고 1바이트 넘으면 TOO_LARGE 다")
+    @DisplayName("0바이트는 EMPTY, 10MB 는 받고 1바이트 넘으면 TOO_LARGE 다")
     @Test
     fun sizeBoundaries() {
         // given
@@ -56,7 +56,7 @@ class ImageUploadFileTest {
         assertEquals(ImageUploadRejection.TOO_LARGE, tooLarge.reason)
     }
 
-    @DisplayName("R4 파일 이름이 .png 여도 내용이 이미지가 아니면 INVALID_FORMAT 이다")
+    @DisplayName("파일 이름이 .png 여도 내용이 이미지가 아니면 INVALID_FORMAT 이다")
     @Test
     fun filenameDoesNotDecideFormat() {
         // when
@@ -69,7 +69,7 @@ class ImageUploadFileTest {
         assertEquals(ImageUploadRejection.INVALID_FORMAT, error.reason)
     }
 
-    @DisplayName("R6 이름은 앞뒤 공백을 빼고, 비면 image, 255 코드 포인트를 넘으면 앞 255 코드 포인트만 남긴다")
+    @DisplayName("이름은 앞뒤 공백을 빼고, 비면 image, 255 코드 포인트를 넘으면 앞 255 코드 포인트만 남긴다")
     @Test
     fun normalizesNames() {
         // given

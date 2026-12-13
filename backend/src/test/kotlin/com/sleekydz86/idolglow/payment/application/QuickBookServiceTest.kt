@@ -63,7 +63,7 @@ class QuickBookServiceTest {
             TossConfirmPrepareResult(payment, skipGateway = false, idempotencyKey = "k")
     }
 
-    @DisplayName("R2 기본 카드가 없으면 400 BILLING_METHOD_REQUIRED 이고 예약을 만들지 않는다")
+    @DisplayName("기본 카드가 없으면 400 BILLING_METHOD_REQUIRED 이고 예약을 만들지 않는다")
     @Test
     fun noDefaultCardRejected() {
         // given
@@ -78,7 +78,7 @@ class QuickBookServiceTest {
         verify(exactly = 0) { reservationCommandService.createReservation(any()) }
     }
 
-    @DisplayName("D3 예약을 만든 뒤 승인 준비 사이에 판매가 끝나면 409 PRODUCT_NOT_ON_SALE 이고 카드 청구를 하지 않는다")
+    @DisplayName("예약을 만든 뒤 승인 준비 사이에 판매가 끝나면 409 PRODUCT_NOT_ON_SALE 이고 카드 청구를 하지 않는다")
     @Test
     fun saleClosedBeforeChargeRejected() {
         // given
@@ -95,7 +95,7 @@ class QuickBookServiceTest {
         verify(exactly = 0) { tossClient.chargeBilling(any(), any(), any(), any(), any(), any(), any(), any()) }
     }
 
-    @DisplayName("R4 기본 카드 빌링키로 예약 주문 번호와 금액을 승인하고 승인 응답을 반영한다")
+    @DisplayName("기본 카드 빌링키로 예약 주문 번호와 금액을 승인하고 승인 응답을 반영한다")
     @Test
     fun chargesDefaultCardWithReservationOrder() {
         // given
@@ -125,7 +125,7 @@ class QuickBookServiceTest {
         }
     }
 
-    @DisplayName("R6 승인이 실패하면 결제 실패 처리로 예약을 취소하고 402 QUICK_BOOK_PAYMENT_FAILED 를 낸다")
+    @DisplayName("승인이 실패하면 결제 실패 처리로 예약을 취소하고 402 QUICK_BOOK_PAYMENT_FAILED 를 낸다")
     @Test
     fun failedChargeCancelsReservation() {
         // given
@@ -145,7 +145,7 @@ class QuickBookServiceTest {
         verify { reservationPaymentService.handlePaymentFailed(payment.paymentReference, any()) }
     }
 
-    @DisplayName("R7 응답이 불확실하면 승인 반영을 하지 않고 결제를 그대로 돌려준다")
+    @DisplayName("응답이 불확실하면 승인 반영을 하지 않고 결제를 그대로 돌려준다")
     @Test
     fun inconclusiveLeavesConfirming() {
         // given

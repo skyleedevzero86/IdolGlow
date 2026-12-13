@@ -1,3 +1,4 @@
+import { translateNow } from "../../ui/i18n/I18nProvider";
 import { getApiBaseUrl } from "../../auth/authConfig";
 import { hasNoticeBoardMarker } from "./mbrdBoardMarkers";
 import {
@@ -119,7 +120,7 @@ async function fetchPublishedNoticeRows(): Promise<readonly MbrdSummary[]> {
     },
   );
   if (!response.ok) {
-    throw new Error("공지 목록을 불러오지 못했습니다.");
+    throw new Error(translateNow("notice.err.list"));
   }
   const body = (await response.json()) as MbrdPageResponse;
   return body.content.filter(
@@ -179,7 +180,7 @@ export async function fetchGlowBuzzPosts(): Promise<
     },
   );
   if (!response.ok) {
-    throw new Error("게시글을 불러오지 못했습니다.");
+    throw new Error(translateNow("notice.err.post"));
   }
   const body = (await response.json()) as MbrdPageResponse;
   return body.content
@@ -210,14 +211,14 @@ export async function fetchPublicNoticeDetail(
     },
   );
   if (!response.ok) {
-    throw new Error("공지를 불러오지 못했습니다.");
+    throw new Error(translateNow("notice.err.detail"));
   }
   const body = (await response.json()) as MbrdDraftResponse;
   if (body.status !== "published") {
-    throw new Error("게시되지 않은 공지는 볼 수 없습니다.");
+    throw new Error(translateNow("notice.err.unpublished"));
   }
   if (!hasNoticeBoardMarker(body.tags)) {
-    throw new Error("공지사항 문서가 아닙니다.");
+    throw new Error(translateNow("notice.err.notNotice"));
   }
   return {
     documentId: body.documentId,

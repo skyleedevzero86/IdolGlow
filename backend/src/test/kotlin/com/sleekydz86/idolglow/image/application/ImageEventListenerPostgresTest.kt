@@ -49,7 +49,7 @@ class ImageEventListenerPostgresTest : PostgresIntegrationTest() {
         assertTrue(storage.keysStartingWith("catalog/reviews/$reviewId/").isEmpty())
     }
 
-    @DisplayName("R22 옵션 비동기 저장에서 저장소가 실패하면 이미지 줄을 만들지 않는다")
+    @DisplayName("옵션 비동기 저장에서 저장소가 실패하면 이미지 줄을 만들지 않는다")
     @Test
     fun storageFailureCreatesNoRow() {
         // given
@@ -79,7 +79,7 @@ class ImageEventListenerPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, storage.keysStartingWith("catalog/options/$optionId/").size)
     }
 
-    @DisplayName("R17·R23 상품 이미지를 모두 지우면 catalog 파일도 지우고 예전 주소 줄의 파일은 건드리지 않는다")
+    @DisplayName("상품 이미지를 모두 지우면 catalog 파일도 지우고 예전 주소 줄의 파일은 건드리지 않는다")
     @Test
     fun deleteRemovesCatalogFiles() {
         // given

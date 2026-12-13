@@ -20,6 +20,8 @@ import {
   subscribeNotificationStream,
 } from "../../../shared/data/notificationApi";
 import styles from "./NotificationBell.module.css";
+import { type MessageParams, useI18n } from "../../i18n/I18nProvider";
+import type { MessageKey } from "../../i18n/messages";
 
 const POLL_INTERVAL_MS = 60_000;
 const MAX_ITEMS = 20;
@@ -55,15 +57,20 @@ const toTime = (value: string | null): number => {
   return Number.isNaN(parsed) ? 0 : parsed;
 };
 
-const relativeLabel = (value: string | null): string => {
+const relativeLabel = (
+  value: string | null,
+  t: (key: MessageKey, params?: MessageParams) => string,
+): string => {
   const time = toTime(value);
   if (!time) return "";
   const minutes = Math.max(0, Math.floor((Date.now() - time) / 60_000));
-  if (minutes < 1) return "방금 전";
-  if (minutes < 60) return `${minutes}분 전`;
-  if (minutes < 60 * 24) return `${Math.floor(minutes / 60)}시간 전`;
-  if (minutes < 60 * 24 * 7) return `${Math.floor(minutes / (60 * 24))}일 전`;
-  return `${Math.max(1, Math.floor(minutes / (60 * 24 * 7)))}주 전`;
+  if (minutes < 1) return t("time.justNow");
+  if (minutes < 60) return t("time.minutesAgo", { count: minutes });
+  if (minutes < 60 * 24) return t("time.hoursAgo", { count: Math.floor(minutes / 60) });
+  if (minutes < 60 * 24 * 7) {
+    return t("time.daysAgo", { count: Math.floor(minutes / (60 * 24)) });
+  }
+  return t("time.weeksAgo", { count: Math.max(1, Math.floor(minutes / (60 * 24 * 7))) });
 };
 
 const fromNotification = (item: SiteNotification): BellItem => ({
@@ -117,6 +124,7 @@ export function NotificationBell({
   const navigate = useNavigate();
   const location = useLocation();
   const { accessToken, authReady, user } = useAuth();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [items, setItems] = useState<readonly BellItem[]>([]);
@@ -171,7 +179,7 @@ export function NotificationBell({
       setError(
         loadError instanceof Error
           ? loadError.message
-          : "알림을 불러오지 못했습니다.",
+          : t("notice.bell.loadFailed"),
       );
     } finally {
       setLoading(false);
@@ -284,7 +292,7 @@ export function NotificationBell({
       setError(
         readError instanceof Error
           ? readError.message
-          : "알림을 읽음 처리하지 못했습니다.",
+          : t("notice.bell.readFailed"),
       );
     }
   };
@@ -298,8 +306,8 @@ export function NotificationBell({
         className={buttonClassName}
         aria-label={
           unreadCount > 0
-            ? `알림 열기, 읽지 않은 알림 ${unreadCount}개`
-            : "알림 열기"
+            ? t("notice.bell.openUnread", { count: unreadCount })
+            : t("notice.bell.open")
         }
         aria-haspopup="true"
         aria-expanded={open}
@@ -314,21 +322,21 @@ export function NotificationBell({
       </button>
       {open ? (
         // biome-ignore lint/a11y/useSemanticElements: non-modal popover panel anchored to the bell button
-        <div className={styles.panel} role="dialog" aria-label="알림">
+        <div className={styles.panel} role="dialog" aria-label={t("notice.bell.title")}>
           <div className={styles.panelHead}>
-            <strong>알림</strong>
+            <strong>{t("notice.bell.title")}</strong>
             {memberToken && items.some((item) => item.unread) ? (
               <button type="button" onClick={() => void readAll()}>
-                모두 읽음
+                {t("notice.bell.readAll")}
               </button>
             ) : null}
           </div>
           {error ? <p className={styles.error}>{error}</p> : null}
           {loading && items.length === 0 ? (
-            <p className={styles.status}>알림을 불러오는 중입니다.</p>
+            <p className={styles.status}>{t("notice.bell.loading")}</p>
           ) : null}
           {!loading && !error && items.length === 0 ? (
-            <p className={styles.status}>새 알림이 없습니다.</p>
+            <p className={styles.status}>{t("notice.bell.empty")}</p>
           ) : null}
           {items.length > 0 ? (
             <ul className={styles.list}>
@@ -342,7 +350,7 @@ export function NotificationBell({
                     <span className={styles.itemMeta}>
                       <span className={styles.itemLabel}>{item.label}</span>
                       <time dateTime={item.createdAt ?? undefined}>
-                        {relativeLabel(item.createdAt)}
+                        {relativeLabel(item.createdAt, t)}
                       </time>
                     </span>
                     <span className={styles.itemTitle}>{item.title}</span>
@@ -360,7 +368,7 @@ export function NotificationBell({
                 navigate("/glow-alerts");
               }}
             >
-              전체 보기
+              {t("common.viewAll")}
             </button>
           </div>
         </div>

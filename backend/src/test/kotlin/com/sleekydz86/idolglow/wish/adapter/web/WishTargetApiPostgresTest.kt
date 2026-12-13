@@ -66,7 +66,7 @@ class WishTargetApiPostgresTest : PostgresIntegrationTest() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
-    @DisplayName("E2 공연 찜을 켜면 제목·이미지·기간을 저장하고 다시 누르면 끈다")
+    @DisplayName("공연 찜을 켜면 제목·이미지·기간을 저장하고 다시 누르면 끈다")
     @Test
     fun eventWishStoresSnapshotAndToggles() {
         // given
@@ -88,7 +88,7 @@ class WishTargetApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, eventRows(user.id, contentId))
     }
 
-    @DisplayName("E4 종료일이 어제인 공연을 새로 찜하면 409 WISH_TARGET_ENDED 이고 줄이 생기지 않는다")
+    @DisplayName("종료일이 어제인 공연을 새로 찜하면 409 WISH_TARGET_ENDED 이고 줄이 생기지 않는다")
     @Test
     fun endedEventCannotBeWished() {
         // given
@@ -103,7 +103,7 @@ class WishTargetApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, eventRows(user.id, contentId))
     }
 
-    @DisplayName("E4 이미 켠 공연 찜은 공연이 끝났어도 끌 수 있다")
+    @DisplayName("이미 켠 공연 찜은 공연이 끝났어도 끌 수 있다")
     @Test
     fun endedEventCanBeUnwished() {
         // given
@@ -119,7 +119,7 @@ class WishTargetApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, eventRows(user.id, contentId))
     }
 
-    @DisplayName("E3 종료일 당일 공연은 찜할 수 있다")
+    @DisplayName("종료일 당일 공연은 찜할 수 있다")
     @Test
     fun eventOnEndDateCanBeWished() {
         // given
@@ -134,7 +134,7 @@ class WishTargetApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, eventRows(user.id, contentId))
     }
 
-    @DisplayName("R6 공연 제목이 공백뿐이면 400 WISH_TITLE_INVALID 이고 줄이 생기지 않는다")
+    @DisplayName("공연 제목이 공백뿐이면 400 WISH_TITLE_INVALID 이고 줄이 생기지 않는다")
     @Test
     fun blankEventTitleRejected() {
         // given
@@ -149,7 +149,7 @@ class WishTargetApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, eventRows(user.id, contentId))
     }
 
-    @DisplayName("R6 공연 제목이 201 코드 포인트면 400 WISH_TITLE_INVALID 다")
+    @DisplayName("공연 제목이 201 코드 포인트면 400 WISH_TITLE_INVALID 다")
     @Test
     fun tooLongEventTitleRejected() {
         // given
@@ -164,7 +164,7 @@ class WishTargetApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, eventRows(user.id, contentId))
     }
 
-    @DisplayName("W1 비로그인 공연·응모 행사 찜과 상태 조회는 401 이다")
+    @DisplayName("비로그인 공연·응모 행사 찜과 상태 조회는 401 이다")
     @Test
     fun anonymousRequestsUnauthorized() {
         // given
@@ -183,7 +183,7 @@ class WishTargetApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, count("select count(*) from lucky_draw_wishes where lucky_draw_id = ?", draw.id))
     }
 
-    @DisplayName("L3 응모 마감이 지난 행사는 409 WISH_TARGET_ENDED 이고 켠 찜은 끌 수 있다")
+    @DisplayName("응모 마감이 지난 행사는 409 WISH_TARGET_ENDED 이고 켠 찜은 끌 수 있다")
     @Test
     fun endedLuckyDrawRules() {
         // given
@@ -203,7 +203,7 @@ class WishTargetApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, luckyRows(user.id, wished.id))
     }
 
-    @DisplayName("R22 없는 응모 행사를 찜하면 404 다")
+    @DisplayName("없는 응모 행사를 찜하면 404 다")
     @Test
     fun missingLuckyDrawNotFound() {
         // given
@@ -216,7 +216,7 @@ class WishTargetApiPostgresTest : PostgresIntegrationTest() {
         result.andExpect(status().isNotFound)
     }
 
-    @DisplayName("R16 응모 행사를 지우면 그 찜도 함께 지워진다")
+    @DisplayName("응모 행사를 지우면 그 찜도 함께 지워진다")
     @Test
     fun deletingLuckyDrawRemovesWish() {
         // given
@@ -231,7 +231,7 @@ class WishTargetApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, luckyRows(user.id, draw.id))
     }
 
-    @DisplayName("결정 3 여러 카드 상태는 찜한 것과 끝난 것을 종류별로 한 번에 준다")
+    @DisplayName("여러 카드 상태는 찜한 것과 끝난 것을 종류별로 한 번에 준다")
     @Test
     fun statusesReturnWishedAndEnded() {
         // given
@@ -265,7 +265,7 @@ class WishTargetApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.wishedProductIds.length()").value(0))
     }
 
-    @DisplayName("결정 3 한 종류를 51개 물으면 400 WISH_STATUS_TOO_MANY 이고 50개는 된다")
+    @DisplayName("한 종류를 51개 물으면 400 WISH_STATUS_TOO_MANY 이고 50개는 된다")
     @Test
     fun statusesLimitFiftyPerKind() {
         // given
@@ -282,7 +282,7 @@ class WishTargetApiPostgresTest : PostgresIntegrationTest() {
         tooMany.andExpect(status().isBadRequest).andExpect(jsonPath("$.errorCode").value("WISH_STATUS_TOO_MANY"))
     }
 
-    @DisplayName("W5 같은 공연 찜이 겹치면 WISH_CONFLICT 이고 찜은 한 줄이다")
+    @DisplayName("같은 공연 찜이 겹치면 WISH_CONFLICT 이고 찜은 한 줄이다")
     @Test
     fun concurrentEventWishConflicts() {
         // given
@@ -322,7 +322,7 @@ class WishTargetApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, eventRows(user.id, contentId))
     }
 
-    @DisplayName("W5 같은 응모 행사 찜이 겹치면 WISH_CONFLICT 이고 찜은 한 줄이다")
+    @DisplayName("같은 응모 행사 찜이 겹치면 WISH_CONFLICT 이고 찜은 한 줄이다")
     @Test
     fun concurrentLuckyDrawWishConflicts() {
         // given

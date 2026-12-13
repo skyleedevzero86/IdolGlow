@@ -53,7 +53,7 @@ class WishCategoryApiPostgresTest : PostgresIntegrationTest() {
         token = UUID.randomUUID().toString().take(8)
     }
 
-    @DisplayName("K-11 로그인 안 한 분류 추가는 401, USER 는 403 이고 분류가 생기지 않는다")
+    @DisplayName("로그인 안 한 분류 추가는 401, USER 는 403 이고 분류가 생기지 않는다")
     @Test
     fun restWriteRejectedForAnonymousAndUser() {
         // given
@@ -71,7 +71,7 @@ class WishCategoryApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, countByName(name))
     }
 
-    @DisplayName("K-11 OPERATOR·ADMIN 은 추가하고 숨기며 K-10 공개 조회는 로그인 없이 숨긴 분류를 빼고 준다")
+    @DisplayName("OPERATOR·ADMIN 은 추가하고 숨기며 공개 조회는 로그인 없이 숨긴 분류를 빼고 준다")
     @Test
     fun operatorAndAdminManageCategories() {
         // given
@@ -92,7 +92,7 @@ class WishCategoryApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(false, visible(hiddenId))
     }
 
-    @DisplayName("K-13 같은 묶음 이름 겹침은 공백·대소문자가 달라도 409 이고 다른 묶음은 받는다")
+    @DisplayName("같은 묶음 이름 겹침은 공백·대소문자가 달라도 409 이고 다른 묶음은 받는다")
     @Test
     fun duplicateNameConflict() {
         // given
@@ -112,7 +112,7 @@ class WishCategoryApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(2, countByName("Color Lab$token"))
     }
 
-    @DisplayName("K-13 없는 분류 수정은 404 WISH_CATEGORY_NOT_FOUND, 규칙 위반은 400 이다")
+    @DisplayName("없는 분류 수정은 404 WISH_CATEGORY_NOT_FOUND, 규칙 위반은 400 이다")
     @Test
     fun notFoundAndBadRequest() {
         // given
@@ -131,7 +131,7 @@ class WishCategoryApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, countByName("태그없음$token"))
     }
 
-    @DisplayName("K-14 상품 목록은 숨긴 분류 ID 에 404 WISH_CATEGORY_NOT_FOUND 를 준다")
+    @DisplayName("상품 목록은 숨긴 분류 ID 에 404 WISH_CATEGORY_NOT_FOUND 를 준다")
     @Test
     fun productsWithHiddenCategory() {
         // given
@@ -148,7 +148,7 @@ class WishCategoryApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.errorCode").value("WISH_CATEGORY_NOT_FOUND"))
     }
 
-    @DisplayName("K-12 GraphQL 분류 변경은 로그인 안 함·USER 면 오류이고 분류가 생기지 않으며 ADMIN 은 만든다")
+    @DisplayName("GraphQL 분류 변경은 로그인 안 함·USER 면 오류이고 분류가 생기지 않으며 ADMIN 은 만든다")
     @Test
     fun graphQlMutationAuthorization() {
         // given
@@ -175,7 +175,7 @@ class WishCategoryApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, countByName(allowed))
     }
 
-    @DisplayName("K-12 GraphQL 숨기기는 USER 면 오류이고 공개 여부가 바뀌지 않는다")
+    @DisplayName("GraphQL 숨기기는 USER 면 오류이고 공개 여부가 바뀌지 않는다")
     @Test
     fun graphQlVisibilityAuthorization() {
         // given

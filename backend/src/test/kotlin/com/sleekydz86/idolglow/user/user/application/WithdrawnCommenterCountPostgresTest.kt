@@ -40,7 +40,7 @@ class WithdrawnCommenterCountPostgresTest : PostgresIntegrationTest() {
 
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
 
-    @DisplayName("N1 탈퇴하면 그 회원이 댓글을 단 글의 댓글 수에서 그 회원의 댓글만 빠지고 다른 글의 댓글 수는 그대로다")
+    @DisplayName("탈퇴하면 그 회원이 댓글을 단 글의 댓글 수에서 그 회원의 댓글만 빠지고 다른 글의 댓글 수는 그대로다")
     @Test
     fun withdrawalRemovesOwnCommentsFromCount() {
         // given
@@ -66,7 +66,7 @@ class WithdrawnCommenterCountPostgresTest : PostgresIntegrationTest() {
         assertEquals(UNRELATED_COUNT, stored(untouched))
     }
 
-    @DisplayName("N2 탈퇴 회원을 사용으로 되돌리고 다시 세면 댓글 수가 돌아온다")
+    @DisplayName("탈퇴 회원을 사용으로 되돌리고 다시 세면 댓글 수가 돌아온다")
     @Test
     fun restoreBringsCommentsBack() {
         // given
@@ -88,7 +88,7 @@ class WithdrawnCommenterCountPostgresTest : PostgresIntegrationTest() {
         assertEquals(2, stored(post))
     }
 
-    @DisplayName("N3 탈퇴 회원의 댓글을 관리자가 지워도 댓글 수는 그대로이고 남은 회원의 댓글을 지우면 1 줄어든다")
+    @DisplayName("탈퇴 회원의 댓글을 관리자가 지워도 댓글 수는 그대로이고 남은 회원의 댓글을 지우면 1 줄어든다")
     @Test
     fun deletingWithdrawnMembersCommentKeepsCount() {
         // given

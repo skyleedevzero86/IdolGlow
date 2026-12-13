@@ -64,7 +64,7 @@ class UserWithdrawReservationPostgresTest : PostgresIntegrationTest() {
         return user.id
     }
 
-    @DisplayName("G1 결제 대기와 확정 예약만 앞으로 이용할 예약으로 센다")
+    @DisplayName("결제 대기와 확정 예약만 앞으로 이용할 예약으로 센다")
     @ParameterizedTest(name = "{0} → {1}")
     @CsvSource("PENDING,true", "BOOKED,true", "COMPLETED,false", "CANCELED,false", "PREBOOK,false")
     fun onlyPendingAndBookedCount(
@@ -81,7 +81,7 @@ class UserWithdrawReservationPostgresTest : PostgresIntegrationTest() {
         assertEquals(expected, exists)
     }
 
-    @DisplayName("G1 이용일이 기준일과 같으면 세고 기준일보다 앞이면 세지 않는다")
+    @DisplayName("이용일이 기준일과 같으면 세고 기준일보다 앞이면 세지 않는다")
     @Test
     fun visitDateBoundaryIsInclusive() {
         // given
@@ -97,7 +97,7 @@ class UserWithdrawReservationPostgresTest : PostgresIntegrationTest() {
         assertFalse(dayAfter)
     }
 
-    @DisplayName("G1 다른 회원의 예약은 세지 않는다")
+    @DisplayName("다른 회원의 예약은 세지 않는다")
     @Test
     fun otherUsersReservationDoesNotCount() {
         // given
@@ -111,7 +111,7 @@ class UserWithdrawReservationPostgresTest : PostgresIntegrationTest() {
         assertFalse(exists)
     }
 
-    @DisplayName("W7 확정 예약이 남은 회원의 탈퇴는 409 WITHDRAW_BLOCKED_BY_RESERVATION 이고 상태는 그대로다")
+    @DisplayName("확정 예약이 남은 회원의 탈퇴는 409 WITHDRAW_BLOCKED_BY_RESERVATION 이고 상태는 그대로다")
     @Test
     fun withdrawIsBlockedByUpcomingReservation() {
         // given

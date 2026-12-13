@@ -59,7 +59,7 @@ class EventMetaConsumerPostgresTest : PostgresIntegrationTest() {
         jdbcTemplate.update("delete from event_source_ref where source_id like 'ALERT-%'")
     }
 
-    @DisplayName("T2 같은 이벤트를 두 번 받아도 한 번만 반영한다")
+    @DisplayName("같은 이벤트를 두 번 받아도 한 번만 반영한다")
     @Test
     fun appliesSameEventOnce() {
         // given
@@ -76,7 +76,7 @@ class EventMetaConsumerPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, consumedCount(EventMetaProjectionService.CONSUMER))
     }
 
-    @DisplayName("T3 v2가 먼저, v1이 나중에 오면 v2를 유지하고 버린 건수를 센다")
+    @DisplayName("v2가 먼저, v1이 나중에 오면 v2를 유지하고 버린 건수를 센다")
     @Test
     fun dropsOlderVersion() {
         // given

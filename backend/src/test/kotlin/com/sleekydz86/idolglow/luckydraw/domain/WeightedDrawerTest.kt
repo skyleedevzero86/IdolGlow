@@ -10,7 +10,7 @@ class WeightedDrawerTest {
     private val candidates =
         listOf(DrawCandidate(30L, 12L), DrawCandidate(10L, 1L), DrawCandidate(20L, 3L), DrawCandidate(40L, 1L))
 
-    @DisplayName("D22 같은 씨앗과 같은 후보면 후보 순서가 달라도 같은 당첨자 순서가 나온다")
+    @DisplayName("같은 씨앗과 같은 후보면 후보 순서가 달라도 같은 당첨자 순서가 나온다")
     @Test
     fun reproducibleWithSeed() {
         // when
@@ -21,7 +21,7 @@ class WeightedDrawerTest {
         assertEquals(first, second)
     }
 
-    @DisplayName("D20 한 회원은 한 번만 당첨되고 당첨자 수만큼 뽑는다")
+    @DisplayName("한 회원은 한 번만 당첨되고 당첨자 수만큼 뽑는다")
     @Test
     fun withoutReplacement() {
         // when
@@ -32,7 +32,7 @@ class WeightedDrawerTest {
         assertEquals(3, winners.toSet().size)
     }
 
-    @DisplayName("D21 후보가 당첨자 수보다 적으면 전원, 후보가 없으면 빈 목록")
+    @DisplayName("후보가 당첨자 수보다 적으면 전원, 후보가 없으면 빈 목록")
     @Test
     fun fewerCandidates() {
         // when
@@ -44,7 +44,7 @@ class WeightedDrawerTest {
         assertEquals(emptyList<Long>(), none)
     }
 
-    @DisplayName("D21 응모권 0인 후보는 뽑지 않는다")
+    @DisplayName("응모권 0인 후보는 뽑지 않는다")
     @Test
     fun skipsZeroTickets() {
         // when

@@ -1,3 +1,5 @@
+import type { MessageKey } from "../../ui/i18n/messages";
+import { translateNow } from "../../ui/i18n/I18nProvider";
 import { type OffsetPage, apiRequest } from "./apiClient";
 
 export type ContentTargetType =
@@ -14,23 +16,25 @@ export type ContentTargetType =
   | "GLOW_MAP"
   | "OTHER";
 
-export const CONTENT_TARGET_TYPE_LABELS: Record<ContentTargetType, string> = {
-  ARTICLE: "아티클",
-  PRODUCT: "상품",
-  GLOW: "GLOW",
-  GLOW_COMMUNITY_POST: "지역사회",
-  EVENT_INFO: "행사정보",
-  ARCHIVE: "아카이브",
-  SUBWAY: "지하철",
-  AIRPORT_CROWD: "공항인파",
-  EXCHANGE_RATE: "환율",
-  GLOW_WEATHER: "날씨",
-  GLOW_MAP: "지도",
-  OTHER: "기타",
+export const CONTENT_TARGET_TYPE_LABEL_KEYS: Record<ContentTargetType, MessageKey> = {
+  ARTICLE: "comment.target.article",
+  PRODUCT: "comment.target.product",
+  GLOW: "comment.target.glow",
+  GLOW_COMMUNITY_POST: "comment.target.community",
+  EVENT_INFO: "comment.target.eventInfo",
+  ARCHIVE: "comment.target.archive",
+  SUBWAY: "comment.target.subway",
+  AIRPORT_CROWD: "comment.target.airportCrowd",
+  EXCHANGE_RATE: "comment.target.exchangeRate",
+  GLOW_WEATHER: "comment.target.weather",
+  GLOW_MAP: "comment.target.map",
+  OTHER: "comment.target.other",
 };
 
-export const contentTargetTypeLabel = (value: string): string =>
-  CONTENT_TARGET_TYPE_LABELS[value as ContentTargetType] ?? value;
+export const contentTargetTypeLabel = (value: string): string => {
+  const key = CONTENT_TARGET_TYPE_LABEL_KEYS[value as ContentTargetType];
+  return key ? translateNow(key) : value;
+};
 
 export const COMMENT_MAX_DEPTH = 5;
 

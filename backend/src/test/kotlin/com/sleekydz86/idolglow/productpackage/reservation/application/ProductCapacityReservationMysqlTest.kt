@@ -26,7 +26,7 @@ class ProductCapacityReservationMysqlTest : MysqlIntegrationTest() {
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
 
     @Test
-    @DisplayName("C8 허용 10 칸에 40명이 동시에 1명씩 요청해도 MySQL 에서 정확히 10명만 잡힌다")
+    @DisplayName("허용 10 칸에 40명이 동시에 1명씩 요청해도 MySQL 에서 정확히 10명만 잡힌다")
     fun concurrentRequestsNeverExceedCapacity() {
         // given
         val slot = capacitySlot(capacity = CAPACITY, perMemberLimit = 1)

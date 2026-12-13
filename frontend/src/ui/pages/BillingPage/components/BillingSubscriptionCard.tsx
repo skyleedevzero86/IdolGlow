@@ -1,6 +1,7 @@
 import type { TossBillingSubscription } from '../../../../shared/data/tossBilling/types/TossBillingSubscription';
 import { formatIdolGlowDateTime } from '../../../../shared/format/idolGlowDateTime';
 import styles from '../BillingPage.module.css';
+import { useI18n } from '../../../i18n/I18nProvider';
 
 type BillingSubscriptionCardProps = {
   readonly subscription: TossBillingSubscription | null;
@@ -21,56 +22,57 @@ export function BillingSubscriptionCard({
   onWithdrawCancel,
   onChargeNow,
 }: BillingSubscriptionCardProps) {
+  const { t, formatCurrency } = useI18n();
   const active = subscription?.status === 'ACTIVE';
   const cancelScheduled = subscription?.status === 'CANCEL_SCHEDULED';
   const paused = subscription?.status === 'PAUSED';
 
   return (
     <section className={styles.card}>
-      <h2 className={styles.cardTitle}>Glow Pass (월간 구독)</h2>
+      <h2 className={styles.cardTitle}>{t("billing.passMonthly")}</h2>
       {subscription ? (
         <p className={styles.meta}>
-          {subscription.orderName} · {subscription.amount.toLocaleString('ko-KR')}원 · {subscription.status}
+          {subscription.orderName} · {formatCurrency(subscription.amount)} · {subscription.status}
           <br />
-          다음 결제일: {formatIdolGlowDateTime(subscription.nextBillingAt)}
+          {t('billing.nextBilling', { date: formatIdolGlowDateTime(subscription.nextBillingAt) })}
           <br />
-          최근 결제: {formatIdolGlowDateTime(subscription.lastChargedAt)}
+          {t('billing.lastCharged', { date: formatIdolGlowDateTime(subscription.lastChargedAt) })}
           {subscription.failCount > 0 ? (
             <>
               <br />
-              실패 {subscription.failCount}회 · 재시도: {formatIdolGlowDateTime(subscription.retryAt)}
+              {t('billing.failRetry', { count: subscription.failCount, date: formatIdolGlowDateTime(subscription.retryAt) })}
             </>
           ) : null}
           {cancelScheduled ? (
             <>
               <br />
-              해지 예약 · 이용 종료: {formatIdolGlowDateTime(subscription.endsAt)}
+              {t('billing.endsAt', { date: formatIdolGlowDateTime(subscription.endsAt) })}
             </>
           ) : null}
           {paused ? (
             <>
               <br />
-              결제가 멈춰 혜택이 중지되었습니다. 카드를 다시 등록하면 재개됩니다.
+              {t("billing.paused")}
             </>
           ) : null}
         </p>
       ) : (
-        <p className={styles.meta}>구독이 없습니다. 카드 등록 후 Glow Pass를 시작할 수 있습니다.</p>
+        <p className={styles.meta}>{t("billing.noSubscription")}</p>
       )}
       <div className={styles.rowActions}>
         <button type="button" className={styles.primaryButton} onClick={onStart} disabled={busy || !hasMethod}>
-          {active || cancelScheduled ? '구독 갱신/즉시결제 포함 시작' : 'Glow Pass 시작'}
+          {active || cancelScheduled ? t("billing.startWithRenew") : t("billing.startPass")}
         </button>
         <button type="button" className={styles.secondaryButton} onClick={onChargeNow} disabled={busy || !hasMethod}>
-          지금 테스트 결제
+          {t("billing.testCharge")}
         </button>
         {cancelScheduled ? (
           <button type="button" className={styles.secondaryButton} onClick={onWithdrawCancel} disabled={busy}>
-            해지 철회
+            {t("billing.withdraw")}
           </button>
         ) : (
           <button type="button" className={styles.dangerButton} onClick={onCancel} disabled={busy || (!active && !paused)}>
-            해지 예약
+            {t("billing.scheduleCancel")}
           </button>
         )}
       </div>

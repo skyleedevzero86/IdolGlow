@@ -1,3 +1,5 @@
+import type { MessageKey } from '../../ui/i18n/messages';
+import { translateNow } from '../../ui/i18n/I18nProvider';
 import { getApiBaseUrl } from '../../auth/authConfig';
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
 
@@ -7,21 +9,31 @@ export type GlowWeatherRegionSummary = {
   readonly areaLabel: string;
 };
 
+const weatherRegion = (id: string, nameKey: MessageKey, areaKey: MessageKey): GlowWeatherRegionSummary => ({
+  id,
+  get name() {
+    return translateNow(nameKey);
+  },
+  get areaLabel() {
+    return translateNow(areaKey);
+  },
+});
+
 export const GLOW_WEATHER_REGION_OPTIONS: readonly GlowWeatherRegionSummary[] = [
-  { id: 'seoul', name: '서울', areaLabel: '서울·경기' },
-  { id: 'incheon', name: '인천', areaLabel: '서울·경기' },
-  { id: 'suwon', name: '수원', areaLabel: '서울·경기' },
-  { id: 'chuncheon', name: '춘천', areaLabel: '강원영서' },
-  { id: 'gangneung', name: '강릉', areaLabel: '강원영동' },
-  { id: 'daejeon', name: '대전', areaLabel: '대전·세종·충남' },
-  { id: 'cheongju', name: '청주', areaLabel: '충청북도' },
-  { id: 'jeonju', name: '전주', areaLabel: '전북자치도' },
-  { id: 'gwangju', name: '광주', areaLabel: '광주·전남' },
-  { id: 'daegu', name: '대구', areaLabel: '대구·경북' },
-  { id: 'busan', name: '부산', areaLabel: '부산·울산·경남' },
-  { id: 'ulsan', name: '울산', areaLabel: '부산·울산·경남' },
-  { id: 'jeju', name: '제주', areaLabel: '제주도' },
-  { id: 'seogwipo', name: '서귀포', areaLabel: '제주도' },
+  weatherRegion('seoul', 'weather.region.seoul', 'weather.area.capital'),
+  weatherRegion('incheon', 'weather.region.incheon', 'weather.area.capital'),
+  weatherRegion('suwon', 'weather.region.suwon', 'weather.area.capital'),
+  weatherRegion('chuncheon', 'weather.region.chuncheon', 'weather.area.gangwonWest'),
+  weatherRegion('gangneung', 'weather.region.gangneung', 'weather.area.gangwonEast'),
+  weatherRegion('daejeon', 'weather.region.daejeon', 'weather.area.chungnam'),
+  weatherRegion('cheongju', 'weather.region.cheongju', 'weather.area.chungbuk'),
+  weatherRegion('jeonju', 'weather.region.jeonju', 'weather.area.jeonbuk'),
+  weatherRegion('gwangju', 'weather.region.gwangju', 'weather.area.jeonnam'),
+  weatherRegion('daegu', 'weather.region.daegu', 'weather.area.gyeongbuk'),
+  weatherRegion('busan', 'weather.region.busan', 'weather.area.gyeongnam'),
+  weatherRegion('ulsan', 'weather.region.ulsan', 'weather.area.gyeongnam'),
+  weatherRegion('jeju', 'weather.region.jeju', 'weather.area.jeju'),
+  weatherRegion('seogwipo', 'weather.region.seogwipo', 'weather.area.jeju'),
 ];
 
 export type GlowWeatherSelectedRegion = {
@@ -129,9 +141,9 @@ export async function fetchGlowWeatherDashboard(
 
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
-      throw new Error('Glow 날씨는 로그인 후 이용할 수 있어요.');
+      throw new Error(translateNow('weather.err.loginRequired'));
     }
-    throw new Error(`Glow 날씨 정보를 불러오지 못했어요. (${response.status})`);
+    throw new Error(translateNow('weather.err.loadFailed', { status: response.status }));
   }
 
   return (await response.json()) as GlowWeatherDashboardResponse;

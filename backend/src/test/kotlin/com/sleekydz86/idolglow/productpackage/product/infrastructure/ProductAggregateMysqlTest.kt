@@ -136,7 +136,7 @@ class ProductAggregateMysqlTest : MysqlIntegrationTest() {
         assertEquals(0L, wishCount(product.id))
     }
 
-    @DisplayName("V7 MySQL에서도 탈퇴 회원의 리뷰를 뺀 리뷰 수와 별점 합계로 다시 세고 되돌리면 원래 값이 된다")
+    @DisplayName("MySQL에서도 탈퇴 회원의 리뷰를 뺀 리뷰 수와 별점 합계로 다시 세고 되돌리면 원래 값이 된다")
     @Test
     fun recountExcludesWithdrawnAuthorOnMysql() {
         // given

@@ -62,7 +62,7 @@ class LuckyDrawEntryApiPostgresTest : PostgresIntegrationTest() {
         fixture.restore()
     }
 
-    @DisplayName("R10·R11 첫 응모는 201, 같은 날 두 번째는 409 LUCKY_DRAW_ALREADY_ENTERED 이고 행은 1개다")
+    @DisplayName("첫 응모는 201, 같은 날 두 번째는 409 LUCKY_DRAW_ALREADY_ENTERED 이고 행은 1개다")
     @Test
     fun oncePerDay() {
         // given
@@ -86,7 +86,7 @@ class LuckyDrawEntryApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, entryRows(draw.id))
     }
 
-    @DisplayName("D11 서울 23:59:59 에 응모하고 다음 날 00:00:00 에 다시 응모하면 둘 다 받는다")
+    @DisplayName("서울 23:59:59 에 응모하고 다음 날 00:00:00 에 다시 응모하면 둘 다 받는다")
     @Test
     fun nextSeoulDayAllowed() {
         // given
@@ -104,7 +104,7 @@ class LuckyDrawEntryApiPostgresTest : PostgresIntegrationTest() {
         second.andExpect(status().isCreated).andExpect(jsonPath("$.entryCount").value(2))
     }
 
-    @DisplayName("R12 시작 정각은 받고, 시작 1초 전과 종료 정각은 409 LUCKY_DRAW_NOT_OPEN")
+    @DisplayName("시작 정각은 받고, 시작 1초 전과 종료 정각은 409 LUCKY_DRAW_NOT_OPEN")
     @Test
     fun periodBoundary() {
         // given
@@ -125,7 +125,7 @@ class LuckyDrawEntryApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, entryRows(draw.id))
     }
 
-    @DisplayName("R13 비로그인 응모는 401 이고, 없는 추첨은 404 LUCKY_DRAW_NOT_FOUND")
+    @DisplayName("비로그인 응모는 401 이고, 없는 추첨은 404 LUCKY_DRAW_NOT_FOUND")
     @Test
     fun unauthenticatedAndMissing() {
         // given
@@ -142,7 +142,7 @@ class LuckyDrawEntryApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, entryRows(draw.id))
     }
 
-    @DisplayName("R14 같은 회원이 같은 날 10번 동시에 응모해도 행은 1개, 나머지 9번은 LUCKY_DRAW_ALREADY_ENTERED")
+    @DisplayName("같은 회원이 같은 날 10번 동시에 응모해도 행은 1개, 나머지 9번은 LUCKY_DRAW_ALREADY_ENTERED")
     @Test
     fun concurrentEntries() {
         // given
@@ -177,7 +177,7 @@ class LuckyDrawEntryApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(9, rejected.get())
     }
 
-    @DisplayName("D12·D17 응모 2회 + 기간 안 이벤트 결제 1건 = 응모권 12, 환불·기간 밖·이벤트 아님·다른 회원 결제는 빼고 센다")
+    @DisplayName("응모 2회 + 기간 안 이벤트 결제 1건 = 응모권 12, 환불·기간 밖·이벤트 아님·다른 회원 결제는 빼고 센다")
     @Test
     fun ticketsCountOnlyQualifyingPurchases() {
         // given
@@ -206,7 +206,7 @@ class LuckyDrawEntryApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.enteredToday").value(true))
     }
 
-    @DisplayName("D13 응모하지 않고 구매만 한 회원의 응모권은 0 이다")
+    @DisplayName("응모하지 않고 구매만 한 회원의 응모권은 0 이다")
     @Test
     fun purchaseWithoutEntryHasNoTickets() {
         // given
@@ -226,7 +226,7 @@ class LuckyDrawEntryApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.tickets").value(0))
     }
 
-    @DisplayName("D17 결제한 날 이벤트가 진행 중인 결제만 세고, 기간은 시작 정각 포함·종료 정각 제외다")
+    @DisplayName("결제한 날 이벤트가 진행 중인 결제만 세고, 기간은 시작 정각 포함·종료 정각 제외다")
     @Test
     fun purchasesCountOnlyActiveEventDayAndHalfOpenWindow() {
         // given

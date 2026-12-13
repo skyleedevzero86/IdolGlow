@@ -17,7 +17,7 @@ class ProductPrecautionsPersistenceMysqlTest : MysqlIntegrationTest() {
 
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
 
-    @DisplayName("P-3·P-4 코드 포인트 2000자 주의사항을 MySQL 에 저장하고 다시 읽으면 같다")
+    @DisplayName("코드 포인트 2000자 주의사항을 MySQL 에 저장하고 다시 읽으면 같다")
     @ParameterizedTest
     @ValueSource(strings = ["가", "😀", "カ", "色"])
     fun storesMaxLengthAsIs(unit: String) {

@@ -51,7 +51,7 @@ class ArchiveCourseDetailMysqlTest : MysqlIntegrationTest() {
         fixture.cleanup()
     }
 
-    @DisplayName("K3 K4 K5 K6 한계 값을 자르지 않고 저장한 그대로 읽는다")
+    @DisplayName("한계 값을 자르지 않고 저장한 그대로 읽는다")
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = ["가", "😀", "あ", "中", "İ"])
     fun storesCourseAtLimits(unit: String) {
@@ -66,7 +66,7 @@ class ArchiveCourseDetailMysqlTest : MysqlIntegrationTest() {
         assertEquals(draft, loaded?.toDraft())
     }
 
-    @DisplayName("K2 같은 글에 강좌 상세를 하나 더 넣으면 DB 가 막는다")
+    @DisplayName("같은 글에 강좌 상세를 하나 더 넣으면 DB 가 막는다")
     @Test
     fun rejectsSecondRowForSameArticle() {
         // given
@@ -80,7 +80,7 @@ class ArchiveCourseDetailMysqlTest : MysqlIntegrationTest() {
         assertEquals(1, rowCount())
     }
 
-    @DisplayName("K3 범위를 벗어난 수강료는 DB 가 막는다")
+    @DisplayName("범위를 벗어난 수강료는 DB 가 막는다")
     @ParameterizedTest(name = "fee={0}")
     @ValueSource(longs = [-1L, 2_000_000_001L])
     fun rejectsFeeOutOfRange(fee: Long) {
@@ -97,7 +97,7 @@ class ArchiveCourseDetailMysqlTest : MysqlIntegrationTest() {
         assertEquals(60_000L, archiveCourseDetailRepository.findByArticleId(article.id)?.fee)
     }
 
-    @DisplayName("K7 글을 지우면 강좌 상세도 지워지고 글 번호로 지우면 그 글의 것만 지워진다")
+    @DisplayName("글을 지우면 강좌 상세도 지워지고 글 번호로 지우면 그 글의 것만 지워진다")
     @Test
     fun removesCourseWithArticle() {
         // given

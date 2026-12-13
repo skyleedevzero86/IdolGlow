@@ -66,7 +66,7 @@ class WishToggleApiPostgresTest : PostgresIntegrationTest() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
-    @DisplayName("W2 남은 칸이 없는 상품을 새로 찜하면 409 WISH_PRODUCT_ENDED 이고 찜과 찜 수가 그대로다")
+    @DisplayName("남은 칸이 없는 상품을 새로 찜하면 409 WISH_PRODUCT_ENDED 이고 찜과 찜 수가 그대로다")
     @Test
     fun endedProductCannotBeWished() {
         // given
@@ -82,7 +82,7 @@ class WishToggleApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0L, wishCount(product.id))
     }
 
-    @DisplayName("W2 이미 찜한 상품은 끝났어도 찜을 풀 수 있다")
+    @DisplayName("이미 찜한 상품은 끝났어도 찜을 풀 수 있다")
     @Test
     fun endedProductCanBeUnwished() {
         // given
@@ -100,7 +100,7 @@ class WishToggleApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0L, wishCount(product.id))
     }
 
-    @DisplayName("W5 같은 찜 고유 제약이 아닌 데이터 제약 위반은 WISH_CONFLICT 로 바꾸지 않고 찜은 그대로다")
+    @DisplayName("같은 찜 고유 제약이 아닌 데이터 제약 위반은 WISH_CONFLICT 로 바꾸지 않고 찜은 그대로다")
     @Test
     fun otherIntegrityViolationNotConflict() {
         // given
@@ -116,7 +116,7 @@ class WishToggleApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, wishRows(user.id, product.id))
     }
 
-    @DisplayName("W3 시작 시각이 지난 시간 칸을 새로 찜하면 409 WISH_SLOT_ENDED 다")
+    @DisplayName("시작 시각이 지난 시간 칸을 새로 찜하면 409 WISH_SLOT_ENDED 다")
     @Test
     fun pastSlotCannotBeWished() {
         // given
@@ -131,7 +131,7 @@ class WishToggleApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, slotWishRows(user.id, slotId))
     }
 
-    @DisplayName("W3·R6 칸이 남았어도 이벤트가 끝난 상품의 시간 칸은 새로 찜할 수 없다")
+    @DisplayName("칸이 남았어도 이벤트가 끝난 상품의 시간 칸은 새로 찜할 수 없다")
     @Test
     fun slotOfEventEndedProductCannotBeWished() {
         // given
@@ -153,7 +153,7 @@ class WishToggleApiPostgresTest : PostgresIntegrationTest() {
         result.andExpect(status().isConflict).andExpect(jsonPath("$.errorCode").value("WISH_SLOT_ENDED"))
     }
 
-    @DisplayName("W3 남은 시간 칸은 찜했다가 다시 누르면 풀리고 상품 찜 수는 바뀌지 않는다")
+    @DisplayName("남은 시간 칸은 찜했다가 다시 누르면 풀리고 상품 찜 수는 바뀌지 않는다")
     @Test
     fun openSlotToggles() {
         // given
@@ -172,7 +172,7 @@ class WishToggleApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0L, wishCount(product.id))
     }
 
-    @DisplayName("W1 비로그인이 시간 칸 찜을 누르면 401 이고 찜이 생기지 않는다")
+    @DisplayName("비로그인이 시간 칸 찜을 누르면 401 이고 찜이 생기지 않는다")
     @Test
     fun anonymousSlotToggleRejected() {
         // given
@@ -186,7 +186,7 @@ class WishToggleApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, slotWishRowsBySlot(slotId))
     }
 
-    @DisplayName("R21 없는 시간 칸을 찜하면 404 NOT_FOUND 다")
+    @DisplayName("없는 시간 칸을 찜하면 404 NOT_FOUND 다")
     @Test
     fun missingSlotNotFound() {
         // when
@@ -196,7 +196,7 @@ class WishToggleApiPostgresTest : PostgresIntegrationTest() {
         result.andExpect(status().isNotFound).andExpect(jsonPath("$.errorCode").value("NOT_FOUND"))
     }
 
-    @DisplayName("W5 다른 거래가 같은 찜을 넣는 중에 켜기가 겹치면 409 WISH_CONFLICT 이고 찜은 한 줄, 찜 수는 바뀌지 않는다")
+    @DisplayName("다른 거래가 같은 찜을 넣는 중에 켜기가 겹치면 409 WISH_CONFLICT 이고 찜은 한 줄, 찜 수는 바뀌지 않는다")
     @Test
     fun concurrentWishBecomesConflict() {
         // given
@@ -236,7 +236,7 @@ class WishToggleApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0L, wishCount(product.id))
     }
 
-    @DisplayName("W3 상품은 판매 중이어도 예약된 시간 칸은 새로 찜할 수 없다")
+    @DisplayName("상품은 판매 중이어도 예약된 시간 칸은 새로 찜할 수 없다")
     @Test
     fun bookedSlotOfOpenProductRejected() {
         // given
@@ -252,7 +252,7 @@ class WishToggleApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, slotWishRows(user.id, slotId))
     }
 
-    @DisplayName("R23 시간 칸이 아예 없는 상품은 새로 찜할 수 없다")
+    @DisplayName("시간 칸이 아예 없는 상품은 새로 찜할 수 없다")
     @Test
     fun productWithoutSlotsRejected() {
         // given
@@ -270,7 +270,7 @@ class WishToggleApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, wishRows(user.id, product.id))
     }
 
-    @DisplayName("W5 다른 거래가 같은 시간 칸 찜을 넣는 중에 켜기가 겹치면 409 WISH_CONFLICT 이고 한 줄만 남는다")
+    @DisplayName("다른 거래가 같은 시간 칸 찜을 넣는 중에 켜기가 겹치면 409 WISH_CONFLICT 이고 한 줄만 남는다")
     @Test
     fun concurrentSlotWishBecomesConflict() {
         // given
@@ -291,7 +291,7 @@ class WishToggleApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, slotWishRows(user.id, slotId))
     }
 
-    @DisplayName("W5 다른 거래가 같은 상품 찜을 지우는 중에 끄기가 겹치면 409 WISH_CONFLICT 이고 찜 수는 두 번 줄지 않는다")
+    @DisplayName("다른 거래가 같은 상품 찜을 지우는 중에 끄기가 겹치면 409 WISH_CONFLICT 이고 찜 수는 두 번 줄지 않는다")
     @Test
     fun concurrentProductUnwishBecomesConflict() {
         // given
@@ -312,7 +312,7 @@ class WishToggleApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1L, wishCount(product.id))
     }
 
-    @DisplayName("W5 다른 거래가 같은 시간 칸 찜을 지우는 중에 끄기가 겹치면 409 WISH_CONFLICT 다")
+    @DisplayName("다른 거래가 같은 시간 칸 찜을 지우는 중에 끄기가 겹치면 409 WISH_CONFLICT 다")
     @Test
     fun concurrentSlotUnwishBecomesConflict() {
         // given

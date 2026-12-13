@@ -64,7 +64,7 @@ class WithdrawnAuthorMysqlTest : MysqlIntegrationTest() {
         fixture.cleanup()
     }
 
-    @DisplayName("H1 H7 MySQL에서도 탈퇴 회원의 글은 공개 조회 다섯 곳에서 빠지고 사용으로 되돌리면 다시 나온다")
+    @DisplayName("MySQL에서도 탈퇴 회원의 글은 공개 조회 다섯 곳에서 빠지고 사용으로 되돌리면 다시 나온다")
     @Test
     fun publicQueriesHideAndRestoreOnMysql() {
         // given
@@ -96,7 +96,7 @@ class WithdrawnAuthorMysqlTest : MysqlIntegrationTest() {
         assertEquals(List(paths.size) { true }, restored)
     }
 
-    @DisplayName("H1 MySQL에서도 GLOW 전체 보기는 탈퇴 회원의 리뷰·댓글·커뮤니티 글 카드를 각각 뺀다")
+    @DisplayName("MySQL에서도 GLOW 전체 보기는 탈퇴 회원의 리뷰·댓글·커뮤니티 글 카드를 각각 뺀다")
     @Test
     fun feedDropsEachCardKindOnMysql() {
         // given
@@ -119,7 +119,7 @@ class WithdrawnAuthorMysqlTest : MysqlIntegrationTest() {
         assertEquals(emptySet<String>(), after)
     }
 
-    @DisplayName("V10 V14 MySQL에서도 탈퇴 회원의 글에는 좋아요·평가·답글·도움돼요를 새로 할 수 없다")
+    @DisplayName("MySQL에서도 탈퇴 회원의 글에는 좋아요·평가·답글·도움돼요를 새로 할 수 없다")
     @Test
     fun newActionsAreRejectedOnMysql() {
         // given
@@ -149,7 +149,7 @@ class WithdrawnAuthorMysqlTest : MysqlIntegrationTest() {
         assertEquals(listOf(NOT_FOUND, NOT_FOUND, NOT_FOUND, NOT_FOUND, BAD_REQUEST, BAD_REQUEST), statuses)
     }
 
-    @DisplayName("V7 MySQL에서도 인기 상품 순서는 탈퇴 회원의 리뷰 별점을 세지 않는다")
+    @DisplayName("MySQL에서도 인기 상품 순서는 탈퇴 회원의 리뷰 별점을 세지 않는다")
     @Test
     fun popularOrderIgnoresWithdrawnAuthorsReviewOnMysql() {
         // given

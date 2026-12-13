@@ -15,7 +15,7 @@ import org.springframework.beans.factory.ObjectProvider
 
 @DisplayName("MinIO 이미지 저장소와 공개 정책")
 class MinioImageStorageTest {
-    @DisplayName("R21 MinIO 를 끈 설정이면 올리기와 지우기 모두 저장소 불가 예외다")
+    @DisplayName("MinIO 를 끈 설정이면 올리기와 지우기 모두 저장소 불가 예외다")
     @Test
     fun disabledStorageIsUnavailable() {
         // given
@@ -35,7 +35,7 @@ class MinioImageStorageTest {
         assertTrue(delete.message.orEmpty().contains("꺼져"))
     }
 
-    @DisplayName("R21 MinIO 를 켰는데 클라이언트가 없으면 저장소 불가 예외다")
+    @DisplayName("MinIO 를 켰는데 클라이언트가 없으면 저장소 불가 예외다")
     @Test
     fun missingClientIsUnavailable() {
         // given
@@ -50,7 +50,7 @@ class MinioImageStorageTest {
         assertTrue(error.message.orEmpty().contains("클라이언트"))
     }
 
-    @DisplayName("결정 2 카탈로그만 공개하면 정책은 catalog/* 하나만 열고 다른 앞머리는 열지 않는다")
+    @DisplayName("카탈로그만 공개하면 정책은 catalog/* 하나만 열고 다른 앞머리는 열지 않는다")
     @Test
     fun policyOpensOnlyCatalog() {
         // given

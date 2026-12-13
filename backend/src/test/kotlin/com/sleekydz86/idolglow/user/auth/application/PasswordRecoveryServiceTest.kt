@@ -105,7 +105,7 @@ class PasswordRecoveryServiceTest {
         assertEquals(AuthExceptionType.UNAUTHENTICATED, exception.getExceptionType())
     }
 
-    @DisplayName("L2·N3 막힌 상태 회원은 비밀번호가 맞아도 상태별 오류로 거절하고 저장하지 않는다")
+    @DisplayName("막힌 상태 회원은 비밀번호가 맞아도 상태별 오류로 거절하고 저장하지 않는다")
     @ParameterizedTest(name = "{0} → {1}")
     @CsvSource(
         "WITHDRAWN,ACCOUNT_WITHDRAWN",
@@ -132,7 +132,7 @@ class PasswordRecoveryServiceTest {
         verify(exactly = 0) { userRepository.save(any()) }
     }
 
-    @DisplayName("N3 탈퇴한 회원도 비밀번호가 틀리면 계정 오류가 아니라 UNAUTHENTICATED 다")
+    @DisplayName("탈퇴한 회원도 비밀번호가 틀리면 계정 오류가 아니라 UNAUTHENTICATED 다")
     @Test
     fun blockedAccountWithWrongPasswordIsUnauthenticated() {
         // given

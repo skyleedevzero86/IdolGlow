@@ -29,9 +29,13 @@ class IdolGlowArticleTag(
     @Column(name = "display_order", nullable = false)
     var displayOrder: Int,
     @Column(name = "tag_name", nullable = false, length = 80)
-    val tagName: String,
+    var tagName: String,
 ) : BaseEntity() {
     fun moveTo(displayOrder: Int) {
         this.displayOrder = displayOrder
+    }
+
+    fun rename(tagName: String) {
+        this.tagName = tagName
     }
 }

@@ -60,7 +60,7 @@ class AdminPaymentRefundControllerTest {
         }
     }
 
-    @DisplayName("K10 환불 재시도가 끝나면 200 과 재시도 뒤 환불 상태를 돌려준다")
+    @DisplayName("환불 재시도가 끝나면 200 과 재시도 뒤 환불 상태를 돌려준다")
     @Test
     fun refundRetryReturnsRefund() {
         // given
@@ -81,7 +81,7 @@ class AdminPaymentRefundControllerTest {
         verify(exactly = 1) { adminPaymentRefundRetryService.retry(7L) }
     }
 
-    @DisplayName("K10 재시도할 환불 이력이 없으면 409 와 오류 코드 CONFLICT 로 답한다")
+    @DisplayName("재시도할 환불 이력이 없으면 409 와 오류 코드 CONFLICT 로 답한다")
     @Test
     fun refundRetryWithoutFailedRefundIsConflict() {
         // given
@@ -95,7 +95,7 @@ class AdminPaymentRefundControllerTest {
             .andExpect(jsonPath("\$.message").value("재시도할 실패 환불 이력이 없습니다."))
     }
 
-    @DisplayName("K10 토스 결제가 아니어서 거절되면 400 과 오류 코드 BAD_REQUEST 로 답한다")
+    @DisplayName("토스 결제가 아니어서 거절되면 400 과 오류 코드 BAD_REQUEST 로 답한다")
     @Test
     fun refundRetryRejectedIsBadRequest() {
         // given

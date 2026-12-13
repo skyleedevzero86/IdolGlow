@@ -1,3 +1,4 @@
+import { readApiError } from '../apiClient';
 import { getApiBaseUrl } from '../../../auth/authConfig';
 import { acceptLanguageHeader } from '../../../ui/i18n/uiLangStorage';
 import { BILLING_DEFAULT_ORDER_NAME, BILLING_MONTHLY_AMOUNT } from './billingDefaults';
@@ -6,10 +7,6 @@ import type { TossBillingClientConfig } from './types/TossBillingClientConfig';
 import type { TossBillingMethod } from './types/TossBillingMethod';
 import type { TossBillingOverview } from './types/TossBillingOverview';
 import type { TossBillingSubscription } from './types/TossBillingSubscription';
-
-type ErrorBody = {
-  readonly message?: string;
-};
 
 type RawTossBillingOverview = {
   readonly method?: TossBillingMethod | null;
@@ -49,17 +46,6 @@ function withAuth(accessToken: string, headers?: HeadersInit): HeadersInit {
   };
 }
 
-async function readErrorMessage(response: Response): Promise<string> {
-  try {
-    const body = (await response.json()) as ErrorBody;
-    if (body.message?.trim()) {
-      return body.message;
-    }
-  } catch {
-  }
-  return response.status >= 500 ? '서버 처리 중 오류가 발생했습니다.' : '요청을 처리하지 못했습니다.';
-}
-
 export async function fetchTossBillingClientConfig(accessToken: string): Promise<TossBillingClientConfig> {
   const response = await fetch(`${getApiBaseUrl()}/payments/toss/billing/client-config`, {
     method: 'GET',
@@ -68,7 +54,7 @@ export async function fetchTossBillingClientConfig(accessToken: string): Promise
     headers: withAuth(accessToken),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as TossBillingClientConfig;
 }
@@ -81,7 +67,7 @@ export async function fetchTossBillingOverview(accessToken: string): Promise<Tos
     headers: withAuth(accessToken),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return normalizeOverview((await response.json()) as RawTossBillingOverview);
 }
@@ -105,7 +91,7 @@ export async function issueTossBillingKey(
     }),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as TossBillingMethod;
 }
@@ -120,7 +106,7 @@ export async function setTossBillingDefaultMethod(
     headers: withAuth(accessToken),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as TossBillingMethod;
 }
@@ -135,7 +121,7 @@ export async function deactivateTossBillingMethod(
     headers: withAuth(accessToken),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as TossBillingMethod;
 }
@@ -155,7 +141,7 @@ export async function retryTossBillingCharge(
     }),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as TossBillingCharge;
 }
@@ -179,7 +165,7 @@ export async function startTossBillingSubscription(
     }),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as TossBillingSubscription;
 }
@@ -191,7 +177,7 @@ export async function cancelTossBillingSubscription(accessToken: string): Promis
     headers: withAuth(accessToken),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as TossBillingSubscription;
 }
@@ -203,7 +189,7 @@ export async function withdrawTossBillingCancel(accessToken: string): Promise<To
     headers: withAuth(accessToken),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as TossBillingSubscription;
 }
@@ -222,7 +208,7 @@ export async function chargeTossBillingNow(
     }),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as TossBillingCharge;
 }

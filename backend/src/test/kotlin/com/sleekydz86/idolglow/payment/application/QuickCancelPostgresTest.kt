@@ -26,7 +26,7 @@ class QuickCancelPostgresTest : PostgresIntegrationTest() {
 
     private val approvedAt = LocalDateTime.of(2026, 11, 29, 14, 0, 0)
 
-    @DisplayName("Q2·Q3 바로 예약은 승인 30분 뒤 정각까지 취소되고, 방문 하루 전이라도 전액 환불 상태가 된다")
+    @DisplayName("바로 예약은 승인 30분 뒤 정각까지 취소되고, 방문 하루 전이라도 전액 환불 상태가 된다")
     @Test
     fun quickBookCancelAtThirtyMinutes() {
         // given
@@ -40,7 +40,7 @@ class QuickCancelPostgresTest : PostgresIntegrationTest() {
         assertThat(paymentStatus(booked.reservationId)).isIn("REFUNDED", "REFUNDING")
     }
 
-    @DisplayName("Q4 바로 예약은 승인 30분 1초 뒤 409 QUICK_CANCEL_EXPIRED 이고 예약은 그대로다")
+    @DisplayName("바로 예약은 승인 30분 1초 뒤 409 QUICK_CANCEL_EXPIRED 이고 예약은 그대로다")
     @Test
     fun quickBookExpiredAfterThirtyMinutes() {
         // given
@@ -63,7 +63,7 @@ class QuickCancelPostgresTest : PostgresIntegrationTest() {
         assertThat(paymentStatus(booked.reservationId)).isEqualTo("SUCCEEDED")
     }
 
-    @DisplayName("Q2 자동 담기 예약은 승인 2시간 뒤 정각까지 취소되고 2시간 1초 뒤는 거절된다")
+    @DisplayName("자동 담기 예약은 승인 2시간 뒤 정각까지 취소되고 2시간 1초 뒤는 거절된다")
     @Test
     fun autoPickWindowIsTwoHours() {
         // given
@@ -87,7 +87,7 @@ class QuickCancelPostgresTest : PostgresIntegrationTest() {
         assertThat(reservationStatus(late.reservationId)).isEqualTo("BOOKED")
     }
 
-    @DisplayName("Q4 일반 결제창 예약은 승인 직후라도 바로 취소할 수 없다")
+    @DisplayName("일반 결제창 예약은 승인 직후라도 바로 취소할 수 없다")
     @Test
     fun normalChannelRejected() {
         // given
@@ -108,7 +108,7 @@ class QuickCancelPostgresTest : PostgresIntegrationTest() {
         assertThat(reservationStatus(booked.reservationId)).isEqualTo("BOOKED")
     }
 
-    @DisplayName("Q1 다른 회원의 예약은 바로 취소할 수 없다")
+    @DisplayName("다른 회원의 예약은 바로 취소할 수 없다")
     @Test
     fun otherUserRejected() {
         // given

@@ -5,9 +5,11 @@ import { useRecordContentView } from '../../hooks/useContentView';
 import { useArticleDetail, useAdjacentArticles } from '../../hooks/useArticles';
 import { LoadingSpinner } from '../../components/LoadingSpinner/LoadingSpinner';
 import styles from './ArticleDetailPage.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 export const ArticleDetailPage = () => {
   const { id } = useParams<{ id: string }>();
+  const { t } = useI18n();
 
   const { data: article, loading, error } = useArticleDetail(id || '');
 
@@ -31,7 +33,7 @@ export const ArticleDetailPage = () => {
   if (loading) {
     return (
       <main className={styles.main} id="main-content">
-        <LoadingSpinner text="아티클을 불러오는 중..." />
+        <LoadingSpinner text={t("article.loading")} />
       </main>
     );
   }
@@ -40,12 +42,12 @@ export const ArticleDetailPage = () => {
     return (
       <main className={styles.main} id="main-content">
         <div className={styles.errorContainer}>
-          <h1 className={styles.errorTitle}>아티클을 찾을 수 없습니다</h1>
+          <h1 className={styles.errorTitle}>{t("article.notFoundTitle")}</h1>
           <p className={styles.errorText}>
-            요청하신 아티클이 존재하지 않거나 삭제되었습니다.
+            {t("article.notFoundBody")}
           </p>
           <Link to="/articles" className={styles.backButton}>
-            목록으로 돌아가기
+            {t("article.backToList")}
           </Link>
         </div>
       </main>
@@ -69,7 +71,7 @@ export const ArticleDetailPage = () => {
           <div className={styles.heroMeta}>
             <span className={styles.metaItem}>{article.volumeLabel}</span>
             <span className={styles.metaItem}>{article.publishDateFormatted}</span>
-            <span className={styles.metaItem}>작성자: {article.authorName}</span>
+            <span className={styles.metaItem}>{t('article.author', { name: article.authorName })}</span>
           </div>
         </div>
       </header>
@@ -81,7 +83,7 @@ export const ArticleDetailPage = () => {
           dangerouslySetInnerHTML={{ __html: article.content }}
         />
 
-        <div className={styles.tags} aria-label="관련 태그">
+        <div className={styles.tags} aria-label={t("article.relatedTags")}>
           {article.tags.map(tag => (
             <span key={tag} className={styles.tag}>
               {tag}
@@ -89,28 +91,28 @@ export const ArticleDetailPage = () => {
           ))}
         </div>
 
-        <nav className={styles.navigation} aria-label="이전/다음 글">
+        <nav className={styles.navigation} aria-label={t("article.prevNext")}>
           {adjacent?.prev ? (
             <Link to={`/articles/${adjacent.prev.id}`} className={styles.navItem}>
-              <span className={styles.navLabel}>이전 글</span>
+              <span className={styles.navLabel}>{t("article.prev")}</span>
               <span className={styles.navTitle}>{adjacent.prev.title}</span>
             </Link>
           ) : (
             <div className={`${styles.navItem} ${styles.navEmpty}`}>
-              <span className={styles.navLabel}>이전 글</span>
-              <span className={styles.navTitle}>없음</span>
+              <span className={styles.navLabel}>{t("article.prev")}</span>
+              <span className={styles.navTitle}>{t("article.none")}</span>
             </div>
           )}
 
           {adjacent?.next ? (
             <Link to={`/articles/${adjacent.next.id}`} className={`${styles.navItem} ${styles.navItemNext}`}>
-              <span className={styles.navLabel}>다음 글</span>
+              <span className={styles.navLabel}>{t("article.next")}</span>
               <span className={styles.navTitle}>{adjacent.next.title}</span>
             </Link>
           ) : (
             <div className={`${styles.navItem} ${styles.navItemNext} ${styles.navEmpty}`}>
-              <span className={styles.navLabel}>다음 글</span>
-              <span className={styles.navTitle}>없음</span>
+              <span className={styles.navLabel}>{t("article.next")}</span>
+              <span className={styles.navTitle}>{t("article.none")}</span>
             </div>
           )}
         </nav>

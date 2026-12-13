@@ -2,12 +2,14 @@ import { AdminMarketingShell } from '../AdminMarketingPage/AdminMarketingShell';
 import shellStyles from '../AdminMarketingPage/AdminMarketingPage.module.css';
 import { SubwaySection } from './SubwaySection';
 import pageStyles from './SubwayPage.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 export const SubwayPage = () => {
+  const { t } = useI18n();
   return (
     <AdminMarketingShell
       currentPath="/subway"
-      title="Glow 지하철"
+      title={t("subway.title")}
       description=""
       stats={[]}
     >

@@ -57,7 +57,7 @@ class ProductReviewWriteApiPostgresTest : PostgresIntegrationTest() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
-    @DisplayName("R17 어제 방문한 예약은 내 예약 목록에 COMPLETED 로 나오고 request 조각으로 보낸 리뷰가 201 로 저장된다")
+    @DisplayName("어제 방문한 예약은 내 예약 목록에 COMPLETED 로 나오고 request 조각으로 보낸 리뷰가 201 로 저장된다")
     @Test
     fun visitedReservationCanBeReviewed() {
         // given
@@ -81,7 +81,7 @@ class ProductReviewWriteApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(RATING to MULTILINGUAL), savedReviews(booked.user.id))
     }
 
-    @DisplayName("R17 오늘 방문하는 예약으로 쓰면 400 과 오류 코드 BAD_REQUEST 로 거절하고 저장하지 않는다")
+    @DisplayName("오늘 방문하는 예약으로 쓰면 400 과 오류 코드 PRODUCT_REVIEW_BEFORE_VISIT 로 거절하고 저장하지 않는다")
     @Test
     fun todaysVisitIsRejected() {
         // given
@@ -93,12 +93,12 @@ class ProductReviewWriteApiPostgresTest : PostgresIntegrationTest() {
         // then
         result
             .andExpect(status().isBadRequest)
-            .andExpect(jsonPath("\$.errorCode").value("BAD_REQUEST"))
+            .andExpect(jsonPath("\$.errorCode").value("PRODUCT_REVIEW_BEFORE_VISIT"))
             .andExpect(jsonPath("\$.message").value("방문일 이후에만 리뷰를 작성할 수 있습니다."))
         assertEquals(emptyList<Pair<Int, String>>(), savedReviews(booked.user.id))
     }
 
-    @DisplayName("R16 같은 상품에 두 번째 리뷰를 쓰면 400 과 오류 코드 BAD_REQUEST 로 거절하고 첫 리뷰만 남는다")
+    @DisplayName("같은 상품에 두 번째 리뷰를 쓰면 400 과 오류 코드 PRODUCT_REVIEW_ALREADY_WRITTEN 으로 거절하고 첫 리뷰만 남는다")
     @Test
     fun secondReviewIsRejected() {
         // given
@@ -111,12 +111,12 @@ class ProductReviewWriteApiPostgresTest : PostgresIntegrationTest() {
         // then
         result
             .andExpect(status().isBadRequest)
-            .andExpect(jsonPath("\$.errorCode").value("BAD_REQUEST"))
+            .andExpect(jsonPath("\$.errorCode").value("PRODUCT_REVIEW_ALREADY_WRITTEN"))
             .andExpect(jsonPath("\$.message").value("이 상품에는 이미 리뷰를 작성했습니다."))
         assertEquals(listOf(RATING to "첫 리뷰"), savedReviews(booked.user.id))
     }
 
-    @DisplayName("R10 R12 점수나 내용 하나만 범위를 벗어나면 400 과 오류 코드 BAD_REQUEST 로 거절하고 저장하지 않는다")
+    @DisplayName("점수나 내용 하나만 범위를 벗어나면 400 과 오류 코드 BAD_REQUEST 로 거절하고 저장하지 않는다")
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidInputs")
     fun invalidInputIsRejected(
@@ -135,7 +135,7 @@ class ProductReviewWriteApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(emptyList<Pair<Int, String>>(), savedReviews(booked.user.id), label)
     }
 
-    @DisplayName("R10 R12 점수 1 과 5, 이모지를 넣어 UTF-16 길이가 정확히 2000 인 내용은 받는다")
+    @DisplayName("점수 1 과 5, 이모지를 넣어 UTF-16 길이가 정확히 2000 인 내용은 받는다")
     @ParameterizedTest(name = "점수 {0}")
     @MethodSource("boundaryRatings")
     fun boundaryInputIsAccepted(rating: Int) {
@@ -150,7 +150,7 @@ class ProductReviewWriteApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(rating to LENGTH_2000), savedReviews(booked.user.id))
     }
 
-    @DisplayName("R14 로그인하지 않고 쓰면 401 로 거절하고 저장하지 않는다")
+    @DisplayName("로그인하지 않고 쓰면 401 로 거절하고 저장하지 않는다")
     @Test
     fun anonymousIsRejected() {
         // given
@@ -162,6 +162,42 @@ class ProductReviewWriteApiPostgresTest : PostgresIntegrationTest() {
         // then
         result.andExpect(status().isUnauthorized)
         assertEquals(0, reviewCountOf(booked.productId))
+    }
+
+    @DisplayName("다른 상품의 예약 번호로 쓰면 400 과 오류 코드 PRODUCT_REVIEW_RESERVATION_MISMATCH 로 거절하고 저장하지 않는다")
+    @Test
+    fun otherProductsReservationIsRejected() {
+        // given
+        val booked = bookedReservation(visitDate = today().minusDays(1))
+        val otherProductId = fixture.persistOpenSlot().productId
+
+        // when
+        val result = mockMvc.perform(write(booked.user, otherProductId, booked.reservationId, RATING, "다른 상품"))
+
+        // then
+        result
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("\$.errorCode").value("PRODUCT_REVIEW_RESERVATION_MISMATCH"))
+            .andExpect(jsonPath("\$.message").value("예약이 해당 상품과 일치하지 않습니다."))
+        assertEquals(0, reviewCountOf(otherProductId))
+    }
+
+    @DisplayName("취소된 예약으로 쓰면 400 과 오류 코드 PRODUCT_REVIEW_RESERVATION_NOT_BOOKED 로 거절하고 저장하지 않는다")
+    @Test
+    fun canceledReservationIsRejected() {
+        // given
+        val booked = bookedReservation(visitDate = today().minusDays(1))
+        jdbcTemplate.update("update reservations set status = 'CANCELED' where id = ?", booked.reservationId)
+
+        // when
+        val result = mockMvc.perform(write(booked, booked.reservationId, RATING, "취소한 예약"))
+
+        // then
+        result
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("\$.errorCode").value("PRODUCT_REVIEW_RESERVATION_NOT_BOOKED"))
+            .andExpect(jsonPath("\$.message").value("확정된 예약만 리뷰를 작성할 수 있습니다."))
+        assertEquals(emptyList<Pair<Int, String>>(), savedReviews(booked.user.id))
     }
 
     @DisplayName("다른 회원의 예약 번호로 쓰면 400 과 오류 코드 BAD_REQUEST 로 거절하고 저장하지 않는다")

@@ -80,7 +80,7 @@ class BlockedAccountSubscriptionPausePostgresTest : PostgresIntegrationTest() {
         } answers { approved(arg(AMOUNT_ARG)) }
     }
 
-    @DisplayName("B1·B2·B3·B6 정지나 거절로 바꾸면 ACTIVE 구독이 PAUSED 가 되고 자동 갱신 대상에서 빠지며 다음 결제일은 그대로다")
+    @DisplayName("정지나 거절로 바꾸면 ACTIVE 구독이 PAUSED 가 되고 자동 갱신 대상에서 빠지며 다음 결제일은 그대로다")
     @ParameterizedTest
     @EnumSource(value = UserAccountStatus::class, names = ["SUSPENDED", "REJECTED"])
     fun blockingPausesActiveSubscription(blocked: UserAccountStatus) {
@@ -103,7 +103,7 @@ class BlockedAccountSubscriptionPausePostgresTest : PostgresIntegrationTest() {
         assertEquals("from=APPROVED to=${blocked.name} subscriptionPaused=true", lastStatusAudit(user))
     }
 
-    @DisplayName("B4·B6 해지 예약된 구독은 정지해도 CANCEL_SCHEDULED 그대로이고 기록은 subscriptionPaused=false 다")
+    @DisplayName("해지 예약된 구독은 정지해도 CANCEL_SCHEDULED 그대로이고 기록은 subscriptionPaused=false 다")
     @Test
     fun blockingKeepsCancelScheduled() {
         // given
@@ -119,7 +119,7 @@ class BlockedAccountSubscriptionPausePostgresTest : PostgresIntegrationTest() {
         assertEquals("from=APPROVED to=SUSPENDED subscriptionPaused=false", lastStatusAudit(user))
     }
 
-    @DisplayName("B5 정지를 풀어도 구독은 PAUSED 그대로이고 자동 갱신 대상이 아니다")
+    @DisplayName("정지를 풀어도 구독은 PAUSED 그대로이고 자동 갱신 대상이 아니다")
     @Test
     fun releaseDoesNotResume() {
         // given
@@ -136,7 +136,7 @@ class BlockedAccountSubscriptionPausePostgresTest : PostgresIntegrationTest() {
         assertEquals("from=SUSPENDED to=APPROVED", lastStatusAudit(user))
     }
 
-    @DisplayName("B7 정지 회원의 실패 회차를 관리자가 다시 결제하면 409 ADMIN_BILLING_TARGET_ACCOUNT_BLOCKED 이고 토스 호출이 없다")
+    @DisplayName("정지 회원의 실패 회차를 관리자가 다시 결제하면 409 ADMIN_BILLING_TARGET_ACCOUNT_BLOCKED 이고 토스 호출이 없다")
     @Test
     fun adminRetryForSuspendedMemberIsConflict() {
         // given
@@ -155,7 +155,7 @@ class BlockedAccountSubscriptionPausePostgresTest : PostgresIntegrationTest() {
         assertEquals(TossBillingChargeStatus.FAILED, chargeRepository.findById(chargeId).orElseThrow().status)
     }
 
-    @DisplayName("B7 정지 회원의 해지 예약을 관리자가 취소하면 409 ADMIN_BILLING_TARGET_ACCOUNT_BLOCKED 이고 구독은 해지 예약 그대로다")
+    @DisplayName("정지 회원의 해지 예약을 관리자가 취소하면 409 ADMIN_BILLING_TARGET_ACCOUNT_BLOCKED 이고 구독은 해지 예약 그대로다")
     @Test
     fun adminWithdrawCancelForSuspendedMemberIsConflict() {
         // given
@@ -172,7 +172,7 @@ class BlockedAccountSubscriptionPausePostgresTest : PostgresIntegrationTest() {
         assertEquals(TossBillingSubscriptionStatus.CANCEL_SCHEDULED, subscriptionOf(user).status)
     }
 
-    @DisplayName("B7 정지 회원의 이용권을 관리자가 바꾸면 409 ADMIN_BILLING_TARGET_ACCOUNT_BLOCKED 이고 토스 호출이 없으며 주기가 그대로다")
+    @DisplayName("정지 회원의 이용권을 관리자가 바꾸면 409 ADMIN_BILLING_TARGET_ACCOUNT_BLOCKED 이고 토스 호출이 없으며 주기가 그대로다")
     @Test
     fun adminPlanChangeForSuspendedMemberIsConflict() {
         // given

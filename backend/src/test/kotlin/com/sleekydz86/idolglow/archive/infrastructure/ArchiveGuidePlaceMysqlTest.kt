@@ -31,7 +31,7 @@ class ArchiveGuidePlaceMysqlTest : MysqlIntegrationTest() {
         jdbcTemplate.update("delete from archive_guide_places")
     }
 
-    @DisplayName("M1 이름 120자와 평점·좌표·목록을 저장한 그대로 읽는다")
+    @DisplayName("이름 120자와 평점·좌표·목록을 저장한 그대로 읽는다")
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = ["가", "😀", "あ", "中", "İ"])
     fun keepsValuesAtLimits(unit: String) {
@@ -51,7 +51,7 @@ class ArchiveGuidePlaceMysqlTest : MysqlIntegrationTest() {
         assertEquals(listOf("jongno"), loaded.tags)
     }
 
-    @DisplayName("M2 이름 열에 121자를 넣으면 DB 가 막고 이름이 그대로다")
+    @DisplayName("이름 열에 121자를 넣으면 DB 가 막고 이름이 그대로다")
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = ["가", "😀", "あ", "中"])
     fun rejectsNameOverLimit(unit: String) {
@@ -67,7 +67,7 @@ class ArchiveGuidePlaceMysqlTest : MysqlIntegrationTest() {
         assertEquals("한옥 밥상", stored("name", id))
     }
 
-    @DisplayName("M3 같은 종류에 같은 고유 이름을 넣으면 DB 가 막는다")
+    @DisplayName("같은 종류에 같은 고유 이름을 넣으면 DB 가 막는다")
     @Test
     fun rejectsDuplicateKindAndCode() {
         // given
@@ -80,7 +80,7 @@ class ArchiveGuidePlaceMysqlTest : MysqlIntegrationTest() {
         assertEquals(1, jdbcTemplate.queryForObject("select count(*) from archive_guide_places", Int::class.java))
     }
 
-    @DisplayName("M4 평점 열에 5 를 넘는 값을 넣으면 DB 가 막는다")
+    @DisplayName("평점 열에 5 를 넘는 값을 넣으면 DB 가 막는다")
     @Test
     fun rejectsRatingOverLimit() {
         // given
@@ -95,7 +95,7 @@ class ArchiveGuidePlaceMysqlTest : MysqlIntegrationTest() {
         assertEquals("4.8", stored("rating", id))
     }
 
-    @DisplayName("M5 대소문자만 다른 고유 이름은 서로 다른 안내 장소로 저장된다")
+    @DisplayName("대소문자만 다른 고유 이름은 서로 다른 안내 장소로 저장된다")
     @Test
     fun keepsCodesThatDifferOnlyInCase() {
         // given
@@ -109,7 +109,7 @@ class ArchiveGuidePlaceMysqlTest : MysqlIntegrationTest() {
         assertEquals(1, jdbcTemplate.queryForObject(COUNT_BY_CODE, Int::class.java, "HanokTable"))
     }
 
-    @DisplayName("M6 ACADEMY 종류를 저장하고 그대로 읽는다")
+    @DisplayName("ACADEMY 종류를 저장하고 그대로 읽는다")
     @Test
     fun keepsAcademyKind() {
         // given

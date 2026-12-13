@@ -6,6 +6,7 @@ import com.sleekydz86.idolglow.global.infrastructure.exception.auth.AuthExceptio
 import com.sleekydz86.idolglow.payment.application.BillingPlanChangeService
 import com.sleekydz86.idolglow.payment.application.PlanChangeCommand
 import com.sleekydz86.idolglow.payment.application.TossBillingService
+import com.sleekydz86.idolglow.payment.application.dto.ChargeTossBillingRequest
 import com.sleekydz86.idolglow.payment.application.dto.IssueTossBillingKeyRequest
 import com.sleekydz86.idolglow.payment.application.dto.RetryTossBillingChargeRequest
 import com.sleekydz86.idolglow.payment.domain.TossBillingCharge
@@ -72,7 +73,7 @@ class BlockedAccountChargePostgresTest : PostgresIntegrationTest() {
             toss("""{"billingKey":"bk-new-${UUID.randomUUID()}","card":{"number":"4330"}}""")
     }
 
-    @DisplayName("L6 일시 정지된 구독이 있는 탈퇴 계정이 카드를 등록해도 토스 카드 발급과 결제 호출이 없다")
+    @DisplayName("일시 정지된 구독이 있는 탈퇴 계정이 카드를 등록해도 토스 카드 발급과 결제 호출이 없다")
     @Test
     fun withdrawnMemberCardRegistrationNeverReachesToss() {
         // given
@@ -94,7 +95,7 @@ class BlockedAccountChargePostgresTest : PostgresIntegrationTest() {
         assertEquals(TossBillingSubscriptionStatus.PAUSED, subscriptionOf(user).status)
     }
 
-    @DisplayName("L8 정지된 계정이 실패 회차를 다시 결제해도 토스 결제 호출이 없고 회차는 실패 그대로다")
+    @DisplayName("정지된 계정이 실패 회차를 다시 결제해도 토스 결제 호출이 없고 회차는 실패 그대로다")
     @Test
     fun suspendedMemberRetryNeverReachesToss() {
         // given
@@ -116,7 +117,7 @@ class BlockedAccountChargePostgresTest : PostgresIntegrationTest() {
         assertEquals(TossBillingChargeStatus.FAILED, charge.status)
     }
 
-    @DisplayName("L9 정지된 계정이 1년권으로 바꿔도 토스 결제 호출이 없고 결제 내역이 생기지 않는다")
+    @DisplayName("정지된 계정이 1년권으로 바꿔도 토스 결제 호출이 없고 결제 내역이 생기지 않는다")
     @Test
     fun suspendedMemberPlanChangeNeverReachesToss() {
         // given
@@ -134,6 +135,73 @@ class BlockedAccountChargePostgresTest : PostgresIntegrationTest() {
         verifyCharged(0)
         assertEquals(0, chargeRepository.findAllByUserIdOrderByIdDesc(user.id).size)
         assertEquals(1, subscriptionOf(user).cycleMonths)
+    }
+
+    @DisplayName("정지된 계정이 바로 결제해도 토스 결제 호출이 없고 결제 내역이 생기지 않는다")
+    @Test
+    fun suspendedMemberChargeNowNeverReachesToss() {
+        // given
+        val user = fixture.persistUser()
+        subscribe(user, TossBillingSubscriptionStatus.ACTIVE)
+        suspend(user)
+
+        // when
+        val thrown =
+            assertThrows(CustomException::class.java) {
+                tossBillingService.chargeNow(
+                    user.id,
+                    ChargeTossBillingRequest(amount = SUBSCRIPTION_AMOUNT, orderName = "바로 결제"),
+                )
+            }
+
+        // then
+        assertEquals(AuthExceptionType.ACCOUNT_SUSPENDED, thrown.getExceptionType())
+        verifyCharged(0)
+        assertEquals(0, chargeRepository.findAllByUserIdOrderByIdDesc(user.id).size)
+    }
+
+    @DisplayName("탈퇴 계정이 기본 카드를 바꿔도 기본 카드와 구독 결제 카드가 그대로다")
+    @Test
+    fun withdrawnMemberCannotChangeDefaultMethod() {
+        // given
+        val user = fixture.persistUser()
+        val current = subscribe(user, TossBillingSubscriptionStatus.PAUSED)
+        val other =
+            methodRepository.save(
+                TossBillingMethod(
+                    userId = user.id,
+                    customerKey = "idolglow-user-${user.id}",
+                    billingKey = "bk-other-${user.id}",
+                    isDefault = false,
+                ),
+            )
+        userWithdrawalService.withdraw(user.id)
+
+        // when
+        val thrown =
+            assertThrows(CustomException::class.java) { tossBillingService.setDefaultMethod(user.id, other.id) }
+
+        // then
+        assertEquals(AuthExceptionType.ACCOUNT_WITHDRAWN, thrown.getExceptionType())
+        assertEquals(true, methodRepository.findById(current.id).orElseThrow().isDefault)
+        assertEquals(false, methodRepository.findById(other.id).orElseThrow().isDefault)
+        assertEquals(current.id, subscriptionOf(user).billingMethod.id)
+    }
+
+    @DisplayName("정지된 계정도 카드를 끌 수 있다")
+    @Test
+    fun suspendedMemberCanDeactivateMethod() {
+        // given
+        val user = fixture.persistUser()
+        val method = subscribe(user, TossBillingSubscriptionStatus.CANCELED)
+        suspend(user)
+        every { tossPaymentsApiClient.deleteBillingKey(any()) } returns TossApiResponse(OK, null, null)
+
+        // when
+        tossBillingService.deactivateMethod(user.id, method.id)
+
+        // then
+        assertEquals(false, methodRepository.findById(method.id).orElseThrow().active)
     }
 
     private fun subscribe(

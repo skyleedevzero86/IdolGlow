@@ -105,7 +105,7 @@ class ArchiveOutboxPostgresTest : PostgresIntegrationTest() {
         assertEquals(3, records.map { it.message.eventId }.distinct().size)
     }
 
-    @DisplayName("V5 같은 분류를 다시 보내면 버전이 그대로이고 변경 기록이 더 남지 않는다")
+    @DisplayName("같은 분류를 다시 보내면 버전이 그대로이고 변경 기록이 더 남지 않는다")
     @Test
     fun sameClassificationLeavesNoRecord() {
         // given
@@ -120,7 +120,7 @@ class ArchiveOutboxPostgresTest : PostgresIntegrationTest() {
         assertEquals(1L, articleVersion())
     }
 
-    @DisplayName("V4 아카이브 글이 아닌 기사를 고치거나 지우면 변경 기록이 남지 않는다")
+    @DisplayName("아카이브 글이 아닌 기사를 고치거나 지우면 변경 기록이 남지 않는다")
     @Test
     fun plainArticleLeavesNoRecord() {
         // given
@@ -136,7 +136,7 @@ class ArchiveOutboxPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, outboxCount())
     }
 
-    @DisplayName("V7 아카이브 글의 제목·요약·태그·본문 중 하나만 고쳐도 수정으로 남고 같은 내용을 다시 저장하면 남지 않는다")
+    @DisplayName("아카이브 글의 제목·요약·태그·본문 중 하나만 고쳐도 수정으로 남고 같은 내용을 다시 저장하면 남지 않는다")
     @Test
     fun recordsMetaAndBodyChanges() {
         // given
@@ -173,7 +173,37 @@ class ArchiveOutboxPostgresTest : PostgresIntegrationTest() {
         assertEquals(5L, articleVersion())
     }
 
-    @DisplayName("V3 회원 전용 글의 변경 기록에 본문이 없다")
+    @DisplayName("아카이브 글의 대표 그림·부제·글쓴이·갤러리 중 하나만 고쳐도 수정으로 남고 같은 내용을 다시 저장하면 남지 않는다")
+    @Test
+    fun recordsPresentationChanges() {
+        // given
+        classificationService.classify(issueSlug, slug(), ArchiveClassificationCommand("news", null, false))
+        val looks =
+            listOf(
+                ArticleLook(heroImageUrl = "https://example.com/hero-2.jpg"),
+                ArticleLook(heroImageUrl = "https://example.com/hero-2.jpg", kicker = "새 부제"),
+                ArticleLook(heroImageUrl = "https://example.com/hero-2.jpg", kicker = "새 부제", authorName = "새 기자"),
+                ArticleLook(
+                    heroImageUrl = "https://example.com/hero-2.jpg",
+                    kicker = "새 부제",
+                    authorName = "새 기자",
+                    galleryImageUrls = listOf("https://example.com/hero.jpg", "https://example.com/g-2.jpg"),
+                ),
+            )
+
+        // when
+        looks.forEach { idolGlowAdminUseCase.updateArticle(issueSlug, slug(), articleCommand(look = it)) }
+        idolGlowAdminUseCase.updateArticle(issueSlug, slug(), articleCommand(look = looks.last()))
+
+        // then
+        assertEquals(
+            listOf("CREATED" to 1L, "UPDATED" to 2L, "UPDATED" to 3L, "UPDATED" to 4L, "UPDATED" to 5L),
+            records("ARTICLE", articleId).map { it.changeType to it.version },
+        )
+        assertEquals(5L, articleVersion())
+    }
+
+    @DisplayName("회원 전용 글의 변경 기록에 본문이 없다")
     @Test
     fun membersOnlyRecordHasNoBody() {
         // given
@@ -222,7 +252,7 @@ class ArchiveOutboxPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, count("select count(*) from idolglow_articles where id = ?", articleId))
     }
 
-    @DisplayName("V1 분류 저장이 되돌려지면 변경 기록도 남지 않는다")
+    @DisplayName("분류 저장이 되돌려지면 변경 기록도 남지 않는다")
     @Test
     fun rollsBackRecordWithClassification() {
         // given
@@ -266,7 +296,7 @@ class ArchiveOutboxPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf("SCHOOL:$schoolId"), records.map { it.message.messageKey() }.distinct())
     }
 
-    @DisplayName("V1 학교 저장이 되돌려지면 학교와 변경 기록이 둘 다 남지 않는다")
+    @DisplayName("학교 저장이 되돌려지면 학교와 변경 기록이 둘 다 남지 않는다")
     @Test
     fun rollsBackRecordWithSchool() {
         // given
@@ -349,17 +379,19 @@ class ArchiveOutboxPostgresTest : PostgresIntegrationTest() {
         summary: String = "요약",
         tags: List<String> = listOf("트렌드"),
         body: String = SEED_BODY_MARK,
+        look: ArticleLook = ArticleLook(),
     ): UpsertIdolGlowArticleCommand =
         UpsertIdolGlowArticleCommand(
             title = title,
-            kicker = "부제",
+            kicker = look.kicker,
             summary = summary,
             category = IssueCategory.ARTICLE,
             formatLabel = "아티클",
-            heroImageUrl = "https://example.com/hero.jpg",
+            heroImageUrl = look.heroImageUrl,
             cardImageUrl = "https://example.com/card.jpg",
+            galleryImageUrls = look.galleryImageUrls,
             tags = tags,
-            authorName = "기자",
+            authorName = look.authorName,
             authorEmail = "writer@example.com",
             creditLine = "크레딧",
             sections = listOf(UpsertIdolGlowArticleSectionCommand(heading = "소제목", body = body, note = null)),
@@ -396,6 +428,13 @@ class ArchiveOutboxPostgresTest : PostgresIntegrationTest() {
             galleryImageUrls = listOf("https://example.com/hero.jpg"),
             tags = listOf("트렌드"),
         )
+
+    private data class ArticleLook(
+        val kicker: String = "부제",
+        val heroImageUrl: String = "https://example.com/hero.jpg",
+        val authorName: String = "기자",
+        val galleryImageUrls: List<String> = listOf("https://example.com/hero.jpg"),
+    )
 
     private data class Recorded(
         val changeType: String,

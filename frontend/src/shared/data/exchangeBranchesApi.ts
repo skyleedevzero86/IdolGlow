@@ -1,3 +1,4 @@
+import { translateNow } from '../../ui/i18n/I18nProvider';
 import { getApiBaseUrl } from '../../auth/authConfig';
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
 
@@ -58,14 +59,14 @@ export async function fetchExchangeBranches(
     headers: authHeaders(accessToken),
   });
   if (!response.ok) {
-    const text = response.statusText || '요청 실패';
+    const text = response.statusText || translateNow('apiError.requestFailed');
     if (response.status === 401 || response.status === 403) {
-      throw new Error('로그인이 필요합니다.');
+      throw new Error(translateNow('apiError.status401'));
     }
     if (response.status === 404) {
       return [];
     }
-    throw new Error(`환전소 목록을 불러오지 못했습니다. (${response.status} ${text})`);
+    throw new Error(translateNow('exchange.err.branches', { status: response.status, text }));
   }
   return (await response.json()) as ExchangeBranchItem[];
 }
@@ -83,11 +84,11 @@ export async function postExchangeAlert(
     body: JSON.stringify(body),
   });
   if (!response.ok) {
-    const text = response.statusText || '요청 실패';
+    const text = response.statusText || translateNow('apiError.requestFailed');
     if (response.status === 401 || response.status === 403) {
-      throw new Error('로그인이 필요합니다.');
+      throw new Error(translateNow('apiError.status401'));
     }
-    throw new Error(`알림 저장에 실패했습니다. (${response.status} ${text})`);
+    throw new Error(translateNow('exchange.err.alertSave', { status: response.status, text }));
   }
   return (await response.json()) as { readonly id: number };
 }

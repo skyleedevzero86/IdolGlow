@@ -21,7 +21,7 @@ class AdminBillingStatsServiceTest {
     private val service = AdminBillingStatsService(subscriptionRepository, noticeRepository)
     private val now = LocalDateTime.of(2026, 11, 29, 12, 0)
 
-    @DisplayName("S2 자동 연장은 ACTIVE 이고 자동 연장이 켜진 구독만 센다")
+    @DisplayName("자동 연장은 ACTIVE 이고 자동 연장이 켜진 구독만 센다")
     @Test
     fun activeCountsAutoRenewOnly() {
         // given
@@ -38,7 +38,7 @@ class AdminBillingStatsServiceTest {
         assertThat(stats.activeCount).isEqualTo(1)
     }
 
-    @DisplayName("S3 이번 기간만은 CANCEL_SCHEDULED 와 자동 연장이 꺼진 ACTIVE 를 센다")
+    @DisplayName("이번 기간만은 CANCEL_SCHEDULED 와 자동 연장이 꺼진 ACTIVE 를 센다")
     @Test
     fun thisPeriodOnlyCountsBoth() {
         // given
@@ -56,7 +56,7 @@ class AdminBillingStatsServiceTest {
         assertThat(stats.cancelScheduledCount).isEqualTo(2)
     }
 
-    @DisplayName("S4·S5 일시정지는 PAUSED, 재시도 중은 실패 횟수가 있는 ACTIVE 만 센다")
+    @DisplayName("일시정지는 PAUSED, 재시도 중은 실패 횟수가 있는 ACTIVE 만 센다")
     @Test
     fun pausedAndRetrying() {
         // given
@@ -75,7 +75,7 @@ class AdminBillingStatsServiceTest {
         assertThat(stats.retryingCount).isEqualTo(1)
     }
 
-    @DisplayName("S6 주기별 구독자는 1·3·6·12개월을 모두 넣고 일시정지 구독은 빼고 센다")
+    @DisplayName("주기별 구독자는 1·3·6·12개월을 모두 넣고 일시정지 구독은 빼고 센다")
     @Test
     fun byCycleIncludesZeroAndExcludesPaused() {
         // given
@@ -94,7 +94,7 @@ class AdminBillingStatsServiceTest {
             .containsExactly(1 to 0L, 3 to 2L, 6 to 0L, 12 to 1L)
     }
 
-    @DisplayName("S7 환산 월 매출은 구독마다 금액을 개월 수로 나눠 원 미만을 버린 합이다")
+    @DisplayName("환산 월 매출은 구독마다 금액을 개월 수로 나눠 원 미만을 버린 합이다")
     @Test
     fun monthlyRevenueFloorsPerSubscription() {
         // given
@@ -111,7 +111,7 @@ class AdminBillingStatsServiceTest {
         assertThat(stats.monthlyRevenue).isEqualTo(4_633L + 3_916L)
     }
 
-    @DisplayName("S8 갱신 안내는 최근 7일 발송분을 계속·이번 기간만·응답 없음으로 나눈다")
+    @DisplayName("갱신 안내는 최근 7일 발송분을 계속·이번 기간만·응답 없음으로 나눈다")
     @Test
     fun renewalNoticeSplit() {
         // given

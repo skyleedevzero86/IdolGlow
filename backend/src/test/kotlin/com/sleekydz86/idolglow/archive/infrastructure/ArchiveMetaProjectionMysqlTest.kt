@@ -74,7 +74,7 @@ class ArchiveMetaProjectionMysqlTest : MysqlIntegrationTest() {
         assertEquals("travel|mustEat|1|0", stored(FLAGS))
     }
 
-    @DisplayName("T10 제목이 201자면 DB 가 막고 아무것도 남지 않는다")
+    @DisplayName("제목이 201자면 DB 가 막고 아무것도 남지 않는다")
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = ["가", "😀", "あ", "中", "İ"])
     fun rejectsTitleOverLimit(unit: String) {
@@ -89,7 +89,7 @@ class ArchiveMetaProjectionMysqlTest : MysqlIntegrationTest() {
         assertEquals(0, count("select count(*) from consumed_event where consumer_name like 'archive-%'"))
     }
 
-    @DisplayName("P2 P3 P4 같은 변경과 늦게 온 변경은 반영하지 않고 삭제는 표시로 남는다")
+    @DisplayName("같은 변경과 늦게 온 변경은 반영하지 않고 삭제는 표시로 남는다")
     @Test
     fun appliesVersionRulesOnMysql() {
         // given
@@ -118,7 +118,7 @@ class ArchiveMetaProjectionMysqlTest : MysqlIntegrationTest() {
         assertEquals(1, count("select count(*) from archive_meta_projection"))
     }
 
-    @DisplayName("P9 MySQL에서도 삭제 표시를 한 지 기준 시각보다 오래된 줄만 지우고 기준 시각과 같은 줄, 새 삭제 표시, 살아 있는 줄은 남긴다")
+    @DisplayName("MySQL에서도 삭제 표시를 한 지 기준 시각보다 오래된 줄만 지우고 기준 시각과 같은 줄, 새 삭제 표시, 살아 있는 줄은 남긴다")
     @Test
     fun purgesOnlyOldDeletedMarks() {
         // given
@@ -136,7 +136,7 @@ class ArchiveMetaProjectionMysqlTest : MysqlIntegrationTest() {
         assertEquals(listOf(targetId + 1, targetId + 2, targetId + 3), remainingTargets())
     }
 
-    @DisplayName("P6 실패 목록은 원문을 그대로 남기고 다시 처리는 한 번만 된다")
+    @DisplayName("실패 목록은 원문을 그대로 남기고 다시 처리는 한 번만 된다")
     @Test
     fun keepsDeadLetterAndReprocessesOnce() {
         // given

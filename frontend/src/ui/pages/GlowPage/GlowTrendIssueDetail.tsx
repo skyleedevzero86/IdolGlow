@@ -10,6 +10,7 @@ import {
   fetchIdolglowIssue,
 } from "../../../shared/data/idolglowPublicApi";
 import styles from "./GlowTrendDetail.module.css";
+import { useI18n } from "../../i18n/I18nProvider";
 
 type LinkBuilder = (update: {
   readonly issue?: string | null;
@@ -27,6 +28,7 @@ export function GlowTrendIssueDetail({
   linkTo,
   onBack,
 }: GlowTrendIssueDetailProps) {
+  const { t } = useI18n();
   const [issue, setIssue] = useState<IdolglowIssueDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -45,8 +47,8 @@ export function GlowTrendIssueDetail({
         setIssue(null);
         setError(
           loadError instanceof ApiError && loadError.status === 404
-            ? "발행되지 않았거나 찾을 수 없는 호입니다."
-            : apiErrorMessage(loadError, "호 정보를 불러오지 못했습니다."),
+            ? t("glow.issueNotFound")
+            : apiErrorMessage(loadError, t("glow.issueFailed")),
         );
         setLoading(false);
       });
@@ -54,30 +56,30 @@ export function GlowTrendIssueDetail({
   }, [issueSlug]);
 
   return (
-    <section className={styles.detail} aria-label="트렌드 호 상세">
+    <section className={styles.detail} aria-label={t("glow.issueDetail")}>
       <button type="button" className={styles.backButton} onClick={onBack}>
-        ‹ 트렌드 목록
+        {t("glow.backToTrends")}
       </button>
 
       {loading ? (
-        <output className={styles.status}>호 정보를 불러오는 중입니다.</output>
+        <output className={styles.status}>{t("glow.issueLoading")}</output>
       ) : error || !issue ? (
         <p className={styles.status} role="alert">
-          {error ?? "호 정보를 불러오지 못했습니다."}
+          {error ?? t("glow.issueFailed")}
         </p>
       ) : (
         <>
           <header className={styles.issueHeader}>
             <div className={styles.issueCover}>
-              <img src={issue.coverImageUrl} alt={`Vol.${issue.volume} 표지`} />
+              <img src={issue.coverImageUrl} alt={t("glow.cover", { volume: issue.volume })} />
             </div>
             <div className={styles.issueIntro}>
               <p className={styles.meta}>
                 <strong>Vol.{issue.volume}</strong>
                 <span>{issue.issueDate}</span>
-                <span>기사 {issue.articleCount}개</span>
+                <span>{t("glow.articleCount", { count: issue.articleCount })}</span>
               </p>
-              <h2 className={styles.issueTitle}>트렌드 Vol.{issue.volume}</h2>
+              <h2 className={styles.issueTitle}>{t("glow.trendVol", { volume: issue.volume })}</h2>
               <p className={styles.issueTeaser}>{issue.teaser}</p>
             </div>
           </header>

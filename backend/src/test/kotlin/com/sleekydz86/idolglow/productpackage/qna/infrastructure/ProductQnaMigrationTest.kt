@@ -13,7 +13,7 @@ import java.sql.SQLException
 
 @DisplayName("상품 Q&A 테이블 마이그레이션")
 class ProductQnaMigrationTest {
-    @DisplayName("Q-7·Q-23 PostgreSQL 은 답변 짝이 안 맞는 행을 막고 상품을 지우면 질문도 함께 지운다")
+    @DisplayName("PostgreSQL 은 답변 짝이 안 맞는 행을 막고 상품을 지우면 질문도 함께 지운다")
     @Test
     fun postgres() {
         // given
@@ -31,7 +31,7 @@ class ProductQnaMigrationTest {
         }
     }
 
-    @DisplayName("Q-7·Q-23 MySQL 은 답변 짝이 안 맞는 행을 막고 상품을 지우면 질문도 함께 지운다")
+    @DisplayName("MySQL 은 답변 짝이 안 맞는 행을 막고 상품을 지우면 질문도 함께 지운다")
     @Test
     fun mysql() {
         // given

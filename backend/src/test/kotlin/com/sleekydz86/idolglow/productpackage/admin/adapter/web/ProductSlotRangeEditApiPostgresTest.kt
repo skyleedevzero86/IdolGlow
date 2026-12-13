@@ -53,7 +53,7 @@ class ProductSlotRangeEditApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("S5·S8 범위를 바꾸면 범위 밖 빈 칸은 지우고 없는 칸은 만든다")
+    @DisplayName("범위를 바꾸면 범위 밖 빈 칸은 지우고 없는 칸은 만든다")
     fun realignCreatesMissingAndRemovesFreeOutside() {
         // given
         val admin = user(UserRole.ADMIN)
@@ -75,7 +75,7 @@ class ProductSlotRangeEditApiPostgresTest : PostgresIntegrationTest() {
 
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = ["booked", "held", "autoPick"])
-    @DisplayName("S6 범위 밖이라도 예약됨·잡아 둠·자동 추천 후보 칸은 남긴다")
+    @DisplayName("범위 밖이라도 예약됨·잡아 둠·자동 추천 후보 칸은 남긴다")
     fun occupiedSlotOutsideRangeIsKept(kind: String) {
         // given
         val admin = user(UserRole.ADMIN)
@@ -93,7 +93,7 @@ class ProductSlotRangeEditApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("S2 범위가 지금과 같으면 비워 둔 칸을 채우지 않는다")
+    @DisplayName("범위가 지금과 같으면 비워 둔 칸을 채우지 않는다")
     fun sameRangeDoesNotFillGap() {
         // given
         val admin = user(UserRole.ADMIN)
@@ -110,7 +110,7 @@ class ProductSlotRangeEditApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("S1 체험 날짜를 비워 보내면 체험 칸을 바꾸지 않는다")
+    @DisplayName("체험 날짜를 비워 보내면 체험 칸을 바꾸지 않는다")
     fun missingDatesKeepSlots() {
         // given
         val admin = user(UserRole.ADMIN)
@@ -130,7 +130,7 @@ class ProductSlotRangeEditApiPostgresTest : PostgresIntegrationTest() {
         "0, 11:00, 11:00",
         "0, 12:00, 11:00",
     )
-    @DisplayName("S3 범위가 거꾸로면 400 이고 상품 이름도 저장되지 않는다")
+    @DisplayName("범위가 거꾸로면 400 이고 상품 이름도 저장되지 않는다")
     fun invalidRangeIsRejected(
         endOffset: Long,
         start: String,
@@ -151,7 +151,7 @@ class ProductSlotRangeEditApiPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("S9 시작 시각이 지난 칸은 새로 만들지 않는다")
+    @DisplayName("시작 시각이 지난 칸은 새로 만들지 않는다")
     fun pastSlotsAreNotCreated() {
         // given
         val admin = user(UserRole.ADMIN)

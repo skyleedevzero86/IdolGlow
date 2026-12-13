@@ -53,7 +53,7 @@ class WishCategoryProductPostgresTest : PostgresIntegrationTest() {
             )
     }
 
-    @DisplayName("K-2 태그 분류는 이은 태그 중 하나라도 가진 상품만 주고 총 건수도 그 수다")
+    @DisplayName("태그 분류는 이은 태그 중 하나라도 가진 상품만 주고 총 건수도 그 수다")
     @Test
     fun tagCategoryMatchesAnyTag() {
         // given
@@ -69,7 +69,7 @@ class WishCategoryProductPostgresTest : PostgresIntegrationTest() {
         assertEquals(2L, result.totalCount)
     }
 
-    @DisplayName("K-2-1 뜨거워는 최근 30일 찜 수가 많은 순이고 30일 안 찜이 없는 상품은 뺀다")
+    @DisplayName("뜨거워는 최근 30일 찜 수가 많은 순이고 30일 안 찜이 없는 상품은 뺀다")
     @Test
     fun hotCategoryOrdersByRecentWishes() {
         // given
@@ -86,7 +86,7 @@ class WishCategoryProductPostgresTest : PostgresIntegrationTest() {
         assertEquals(ids.getValue("second"), popular.items.first().id)
     }
 
-    @DisplayName("G-2 묶음 전체는 그 묶음의 공개 태그 분류 태그만 쓰고 숨긴 분류와 다른 묶음 태그는 쓰지 않는다")
+    @DisplayName("묶음 전체는 그 묶음의 공개 태그 분류 태그만 쓰고 숨긴 분류와 다른 묶음 태그는 쓰지 않는다")
     @Test
     fun groupUsesVisibleTagsOfThatGroup() {
         // given
@@ -108,7 +108,7 @@ class WishCategoryProductPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(ids.getValue("hiddenOnly")), beauty.items.map { it.id })
     }
 
-    @DisplayName("K-14 숨긴 분류 ID 로 거르면 WISH_CATEGORY_NOT_FOUND 다")
+    @DisplayName("숨긴 분류 ID 로 거르면 WISH_CATEGORY_NOT_FOUND 다")
     @Test
     fun hiddenCategoryIsNotFound() {
         // given
@@ -127,7 +127,7 @@ class WishCategoryProductPostgresTest : PostgresIntegrationTest() {
         assertEquals("WISH_CATEGORY_NOT_FOUND", error.getExceptionType().errorCode)
     }
 
-    @DisplayName("K-2-1 뜨거워 기준 시각과 같은 찜은 넣고 1초 앞선 찜은 뺀다")
+    @DisplayName("뜨거워 기준 시각과 같은 찜은 넣고 1초 앞선 찜은 뺀다")
     @Test
     fun hotBoundaryIsInclusive() {
         // given
@@ -143,7 +143,7 @@ class WishCategoryProductPostgresTest : PostgresIntegrationTest() {
         assertEquals(1L, count)
     }
 
-    @DisplayName("G-3 이은 태그가 하나도 없는 묶음 전체는 0건이다")
+    @DisplayName("이은 태그가 하나도 없는 묶음 전체는 0건이다")
     @Test
     fun emptyTagListMatchesNothing() {
         // given
@@ -158,7 +158,7 @@ class WishCategoryProductPostgresTest : PostgresIntegrationTest() {
         assertEquals(0L, count)
     }
 
-    @DisplayName("G-4 모르는 묶음 값은 거절한다")
+    @DisplayName("모르는 묶음 값은 거절한다")
     @Test
     fun unknownGroupRejected() {
         // when

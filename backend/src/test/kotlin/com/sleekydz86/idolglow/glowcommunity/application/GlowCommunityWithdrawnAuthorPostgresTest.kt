@@ -50,7 +50,7 @@ class GlowCommunityWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
 
-    @DisplayName("H1 탈퇴 회원의 글은 목록과 개수에서 빠지고 다른 회원의 글은 남는다")
+    @DisplayName("탈퇴 회원의 글은 목록과 개수에서 빠지고 다른 회원의 글은 남는다")
     @Test
     fun withdrawnAuthorsPostIsHiddenFromList() {
         // given
@@ -69,7 +69,7 @@ class GlowCommunityWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(1L, page.totalElements)
     }
 
-    @DisplayName("H6 관리자는 목록과 단건 조회에서 탈퇴 회원의 글을 그대로 본다")
+    @DisplayName("관리자는 목록과 단건 조회에서 탈퇴 회원의 글을 그대로 본다")
     @Test
     fun adminStillSeesWithdrawnAuthorsPost() {
         // given
@@ -88,7 +88,7 @@ class GlowCommunityWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(postId, single.id)
     }
 
-    @DisplayName("H2 탈퇴 회원의 글을 번호로 조회하면 GLOW_COMMUNITY_POST_NOT_FOUND 다")
+    @DisplayName("탈퇴 회원의 글을 번호로 조회하면 GLOW_COMMUNITY_POST_NOT_FOUND 다")
     @Test
     fun withdrawnAuthorsPostIsNotFoundById() {
         // given
@@ -103,7 +103,7 @@ class GlowCommunityWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(GlowCommunityExceptionType.POST_NOT_FOUND, thrown.getExceptionType())
     }
 
-    @DisplayName("V3 탈퇴 회원의 글에 달린 댓글은 조회도 작성도 GLOW_COMMUNITY_POST_NOT_FOUND 다")
+    @DisplayName("탈퇴 회원의 글에 달린 댓글은 조회도 작성도 GLOW_COMMUNITY_POST_NOT_FOUND 다")
     @Test
     fun commentsOfWithdrawnAuthorsPostAreUnreachable() {
         // given
@@ -123,7 +123,7 @@ class GlowCommunityWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, commentRows(postId))
     }
 
-    @DisplayName("H1 탈퇴 회원의 글은 인기 글 묶음에서 빠진다")
+    @DisplayName("탈퇴 회원의 글은 인기 글 묶음에서 빠진다")
     @Test
     fun withdrawnAuthorsPostIsHiddenFromHighlights() {
         // given
@@ -141,7 +141,7 @@ class GlowCommunityWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertFalse(postId in after)
     }
 
-    @DisplayName("H6 관리자 신고 목록은 탈퇴 회원의 글을 그대로 보여 준다")
+    @DisplayName("관리자 신고 목록은 탈퇴 회원의 글을 그대로 보여 준다")
     @Test
     fun adminReportedListKeepsWithdrawnAuthorsPost() {
         // given
@@ -159,7 +159,7 @@ class GlowCommunityWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertTrue(postId in reported)
     }
 
-    @DisplayName("H8 정지 회원의 글은 가리지 않는다")
+    @DisplayName("정지 회원의 글은 가리지 않는다")
     @Test
     fun suspendedAuthorsPostStays() {
         // given
@@ -177,7 +177,7 @@ class GlowCommunityWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(postId, single.id)
     }
 
-    @DisplayName("H7 탈퇴 회원을 사용으로 되돌리면 글이 목록과 단건 조회에 다시 나온다")
+    @DisplayName("탈퇴 회원을 사용으로 되돌리면 글이 목록과 단건 조회에 다시 나온다")
     @Test
     fun postReturnsWhenMemberIsRestored() {
         // given

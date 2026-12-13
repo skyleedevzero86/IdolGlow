@@ -77,7 +77,7 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         every { tossPaymentsApiClient.getPaymentByOrderId(any()) } returns TossApiResponse(404, null, null)
     }
 
-    @DisplayName("A1~A3 비로그인은 401, 회원은 403 이고 구독은 그대로다")
+    @DisplayName("비로그인은 401, 회원은 403 이고 구독은 그대로다")
     @Test
     fun controlAdminOnly() {
         // given
@@ -94,7 +94,7 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(TossBillingSubscriptionStatus.ACTIVE, subscription(seeded).status)
     }
 
-    @DisplayName("C1·C2 사유가 없거나 공백·U+00A0 뿐이거나 200자를 넘으면 400 이고 상태는 그대로다")
+    @DisplayName("사유가 없거나 공백·U+00A0 뿐이거나 200자를 넘으면 400 이고 상태는 그대로다")
     @Test
     fun rejectsInvalidReason() {
         // given
@@ -117,7 +117,7 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         }
     }
 
-    @DisplayName("C2 한글·일본어·중국어·이모지 정확히 200자 사유는 받는다")
+    @DisplayName("한글·일본어·중국어·이모지 정확히 200자 사유는 받는다")
     @Test
     fun acceptsReasonAtLimit() {
         // given
@@ -139,7 +139,7 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         }
     }
 
-    @DisplayName("S1·S3 해지 예약은 이용 중·일시정지만 되고 해지 예약·해지 구독은 409 다")
+    @DisplayName("해지 예약은 이용 중·일시정지만 되고 해지 예약·해지 구독은 409 다")
     @Test
     fun scheduleCancelStates() {
         // given
@@ -164,7 +164,7 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         blocked.forEach { assertEquals(0, auditCount(it)) }
     }
 
-    @DisplayName("S2·S3 해지 철회는 종료 전 해지 예약만 되고 종료가 지났거나 이용 중이면 409 다")
+    @DisplayName("해지 철회는 종료 전 해지 예약만 되고 종료가 지났거나 이용 중이면 409 다")
     @Test
     fun withdrawCancelStates() {
         // given
@@ -195,7 +195,7 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         }
     }
 
-    @DisplayName("R1·R3·R5 14일 안의 완료 회차를 관리자 사유로 환불하면 회차와 구독이 끝나고 기록이 남는다")
+    @DisplayName("14일 안의 완료 회차를 관리자 사유로 환불하면 회차와 구독이 끝나고 기록이 남는다")
     @Test
     fun cancelChargeRefunds() {
         // given
@@ -215,7 +215,7 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         verify(exactly = 1) { tossPaymentsApiClient.cancel(PAYMENT_KEY, "이중 결제 환불", null, any()) }
     }
 
-    @DisplayName("D6 제어 응답에도 결제키·고객 키·빌링키가 없다")
+    @DisplayName("제어 응답에도 결제키·고객 키·빌링키가 없다")
     @Test
     fun controlResponsesHideSecrets() {
         // given
@@ -245,7 +245,7 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         }
     }
 
-    @DisplayName("R2·R6 실패·취소 완료·취소 중·14일 지난 회차는 409 이고 토스를 부르지 않는다")
+    @DisplayName("실패·취소 완료·취소 중·14일 지난 회차는 409 이고 토스를 부르지 않는다")
     @Test
     fun cancelChargeBlockedStates() {
         // given
@@ -275,7 +275,7 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         verify(exactly = 0) { tossPaymentsApiClient.cancel(any(), any(), any(), any()) }
     }
 
-    @DisplayName("R4·C4 토스가 환불을 거절하면 409 이고 회차는 결제 완료로 남으며 기록은 없다")
+    @DisplayName("토스가 환불을 거절하면 409 이고 회차는 결제 완료로 남으며 기록은 없다")
     @Test
     fun tossRejectLeavesDoneWithoutAudit() {
         // given
@@ -294,7 +294,7 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, auditCount(seeded))
     }
 
-    @DisplayName("C6·D7 다른 구독의 회차는 404, 없는 구독은 404 다")
+    @DisplayName("다른 구독의 회차는 404, 없는 구독은 404 다")
     @Test
     fun notFoundTargets() {
         // given
@@ -316,7 +316,7 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(TossBillingChargeStatus.DONE, chargeRepository.findById(chargeId).orElseThrow().status)
     }
 
-    @DisplayName("G15 회원의 현재 구독이 아닌 구독은 409 다")
+    @DisplayName("회원의 현재 구독이 아닌 구독은 409 다")
     @Test
     fun rejectsNonCurrentSubscription() {
         // given
@@ -332,7 +332,7 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(TossBillingSubscriptionStatus.ACTIVE, subscription(legacy).status)
     }
 
-    @DisplayName("F1 실패 회차는 회원의 사용 가능한 카드로 다시 결제하고 기록을 남긴다")
+    @DisplayName("실패 회차는 회원의 사용 가능한 카드로 다시 결제하고 기록을 남긴다")
     @Test
     fun retryFailedCharge() {
         // given
@@ -353,7 +353,7 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, auditCount(seeded, AdminBillingControlService.ACTION_CHARGE_RETRY))
     }
 
-    @DisplayName("F2 완료 회차 재결제는 409, 다른 회원 카드와 비활성 카드는 400 이다")
+    @DisplayName("완료 회차 재결제는 409, 다른 회원 카드와 비활성 카드는 400 이다")
     @Test
     fun retryBlocked() {
         // given
@@ -381,7 +381,7 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         }
     }
 
-    @DisplayName("P2·P3 이용권 변경은 미리보기 금액 그대로면 바꾸고 기록을 남긴다")
+    @DisplayName("이용권 변경은 미리보기 금액 그대로면 바꾸고 기록을 남긴다")
     @Test
     fun changePlanWithPreviewAmounts() {
         // given
@@ -406,7 +406,7 @@ class AdminBillingControlApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, auditCount(seeded, AdminBillingControlService.ACTION_PLAN_CHANGE))
     }
 
-    @DisplayName("P4 미리보기와 금액이 다르면 기존 이용권 변경 오류로 거절하고 기록은 없다")
+    @DisplayName("미리보기와 금액이 다르면 기존 이용권 변경 오류로 거절하고 기록은 없다")
     @Test
     fun changePlanAmountMismatch() {
         // given

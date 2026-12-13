@@ -11,12 +11,21 @@ import { useAuth } from '../../../auth/AuthContext';
 import { fetchNotifications, resolveNotificationLink } from '../../../shared/data/notificationApi';
 import { AdminMarketingShell } from '../AdminMarketingPage/AdminMarketingShell';
 import styles from './GlowAlertsPage.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
+import type { MessageKey } from '../../i18n/messages';
 
 const PAGE_SIZE = 4;
-const STATUS_TABS: ReadonlyArray<{ id: GlowAlertStatus; label: string }> = [
-  { id: 'unread', label: '안읽음' },
-  { id: 'read', label: '읽음' },
+const STATUS_TABS: ReadonlyArray<{ id: GlowAlertStatus; labelKey: MessageKey }> = [
+  { id: 'unread', labelKey: 'alerts.unread' },
+  { id: 'read', labelKey: 'alerts.read' },
 ];
+
+const CATEGORY_KEYS: Readonly<Record<string, MessageKey>> = {
+  all: 'alerts.category.all',
+  verification: 'alerts.category.verification',
+  activity: 'alerts.category.activity',
+  finance: 'alerts.category.finance',
+};
 
 function parseStatus(raw: string | null): GlowAlertStatus {
   return raw === 'read' ? 'read' : 'unread';
@@ -36,6 +45,7 @@ function parsePage(raw: string | null): number {
 
 export const GlowAlertsPage = () => {
   const { accessToken, user } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [linkById, setLinkById] = useState<ReadonlyMap<number, string>>(new Map());
   const [searchParams, setSearchParams] = useSearchParams();
@@ -159,19 +169,19 @@ export const GlowAlertsPage = () => {
   return (
     <AdminMarketingShell
       currentPath="/glow-alerts"
-      title="Glow 알림"
-      description="최근 한 달 동안 받은 알림을 확인할 수 있습니다."
-      statusText="읽은 알림과 읽지 않은 알림은 한 달 동안 보관되고, 한 달이 지난 알림은 목록에서 제외됩니다."
+      title={t("alerts.title")}
+      description={t("alerts.description")}
+      statusText={t("alerts.retention")}
       stats={[]}
       classNames={{ main: styles.shellMain, toolbarCard: styles.toolbarCard }}
     >
       <section className={styles.contentShell} aria-labelledby="glow-alerts-title">
         <h1 id="glow-alerts-title" className={styles.srOnly}>
-          Glow 알림
+          {t("alerts.title")}
         </h1>
 
         <div className={styles.alertPanel}>
-          <div className={styles.topTabs} role="tablist" aria-label="Glow 알림 구분">
+          <div className={styles.topTabs} role="tablist" aria-label={t("alerts.tabs")}>
             {STATUS_TABS.map(item => (
               <button
                 key={item.id}
@@ -181,42 +191,42 @@ export const GlowAlertsPage = () => {
                 role="tab"
                 aria-selected={status === item.id}
               >
-                {item.label}
+                {t(item.labelKey)}
               </button>
             ))}
           </div>
 
             <div className={styles.alertBody}>
               <div className={styles.sectionHeader}>
-                <h2>이전 알림</h2>
+                <h2>{t("alerts.previous")}</h2>
                 {data ? (
-                  <span className={styles.totalCount}>{data.totalElements}건</span>
+                  <span className={styles.totalCount}>{t('alerts.count', { count: data.totalElements })}</span>
                 ) : null}
               </div>
 
               <form className={styles.searchForm} role="search" onSubmit={submitSearch}>
                 <label className={styles.srOnly} htmlFor="glow-alert-search">
-                  Glow 알림 검색
+                  {t("alerts.searchLabel")}
                 </label>
                 <input
                   id="glow-alert-search"
                   type="search"
                   value={searchText}
                   onChange={event => setSearchText(event.target.value)}
-                  placeholder="알림 검색"
+                  placeholder={t("alerts.searchPlaceholder")}
                   className={styles.searchInput}
                 />
                 {query ? (
                   <button type="button" className={styles.searchClearButton} onClick={clearSearch}>
-                    지우기
+                    {t("alerts.clear")}
                   </button>
                 ) : null}
                 <button type="submit" className={styles.searchButton}>
-                  검색
+                  {t("common.search")}
                 </button>
               </form>
 
-              <div className={styles.filterRow} aria-label="알림 카테고리">
+              <div className={styles.filterRow} aria-label={t("alerts.categories")}>
                 {(data?.categories ?? []).map(item => (
                   <button
                     key={item.id}
@@ -224,7 +234,7 @@ export const GlowAlertsPage = () => {
                     className={`${styles.filterButton} ${category === item.id ? styles.filterButtonActive : ''}`}
                     onClick={() => selectCategory(item.id)}
                   >
-                    {item.label}
+                    {CATEGORY_KEYS[item.id] ? t(CATEGORY_KEYS[item.id]) : item.label}
                   </button>
                 ))}
               </div>
@@ -235,7 +245,10 @@ export const GlowAlertsPage = () => {
                     <button
                       type="button"
                       onClick={() => void openAlert(item.id, item.unread)}
-                      aria-label={`${item.senderName} 알림 ${linkById.has(item.id) ? '열기' : item.unread ? '읽음 처리' : '보기'}`}
+                      aria-label={t('alerts.itemAria', {
+                      sender: item.senderName,
+                      action: t(linkById.has(item.id) ? 'alerts.open' : item.unread ? 'alerts.markRead' : 'alerts.view'),
+                    })}
                       disabled={!item.unread && !linkById.has(item.id)}
                       className={`${styles.alertCard} ${item.unread ? styles.alertCardUnread : ''}`}
                     >
@@ -260,16 +273,16 @@ export const GlowAlertsPage = () => {
               </ul>
 
               {!loading && data && data.items.length === 0 ? (
-                <p className={styles.emptyState}>표시할 알림이 없습니다.</p>
+                <p className={styles.emptyState}>{t("alerts.empty")}</p>
               ) : null}
 
-              <nav className={styles.pagination} aria-label="Glow 알림 페이지">
+              <nav className={styles.pagination} aria-label={t("alerts.paging")}>
                 <button
                   type="button"
                   className={styles.pageButton}
                   disabled={page <= 1}
                   onClick={() => goToPage(page - 1)}
-                  aria-label="이전 페이지"
+                  aria-label={t("common.prevPage")}
                 >
                   ‹
                 </button>
@@ -289,7 +302,7 @@ export const GlowAlertsPage = () => {
                   className={styles.pageButton}
                   disabled={totalPages === 0 || page >= totalPages}
                   onClick={() => goToPage(page + 1)}
-                  aria-label="다음 페이지"
+                  aria-label={t("common.nextPage")}
                 >
                   ›
                 </button>

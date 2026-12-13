@@ -44,7 +44,7 @@ class WishMysqlTest : MysqlIntegrationTest() {
 
     @Autowired private lateinit var transactionManager: PlatformTransactionManager
 
-    @DisplayName("G1·R16 MySQL 에서도 상품 찜과 시간 칸 찜을 섞어 최신순, 같은 시각이면 시간 칸 찜 먼저 주고 쪽을 나눈다")
+    @DisplayName("MySQL 에서도 상품 찜과 시간 칸 찜을 섞어 최신순, 같은 시각이면 시간 칸 찜 먼저 주고 쪽을 나눈다")
     @Test
     fun galleryMixesKindsOnMysql() {
         // given
@@ -67,7 +67,7 @@ class WishMysqlTest : MysqlIntegrationTest() {
         assertEquals(listOf(first.id), next.items.map { it.productId })
     }
 
-    @DisplayName("W5 MySQL 에서도 같은 상품 찜이 겹치면 WISH_CONFLICT 이고 찜은 한 줄, 찜 수는 그대로다")
+    @DisplayName("MySQL 에서도 같은 상품 찜이 겹치면 WISH_CONFLICT 이고 찜은 한 줄, 찜 수는 그대로다")
     @Test
     fun concurrentWishConflictOnMysql() {
         // given

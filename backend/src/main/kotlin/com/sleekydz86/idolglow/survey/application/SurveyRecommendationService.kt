@@ -87,6 +87,7 @@ class SurveyRecommendationService(
                 },
             recommendedProducts = plan.products,
             usedSignals = plan.usedSignals,
+            answerHighlights = answerHighlights,
         )
     }
 

@@ -19,7 +19,7 @@ class ArchiveDeadLetterServiceTest {
     private val objectMapper = mockk<ObjectMapper>()
     private val service = ArchiveDeadLetterService(archiveDeadLetterPort, archiveDeadLetterTxService, objectMapper)
 
-    @DisplayName("L6 다시 처리 중 트랜잭션을 열지 못하면 ARCHIVE_DEAD_LETTER_REPROCESS_FAILED 로 알린다")
+    @DisplayName("다시 처리 중 트랜잭션을 열지 못하면 ARCHIVE_DEAD_LETTER_REPROCESS_FAILED 로 알린다")
     @Test
     fun transactionFailureIsReportedAsReprocessFailed() {
         // given
@@ -33,7 +33,7 @@ class ArchiveDeadLetterServiceTest {
         assertEquals(ArchiveExceptionType.DEAD_LETTER_REPROCESS_FAILED, thrown.getExceptionType())
     }
 
-    @DisplayName("L6 실패 건을 읽는 트랜잭션을 열지 못해도 ARCHIVE_DEAD_LETTER_REPROCESS_FAILED 로 알린다")
+    @DisplayName("실패 건을 읽는 트랜잭션을 열지 못해도 ARCHIVE_DEAD_LETTER_REPROCESS_FAILED 로 알린다")
     @Test
     fun readFailureIsReportedAsReprocessFailed() {
         // given

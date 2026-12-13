@@ -1,3 +1,4 @@
+import { translateNow } from "../../../ui/i18n/I18nProvider";
 import { getGraphqlUrl } from "../../../auth/authConfig";
 
 export type GraphqlPayload<T> = {
@@ -30,7 +31,7 @@ export const requestGraphql = async <T>(
     throw new Error(msg);
   }
   if (json.data === undefined) {
-    throw new Error("GraphQL: 응답에 data가 없습니다.");
+    throw new Error(translateNow("apiError.graphqlNoData"));
   }
   return json.data;
 };

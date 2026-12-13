@@ -1,3 +1,4 @@
+import { translateNow } from "../../ui/i18n/I18nProvider";
 import { getApiBaseUrl } from "../../auth/authConfig";
 import { acceptLanguageHeader } from "../../ui/i18n/uiLangStorage";
 
@@ -86,10 +87,10 @@ async function fetchJson<T>(accessToken: string, path: string, params?: URLSearc
 
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
-      throw new Error("로그인이 필요합니다.");
+      throw new Error(translateNow("apiError.status401"));
     }
-    const text = response.statusText || "요청 실패";
-    throw new Error(`공항 혼잡 정보를 불러오지 못했습니다. (${response.status} ${text})`);
+    const text = response.statusText || translateNow("apiError.requestFailed");
+    throw new Error(translateNow("airport.err.load", { status: response.status, text }));
   }
 
   return (await response.json()) as T;

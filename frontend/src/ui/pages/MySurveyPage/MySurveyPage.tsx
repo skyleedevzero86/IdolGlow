@@ -18,6 +18,7 @@ import { RecommendationMailPanel } from '../../components/RecommendationMailPane
 import { MySurveyBoard, tripDatesIncomplete, type SurveyAnswerDraft } from './MySurveyBoard';
 import styles from './MySurveyPage.module.css';
 import { FormRecommendationSection, PersonalizedRecommendationSection } from './SurveyRecommendationSections';
+import { useI18n } from '../../i18n/I18nProvider';
 
 type AnswerDraft = SurveyAnswerDraft;
 
@@ -87,6 +88,7 @@ const answersFromDraft = (form: SurveyFormResponse, stored: SurveyDraftRecord | 
 };
 
 export function MySurveyPage() {
+  const { t } = useI18n();
   const { accessToken, authReady, user } = useAuth();
   const [form, setForm] = useState<SurveyFormResponse | null>(null);
   const [answers, setAnswers] = useState<Record<number, AnswerDraft>>({});
@@ -141,7 +143,7 @@ export function MySurveyPage() {
         setPlaceRows(['']);
       }
     } catch (e) {
-      setTravelError(e instanceof Error ? e.message : '취향·여행 정보를 불러오지 못했습니다.');
+      setTravelError(e instanceof Error ? e.message : t("survey.travelLoadFailed"));
     } finally {
       setTravelLoading(false);
     }
@@ -169,7 +171,7 @@ export function MySurveyPage() {
       draftHydrated.current = true;
     } catch (e) {
       setForm(null);
-      setError(e instanceof Error ? e.message : '설문지를 불러오지 못했습니다.');
+      setError(e instanceof Error ? e.message : t("survey.loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -275,19 +277,19 @@ export function MySurveyPage() {
     }
     const places = placeRows.map(p => p.trim()).filter(Boolean);
     if (!idolName.trim()) {
-      setTravelError('아이돌(또는 그룹) 이름을 입력해 주세요.');
+      setTravelError(t("survey.idolRequired"));
       return;
     }
     if (!visitStartDate || !visitEndDate) {
-      setTravelError('여행 시작일·종료일을 선택해 주세요.');
+      setTravelError(t("survey.visitDatesRequired"));
       return;
     }
     if (visitEndDate < visitStartDate) {
-      setTravelError('여행 종료일은 시작일 이후여야 합니다.');
+      setTravelError(t("survey.endAfterStart"));
       return;
     }
     if (places.length === 0) {
-      setTravelError('여행·방문 지역(구)을 1곳 이상 입력해 주세요.');
+      setTravelError(t("survey.regionRequired"));
       return;
     }
     setTravelSaving(true);
@@ -301,11 +303,11 @@ export function MySurveyPage() {
         visitEndDate,
         places,
       });
-      setTravelMessage('취향·여행 정보를 저장했습니다.');
+      setTravelMessage(t("survey.travelSaved"));
       setHasUserSurvey(true);
       setRecoReloadKey(key => key + 1);
     } catch (err) {
-      setTravelError(err instanceof Error ? err.message : '저장에 실패했습니다.');
+      setTravelError(err instanceof Error ? err.message : t("userinfo.saveFailed"));
     } finally {
       setTravelSaving(false);
     }
@@ -336,8 +338,12 @@ export function MySurveyPage() {
       const missing = sortedQuestions[missingIndex];
       const draft = missing ? answers[missing.id] : undefined;
       const dateMissing = missing ? tripDatesIncomplete(missing.title, draft?.text ?? '') : false;
-      const verb = missing && isWrittenSurveyQuestion(missing.type) ? '입력' : '선택';
-      setError(dateMissing ? '여행 시작일과 종료일을 선택해 주세요.' : `필수 문항을 ${verb}해 주세요: ${missing?.title ?? ''}`);
+      const written = missing ? isWrittenSurveyQuestion(missing.type) : false;
+      setError(
+        dateMissing
+          ? t('survey.tripDatesRequired')
+          : t(written ? 'survey.requiredMissingInput' : 'survey.requiredMissingSelect', { title: missing?.title ?? '' }),
+      );
       setFocusRequest({ index: missingIndex, token: Date.now() });
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -352,10 +358,10 @@ export function MySurveyPage() {
       }
       setSurveySubmitted(true);
       setRecoReloadKey(key => key + 1);
-      setMessage('설문을 제출했습니다. 응답을 반영한 추천을 확인해 보세요.');
+      setMessage(t("survey.submitted"));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e) {
-      setError(e instanceof Error ? e.message : '제출에 실패했습니다.');
+      setError(e instanceof Error ? e.message : t("survey.submitFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -365,7 +371,7 @@ export function MySurveyPage() {
     return (
       <main className={styles.root}>
         <div className={styles.sheet}>
-          <p className={styles.subtitle}>로그인 상태를 확인하는 중입니다.</p>
+          <p className={styles.subtitle}>{t("survey.checkingLogin")}</p>
         </div>
       </main>
     );
@@ -375,11 +381,11 @@ export function MySurveyPage() {
     return (
       <main className={styles.root}>
         <div className={styles.sheet}>
-          <h1 className={styles.title}>설문</h1>
-          <p className={styles.subtitle}>로그인한 회원만 설문에 참여할 수 있습니다.</p>
+          <h1 className={styles.title}>{t("survey.title")}</h1>
+          <p className={styles.subtitle}>{t("survey.membersOnly")}</p>
           <div className={styles.buttonRow}>
             <Link to="/mypage" className={styles.primaryButton}>
-              마이페이지로 이동
+              {t("survey.toMyPage")}
             </Link>
           </div>
         </div>
@@ -395,9 +401,9 @@ export function MySurveyPage() {
         {surveySubmitted ? (
           <FormRecommendationSection accessToken={accessToken} reloadKey={recoReloadKey} />
         ) : loading ? (
-          <p className={styles.subtitle}>불러오는 중…</p>
+          <p className={styles.subtitle}>{t("common.loadingEllipsisShort")}</p>
         ) : !form ? (
-          <p className={styles.subtitle}>등록된 운영 설문이 없습니다. 관리자가 설문지를 등록하면 이 영역이 표시됩니다.</p>
+          <p className={styles.subtitle}>{t("survey.noSurvey")}</p>
         ) : (
           <MySurveyBoard
             form={form}
@@ -415,20 +421,20 @@ export function MySurveyPage() {
 
         <section>
           <details className={styles.travelDetails} open={!hasUserSurvey || surveySubmitted}>
-          <summary>취향·여행 정보 — 컨셉, 아이돌, 기간, 장소</summary>
+          <summary>{t("survey.travelSummary")}</summary>
           {travelError ? <p className={styles.error}>{travelError}</p> : null}
           {travelMessage ? <p className={styles.message}>{travelMessage}</p> : null}
           {travelLoading ? (
-            <p className={styles.subtitle}>취향·여행 정보를 불러오는 중…</p>
+            <p className={styles.subtitle}>{t("survey.travelLoading")}</p>
           ) : (
             <form onSubmit={e => void handleSubmitTravel(e)}>
               <div className={styles.fieldRow}>
-                <span className={styles.labelText}>선호 컨셉</span>
+                <span className={styles.labelText}>{t("survey.concept")}</span>
                 <select
                   className={styles.select}
                   value={concept}
                   onChange={e => setConcept(e.target.value as UserSurveyConceptType)}
-                  aria-label="선호 컨셉"
+                  aria-label={t("survey.concept")}
                 >
                   {USER_SURVEY_CONCEPT_OPTIONS.map(o => (
                     <option key={o.value} value={o.value}>
@@ -438,18 +444,18 @@ export function MySurveyPage() {
                 </select>
               </div>
               <div className={styles.fieldRow}>
-                <span className={styles.labelText}>선호 아이돌 또는 그룹</span>
+                <span className={styles.labelText}>{t("survey.idol")}</span>
                 <input
                   className={styles.input}
                   value={idolName}
                   onChange={e => setIdolName(e.target.value)}
-                  placeholder="예: 에스파, 뉴진스"
+                  placeholder={t("survey.idolPlaceholder")}
                   autoComplete="off"
                 />
               </div>
               <div className={`${styles.gridTwo} ${styles.fieldRow}`}>
                 <div>
-                  <span className={styles.labelText}>방문 시작일</span>
+                  <span className={styles.labelText}>{t("survey.visitStart")}</span>
                   <input
                     className={styles.input}
                     type="date"
@@ -458,7 +464,7 @@ export function MySurveyPage() {
                   />
                 </div>
                 <div>
-                  <span className={styles.labelText}>방문 종료일</span>
+                  <span className={styles.labelText}>{t("survey.visitEnd")}</span>
                   <input
                     className={styles.input}
                     type="date"
@@ -468,14 +474,14 @@ export function MySurveyPage() {
                 </div>
               </div>
               <div className={styles.fieldRow}>
-                <span className={styles.labelText}>여행·방문 지역 (복수)</span>
+                <span className={styles.labelText}>{t("survey.areas")}</span>
                 {placeRows.map((row, idx) => (
                   <div key={idx} className={styles.placeRow}>
                     <input
                       className={styles.input}
                       value={row}
                       onChange={e => setPlaceRows(current => current.map((v, i) => (i === idx ? e.target.value : v)))}
-                      placeholder="예: 용산구, 홍대입구 일대"
+                      placeholder={t("survey.areaPlaceholder")}
                     />
                     <button
                       type="button"
@@ -483,7 +489,7 @@ export function MySurveyPage() {
                       onClick={() => setPlaceRows(current => current.filter((_, i) => i !== idx))}
                       disabled={placeRows.length <= 1}
                     >
-                      제거
+                      {t("survey.remove")}
                     </button>
                   </div>
                 ))}
@@ -492,12 +498,12 @@ export function MySurveyPage() {
                   className={styles.secondaryButton}
                   onClick={() => setPlaceRows(current => [...current, ''])}
                 >
-                  지역 추가
+                  {t("survey.addArea")}
                 </button>
               </div>
               <div className={styles.buttonRow}>
                 <button type="submit" className={styles.primaryButton} disabled={travelSaving}>
-                  {travelSaving ? '저장 중…' : '취향·여행 정보 저장'}
+                  {travelSaving ? t("common.savingEllipsis") : t("survey.saveTravel")}
                 </button>
                 <button
                   type="button"
@@ -505,7 +511,7 @@ export function MySurveyPage() {
                   onClick={() => void loadTravel()}
                   disabled={travelSaving}
                 >
-                  다시 불러오기
+                  {t("survey.reload")}
                 </button>
               </div>
             </form>

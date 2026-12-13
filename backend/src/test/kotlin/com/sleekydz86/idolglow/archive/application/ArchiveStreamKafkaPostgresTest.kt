@@ -149,7 +149,7 @@ class ArchiveStreamKafkaPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, deadLetterCount())
     }
 
-    @DisplayName("V6 정리는 보낸 지 7일이 지난 변경 기록만 지우고 보내지 못한 기록은 오래돼도 남긴다")
+    @DisplayName("정리는 보낸 지 7일이 지난 변경 기록만 지우고 보내지 못한 기록은 오래돼도 남긴다")
     @Test
     fun cleanupRemovesOnlyOldSentRows() {
         // given
@@ -174,7 +174,7 @@ class ArchiveStreamKafkaPostgresTest : PostgresIntegrationTest() {
         )
     }
 
-    @DisplayName("O1 Kafka 가 내려가 있어도 등록은 성공하고 변경 기록은 남았다가 다시 올라오면 전달된다")
+    @DisplayName("Kafka 가 내려가 있어도 등록은 성공하고 변경 기록은 남았다가 다시 올라오면 전달된다")
     @Test
     fun keepsChangesWhileKafkaIsDown() {
         // given
@@ -195,7 +195,7 @@ class ArchiveStreamKafkaPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, unsentCount())
     }
 
-    @DisplayName("P3 보낸 표시를 남기기 전에 멈춰 같은 변경이 다시 가도 조회용 메타는 한 번 받은 것과 같다")
+    @DisplayName("보낸 표시를 남기기 전에 멈춰 같은 변경이 다시 가도 조회용 메타는 한 번 받은 것과 같다")
     @Test
     fun resendIsAppliedOnce() {
         // given
@@ -219,7 +219,7 @@ class ArchiveStreamKafkaPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, deadLetterCount())
     }
 
-    @DisplayName("P5 처리하지 못한 변경은 실패 목록에 남고 그 뒤의 변경은 반영되며 다시 처리가 또 실패하면 안 됨으로 남는다")
+    @DisplayName("처리하지 못한 변경은 실패 목록에 남고 그 뒤의 변경은 반영되며 다시 처리가 또 실패하면 안 됨으로 남는다")
     @Test
     fun failedChangeGoesToDeadLetterAndNextIsApplied() {
         // given
@@ -243,7 +243,7 @@ class ArchiveStreamKafkaPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, projectionCount())
     }
 
-    @DisplayName("P6 실패 목록 저장이 한동안 실패해도 변경을 버리지 않고 저장이 되살아나면 실패 목록에 남긴다")
+    @DisplayName("실패 목록 저장이 한동안 실패해도 변경을 버리지 않고 저장이 되살아나면 실패 목록에 남긴다")
     @Test
     fun deadLetterSurvivesStoreOutage() {
         // given

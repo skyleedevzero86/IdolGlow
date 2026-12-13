@@ -75,7 +75,7 @@ class ArchiveSchoolMysqlTest : MysqlIntegrationTest() {
         assertEquals(intro, stored("intro", id))
     }
 
-    @DisplayName("T11 이름 열에 121자를 넣으면 DB 가 막고 이름이 그대로다")
+    @DisplayName("이름 열에 121자를 넣으면 DB 가 막고 이름이 그대로다")
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = ["가", "😀", "あ", "中"])
     fun rejectsNameOverLimit(unit: String) {

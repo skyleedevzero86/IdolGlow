@@ -87,7 +87,7 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
         jdbcTemplate.update("delete from notifications where type = 'EVENT_INTEREST_CHANGED'")
     }
 
-    @DisplayName("T4 Kafka가 내려간 동안 바뀐 공연 N건은 outbox에 남았다가, 다시 올라오면 모두 반영되고 유실이 없다")
+    @DisplayName("Kafka가 내려간 동안 바뀐 공연 N건은 outbox에 남았다가, 다시 올라오면 모두 반영되고 유실이 없다")
     @Test
     fun deliversEverythingAfterKafkaComesBack() {
         // given
@@ -109,7 +109,7 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
         assertTrue(projected.all { it.metaVersion == 1L })
     }
 
-    @DisplayName("T5 중계가 보낸 뒤 sent_at을 기록하기 전에 멈춰 같은 이벤트가 다시 보내져도, 소비자 결과는 한 번 처리한 것과 같다")
+    @DisplayName("중계가 보낸 뒤 sent_at을 기록하기 전에 멈춰 같은 이벤트가 다시 보내져도, 소비자 결과는 한 번 처리한 것과 같다")
     @Test
     fun resendAfterCrashIsProcessedOnce() {
         // given
@@ -135,7 +135,7 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(NotificationType.EVENT_INTEREST_CHANGED), alerts.map { it.type })
     }
 
-    @DisplayName("T6 읽기 모델 소비자가 3번 연속 실패하면 실패 토픽을 거쳐 실패 목록에 남고, 원인을 없앤 뒤 관리 기능으로 다시 처리하면 반영된다")
+    @DisplayName("읽기 모델 소비자가 3번 연속 실패하면 실패 토픽을 거쳐 실패 목록에 남고, 원인을 없앤 뒤 관리 기능으로 다시 처리하면 반영된다")
     @Test
     fun deadLetterIsReprocessedByAdmin() {
         // given
@@ -169,7 +169,7 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
         assertEquals(emptyList<EventMetaDeadLetterView>(), eventMetaDeadLetterService.list(pendingOnly = true))
     }
 
-    @DisplayName("T9 소비자가 DB 에 반영한 뒤 offset 을 커밋하기 전에 죽어 Kafka 가 같은 이벤트를 다시 보내도, 읽기 모델과 알림은 한 번만 반영된다")
+    @DisplayName("소비자가 DB 에 반영한 뒤 offset 을 커밋하기 전에 죽어 Kafka 가 같은 이벤트를 다시 보내도, 읽기 모델과 알림은 한 번만 반영된다")
     @Test
     fun redeliveryAfterCrashBeforeOffsetCommitIsAppliedOnce() {
         // given
@@ -201,7 +201,7 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
         assertEquals(null, findPendingDeadLetter(scheduleEventId))
     }
 
-    @DisplayName("T7 다른 인스턴스가 중계 잠금을 잡고 있으면 이번 중계는 건너뛰고, 잠금이 풀리면 보낸다")
+    @DisplayName("다른 인스턴스가 중계 잠금을 잡고 있으면 이번 중계는 건너뛰고, 잠금이 풀리면 보낸다")
     @Test
     fun skipsWhileAnotherInstanceHoldsLock() {
         // given
@@ -230,7 +230,7 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
         assertEquals(EVENT_COUNT, publishedEventIds(globalIds.toSet()).size)
     }
 
-    @DisplayName("T7 중계 두 개가 동시에 돌아도 하나만 실행돼 이벤트마다 Kafka에 한 번씩만 발행된다")
+    @DisplayName("중계 두 개가 동시에 돌아도 하나만 실행돼 이벤트마다 Kafka에 한 번씩만 발행된다")
     @Test
     fun concurrentRelaysPublishEachEventOnce() {
         // given

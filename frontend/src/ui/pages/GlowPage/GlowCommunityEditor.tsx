@@ -13,6 +13,8 @@ import {
 import { MarkdownEditorField } from "../../components/MarkdownEditorField/MarkdownEditorField";
 import { SafeMarkdown } from "../../components/SafeMarkdown/SafeMarkdown";
 import styles from "./GlowCommunity.module.css";
+import { useI18n } from "../../i18n/I18nProvider";
+import type { MessageKey } from "../../i18n/messages";
 
 const TITLE_MAX = 150;
 const CONTENT_MAX = 20000;
@@ -32,6 +34,12 @@ type GlowCommunityEditorProps = {
   readonly onSaved: (post: GlowCommunityPost, created: boolean) => void;
 };
 
+const TAG_KEYS: Readonly<Record<string, MessageKey>> = {
+  talk: "community.tag.talk",
+  question: "community.tag.question",
+  travel: "community.tag.travel",
+};
+
 export function GlowCommunityEditor({
   accessToken,
   post,
@@ -39,6 +47,7 @@ export function GlowCommunityEditor({
   onClose,
   onSaved,
 }: GlowCommunityEditorProps) {
+  const { t } = useI18n();
   const editing = Boolean(post);
   const [tag, setTag] = useState<GlowCommunityTag>(
     post && isGlowCommunityTag(post.tag) ? post.tag : defaultTag,
@@ -65,19 +74,19 @@ export function GlowCommunityEditor({
   const handleUpload = async (file: File): Promise<string> => {
     setError(null);
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      const message = "PNG, JPG, GIF, WEBP 이미지만 올릴 수 있습니다.";
+      const message = t("upload.imageType");
       setError(message);
       throw new Error(message);
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      const message = "이미지는 10MB 이하만 올릴 수 있습니다.";
+      const message = t("upload.imageSize");
       setError(message);
       throw new Error(message);
     }
     try {
       return await uploadCommentImage(file, accessToken);
     } catch (uploadError) {
-      setError(apiErrorMessage(uploadError, "이미지를 올리지 못했습니다."));
+      setError(apiErrorMessage(uploadError, t("upload.failed")));
       throw uploadError;
     }
   };
@@ -89,7 +98,7 @@ export function GlowCommunityEditor({
     if (!trimmedTitle || !trimmedContent || submitting) return;
     if (trimmedContent.length > CONTENT_MAX) {
       setError(
-        `본문은 ${CONTENT_MAX.toLocaleString()}자 이하로 입력해 주세요.`,
+        t("community.bodyTooLong", { max: CONTENT_MAX.toLocaleString() }),
       );
       return;
     }
@@ -102,7 +111,7 @@ export function GlowCommunityEditor({
         : await createGlowCommunityPost(input, accessToken);
       onSaved(saved, !post);
     } catch (saveError) {
-      setError(apiErrorMessage(saveError, "게시글을 저장하지 못했습니다."));
+      setError(apiErrorMessage(saveError, t("community.saveFailed")));
     } finally {
       setSubmitting(false);
     }
@@ -120,13 +129,13 @@ export function GlowCommunityEditor({
         onSubmit={(event) => void handleSubmit(event)}
       >
         <div className={styles.dialogHeader}>
-          <h2 id="community-editor-title">{editing ? "글 수정" : "글쓰기"}</h2>
-          <button type="button" aria-label="닫기" onClick={onClose}>
+          <h2 id="community-editor-title">{editing ? t("community.editTitle") : t("community.newTitle")}</h2>
+          <button type="button" aria-label={t("common.close")} onClick={onClose}>
             ×
           </button>
         </div>
         <fieldset className={styles.editorTags}>
-          <legend>말머리</legend>
+          <legend>{t("community.tag")}</legend>
           {GLOW_COMMUNITY_TAGS.map((option) => (
             <label
               key={option}
@@ -139,17 +148,17 @@ export function GlowCommunityEditor({
                 checked={tag === option}
                 onChange={() => setTag(option)}
               />
-              # {GLOW_COMMUNITY_TAG_LABELS[option]}
+              # {t(TAG_KEYS[option])}
             </label>
           ))}
         </fieldset>
         <label className={styles.editorField}>
-          <span>제목</span>
+          <span>{t("community.titleLabel")}</span>
           <input
             value={title}
             maxLength={TITLE_MAX}
             required
-            placeholder="제목을 입력해 주세요"
+            placeholder={t("community.titlePlaceholder")}
             onChange={(event) => setTitle(event.target.value)}
           />
         </label>
@@ -157,7 +166,7 @@ export function GlowCommunityEditor({
           <div
             className={styles.editorTabs}
             role="tablist"
-            aria-label="본문 작성 방식"
+            aria-label={t("community.bodyMode")}
           >
             <button
               type="button"
@@ -166,7 +175,7 @@ export function GlowCommunityEditor({
               className={!preview ? styles.editorTabActive : styles.editorTab}
               onClick={() => setPreview(false)}
             >
-              작성
+              {t("comment.compose")}
             </button>
             <button
               type="button"
@@ -175,7 +184,7 @@ export function GlowCommunityEditor({
               className={preview ? styles.editorTabActive : styles.editorTab}
               onClick={() => setPreview(true)}
             >
-              미리보기
+              {t("comment.preview")}
             </button>
             <span className={styles.editorCount}>
               {content.length.toLocaleString()} / {CONTENT_MAX.toLocaleString()}
@@ -185,15 +194,15 @@ export function GlowCommunityEditor({
             <div className={styles.editorPreview}>
               <SafeMarkdown
                 markdown={content}
-                emptyText="미리볼 내용이 없습니다."
+                emptyText={t("comment.previewEmpty")}
               />
             </div>
           ) : (
             <MarkdownEditorField
-              label="본문 (마크다운)"
+              label={t("community.bodyLabel")}
               value={content}
               onChange={setContent}
-              placeholder="내용을 입력해 주세요. 마크다운과 이미지를 쓸 수 있어요."
+              placeholder={t("community.bodyPlaceholder")}
               minHeight={260}
               showPreview={false}
               onUploadImage={handleUpload}
@@ -211,14 +220,14 @@ export function GlowCommunityEditor({
             className={styles.ghostButton}
             onClick={onClose}
           >
-            취소
+            {t("common.cancel")}
           </button>
           <button
             type="submit"
             className={styles.primaryButton}
             disabled={submitting || !title.trim() || !content.trim()}
           >
-            {submitting ? "저장 중..." : editing ? "수정" : "등록"}
+            {submitting ? t("common.saving") : editing ? t("comment.save") : t("community.publish")}
           </button>
         </div>
       </form>

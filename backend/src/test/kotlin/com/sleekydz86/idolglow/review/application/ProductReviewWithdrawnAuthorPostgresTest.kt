@@ -49,7 +49,7 @@ class ProductReviewWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
 
-    @DisplayName("H1 탈퇴 회원의 리뷰는 상품 리뷰 목록에서 빠지고 다른 회원의 리뷰는 남는다")
+    @DisplayName("탈퇴 회원의 리뷰는 상품 리뷰 목록에서 빠지고 다른 회원의 리뷰는 남는다")
     @Test
     fun withdrawnAuthorsReviewIsHiddenFromList() {
         // given
@@ -65,7 +65,7 @@ class ProductReviewWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(stayer.id), reviews.map { it.userId })
     }
 
-    @DisplayName("H3 탈퇴하면 그 회원이 리뷰를 쓴 상품의 리뷰 수와 별점 합계, 평균 별점에서 그 리뷰가 빠진다")
+    @DisplayName("탈퇴하면 그 회원이 리뷰를 쓴 상품의 리뷰 수와 별점 합계, 평균 별점에서 그 리뷰가 빠진다")
     @Test
     fun withdrawalRemovesReviewFromAggregates() {
         // given
@@ -83,7 +83,7 @@ class ProductReviewWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(STAYER_RATING.toDouble(), metric.averageRating)
     }
 
-    @DisplayName("H3 탈퇴 회원의 비공개 리뷰는 원래 세지 않았으므로 리뷰 수를 한 번 더 줄이지 않는다")
+    @DisplayName("탈퇴 회원의 비공개 리뷰는 원래 세지 않았으므로 리뷰 수를 한 번 더 줄이지 않는다")
     @Test
     fun hiddenReviewIsNotSubtractedTwice() {
         // given
@@ -98,7 +98,7 @@ class ProductReviewWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(1L to STAYER_RATING.toLong(), stored(product.id))
     }
 
-    @DisplayName("H7 탈퇴 회원을 사용으로 되돌리고 다시 세면 리뷰 목록과 리뷰 수, 별점 합계가 돌아온다")
+    @DisplayName("탈퇴 회원을 사용으로 되돌리고 다시 세면 리뷰 목록과 리뷰 수, 별점 합계가 돌아온다")
     @Test
     fun restoreBringsReviewBack() {
         // given
@@ -117,7 +117,7 @@ class ProductReviewWithdrawnAuthorPostgresTest : PostgresIntegrationTest() {
         assertEquals(2L to (LEAVER_RATING + STAYER_RATING).toLong(), stored(product.id))
     }
 
-    @DisplayName("H8 정지 회원의 리뷰는 목록과 리뷰 수에 그대로 남는다")
+    @DisplayName("정지 회원의 리뷰는 목록과 리뷰 수에 그대로 남는다")
     @Test
     fun suspendedAuthorsReviewStays() {
         // given

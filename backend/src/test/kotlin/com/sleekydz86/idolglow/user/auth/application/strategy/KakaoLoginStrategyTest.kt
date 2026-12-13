@@ -21,7 +21,7 @@ class KakaoLoginStrategyTest {
     private val strategy = KakaoLoginStrategy(authService)
     private val token = mockk<TokenResponse>()
 
-    @DisplayName("K4 연결이 없고 쓸 수 있는 이메일도 없으면 KAKAO_EMAIL_REQUIRED 로 거절하고 회원을 만들지 않는다")
+    @DisplayName("연결이 없고 쓸 수 있는 이메일도 없으면 KAKAO_EMAIL_REQUIRED 로 거절하고 회원을 만들지 않는다")
     @Test
     fun rejectsNewUserWithoutUsableEmail() {
         // given
@@ -35,7 +35,7 @@ class KakaoLoginStrategyTest {
         verify(exactly = 0) { authService.login(any(), any(), any(), any(), any()) }
     }
 
-    @DisplayName("K2 이미 연결된 카카오 회원은 이메일이 없어도 로그인한다")
+    @DisplayName("이미 연결된 카카오 회원은 이메일이 없어도 로그인한다")
     @Test
     fun linkedUserLogsInWithoutEmail() {
         // given
@@ -49,7 +49,7 @@ class KakaoLoginStrategyTest {
         assertSame(token, result)
     }
 
-    @DisplayName("K5·K6 쓸 수 있는 이메일이 있으면 그 이메일로 기존 로그인 처리에 넘긴다")
+    @DisplayName("쓸 수 있는 이메일이 있으면 그 이메일로 기존 로그인 처리에 넘긴다")
     @Test
     fun usableEmailGoesToLogin() {
         // given

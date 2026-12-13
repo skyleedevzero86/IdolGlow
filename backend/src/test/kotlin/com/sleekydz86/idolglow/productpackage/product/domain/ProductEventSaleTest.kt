@@ -17,7 +17,7 @@ class ProductEventSaleTest {
     private val end = LocalDate.of(2026, 12, 31)
     private val basePrice = BigDecimal("10000.00")
 
-    @DisplayName("D1 시작일이 없으면 거절한다")
+    @DisplayName("시작일이 없으면 거절한다")
     @Test
     fun rejectsMissingStart() {
         // when
@@ -27,7 +27,7 @@ class ProductEventSaleTest {
         assertEquals(MISSING_MESSAGE, error.message)
     }
 
-    @DisplayName("D1 종료일이 없으면 거절한다")
+    @DisplayName("종료일이 없으면 거절한다")
     @Test
     fun rejectsMissingEnd() {
         // when
@@ -37,7 +37,7 @@ class ProductEventSaleTest {
         assertEquals(MISSING_MESSAGE, error.message)
     }
 
-    @DisplayName("D1 가격 방식이 없으면 거절한다")
+    @DisplayName("가격 방식이 없으면 거절한다")
     @Test
     fun rejectsMissingPriceType() {
         // when
@@ -50,7 +50,7 @@ class ProductEventSaleTest {
         assertEquals(MISSING_MESSAGE, error.message)
     }
 
-    @DisplayName("D2 종료일이 시작일보다 하루 앞이면 거절한다")
+    @DisplayName("종료일이 시작일보다 하루 앞이면 거절한다")
     @Test
     fun rejectsEndBeforeStart() {
         // when
@@ -60,7 +60,7 @@ class ProductEventSaleTest {
         assertEquals("이벤트 종료일은 시작일과 같거나 뒤여야 합니다.", error.message)
     }
 
-    @DisplayName("D2 시작일과 종료일이 같은 하루 이벤트는 허용한다")
+    @DisplayName("시작일과 종료일이 같은 하루 이벤트는 허용한다")
     @Test
     fun allowsOneDayEvent() {
         // when
@@ -70,7 +70,7 @@ class ProductEventSaleTest {
         assertEquals(start, sale.endsOn)
     }
 
-    @DisplayName("D3 시작일이 과거여도 허용한다")
+    @DisplayName("시작일이 과거여도 허용한다")
     @Test
     fun allowsPastStart() {
         // when
@@ -80,7 +80,7 @@ class ProductEventSaleTest {
         assertEquals(LocalDate.of(2020, 1, 1), sale.startsOn)
     }
 
-    @DisplayName("D4 할인율이 1 미만이거나 99 초과면 거절한다")
+    @DisplayName("할인율이 1 미만이거나 99 초과면 거절한다")
     @ParameterizedTest
     @ValueSource(ints = [0, 100, -1])
     fun rejectsDiscountRateOutOfRange(discountRate: Int) {
@@ -91,7 +91,7 @@ class ProductEventSaleTest {
         assertEquals(RATE_MESSAGE, error.message)
     }
 
-    @DisplayName("D4 할인율 경계 1과 99는 허용한다")
+    @DisplayName("할인율 경계 1과 99는 허용한다")
     @ParameterizedTest
     @ValueSource(ints = [1, 99])
     fun allowsDiscountRateBoundary(discountRate: Int) {
@@ -102,7 +102,7 @@ class ProductEventSaleTest {
         assertEquals(discountRate, sale.discountRate)
     }
 
-    @DisplayName("D4 할인율 방식에 할인율이 없으면 거절한다")
+    @DisplayName("할인율 방식에 할인율이 없으면 거절한다")
     @Test
     fun rejectsMissingDiscountRate() {
         // when
@@ -112,7 +112,7 @@ class ProductEventSaleTest {
         assertEquals(RATE_MESSAGE, error.message)
     }
 
-    @DisplayName("D4 할인율 방식에 이벤트 기본가가 함께 오면 거절한다")
+    @DisplayName("할인율 방식에 이벤트 기본가가 함께 오면 거절한다")
     @Test
     fun rejectsBasePriceWithDiscountRate() {
         // when
@@ -125,7 +125,7 @@ class ProductEventSaleTest {
         assertEquals(MIXED_MESSAGE, error.message)
     }
 
-    @DisplayName("D5 이벤트 기본가 방식에 할인율이 함께 오면 거절한다")
+    @DisplayName("이벤트 기본가 방식에 할인율이 함께 오면 거절한다")
     @Test
     fun rejectsDiscountRateWithFixedPrice() {
         // when
@@ -145,7 +145,7 @@ class ProductEventSaleTest {
         assertEquals(MIXED_MESSAGE, error.message)
     }
 
-    @DisplayName("D5 이벤트 기본가가 상품 기본가와 같거나 음수거나 없으면 거절한다")
+    @DisplayName("이벤트 기본가가 상품 기본가와 같거나 음수거나 없으면 거절한다")
     @ParameterizedTest
     @ValueSource(strings = ["10000", "10000.00", "-1", ""])
     fun rejectsFixedPriceOutOfRange(value: String) {
@@ -159,7 +159,7 @@ class ProductEventSaleTest {
         assertEquals("이벤트 기본가는 0원 이상이고 상품 기본가보다 작아야 합니다.", error.message)
     }
 
-    @DisplayName("D5 이벤트 기본가에 원 미만 자리가 있으면 거절한다")
+    @DisplayName("이벤트 기본가에 원 미만 자리가 있으면 거절한다")
     @Test
     fun rejectsFractionalFixedPrice() {
         // when
@@ -169,7 +169,7 @@ class ProductEventSaleTest {
         assertEquals("이벤트 기본가는 원 단위 정수여야 합니다.", error.message)
     }
 
-    @DisplayName("D5 이벤트 기본가 경계 0원과 상품 기본가보다 1원 작은 값은 허용한다")
+    @DisplayName("이벤트 기본가 경계 0원과 상품 기본가보다 1원 작은 값은 허용한다")
     @ParameterizedTest
     @ValueSource(strings = ["0", "9999"])
     fun allowsFixedPriceBoundary(value: String) {
@@ -180,7 +180,7 @@ class ProductEventSaleTest {
         assertEquals(BigDecimal(value).setScale(2), sale.eventBasePrice)
     }
 
-    @DisplayName("D6 상품 기본가가 0원이면 이벤트 기본가 방식을 거절한다")
+    @DisplayName("상품 기본가가 0원이면 이벤트 기본가 방식을 거절한다")
     @Test
     fun rejectsFixedPriceWhenProductBasePriceIsZero() {
         // when
@@ -221,7 +221,7 @@ class ProductEventSaleTest {
         )
     }
 
-    @DisplayName("D11 할인율 금액은 원 미만을 버린다")
+    @DisplayName("할인율 금액은 원 미만을 버린다")
     @Test
     fun discountFloorsToWon() {
         // given
@@ -234,7 +234,7 @@ class ProductEventSaleTest {
         assertEquals(BigDecimal("7000.00"), price)
     }
 
-    @DisplayName("D12 이벤트 기본가 방식은 이벤트 기본가에 옵션 가격을 그대로 더한다")
+    @DisplayName("이벤트 기본가 방식은 이벤트 기본가에 옵션 가격을 그대로 더한다")
     @Test
     fun fixedPriceAddsOptions() {
         // given

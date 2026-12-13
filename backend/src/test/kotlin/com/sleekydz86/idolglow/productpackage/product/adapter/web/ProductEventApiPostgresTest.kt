@@ -199,7 +199,7 @@ class ProductEventApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, eventColumnsFilled(id))
     }
 
-    @DisplayName("D29 미리 공개는 내일과 7일 뒤 시작을 포함하고 오늘과 8일 뒤 시작은 빼며, 시작일 오름차순·같으면 ID 내림차순")
+    @DisplayName("미리 공개는 내일과 7일 뒤 시작을 포함하고 오늘과 8일 뒤 시작은 빼며, 시작일 오름차순·같으면 ID 내림차순")
     @Test
     fun upcomingEventsWindow() {
         // given
@@ -217,7 +217,7 @@ class ProductEventApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(tomorrowSecond, tomorrowFirst, seventh), mine)
     }
 
-    @DisplayName("D31 미리 공개 size 0·31 은 400 BAD_REQUEST, 1·30 은 받는다")
+    @DisplayName("미리 공개 size 0·31 은 400 BAD_REQUEST, 1·30 은 받는다")
     @ParameterizedTest
     @ValueSource(ints = [0, 31, 1, 30])
     fun upcomingSizeBoundary(size: Int) {

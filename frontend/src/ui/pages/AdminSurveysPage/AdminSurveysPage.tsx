@@ -14,6 +14,7 @@ import {
   type SurveyFormStatus,
   type SurveyFormSummaryResponse,
   type SurveyQuestionType,
+  type SurveyRecommendationSignal,
 } from '../../../shared/data/surveyFormAdminApi';
 import MarkdownEditorField from '../../components/MarkdownEditorField/MarkdownEditorField';
 import { AdminMarketingShell } from '../AdminMarketingPage/AdminMarketingShell';
@@ -56,6 +57,51 @@ const QUESTION_TYPE_OPTIONS: ReadonlyArray<CategoryOption<Exclude<SurveyQuestion
   { value: 'SINGLE_CHOICE', label: '단일 선택' },
   { value: 'MULTIPLE_CHOICE', label: '다중 선택' },
 ];
+const RECOMMENDATION_SIGNAL_OPTIONS: ReadonlyArray<CategoryOption<SurveyRecommendationSignal | ''>> = [
+  { value: '', label: '사용 안 함' },
+  { value: 'CONCEPT', label: '컨셉' },
+  { value: 'IDOL', label: '아이돌' },
+  { value: 'PLACE', label: '장소' },
+  { value: 'TAG', label: '태그' },
+];
+const CONCEPT_ALIAS_SOURCES: readonly string[] = [
+  'GIRL_CRUSH',
+  '걸크러시',
+  'LOVELY_FRESH',
+  '러블리, 청순',
+  'ELEGANT_GLAM',
+  '우아, 글램',
+  'DREAMY',
+  '몽환',
+  'HIGHTEEN',
+  '하이틴',
+];
+const CONCEPT_NAME_GUIDE = '걸크러시, 러블리/청순, 우아/글램, 몽환, 하이틴';
+
+function conceptFragments(text: string): string[] {
+  return text
+    .toLowerCase()
+    .split(/[/,]/)
+    .map(fragment => fragment.replace(/\s+/g, ''))
+    .filter(fragment => fragment.length > 0);
+}
+
+const CONCEPT_ALIAS_FRAGMENTS: ReadonlySet<string> = new Set(CONCEPT_ALIAS_SOURCES.flatMap(conceptFragments));
+
+function matchesConceptAlias(text: string): boolean {
+  return conceptFragments(text).some(fragment => CONCEPT_ALIAS_FRAGMENTS.has(fragment));
+}
+
+function conceptSignalWarning(question: SurveyQuestionDraft): string | null {
+  if (question.recommendationSignal !== 'CONCEPT') return null;
+  if (isWrittenSurveyQuestion(question.type)) {
+    return `주관식 응답은 컨셉 이름(${CONCEPT_NAME_GUIDE})과 맞을 때만 추천에 반영됩니다.`;
+  }
+  const unmatched = question.options.map(option => option.trim()).filter(option => option && !matchesConceptAlias(option));
+  if (unmatched.length === 0) return null;
+  return `컨셉 이름(${CONCEPT_NAME_GUIDE})과 맞지 않는 선택지는 추천에 반영되지 않습니다: ${unmatched.join(', ')}`;
+}
+
 const STATUS_OPTIONS: ReadonlyArray<CategoryOption<SurveyFormStatus>> = [
   { value: 'IN_PROGRESS', label: '진행' },
   { value: 'SCHEDULED', label: '예정' },
@@ -149,6 +195,7 @@ const toDraft = (surveyForm: SurveyFormResponse): SurveyFormDraft => ({
     type: q.type === 'TEXT' ? 'LONG_TEXT' : q.type,
     required: q.required,
     options: [...q.options],
+    recommendationSignal: q.recommendationSignal ?? null,
   })),
 });
 
@@ -659,6 +706,10 @@ export function AdminSurveyEditorPage() {
     }
   }, [accessToken, authReady, invalidSurveyId, loadDetail, surveyId, surveyIdNumber, user?.role]);
 
+  const conceptWarningCount = useMemo(
+    () => form.questions.filter(q => conceptSignalWarning(q) !== null).length,
+    [form.questions],
+  );
   const requiredCount = useMemo(() => form.questions.filter(q => q.required).length, [form.questions]);
   const choiceQuestionCount = useMemo(
     () => form.questions.filter(q => !isWrittenSurveyQuestion(q.type)).length,
@@ -673,7 +724,7 @@ export function AdminSurveyEditorPage() {
     const nextOrder = form.questions.length + 1;
     setForm(current => ({
       ...current,
-      questions: [...current.questions, { order: nextOrder, title: '', description: '', type: 'SHORT_TEXT', required: false, options: [] }],
+      questions: [...current.questions, { order: nextOrder, title: '', description: '', type: 'SHORT_TEXT', required: false, options: [], recommendationSignal: null }],
     }));
   };
 
@@ -890,7 +941,26 @@ export function AdminSurveyEditorPage() {
                           <option value="N">선택</option>
                         </select>
                       </label>
+                      <label className={`${styles.field} ${styles.fullWidth}`}>
+                        <span className={styles.label}>추천에 사용</span>
+                        <select
+                          className={styles.select}
+                          value={q.recommendationSignal ?? ''}
+                          onChange={e => updateQuestion(index, p => ({
+                            ...p,
+                            recommendationSignal: (e.target.value || null) as SurveyRecommendationSignal | null,
+                          }))}
+                        >
+                          {RECOMMENDATION_SIGNAL_OPTIONS.map(opt => <option key={opt.value || 'NONE'} value={opt.value}>{opt.label}</option>)}
+                        </select>
+                        <span className={styles.helper}>
+                          응답을 상품 추천 점수에 어떤 신호로 쓸지 고릅니다. 방문 기간은 회원 취향·여행 정보 값만 씁니다.
+                        </span>
+                      </label>
                     </div>
+                    {conceptSignalWarning(q) ? (
+                      <p className={styles.signalWarning} role="note">{conceptSignalWarning(q)}</p>
+                    ) : null}
                     {!isWrittenSurveyQuestion(q.type) ? (
                       <div className={styles.optionEditor}>
                         <span className={styles.label}>선택지</span>
@@ -908,6 +978,11 @@ export function AdminSurveyEditorPage() {
                   </article>
                 ))}
               </div>
+              {conceptWarningCount > 0 ? (
+                <p className={styles.signalWarning} role="note">
+                  컨셉 신호 문항 {conceptWarningCount}개에 컨셉 이름과 맞지 않는 선택지가 있습니다. 저장은 할 수 있지만 맞지 않는 선택지는 추천에 반영되지 않습니다.
+                </p>
+              ) : null}
               {message ? <p className={styles.message}>{message}</p> : null}
             </section>
 

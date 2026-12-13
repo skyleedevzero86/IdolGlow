@@ -1,6 +1,9 @@
 import { getApiBaseUrl } from '../../auth/authConfig';
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
 import { mockArticles } from './mockArticles';
+import { localizeMockArticle } from './mockArticleTranslations';
+import { translateNow } from '../../ui/i18n/I18nProvider';
+import type { MessageKey } from '../../ui/i18n/messages';
 import { hasNoticeBoardMarker } from './mbrdBoardMarkers';
 import { fetchSiteHomeContent } from './siteContentApi';
 
@@ -59,22 +62,42 @@ type ProductBrowseResponse = {
 
 const PREVIEW_SIZE = 5;
 
-const MENU_ENTRIES: ReadonlyArray<{ readonly pathLabel: string; readonly href: string; readonly keywords: string }> = [
-  { pathLabel: 'IDOL GLOW > GLOW', href: '/glow', keywords: 'glow 추천' },
-  { pathLabel: 'IDOL GLOW > WISH', href: '/wish', keywords: 'wish 위시' },
-  { pathLabel: 'IDOL GLOW > 이벤트', href: '/events', keywords: '이벤트 event' },
-  { pathLabel: 'IDOL GLOW > 아카이브', href: '/archive', keywords: '아카이브 archive' },
-  { pathLabel: 'IDOL GLOW > 공지', href: '/notices', keywords: '공지 공지사항 notice' },
-  { pathLabel: 'IDOL GLOW > 아티클', href: '/articles', keywords: '아티클 기사 article' },
-  { pathLabel: 'IDOL GLOW > Glow 알림', href: '/glow-alerts', keywords: '알림 glow alert' },
-  { pathLabel: '마이페이지 > 내 정보', href: '/mypage/userInfo', keywords: '마이페이지 내정보 프로필' },
-  { pathLabel: '마이페이지 > 설문', href: '/my-survey', keywords: '설문 survey' },
-  { pathLabel: '마이페이지 > 환율', href: '/exchange-rate', keywords: '환율 exchange' },
-  { pathLabel: '마이페이지 > 지하철', href: '/subway', keywords: '지하철 subway' },
-  { pathLabel: '마이페이지 > 행사정보', href: '/event-info', keywords: '행사정보 festival' },
-  { pathLabel: '마이페이지 > 날씨', href: '/glow-weather', keywords: '날씨 weather' },
-  { pathLabel: '마이페이지 > 지도', href: '/glow_map', keywords: '지도 map' },
+type MenuSection = 'glow' | 'mypage';
+
+const MENU_ENTRIES: ReadonlyArray<{
+  readonly section: MenuSection;
+  readonly labelKey: MessageKey | null;
+  readonly label: string;
+  readonly href: string;
+  readonly keywords: string;
+}> = [
+  { section: 'glow', labelKey: null, label: 'GLOW', href: '/glow', keywords: 'glow 추천' },
+  { section: 'glow', labelKey: null, label: 'WISH', href: '/wish', keywords: 'wish 위시' },
+  { section: 'glow', labelKey: 'search.menu.events', label: '이벤트', href: '/events', keywords: '이벤트 event' },
+  { section: 'glow', labelKey: 'search.menu.archive', label: '아카이브', href: '/archive', keywords: '아카이브 archive' },
+  { section: 'glow', labelKey: 'search.menu.notices', label: '공지', href: '/notices', keywords: '공지 공지사항 notice' },
+  { section: 'glow', labelKey: 'search.menu.articles', label: '아티클', href: '/articles', keywords: '아티클 기사 article' },
+  { section: 'glow', labelKey: 'search.menu.alerts', label: 'Glow 알림', href: '/glow-alerts', keywords: '알림 glow alert' },
+  { section: 'mypage', labelKey: 'search.menu.userInfo', label: '내 정보', href: '/mypage/userInfo', keywords: '마이페이지 내정보 프로필 mypage profile' },
+  { section: 'mypage', labelKey: 'search.menu.survey', label: '설문', href: '/my-survey', keywords: '설문 survey' },
+  { section: 'mypage', labelKey: 'search.menu.exchange', label: '환율', href: '/exchange-rate', keywords: '환율 exchange rate' },
+  { section: 'mypage', labelKey: 'search.menu.subway', label: '지하철', href: '/subway', keywords: '지하철 subway metro' },
+  { section: 'mypage', labelKey: 'search.menu.eventInfo', label: '행사정보', href: '/event-info', keywords: '행사정보 festival event' },
+  { section: 'mypage', labelKey: 'search.menu.weather', label: '날씨', href: '/glow-weather', keywords: '날씨 weather' },
+  { section: 'mypage', labelKey: 'search.menu.map', label: '지도', href: '/glow_map', keywords: '지도 map' },
 ];
+
+const SECTION_KEYS: Readonly<Record<MenuSection, MessageKey | null>> = {
+  glow: null,
+  mypage: 'search.menu.mypage',
+};
+
+function menuPathLabel(entry: (typeof MENU_ENTRIES)[number]): string {
+  const sectionKey = SECTION_KEYS[entry.section];
+  const section = sectionKey ? translateNow(sectionKey) : 'IDOL GLOW';
+  const label = entry.labelKey ? translateNow(entry.labelKey) : entry.label;
+  return `${section} > ${label}`;
+}
 
 function includesKeyword(haystack: string, keyword: string): boolean {
   return haystack.toLowerCase().includes(keyword.toLowerCase());
@@ -132,20 +155,35 @@ async function fetchProductsByKeyword(keyword: string, size: number): Promise<re
 
 function searchMenus(keyword: string): IntegratedSearchHit[] {
   return MENU_ENTRIES.filter(entry =>
-    includesKeyword(`${entry.pathLabel} ${entry.keywords}`, keyword),
+    includesKeyword(`${menuPathLabel(entry)} ${entry.label} ${entry.keywords}`, keyword),
   ).map(entry => ({
     id: entry.href,
-    title: entry.pathLabel,
+    title: menuPathLabel(entry),
     snippet: null,
-    pathLabel: entry.pathLabel,
+    pathLabel: menuPathLabel(entry),
     href: entry.href,
     sourceLabel: null,
     dateLabel: null,
   }));
 }
 
+const ARTICLE_CATEGORY_KEYS: Readonly<Record<string, MessageKey>> = {
+  exhibition: 'article.category.exhibition',
+  performance: 'article.category.performance',
+  exchange: 'article.category.exchange',
+  archive: 'article.category.archive',
+  video: 'article.category.video',
+  event: 'article.category.event',
+};
+
+function articleCategoryLabel(category: string): string {
+  const key = ARTICLE_CATEGORY_KEYS[category];
+  return key ? translateNow(key) : category;
+}
+
 function searchArticles(keyword: string): IntegratedSearchHit[] {
   return mockArticles
+    .map(localizeMockArticle)
     .filter(article =>
       includesKeyword(
         `${article.title} ${article.excerpt} ${article.category} ${article.tags.join(' ')}`,
@@ -156,7 +194,7 @@ function searchArticles(keyword: string): IntegratedSearchHit[] {
       id: article.id,
       title: article.title,
       snippet: article.excerpt,
-      pathLabel: `아티클 > ${article.category}`,
+      pathLabel: `${translateNow('search.menu.articles')} > ${articleCategoryLabel(article.category)}`,
       href: `/articles/${article.id}`,
       sourceLabel: article.authorName,
       dateLabel: article.publishDate,
@@ -172,7 +210,7 @@ async function searchContents(keyword: string): Promise<IntegratedSearchHit[]> {
         id: `slide-${item.imageId}`,
         title: item.title,
         snippet: item.subtitle,
-        pathLabel: `홈 > ${item.categoryLabel || '히어로'}`,
+        pathLabel: `${translateNow('search.path.home')} > ${item.categoryLabel || translateNow('search.path.hero')}`,
         href: item.linkUrl || '/',
         sourceLabel: null,
         dateLabel: null,
@@ -183,7 +221,7 @@ async function searchContents(keyword: string): Promise<IntegratedSearchHit[]> {
         id: `banner-${item.bannerId}`,
         title: item.title,
         snippet: item.description,
-        pathLabel: '홈 > 배너',
+        pathLabel: `${translateNow('search.path.home')} > ${translateNow('search.path.banner')}`,
         href: item.linkUrl || '/',
         sourceLabel: null,
         dateLabel: null,
@@ -214,9 +252,9 @@ export async function fetchIntegratedSearch(keywordRaw: string): Promise<Integra
       id: item.documentId,
       title: item.title,
       snippet: item.introduction,
-      pathLabel: '공지',
+      pathLabel: translateNow('search.menu.notices'),
       href: `/notices/${item.documentId}`,
-      sourceLabel: item.author || '공지',
+      sourceLabel: item.author || translateNow('search.menu.notices'),
       dateLabel: formatDate(item.updatedAt),
     }));
   const events = mbrdDocs
@@ -225,25 +263,25 @@ export async function fetchIntegratedSearch(keywordRaw: string): Promise<Integra
       id: item.documentId,
       title: item.title,
       snippet: item.introduction,
-      pathLabel: '이벤트',
+      pathLabel: translateNow('search.menu.events'),
       href: `/events/${item.documentId}`,
-      sourceLabel: item.author || '이벤트',
+      sourceLabel: item.author || translateNow('search.menu.events'),
       dateLabel: formatDate(item.updatedAt),
     }));
   const productHits = products.map(item => ({
     id: String(item.id),
     title: item.name,
     snippet: item.description,
-    pathLabel: item.location?.trim() || '상품',
+    pathLabel: item.location?.trim() || translateNow('search.section.product'),
     href: `/products/${item.id}`,
-    sourceLabel: '상품',
+    sourceLabel: translateNow('search.section.product'),
     dateLabel: null,
   }));
 
   const sections: IntegratedSearchSection[] = [
     {
       id: 'menu',
-      title: '메뉴',
+      title: translateNow('search.section.menu'),
       totalCount: menus.length,
       items: menus.slice(0, 50),
       moreHref: menus.length > PREVIEW_SIZE ? `/search?q=${encodeURIComponent(keyword)}&section=menu` : null,
@@ -252,7 +290,7 @@ export async function fetchIntegratedSearch(keywordRaw: string): Promise<Integra
     },
     {
       id: 'article',
-      title: '아티클',
+      title: translateNow('search.menu.articles'),
       totalCount: articles.length,
       items: articles.slice(0, 50),
       moreHref: `/articles?q=${encodeURIComponent(keyword)}`,
@@ -261,16 +299,16 @@ export async function fetchIntegratedSearch(keywordRaw: string): Promise<Integra
     },
     {
       id: 'notice',
-      title: '공지',
+      title: translateNow('search.menu.notices'),
       totalCount: notices.length,
       items: notices.slice(0, 50),
       moreHref: notices.length > 0 ? `/notices` : null,
-      emptyActionLabel: notices.length === 0 ? '공지를 검색하시려면 클릭하세요' : null,
+      emptyActionLabel: notices.length === 0 ? translateNow('search.noticeEmptyAction') : null,
       emptyActionHref: notices.length === 0 ? '/notices' : null,
     },
     {
       id: 'event',
-      title: '이벤트',
+      title: translateNow('search.menu.events'),
       totalCount: events.length,
       items: events.slice(0, 50),
       moreHref: `/events`,
@@ -279,7 +317,7 @@ export async function fetchIntegratedSearch(keywordRaw: string): Promise<Integra
     },
     {
       id: 'product',
-      title: '상품',
+      title: translateNow('search.section.product'),
       totalCount: productHits.length,
       items: productHits.slice(0, 50),
       moreHref: productHits.length > 0 ? `/glow` : null,
@@ -288,7 +326,7 @@ export async function fetchIntegratedSearch(keywordRaw: string): Promise<Integra
     },
     {
       id: 'content',
-      title: '콘텐츠',
+      title: translateNow('search.section.content'),
       totalCount: contents.length,
       items: contents.slice(0, 50),
       moreHref: contents.length > 0 ? `/` : null,

@@ -1,3 +1,4 @@
+import { translateNow } from "../ui/i18n/I18nProvider";
 import {
   createContext,
   useCallback,
@@ -241,7 +242,7 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
       {children}
       {sessionExpired ? (
         <p aria-live="polite" style={SESSION_EXPIRED_TOAST_STYLE}>
-          로그인이 만료되었어요. 다시 로그인해 주세요.
+          {translateNow("apiError.sessionExpired")}
         </p>
       ) : null}
     </AuthContext.Provider>

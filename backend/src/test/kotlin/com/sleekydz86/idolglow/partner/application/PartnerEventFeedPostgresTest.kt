@@ -92,7 +92,7 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
         eventMasterJpaRepository.deleteAllInBatch()
     }
 
-    @DisplayName("P4 커서를 끝까지 따라 받은 결과가 전체 조회와 건수·ID·순서가 같다")
+    @DisplayName("커서를 끝까지 따라 받은 결과가 전체 조회와 건수·ID·순서가 같다")
     @Test
     fun cursorWalkMatchesFullScan() {
         // given
@@ -109,7 +109,7 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
         assertEquals(10, partnerCallLogJpaRepository.findAll().sumOf { it.itemCount })
     }
 
-    @DisplayName("P5 받는 도중 수정된 공연은 빠지지 않고 뒤에서 다시 온다")
+    @DisplayName("받는 도중 수정된 공연은 빠지지 않고 뒤에서 다시 온다")
     @Test
     fun changesDuringWalkAreNotLost() {
         // given
@@ -130,7 +130,7 @@ class PartnerEventFeedPostgresTest : PostgresIntegrationTest() {
         )
     }
 
-    @DisplayName("P6 병합된 옛 글로벌 ID를 요청하면 이어받은 글로벌 ID를 알려 주고, 되돌리면 원래대로 돌아온다")
+    @DisplayName("병합된 옛 글로벌 ID를 요청하면 이어받은 글로벌 ID를 알려 주고, 되돌리면 원래대로 돌아온다")
     @Test
     fun mergedMasterPointsToSurvivor() {
         // given

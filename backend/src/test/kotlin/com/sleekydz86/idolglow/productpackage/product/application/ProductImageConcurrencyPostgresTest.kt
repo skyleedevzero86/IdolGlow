@@ -30,7 +30,7 @@ class ProductImageConcurrencyPostgresTest : PostgresIntegrationTest() {
 
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
 
-    @DisplayName("R9 8장인 상품에 2장씩 두 요청이 겹쳐도 10장을 넘지 않고, 거절된 요청의 파일은 남지 않는다")
+    @DisplayName("8장인 상품에 2장씩 두 요청이 겹쳐도 10장을 넘지 않고, 거절된 요청의 파일은 남지 않는다")
     @Test
     fun concurrentUploadsStayWithinLimit() {
         // given

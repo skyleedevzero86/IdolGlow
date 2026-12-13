@@ -20,6 +20,9 @@ class IdolGlowArticleRepositoryImpl(
         slug: String,
     ): IdolGlowArticle? = idolglowArticleJpaRepository.findLockedByIssueIdAndSlug(issueId, slug)
 
+    override fun findSlugsByIssueId(issueId: Long): List<String> =
+        idolglowArticleJpaRepository.findSlugsByIssueId(issueId)
+
     override fun findArchivedLinksByIdIn(ids: Collection<Long>): List<ArchivedArticleLink> =
         if (ids.isEmpty()) emptyList() else idolglowArticleJpaRepository.findArchivedLinksByIdIn(ids)
 

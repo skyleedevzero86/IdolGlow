@@ -18,15 +18,11 @@ import {
 import { NICKNAME_PATTERN } from "../../../lib/nicknameValidation";
 import { useTheme } from "../../hooks/useTheme";
 import {
-  UI_LANG_STORAGE_KEY,
-  type UiLang,
-  isUiLang,
   nextUiLang,
-  readUiLang,
-  uiLangAria,
   uiLangCode,
-  writeUiLang,
 } from "../../i18n/uiLangStorage";
+import { useI18n } from "../../i18n/I18nProvider";
+import type { MessageKey } from "../../i18n/messages";
 import { HeaderSearchPanel } from "../HeaderSearchPanel/HeaderSearchPanel";
 import { NotificationBell } from "../NotificationBell/NotificationBell";
 import styles from "./Header.module.css";
@@ -36,25 +32,15 @@ type NavId = "glow" | "wish" | "events" | "archive";
 type NavItemDef = {
   readonly id: NavId;
   readonly to: To;
-  readonly label: string;
-  readonly ariaLabel: string;
+  readonly labelKey: MessageKey;
+  readonly ariaKey: MessageKey;
 };
 
 const NAV_ITEMS: ReadonlyArray<NavItemDef> = [
-  { id: "glow", to: "/glow", label: "GLOW", ariaLabel: "GLOW 추천 페이지로 이동" },
-  { id: "wish", to: "/wish", label: "WISH", ariaLabel: "WISH 페이지로 이동" },
-  {
-    id: "events",
-    to: "/events",
-    label: "이벤트",
-    ariaLabel: "이벤트 페이지로 이동",
-  },
-  {
-    id: "archive",
-    to: "/archive",
-    label: "아카이브",
-    ariaLabel: "아카이브 페이지로 이동",
-  },
+  { id: "glow", to: "/glow", labelKey: "nav.glow", ariaKey: "nav.glow.aria" },
+  { id: "wish", to: "/wish", labelKey: "nav.wish", ariaKey: "nav.wish.aria" },
+  { id: "events", to: "/events", labelKey: "nav.events", ariaKey: "nav.events.aria" },
+  { id: "archive", to: "/archive", labelKey: "nav.archive", ariaKey: "nav.archive.aria" },
 ];
 
 function isNavItemActive(pathname: string, search: string, id: NavId): boolean {
@@ -257,7 +243,7 @@ export const Header = () => {
   const [forcedNewPassword, setForcedNewPassword] = useState("");
   const [forcedNewPasswordConfirm, setForcedNewPasswordConfirm] = useState("");
   const [forcedPasswordMessage, setForcedPasswordMessage] = useState("");
-  const [uiLang, setUiLang] = useState<UiLang>(() => readUiLang());
+  const { lang: uiLang, setLang: setUiLang, t } = useI18n();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const {
@@ -449,26 +435,9 @@ export const Header = () => {
     return () => window.clearTimeout(t);
   }, [isLoginOpen, authModalView]);
 
-  useEffect(() => {
-    document.documentElement.lang = uiLang;
-  }, [uiLang]);
-
-  useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key !== UI_LANG_STORAGE_KEY || e.newValue == null) return;
-      if (isUiLang(e.newValue)) setUiLang(e.newValue);
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
-
   const toggleUiLang = useCallback(() => {
-    setUiLang((prev) => {
-      const next: UiLang = nextUiLang(prev);
-      writeUiLang(next);
-      return next;
-    });
-  }, []);
+    setUiLang(nextUiLang(uiLang));
+  }, [setUiLang, uiLang]);
 
   const resolvePostAuthPath = useCallback(() => {
     const q = new URLSearchParams(location.search);
@@ -487,7 +456,7 @@ export const Header = () => {
         const email = loginEmail.trim();
         const password = loginPassword;
         if (!email || !password) {
-          setLoginMessage("이메일과 비밀번호를 입력해 주세요.");
+          setLoginMessage(t("auth.err.emailPassword"));
           return;
         }
         const result = await loginWithPassword({ email, password });
@@ -502,7 +471,7 @@ export const Header = () => {
           setForcedNewPassword("");
           setForcedNewPasswordConfirm("");
           setForcedPasswordMessage(
-            "임시 비밀번호로 로그인했습니다. 새 비밀번호를 설정해 주세요.",
+            t("auth.msg.tempPasswordLogin"),
           );
           setAuthModalView("force-change");
           return;
@@ -529,54 +498,54 @@ export const Header = () => {
     setJoinMessage("");
     const email = joinEmail.trim();
     if (!email) {
-      setJoinMessage("이메일을 입력한 뒤 중복확인을 눌러 주세요.");
+      setJoinMessage(t("auth.err.emailCheckFirstInput"));
       return;
     }
     const res = await checkSignupEmail(email);
     if (!res) {
-      setJoinMessage("중복확인 중 오류가 발생했습니다.");
+      setJoinMessage(t("auth.err.duplicateCheckFailed"));
       return;
     }
     if (res.available) {
-      setJoinMessage("사용 가능한 이메일입니다.");
+      setJoinMessage(t("auth.msg.emailAvailable"));
       return;
     }
     if (res.code === "TAKEN") {
-      setJoinMessage("이미 가입된 이메일입니다.");
+      setJoinMessage(t("auth.err.emailTaken"));
       return;
     }
     if (res.code === "INVALID_FORMAT") {
-      setJoinMessage("올바른 이메일 형식을 입력해 주세요.");
+      setJoinMessage(t("auth.err.emailFormat"));
       return;
     }
-    setJoinMessage("이메일을 입력해 주세요.");
+    setJoinMessage(t("auth.err.emailRequired"));
   }, [joinEmail]);
 
   const handleJoinEmailVerificationRequest = useCallback(async () => {
     setJoinMessage("");
     const email = joinEmail.trim();
     if (!email) {
-      setJoinMessage("이메일을 입력해 주세요.");
+      setJoinMessage(t("auth.err.emailRequired"));
       return;
     }
     const checked = await checkSignupEmail(email);
     if (!checked?.available) {
-      setJoinMessage("이메일 중복확인을 먼저 완료해 주세요.");
+      setJoinMessage(t("auth.err.emailCheckFirst"));
       return;
     }
     const result = await requestSignupEmailVerification(email);
     if (!result) {
-      setJoinMessage("인증 메일 발송에 실패했습니다.");
+      setJoinMessage(t("auth.err.verifyMailFailed"));
       return;
     }
     if (!result.sent) {
       setJoinMessage(
-        "인증 메일을 발송할 수 없습니다. 이메일 상태를 다시 확인해 주세요.",
+        t("auth.err.verifyMailBlocked"),
       );
       return;
     }
     setJoinMessage(
-      "인증 메일을 발송했습니다. 5분 내 메일 링크를 눌러 인증을 완료해 주세요.",
+      t("auth.msg.verifyMailSent"),
     );
   }, [joinEmail]);
 
@@ -584,29 +553,29 @@ export const Header = () => {
     setJoinMessage("");
     const nick = joinNickname.trim();
     if (!nick) {
-      setJoinMessage("별명을 입력한 뒤 중복확인을 눌러 주세요.");
+      setJoinMessage(t("auth.err.nicknameCheckFirstInput"));
       return;
     }
     const res = await checkSignupNickname(nick);
     if (!res) {
-      setJoinMessage("중복확인 중 오류가 발생했습니다.");
+      setJoinMessage(t("auth.err.duplicateCheckFailed"));
       return;
     }
     if (res.available) {
-      setJoinMessage("사용 가능한 별명입니다.");
+      setJoinMessage(t("auth.msg.nicknameAvailable"));
       return;
     }
     if (res.code === "TAKEN") {
-      setJoinMessage("등록된 별명입니다.");
+      setJoinMessage(t("auth.err.nicknameTaken"));
       return;
     }
     if (res.code === "INVALID_FORMAT") {
       setJoinMessage(
-        "별명은 2~10자의 한글·영문 또는 숫자만 사용할 수 있습니다.",
+        t("auth.err.nicknameRule"),
       );
       return;
     }
-    setJoinMessage("별명을 입력해 주세요.");
+    setJoinMessage(t("auth.err.nicknameRequired"));
   }, [joinNickname]);
 
   const handleJoinSubmit = useCallback(
@@ -614,45 +583,45 @@ export const Header = () => {
       e.preventDefault();
       setJoinMessage("");
       if (!joinAgreed) {
-        setJoinMessage("개인정보 수집 및 활용에 동의해 주세요.");
+        setJoinMessage(t("auth.err.consentRequired"));
         return;
       }
       const email = joinEmail.trim();
       const nickname = joinNickname.trim();
       if (!email) {
-        setJoinMessage("이메일을 입력해 주세요.");
+        setJoinMessage(t("auth.err.emailRequired"));
         return;
       }
       if (!nickname) {
-        setJoinMessage("별명을 입력해 주세요.");
+        setJoinMessage(t("auth.err.nicknameRequired"));
         return;
       }
       if (!NICKNAME_PATTERN.test(nickname)) {
         setJoinMessage(
-          "별명은 2~10자의 한글·영문 또는 숫자만 사용할 수 있습니다.",
+          t("auth.err.nicknameRule"),
         );
         return;
       }
       const pw = joinPw.trim();
       const pwConfirm = joinPwConfirm.trim();
       if (!pw) {
-        setJoinMessage("비밀번호를 입력해 주세요.");
+        setJoinMessage(t("auth.err.passwordRequired"));
         return;
       }
       if (pw.length < 8 || pw.length > 72) {
         setJoinMessage(
-          "비밀번호는 8자 이상이며 영문과 숫자를 각각 1자 이상 포함해야 합니다.",
+          t("auth.err.passwordRule"),
         );
         return;
       }
       if (!/[a-zA-Z]/.test(pw) || !/[0-9]/.test(pw)) {
         setJoinMessage(
-          "비밀번호는 8자 이상이며 영문과 숫자를 각각 1자 이상 포함해야 합니다.",
+          t("auth.err.passwordRule"),
         );
         return;
       }
       if (pw !== pwConfirm) {
-        setJoinMessage("비밀번호와 비밀번호 확인이 일치하지 않습니다.");
+        setJoinMessage(t("auth.err.passwordMismatch"));
         return;
       }
       const result = await signupWithPassword({
@@ -712,12 +681,12 @@ export const Header = () => {
       void (async () => {
         const email = forgotEmail.trim();
         if (!email) {
-          setForgotMessage("이메일을 입력해 주세요.");
+          setForgotMessage(t("auth.err.emailRequired"));
           return;
         }
         const result = await requestTemporaryPassword(email);
         if (!result) {
-          setForgotMessage("임시 비밀번호 발급 요청에 실패했습니다.");
+          setForgotMessage(t("auth.err.tempPasswordFailed"));
           return;
         }
         setForgotMessage(result.message);
@@ -731,12 +700,12 @@ export const Header = () => {
     void (async () => {
       const email = forgotEmail.trim();
       if (!email) {
-        setForgotMessage("이메일을 입력해 주세요.");
+        setForgotMessage(t("auth.err.emailRequired"));
         return;
       }
       const result = await requestAccountIdReminder(email);
       if (!result) {
-        setForgotMessage("아이디 찾기 요청에 실패했습니다.");
+        setForgotMessage(t("auth.err.findIdFailed"));
         return;
       }
       setForgotMessage(result.message);
@@ -751,12 +720,12 @@ export const Header = () => {
         const next = forcedNewPassword.trim();
         const confirm = forcedNewPasswordConfirm.trim();
         if (!next || !confirm) {
-          setForcedPasswordMessage("새 비밀번호와 확인 값을 입력해 주세요.");
+          setForcedPasswordMessage(t("auth.err.newPasswordRequired"));
           return;
         }
         if (next !== confirm) {
           setForcedPasswordMessage(
-            "새 비밀번호와 비밀번호 확인이 일치하지 않습니다.",
+            t("auth.err.newPasswordMismatch"),
           );
           return;
         }
@@ -767,13 +736,13 @@ export const Header = () => {
           !/[0-9]/.test(next)
         ) {
           setForcedPasswordMessage(
-            "비밀번호는 8자 이상이며 영문과 숫자를 각각 1자 이상 포함해야 합니다.",
+            t("auth.err.passwordRule"),
           );
           return;
         }
         if (!forcedAccessToken) {
           setForcedPasswordMessage(
-            "세션이 만료되었습니다. 다시 로그인해 주세요.",
+            t("auth.err.sessionExpired"),
           );
           setAuthModalView("login");
           return;
@@ -815,14 +784,14 @@ export const Header = () => {
           <Link
             to="/"
             className={styles.logo}
-            aria-label="IDOL GLOW 홈으로 이동"
+            aria-label={t("header.home")}
           >
             <span className={styles.logoIdol}>Idol</span>
             <span className={styles.logoGlow}>Glow</span>
           </Link>
 
           <div className={styles.rightCluster}>
-            <nav className={styles.nav} aria-label="메인 네비게이션">
+            <nav className={styles.nav} aria-label={t("header.mainNav")}>
               <ul className={styles.navList} role="menubar">
                 {NAV_ITEMS.map((item) => (
                   <li key={item.id} className={styles.navItem}>
@@ -830,10 +799,10 @@ export const Header = () => {
                       to={item.to}
                       end
                       className={() => linkClass(item.id)}
-                      aria-label={item.ariaLabel}
+                      aria-label={t(item.ariaKey)}
                       role="menuitem"
                     >
-                      {item.label}
+                      {t(item.labelKey)}
                     </NavLink>
                   </li>
                 ))}
@@ -849,7 +818,7 @@ export const Header = () => {
                     aria-haspopup="menu"
                     aria-expanded={userMenuOpen}
                     onClick={() => setUserMenuOpen((v) => !v)}
-                    aria-label="회원메뉴"
+                    aria-label={t("header.memberMenu")}
                   >
                     <UserMenuIcon />
                   </button>
@@ -864,7 +833,7 @@ export const Header = () => {
                           void logout();
                         }}
                       >
-                        로그아웃
+                        {t("header.logout")}
                       </button>
                       <Link
                         to="/mypage"
@@ -872,7 +841,7 @@ export const Header = () => {
                         className={styles.userMenuItem}
                         onClick={() => setUserMenuOpen(false)}
                       >
-                        나의정보
+                        {t("header.myInfo")}
                       </Link>
                     </div>
                   ) : null}
@@ -881,13 +850,13 @@ export const Header = () => {
                 <button
                   type="button"
                   className={styles.loginWinona}
-                  data-text="로그인"
+                  data-text={t("header.login")}
                   onClick={openLoginModal}
                   aria-haspopup="dialog"
                   aria-expanded={isLoginOpen}
                   aria-controls="login-modal"
                 >
-                  <span>로그인</span>
+                  <span>{t("header.login")}</span>
                 </button>
               )}
 
@@ -895,7 +864,7 @@ export const Header = () => {
                 type="button"
                 className={styles.langButton}
                 onClick={toggleUiLang}
-                aria-label={uiLangAria(uiLang)}
+                aria-label={t(`lang.toggle.${uiLang}` as MessageKey)}
               >
                 <span className={styles.langIcon} aria-hidden="true">
                   <GlobeIcon />
@@ -908,7 +877,7 @@ export const Header = () => {
               <button
                 type="button"
                 className={styles.iconButton}
-                aria-label={isSearchOpen ? "검색 닫기" : "검색 열기"}
+                aria-label={isSearchOpen ? t("header.searchClose") : t("header.searchOpen")}
                 aria-expanded={isSearchOpen}
                 aria-controls="header-search-panel"
                 onClick={toggleSearch}
@@ -920,7 +889,7 @@ export const Header = () => {
                 type="button"
                 className={styles.iconButton}
                 aria-label={
-                  theme === "dark" ? "라이트 모드로 전환" : "다크 모드로 전환"
+                  theme === "dark" ? t("header.themeLight") : t("header.themeDark")
                 }
                 onClick={toggleTheme}
               >
@@ -936,7 +905,7 @@ export const Header = () => {
                 type="button"
                 className={`${styles.iconButton} ${styles.menuButton}`}
                 onClick={toggleMobileMenu}
-                aria-label={isMobileMenuOpen ? "메뉴 닫기" : "메뉴 열기"}
+                aria-label={isMobileMenuOpen ? t("header.menuClose") : t("header.menuOpen")}
                 aria-expanded={isMobileMenuOpen}
                 aria-controls="mobile-nav"
               >
@@ -955,7 +924,7 @@ export const Header = () => {
         <nav
           id="mobile-nav"
           className={`${styles.mobileNav} ${isMobileMenuOpen ? styles.mobileNavOpen : ""}`}
-          aria-label="모바일 네비게이션"
+          aria-label={t("header.mobileNav")}
           aria-hidden={!isMobileMenuOpen}
         >
           <ul className={styles.mobileNavList}>
@@ -966,9 +935,9 @@ export const Header = () => {
                   end
                   className={() => linkClass(item.id)}
                   onClick={closeMobileMenu}
-                  aria-label={item.ariaLabel}
+                  aria-label={t(item.ariaKey)}
                 >
-                  {item.label}
+                  {t(item.labelKey)}
                 </NavLink>
               </li>
             ))}
@@ -1007,14 +976,14 @@ export const Header = () => {
               onClick={closeLogin}
               aria-label={
                 authModalView === "join"
-                  ? "회원가입 창 닫기"
+                  ? t("auth.close.join")
                   : authModalView === "forgot-password"
-                    ? "비밀번호 찾기 창 닫기"
+                    ? t("auth.close.forgotPassword")
                     : authModalView === "find-id"
-                      ? "아이디 찾기 창 닫기"
+                      ? t("auth.close.findId")
                       : authModalView === "force-change"
-                        ? "비밀번호 변경 창 닫기"
-                        : "로그인 창 닫기"
+                        ? t("auth.close.changePassword")
+                        : t("auth.close.login")
               }
             >
               <CloseIcon />
@@ -1031,7 +1000,7 @@ export const Header = () => {
                 <div className={styles.loginAgree} aria-hidden="true" />
                 <div className={styles.loginInput}>
                   <h2 id={loginTitleId} className={styles.loginModalTitle}>
-                    로그인
+                    {t("header.login")}
                   </h2>
                   <div className={styles.loginIdpw}>
                     <div className={styles.formGroup}>
@@ -1039,7 +1008,7 @@ export const Header = () => {
                         htmlFor={loginEmailFieldId}
                         className={styles.srOnly}
                       >
-                        이메일
+                        {t("auth.email")}
                       </label>
                       <input
                         id={loginEmailFieldId}
@@ -1047,13 +1016,13 @@ export const Header = () => {
                         className={styles.formControl}
                         value={loginEmail}
                         onChange={(e) => setLoginEmail(e.target.value)}
-                        placeholder="이메일 주소 입력"
+                        placeholder={t("auth.emailPlaceholder")}
                         autoComplete="email"
                       />
                     </div>
                     <div className={styles.formGroup}>
                       <label htmlFor={loginPwFieldId} className={styles.srOnly}>
-                        비밀번호
+                        {t("auth.password")}
                       </label>
                       <input
                         id={loginPwFieldId}
@@ -1061,7 +1030,7 @@ export const Header = () => {
                         className={styles.formControl}
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
-                        placeholder="비밀번호 입력"
+                        placeholder={t("auth.passwordPlaceholder")}
                         autoComplete="new-password"
                       />
                     </div>
@@ -1078,12 +1047,12 @@ export const Header = () => {
                       htmlFor={loginSaveFieldId}
                       className={styles.loginSaveLabel}
                     >
-                      이메일주소 저장
+                      {t("auth.rememberEmail")}
                     </label>
                   </div>
                   <div className={styles.loginButton}>
                     <button type="submit" className={styles.btnLoginSubmit}>
-                      로그인
+                      {t("header.login")}
                     </button>
                   </div>
                   <div
@@ -1096,7 +1065,7 @@ export const Header = () => {
                   </div>
                   <div className={styles.socialLoginTitle}>
                     <span className={styles.socialLoginTitleText}>
-                      소셜 계정으로 간편 로그인
+                      {t("auth.socialLogin")}
                     </span>
                   </div>
                   <ul className={styles.socialLogin} id="wrap_social_login">
@@ -1105,7 +1074,7 @@ export const Header = () => {
                         href={getOAuthLoginUrl("naver")}
                         className={styles.slNaver}
                         data-provider="naver"
-                        aria-label="네이버로 로그인"
+                        aria-label={t("auth.naver")}
                       >
                         <span className={styles.wrapIcon}>
                           <IconLoginNaver />
@@ -1117,7 +1086,7 @@ export const Header = () => {
                         href={getOAuthLoginUrl("kakao")}
                         className={styles.slKakao}
                         data-provider="kakao"
-                        aria-label="카카오로 로그인"
+                        aria-label={t("auth.kakao")}
                       >
                         <span className={styles.wrapIcon}>
                           <IconLoginKakao />
@@ -1129,7 +1098,7 @@ export const Header = () => {
                         href={getGoogleLoginUrl()}
                         className={styles.slGoogle}
                         data-provider="google"
-                        aria-label="Google로 로그인"
+                        aria-label={t("auth.google")}
                       >
                         <span className={styles.wrapIcon}>
                           <IconLoginGoogle />
@@ -1143,21 +1112,21 @@ export const Header = () => {
                       className={styles.btnLoginJoin}
                       onClick={openJoinFromLogin}
                     >
-                      간편 회원가입
+                      {t("auth.quickJoin")}
                     </button>
                     <button
                       type="button"
                       className={styles.btnFindPwd}
                       onClick={openFindIdFromLogin}
                     >
-                      아이디 찾기
+                      {t("auth.findId")}
                     </button>
                     <button
                       type="button"
                       className={styles.btnFindPwd}
                       onClick={openForgotPasswordFromLogin}
                     >
-                      비밀번호 찾기
+                      {t("auth.forgotPassword")}
                     </button>
                   </div>
                 </div>
@@ -1167,7 +1136,7 @@ export const Header = () => {
             {authModalView === "join" && (
               <div className={styles.joinModalBody}>
                 <h3 id={joinTitleId} className={styles.srOnly}>
-                  회원가입
+                  {t("auth.join")}
                 </h3>
                 <form
                   className={styles.joinForm}
@@ -1177,27 +1146,26 @@ export const Header = () => {
                 >
                   <div className={styles.joinAgree}>
                     <h5 className={styles.joinSectionTitle}>
-                      개인정보 수집 및 활용 동의
+                      {t("auth.consentTitle")}
                     </h5>
                     <div className={styles.joinAgreement}>
                       <div className={styles.agreePrivacy}>
                         <dl className={styles.agreeDl}>
-                          <dt>1. 이용목적</dt>
-                          <dd>&apos;Idol Glow&apos; 웹진 서비스 이용</dd>
+                          <dt>{t("auth.consent.purposeTitle")}</dt>
+                          <dd>{t("auth.consent.purpose")}</dd>
                         </dl>
                         <dl className={styles.agreeDl}>
-                          <dt>2. 수집항목</dt>
-                          <dd>이메일</dd>
+                          <dt>{t("auth.consent.itemsTitle")}</dt>
+                          <dd>{t("auth.email")}</dd>
                         </dl>
                         <dl className={styles.agreeDl}>
-                          <dt>3. 보유기간</dt>
-                          <dd>수집한 이메일은 회원탈퇴 시까지 보유</dd>
+                          <dt>{t("auth.consent.periodTitle")}</dt>
+                          <dd>{t("auth.consent.period")}</dd>
                         </dl>
                         <dl className={styles.agreeDl}>
-                          <dt>4. 동의여부</dt>
+                          <dt>{t("auth.consent.agreeTitle")}</dt>
                           <dd>
-                            개인 정보 수집 동의 후 웹진 서비스를 이용하실 수
-                            있습니다.
+                            {t("auth.consent.agreeBody")}
                           </dd>
                         </dl>
                       </div>
@@ -1213,20 +1181,20 @@ export const Header = () => {
                           htmlFor={joinAgreementFieldId}
                           className={styles.loginSaveLabel}
                         >
-                          개인정보 수집 및 활용에 동의합니다.
+                          {t("auth.consent.agree")}
                         </label>
                       </div>
                     </div>
                   </div>
                   <div className={styles.joinInputSection}>
-                    <h5 className={styles.joinSectionTitle}>간편 회원가입</h5>
+                    <h5 className={styles.joinSectionTitle}>{t("auth.quickJoin")}</h5>
                     <div className={styles.loginIdpw}>
                       <div className={styles.formGroup}>
                         <label
                           htmlFor={joinEmailFieldId}
                           className={styles.srOnly}
                         >
-                          이메일
+                          {t("auth.email")}
                         </label>
                         <div className={styles.inputGroup}>
                           <input
@@ -1235,7 +1203,7 @@ export const Header = () => {
                             className={styles.formControl}
                             value={joinEmail}
                             onChange={(e) => setJoinEmail(e.target.value)}
-                            placeholder="이메일 주소 입력"
+                            placeholder={t("auth.emailPlaceholder")}
                             autoComplete="email"
                           />
                           <div className={styles.inputGroupAppend}>
@@ -1244,7 +1212,7 @@ export const Header = () => {
                               className={styles.btnDupCheck}
                               onClick={() => void handleJoinEmailDupCheck()}
                             >
-                              중복확인
+                              {t("auth.checkDuplicate")}
                             </button>
                             <button
                               type="button"
@@ -1253,7 +1221,7 @@ export const Header = () => {
                                 void handleJoinEmailVerificationRequest()
                               }
                             >
-                              인증메일
+                              {t("auth.verifyMail")}
                             </button>
                           </div>
                         </div>
@@ -1263,7 +1231,7 @@ export const Header = () => {
                           htmlFor={joinNameFieldId}
                           className={styles.srOnly}
                         >
-                          별명
+                          {t("auth.nickname")}
                         </label>
                         <div className={styles.inputGroup}>
                           <input
@@ -1272,7 +1240,7 @@ export const Header = () => {
                             className={styles.formControl}
                             value={joinNickname}
                             onChange={(e) => setJoinNickname(e.target.value)}
-                            placeholder="별명 입력 (2~10자 한글·영문·숫자)"
+                            placeholder={t("auth.nicknamePlaceholder")}
                             maxLength={10}
                             autoComplete="nickname"
                           />
@@ -1282,7 +1250,7 @@ export const Header = () => {
                               className={styles.btnDupCheck}
                               onClick={() => void handleJoinNicknameDupCheck()}
                             >
-                              중복확인
+                              {t("auth.checkDuplicate")}
                             </button>
                           </div>
                         </div>
@@ -1292,7 +1260,7 @@ export const Header = () => {
                           htmlFor={joinAvatarFieldId}
                           className={styles.srOnly}
                         >
-                          프로필 사진
+                          {t("auth.avatar")}
                         </label>
                         <input
                           id={joinAvatarFieldId}
@@ -1304,7 +1272,7 @@ export const Header = () => {
                           }
                         />
                         <p className={styles.joinSubscribeNote}>
-                          선택: JPEG / PNG / WebP, 5MB 이하
+                          {t("auth.avatarHint")}
                         </p>
                       </div>
                       <div
@@ -1314,7 +1282,7 @@ export const Header = () => {
                           htmlFor={joinPwFieldId}
                           className={styles.srOnly}
                         >
-                          비밀번호
+                          {t("auth.password")}
                         </label>
                         <input
                           id={joinPwFieldId}
@@ -1322,7 +1290,7 @@ export const Header = () => {
                           className={styles.formControl}
                           value={joinPw}
                           onChange={(e) => setJoinPw(e.target.value)}
-                          placeholder="8자 이상, 영문·숫자 포함"
+                          placeholder={t("auth.passwordRulePlaceholder")}
                           autoComplete="new-password"
                           maxLength={72}
                         />
@@ -1330,7 +1298,7 @@ export const Header = () => {
                           htmlFor={joinPwConfirmFieldId}
                           className={styles.srOnly}
                         >
-                          비밀번호 확인
+                          {t("auth.passwordConfirm")}
                         </label>
                         <input
                           id={joinPwConfirmFieldId}
@@ -1338,7 +1306,7 @@ export const Header = () => {
                           className={styles.formControl}
                           value={joinPwConfirm}
                           onChange={(e) => setJoinPwConfirm(e.target.value)}
-                          placeholder="비밀번호 확인"
+                          placeholder={t("auth.passwordConfirm")}
                           autoComplete="new-password"
                           maxLength={72}
                         />
@@ -1356,11 +1324,11 @@ export const Header = () => {
                             htmlFor={joinSubscribeFieldId}
                             className={styles.loginSaveLabel}
                           >
-                            웹진 Idol Glow 구독하기
+                            {t("auth.subscribe")}
                           </label>
                         </div>
                         <p className={styles.joinSubscribeNote}>
-                          문화예술 콘텐츠를 이메일로 받아보세요!
+                          {t("auth.subscribeHint")}
                         </p>
                       </div>
                       <div
@@ -1374,7 +1342,7 @@ export const Header = () => {
                     </div>
                     <div className={styles.joinBtnWrap}>
                       <button type="submit" className={styles.btnJoinSubmit}>
-                        회원가입
+                        {t("auth.join")}
                       </button>
                     </div>
                   </div>
@@ -1392,8 +1360,8 @@ export const Header = () => {
                   className={styles.srOnly}
                 >
                   {authModalView === "find-id"
-                    ? "아이디 찾기"
-                    : "비밀번호 찾기"}
+                    ? t("auth.findId")
+                    : t("auth.forgotPassword")}
                 </h3>
                 <form
                   className={styles.pwdForm}
@@ -1411,13 +1379,13 @@ export const Header = () => {
                   <div className={styles.pwdInput}>
                     <h5 className={styles.pwdVisibleTitle}>
                       {authModalView === "find-id"
-                        ? "아이디 찾기"
-                        : "비밀번호 찾기"}
+                        ? t("auth.findId")
+                        : t("auth.forgotPassword")}
                     </h5>
                     <p className={styles.pwdRecoveryHint}>
                       {authModalView === "find-id"
-                        ? "가입 시 사용한 이메일로 아이디 안내 메일을 보내 드립니다."
-                        : "가입 시 사용한 이메일로 임시 비밀번호 발급 안내를 보내 드립니다."}
+                        ? t("auth.findIdHint")
+                        : t("auth.forgotPasswordHint")}
                     </p>
                     <div className={styles.pwdElement}>
                       <div className={styles.formGroup}>
@@ -1425,7 +1393,7 @@ export const Header = () => {
                           htmlFor={pwdEmailFieldId}
                           className={styles.srOnly}
                         >
-                          이메일
+                          {t("auth.email")}
                         </label>
                         <div className={styles.pwdInputGroup}>
                           <input
@@ -1434,7 +1402,7 @@ export const Header = () => {
                             className={`${styles.formControl} ${styles.pwdFormControl}`}
                             value={forgotEmail}
                             onChange={(e) => setForgotEmail(e.target.value)}
-                            placeholder="이메일 주소 입력"
+                            placeholder={t("auth.emailPlaceholder")}
                             autoComplete="email"
                           />
                         </div>
@@ -1455,8 +1423,8 @@ export const Header = () => {
                         id="pwd_submit"
                       >
                         {authModalView === "find-id"
-                          ? "아이디 찾기"
-                          : "비밀번호 찾기"}
+                          ? t("auth.findId")
+                          : t("auth.forgotPassword")}
                       </button>
                     </div>
                     <div className={styles.pwdSwitchRow}>
@@ -1473,8 +1441,8 @@ export const Header = () => {
                         }}
                       >
                         {authModalView === "find-id"
-                          ? "비밀번호 찾기"
-                          : "아이디 찾기"}
+                          ? t("auth.forgotPassword")
+                          : t("auth.findId")}
                       </button>
                     </div>
                   </div>
@@ -1485,7 +1453,7 @@ export const Header = () => {
             {authModalView === "force-change" && (
               <div className={`${styles.joinModalBody} ${styles.pwdModalBody}`}>
                 <h3 id={forceChangeTitleId} className={styles.srOnly}>
-                  비밀번호 변경
+                  {t("auth.changePassword")}
                 </h3>
                 <form
                   className={styles.pwdForm}
@@ -1495,7 +1463,7 @@ export const Header = () => {
                 >
                   <div className={styles.pwdInput}>
                     <h5 className={styles.pwdVisibleTitle}>
-                      임시 비밀번호 변경
+                      {t("auth.changeTempPassword")}
                     </h5>
                     <div className={styles.pwdElement}>
                       <div className={styles.formGroup}>
@@ -1504,7 +1472,7 @@ export const Header = () => {
                           className={`${styles.formControl} ${styles.pwdFormControl}`}
                           value={forcedNewPassword}
                           onChange={(e) => setForcedNewPassword(e.target.value)}
-                          placeholder="새 비밀번호 입력 (8자 이상, 영문·숫자 포함)"
+                          placeholder={t("auth.newPasswordPlaceholder")}
                           autoComplete="new-password"
                         />
                       </div>
@@ -1516,7 +1484,7 @@ export const Header = () => {
                           onChange={(e) =>
                             setForcedNewPasswordConfirm(e.target.value)
                           }
-                          placeholder="새 비밀번호 확인"
+                          placeholder={t("auth.newPasswordConfirm")}
                           autoComplete="new-password"
                         />
                       </div>
@@ -1530,7 +1498,7 @@ export const Header = () => {
                     </div>
                     <div className={styles.pwdBtnWrap}>
                       <button type="submit" className={styles.btnPwdSubmit}>
-                        비밀번호 변경
+                        {t("auth.changePassword")}
                       </button>
                     </div>
                   </div>

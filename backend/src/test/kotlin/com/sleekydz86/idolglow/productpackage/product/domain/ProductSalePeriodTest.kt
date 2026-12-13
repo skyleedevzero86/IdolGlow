@@ -22,7 +22,7 @@ class ProductSalePeriodTest {
         "2026-12-01T01:01:59.999999999, ON_SALE",
         "2026-12-01T01:02:00, SALE_ENDED",
     )
-    @DisplayName("R5~R7 시작 정각부터 종료 시각 뒤 1분까지 판매 중이고 그다음부터 판매 종료다")
+    @DisplayName("시작 정각부터 종료 시각 뒤 1분까지 판매 중이고 그다음부터 판매 종료다")
     fun statusAtBoundaries(
         now: LocalDateTime,
         expected: ProductSaleStatus,
@@ -38,7 +38,7 @@ class ProductSalePeriodTest {
     }
 
     @Test
-    @DisplayName("R4 판매 기간을 둘 다 비우면 기간이 없고 상품은 늘 판매 중이다")
+    @DisplayName("판매 기간을 둘 다 비우면 기간이 없고 상품은 늘 판매 중이다")
     fun emptyPeriodMeansAlwaysOnSale() {
         // given
         val product = product()
@@ -52,7 +52,7 @@ class ProductSalePeriodTest {
     }
 
     @Test
-    @DisplayName("R2 시작 일시만 넣으면 거절한다")
+    @DisplayName("시작 일시만 넣으면 거절한다")
     fun rejectsStartOnly() {
         // given
         val startOnly = START
@@ -65,7 +65,7 @@ class ProductSalePeriodTest {
     }
 
     @Test
-    @DisplayName("R2 종료 일시만 넣으면 거절한다")
+    @DisplayName("종료 일시만 넣으면 거절한다")
     fun rejectsEndOnly() {
         // given
         val endOnly = END
@@ -79,7 +79,7 @@ class ProductSalePeriodTest {
 
     @ParameterizedTest(name = "종료 {0}")
     @CsvSource("2026-11-01T09:00", "2026-11-01T08:59")
-    @DisplayName("R3 종료 일시가 시작 일시와 같거나 빠르면 거절한다")
+    @DisplayName("종료 일시가 시작 일시와 같거나 빠르면 거절한다")
     fun rejectsEndNotAfterStart(end: LocalDateTime) {
         // given
         val start = START
@@ -96,7 +96,7 @@ class ProductSalePeriodTest {
         "2026-11-01T09:00:30, 2026-12-01T01:00",
         "2026-11-01T09:00, 2026-12-01T01:00:00.5",
     )
-    @DisplayName("R1 초나 그보다 작은 단위가 있으면 거절한다")
+    @DisplayName("초나 그보다 작은 단위가 있으면 거절한다")
     fun rejectsSeconds(
         start: LocalDateTime,
         end: LocalDateTime,
@@ -112,7 +112,7 @@ class ProductSalePeriodTest {
     }
 
     @Test
-    @DisplayName("R8 판매 중이 아니면 PRODUCT_NOT_ON_SALE 로 거절한다")
+    @DisplayName("판매 중이 아니면 PRODUCT_NOT_ON_SALE 로 거절한다")
     fun assertOnSaleRejectsEndedSale() {
         // given
         val product = product()

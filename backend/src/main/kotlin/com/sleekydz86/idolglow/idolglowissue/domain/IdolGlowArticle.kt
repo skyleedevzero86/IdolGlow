@@ -131,8 +131,20 @@ class IdolGlowArticle(
         if (archiveGroup != null && before != archiveContent()) archiveVersion += 1
     }
 
-    private fun archiveContent(): Pair<ArchiveArticleSnapshot, List<Triple<String?, String, String?>>> =
-        archiveSnapshot() to sections.sortedBy { it.displayOrder }.map { Triple(it.heading, it.body, it.note) }
+    private fun archiveContent(): ArchiveEditContent =
+        ArchiveEditContent(
+            snapshot = archiveSnapshot(),
+            sections = sections.sortedBy { it.displayOrder }.map { Triple(it.heading, it.body, it.note) },
+            presentation = listOf(kicker, heroImageUrl, cardImageUrl, authorName, authorEmail, creditLine),
+            galleryImageUrls = galleryImages.sortedBy { it.displayOrder }.map { it.imageUrl },
+        )
+
+    private data class ArchiveEditContent(
+        val snapshot: ArchiveArticleSnapshot,
+        val sections: List<Triple<String?, String, String?>>,
+        val presentation: List<String>,
+        val galleryImageUrls: List<String>,
+    )
 
     private fun applyDraft(
         slug: String,
@@ -191,17 +203,27 @@ class IdolGlowArticle(
     }
 
     private fun replaceTags(tagNames: List<String>) {
-        val names = tagNames.map { it.trim() }
+        val names = tagNames.map { it.trim() }.distinctBy(IdolGlowArticleTagKey::of)
+        names.forEachIndexed { index, name -> placeTag(name, index, names) }
         tags.removeIf { it.tagName !in names }
-        names.forEachIndexed { index, name ->
-            val existing = tags.firstOrNull { it.tagName == name }
-            if (existing != null) {
-                existing.moveTo(index)
-            } else {
-                tags += IdolGlowArticleTag(article = this, displayOrder = index, tagName = name)
-            }
-        }
         tags.sortBy { it.displayOrder }
+    }
+
+    private fun placeTag(
+        name: String,
+        index: Int,
+        names: List<String>,
+    ) {
+        val key = IdolGlowArticleTagKey.of(name)
+        val existing =
+            tags.firstOrNull { it.tagName == name }
+                ?: tags.firstOrNull { it.tagName !in names && IdolGlowArticleTagKey.of(it.tagName) == key }
+        if (existing == null) {
+            tags += IdolGlowArticleTag(article = this, displayOrder = index, tagName = name)
+            return
+        }
+        existing.rename(name)
+        existing.moveTo(index)
     }
 
     companion object {

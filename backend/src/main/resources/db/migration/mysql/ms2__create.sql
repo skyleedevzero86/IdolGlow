@@ -2150,7 +2150,10 @@ CREATE TABLE IF NOT EXISTS archive_dead_letter (
     CONSTRAINT uk_archive_dead_letter_consumer_event UNIQUE (consumer_name, event_id)
 ) COMMENT='아카이브 변경 실패 목록. 처리기가 반영하지 못한 변경';
 
--- 아카이브 추천 강좌 상세. 글 하나에 하나이고 글을 지우면 함께 지움
+-- ---
+-- archive_course_details: 아카이브 추천 강좌 상세
+-- 추천 강좌 글 하나에 하나만 둔다. 이미 있으면 고친다. 글을 지우거나 하위 메뉴가 바뀌거나 아카이브에서 빠지면 함께 지운다
+-- ---
 CREATE TABLE IF NOT EXISTS archive_course_details (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '아카이브 추천 강좌 상세 PK',
     article_id BIGINT NOT NULL COMMENT 'idolglow_articles.id. 글 하나에 하나',

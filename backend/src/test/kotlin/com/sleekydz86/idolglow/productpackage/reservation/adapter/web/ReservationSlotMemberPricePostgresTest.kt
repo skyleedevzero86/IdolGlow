@@ -60,7 +60,7 @@ class ReservationSlotMemberPricePostgresTest : PostgresIntegrationTest() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
-    @DisplayName("C1 이용권이 없는 회원에게 낼 금액은 정가, 회원가는 정가의 90%를 원 단위로 반올림한 값이고 적용 표시는 거짓이다")
+    @DisplayName("이용권이 없는 회원에게 낼 금액은 정가, 회원가는 정가의 90%를 원 단위로 반올림한 값이고 적용 표시는 거짓이다")
     @ParameterizedTest(name = "정가 {0} 회원가 {1}")
     @CsvSource("10000,9000", "12345,11111", "10005,9005", "10004,9004", "1,1")
     fun nonMemberSeesListPriceAndMemberPrice(
@@ -80,7 +80,7 @@ class ReservationSlotMemberPricePostgresTest : PostgresIntegrationTest() {
         assertFalse(body.get("membershipApplied").asBoolean())
     }
 
-    @DisplayName("C2 이용권이 살아 있는 회원에게 낼 금액은 회원가와 같고 적용 표시는 참이며 그 금액으로 예약이 된다")
+    @DisplayName("이용권이 살아 있는 회원에게 낼 금액은 회원가와 같고 적용 표시는 참이며 그 금액으로 예약이 된다")
     @Test
     fun memberSeesMemberPriceApplied() {
         // given
@@ -107,7 +107,7 @@ class ReservationSlotMemberPricePostgresTest : PostgresIntegrationTest() {
         assertEquals(0, BigDecimal("11111").compareTo(reserved.payment.amount))
     }
 
-    @DisplayName("C3 일시 정지되거나 해지된 이용권은 회원가를 적용하지 않는다")
+    @DisplayName("일시 정지되거나 해지된 이용권은 회원가를 적용하지 않는다")
     @ParameterizedTest(name = "status={0}")
     @EnumSource(value = TossBillingSubscriptionStatus::class, names = ["PAUSED", "CANCELED"])
     fun inactiveSubscriptionGetsListPrice(status: TossBillingSubscriptionStatus) {
@@ -125,7 +125,7 @@ class ReservationSlotMemberPricePostgresTest : PostgresIntegrationTest() {
         assertFalse(body.get("membershipApplied").asBoolean())
     }
 
-    @DisplayName("C4 GraphQL 조회도 같은 회원가와 적용 표시를 주고 로그인하지 않으면 UNAUTHORIZED 분류의 오류이다")
+    @DisplayName("GraphQL 조회도 같은 회원가와 적용 표시를 주고 로그인하지 않으면 UNAUTHORIZED 분류의 오류이다")
     @Test
     fun graphqlGivesSameValues() {
         // given
@@ -156,7 +156,7 @@ class ReservationSlotMemberPricePostgresTest : PostgresIntegrationTest() {
         assertEquals("UNAUTHORIZED", classification)
     }
 
-    @DisplayName("C5 로그인하지 않으면 REST 조회는 401 이다")
+    @DisplayName("로그인하지 않으면 REST 조회는 401 이다")
     @Test
     fun anonymousRestIsUnauthorized() {
         // given

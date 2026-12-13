@@ -14,6 +14,8 @@ import {
 import { useInfiniteScroll } from "../../hooks/useInfiniteScroll";
 import { AdminMarketingShell } from "../AdminMarketingPage/AdminMarketingShell";
 import styles from "./GlowMapPage.module.css";
+import { formatCurrencyNow, translateNow, useI18n } from "../../i18n/I18nProvider";
+import type { MessageKey } from "../../i18n/messages";
 
 type KakaoLatLng = unknown;
 
@@ -139,7 +141,7 @@ function toInputDate(yyyymmdd: string | null): string | null {
 }
 
 function formatPeriod(start: string | null, end: string | null): string {
-  if (!start && !end) return "일정 정보 없음";
+  if (!start && !end) return translateNow("eventInfo.noSchedule");
   return `${toInputDate(start) ?? "-"} ~ ${toInputDate(end) ?? "-"}`;
 }
 
@@ -152,11 +154,7 @@ function labelsFor(item: GlowMapResult): readonly string[] {
 }
 
 function formatWon(value: number): string {
-  return new Intl.NumberFormat("ko-KR", {
-    style: "currency",
-    currency: "KRW",
-    maximumFractionDigits: 0,
-  }).format(value);
+  return formatCurrencyNow(value);
 }
 
 function coordsFromProductLocation(location: ProductLocationSummary | null): MapCoords | null {
@@ -176,7 +174,7 @@ function coordsFromTourPick(pick: ProductTourAttractionItem): MapCoords | null {
 function productAddressOf(product: AdminProductSummary): string {
   const displayAddress = product.location?.displayAddress?.trim();
   if (displayAddress && displayAddress !== "—") return displayAddress;
-  return product.location?.name?.trim() || "위치 정보 없음";
+  return product.location?.name?.trim() || translateNow("eventInfo.noLocation");
 }
 
 function productTagLabels(product: AdminProductSummary): readonly string[] {
@@ -192,7 +190,7 @@ function productToGlowMapResult(product: AdminProductSummary): ProductResult {
     title: product.name,
     categoryLabel,
     filterLabels: dedupeLabels(["상품예약", ...tags]),
-    markerLabel: "예약",
+    markerLabel: translateNow("map.marker.reserve"),
     markerVariant: "product",
     coords: coordsFromProductLocation(product.location),
     image: product.thumbnailUrl,
@@ -225,12 +223,12 @@ function productPickToGlowMapResult(
       pick.categoryLarge,
       pick.categoryMiddle,
     ]),
-    markerLabel: "명소",
+    markerLabel: translateNow("map.marker.spot"),
     markerVariant: "tour",
     coords: coordsFromTourPick(pick),
     image: product.thumbnailUrl,
     productName: product.name,
-    areaLabel: areaLabel || "지역 정보 없음",
+    areaLabel: areaLabel || translateNow("map.noArea"),
     reason: pick.reason,
     rank: pick.rank,
     score: pick.score,
@@ -257,7 +255,7 @@ function eventToGlowMapResult(event: FestivalEventItem): EventResult {
     title: event.title,
     categoryLabel,
     filterLabels: dedupeLabels(["행사정보", categoryLabel]),
-    markerLabel: "행사",
+    markerLabel: translateNow("map.marker.event"),
     markerVariant: "event",
     coords: hasCoords ? { lat: event.mapY!, lng: event.mapX! } : null,
     image: event.thumbnailImageUrl || event.imageUrl,
@@ -289,9 +287,9 @@ function mergeEventResults(
 
 function eventInfoErrorMessage(cause: unknown): string {
   if (cause instanceof Error && /failed to fetch|network/i.test(cause.message)) {
-    return "행사 정보 API에 연결하지 못했습니다. 백엔드 실행 상태와 프록시 설정을 확인해 주세요.";
+    return translateNow("map.apiUnreachable");
   }
-  return cause instanceof Error ? cause.message : "행사 정보를 불러오지 못했습니다.";
+  return cause instanceof Error ? cause.message : translateNow("eventInfo.loadFailed");
 }
 
 function loadKakaoMaps(appKey: string): Promise<KakaoMaps> {
@@ -313,12 +311,12 @@ function loadKakaoMaps(appKey: string): Promise<KakaoMaps> {
 
     script.addEventListener("load", () => {
       if (!window.kakao?.maps) {
-        reject(new Error("Kakao 지도 SDK를 불러오지 못했습니다."));
+        reject(new Error(translateNow("eventInfo.kakaoLoadFailed")));
         return;
       }
       window.kakao.maps.load(() => resolve(window.kakao!.maps));
     });
-    script.addEventListener("error", () => reject(new Error("Kakao 지도 SDK 로드에 실패했습니다.")));
+    script.addEventListener("error", () => reject(new Error(translateNow("eventInfo.kakaoLoadError"))));
 
     if (!existingScript) {
       document.head.append(script);
@@ -381,6 +379,19 @@ function createMarkerElement(
   return button;
 }
 
+const LABEL_KEYS: Readonly<Record<string, MessageKey>> = {
+  상품예약: "map.label.product",
+  "상품 연계장소": "map.label.productPlace",
+  관광명소: "map.label.attraction",
+  공연: "map.label.performance",
+  행사정보: "map.label.event",
+};
+
+const labelText = (t: (key: MessageKey) => string, label: string): string => {
+  const key = LABEL_KEYS[label];
+  return key ? t(key) : label;
+};
+
 function KakaoGlowMap({
   results,
   selectedResultId,
@@ -390,6 +401,7 @@ function KakaoGlowMap({
   readonly selectedResultId: string | null;
   readonly onSelectResult: (id: string) => void;
 }) {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<KakaoMap | null>(null);
   const overlaysRef = useRef<KakaoOverlay[]>([]);
@@ -509,17 +521,17 @@ function KakaoGlowMap({
         <div className={styles.mapState} role={status === "error" ? "alert" : "status"}>
           <strong>
             {status === "missing-key"
-              ? "Kakao 지도 앱 키가 필요합니다."
+              ? t("eventInfo.kakaoKeyNeeded")
               : status === "error"
-                ? "Kakao 지도를 불러오지 못했습니다."
-                : "Kakao 지도를 불러오는 중입니다."}
+                ? t("eventInfo.kakaoFailed")
+                : t("eventInfo.kakaoLoading")}
           </strong>
           <span>
             {status === "missing-key"
-              ? ".env.development에 VITE_KAKAO_MAP_APP_KEY를 추가하면 실제 Kakao 지도가 표시됩니다."
+              ? t("eventInfo.kakaoKeyHint")
               : status === "error"
-                ? "앱 키, 도메인 등록, 네트워크 상태를 확인해 주세요."
-              : "잠시만 기다려 주세요."}
+                ? t("eventInfo.kakaoCheckHint")
+              : t("map.wait")}
           </span>
         </div>
       ) : null}
@@ -538,8 +550,9 @@ function ToolbarFilters({
   readonly onSelectFilter: (filter: string) => void;
   readonly onClearFilter: () => void;
 }) {
+  const { t } = useI18n();
   return (
-    <div className={styles.filterRail} aria-label="Glow 지도 필터">
+    <div className={styles.filterRail} aria-label={t("map.filters")}>
       {filters.map((filter) => (
         <button
           key={filter}
@@ -548,12 +561,12 @@ function ToolbarFilters({
           onClick={() => onSelectFilter(filter)}
           aria-pressed={activeFilter === filter}
         >
-          {filter}
+          {labelText(t, filter)}
         </button>
       ))}
       <label className={styles.cleanToggle}>
         <input type="checkbox" checked={!activeFilter} onChange={onClearFilter} />
-        <span>모두 정리</span>
+        <span>{t("map.clearAll")}</span>
       </label>
     </div>
   );
@@ -574,6 +587,7 @@ function EventResultCard({
   readonly selected: boolean;
   readonly onSelect: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <article
       className={`${styles.placeCard} ${styles.eventResultCard} ${selected ? styles.resultCardSelected : ""}`}
@@ -587,14 +601,14 @@ function EventResultCard({
         {event.image ? (
           <img src={event.image} alt="" loading="lazy" decoding="async" />
         ) : (
-          <span>행사</span>
+          <span>{t("map.marker.event")}</span>
         )}
       </div>
       <div className={styles.eventCopy}>
-        <span>{event.categoryLabel}</span>
+        <span>{labelText(t, event.categoryLabel)}</span>
         <h3>{event.title}</h3>
         <p>{event.period}</p>
-        <small>{event.address || "장소 정보 없음"}</small>
+        <small>{event.address || t("eventInfo.noPlace")}</small>
       </div>
     </article>
   );
@@ -609,6 +623,7 @@ function ProductResultCard({
   readonly selected: boolean;
   readonly onSelect: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <article
       className={`${styles.placeCard} ${styles.productResultCard} ${selected ? styles.resultCardSelected : ""}`}
@@ -622,11 +637,11 @@ function ProductResultCard({
         {product.image ? (
           <img src={product.image} alt="" loading="lazy" decoding="async" />
         ) : (
-          <span>예약</span>
+          <span>{t("map.marker.reserve")}</span>
         )}
       </div>
       <div className={styles.productCopy}>
-        <span>{product.categoryLabel}</span>
+        <span>{labelText(t, product.categoryLabel)}</span>
         <h3>{product.title}</h3>
         <p>{product.priceLabel}</p>
         <small>{product.address}</small>
@@ -645,6 +660,7 @@ function ProductPickResultCard({
   readonly selected: boolean;
   readonly onSelect: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <article
       className={`${styles.placeCard} ${styles.productPickCard} ${selected ? styles.resultCardSelected : ""}`}
@@ -655,13 +671,13 @@ function ProductPickResultCard({
       aria-pressed={selected}
     >
       <div className={styles.simplePlaceIcon} aria-hidden="true">
-        명소
+        {t("map.marker.spot")}
       </div>
       <div className={styles.simplePlaceCopy}>
-        <span>{pick.categoryLabel}</span>
+        <span>{labelText(t, pick.categoryLabel)}</span>
         <h3>{pick.title}</h3>
-        <p>{pick.productName} 연계 장소 · {pick.areaLabel}</p>
-        <small>{pick.reason || `추천 점수 ${pick.score.toFixed(1)}`}</small>
+        <p>{t("map.linkedPlace", { product: pick.productName, area: pick.areaLabel })}</p>
+        <small>{pick.reason || t("map.score", { score: pick.score.toFixed(1) })}</small>
       </div>
     </article>
   );
@@ -689,6 +705,7 @@ function ResultCard({
 }
 
 export const GlowMapPage = () => {
+  const { t } = useI18n();
   const { accessToken, authReady } = useAuth();
   const [eventResults, setEventResults] = useState<readonly EventResult[]>([]);
   const [eventLoading, setEventLoading] = useState(false);
@@ -703,7 +720,7 @@ export const GlowMapPage = () => {
     if (!authReady) return;
     if (!accessToken) {
       setEventResults([]);
-      setEventError("로그인이 필요합니다.");
+      setEventError(t("comment.loginRequired"));
       return;
     }
 
@@ -734,7 +751,7 @@ export const GlowMapPage = () => {
         }
 
         if (!cancelled && collected.length === 0) {
-          setEventError("오늘 표시할 행사 정보가 없습니다.");
+          setEventError(t("map.noEventsToday"));
         }
       } catch (cause) {
         if (cancelled) return;
@@ -742,7 +759,7 @@ export const GlowMapPage = () => {
           setEventResults([]);
           setEventError(eventInfoErrorMessage(cause));
         } else {
-          setEventError("일부 행사 정보만 불러왔습니다. 잠시 후 다시 시도해 주세요.");
+          setEventError(t("map.partialEvents"));
         }
       } finally {
         if (!cancelled) {
@@ -788,12 +805,12 @@ export const GlowMapPage = () => {
         setProductResults([...productCards, ...pickCards]);
 
         if (detailResults.some((result) => result.status === "rejected")) {
-          setProductError("일부 상품 연계장소를 불러오지 못했습니다.");
+          setProductError(t("map.partialProducts"));
         }
       } catch (cause) {
         if (cancelled) return;
         setProductResults([]);
-        setProductError(cause instanceof Error ? cause.message : "상품예약 정보를 불러오지 못했습니다.");
+        setProductError(cause instanceof Error ? cause.message : t("map.productFailed"));
       } finally {
         if (!cancelled) {
           setProductLoading(false);
@@ -864,7 +881,7 @@ export const GlowMapPage = () => {
   return (
     <AdminMarketingShell
       currentPath="/glow_map"
-      title="Glow 지도"
+      title={t("map.title")}
       description=""
       headerAside={
         <ToolbarFilters
@@ -884,27 +901,27 @@ export const GlowMapPage = () => {
     >
       <section className={styles.mapShell} aria-labelledby="glow-map-title">
         <h2 id="glow-map-title" className={styles.srOnly}>
-          Glow 지도
+          {t("map.title")}
         </h2>
 
-        <aside className={styles.resultPanel} aria-label="인근 지역 목록">
+        <aside className={styles.resultPanel} aria-label={t("map.nearbyList")}>
           <div className={styles.resultHeader}>
-            <strong>인근 지역</strong>
+            <strong>{t("map.nearby")}</strong>
             <span>
-              {visibleResults.length}/{filteredResults.length}곳
+              {t("map.count", { visible: visibleResults.length, total: filteredResults.length })}
             </span>
           </div>
 
           <div className={styles.resultList}>
-            {eventLoading ? <p className={styles.resultStatus}>행사 정보를 지도에 불러오는 중입니다.</p> : null}
-            {productLoading ? <p className={styles.resultStatus}>상품예약 정보를 지도에 불러오는 중입니다.</p> : null}
+            {eventLoading ? <p className={styles.resultStatus}>{t("map.eventLoading")}</p> : null}
+            {productLoading ? <p className={styles.resultStatus}>{t("map.productLoading")}</p> : null}
             {eventError ? <p className={styles.resultError}>{eventError}</p> : null}
             {productError ? <p className={styles.resultError}>{productError}</p> : null}
             {!eventLoading && !productLoading && filteredResults.length === 0 ? (
               <p className={styles.resultStatus}>
                 {activeFilter
-                  ? "선택한 필터에 표시할 데이터가 없습니다."
-                  : "지도에 표시할 행사정보 또는 상품예약 데이터가 없습니다."}
+                  ? t("map.noFilteredData")
+                  : t("map.noData")}
               </p>
             ) : null}
             {visibleResults.map((item) => (
@@ -917,20 +934,20 @@ export const GlowMapPage = () => {
             ))}
             {filteredResults.length > 0 ? (
               <div ref={observerRef} className={styles.resultScrollTrigger}>
-                {hasMoreResults ? "더 불러오는 중..." : "모든 장소를 불러왔습니다."}
+                {hasMoreResults ? t("map.loadingMore") : t("map.allLoaded")}
               </div>
             ) : null}
           </div>
         </aside>
 
-        <section className={styles.mapPanel} aria-label="여수 중앙동 Kakao Glow 지도">
+        <section className={styles.mapPanel} aria-label={t("map.mapAria")}>
           <KakaoGlowMap
             results={filteredResults}
             selectedResultId={selectedResultId}
             onSelectResult={selectResult}
           />
           <button type="button" className={styles.nearbyCta}>
-            근처 명소를 발견해 보세요!
+            {t("map.discover")}
             <span aria-hidden="true">×</span>
           </button>
         </section>

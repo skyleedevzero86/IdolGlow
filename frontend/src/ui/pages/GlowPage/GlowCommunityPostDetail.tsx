@@ -19,11 +19,21 @@ import styles from "./GlowCommunity.module.css";
 import { GlowCommunityEditor } from "./GlowCommunityEditor";
 import { GlowCommunityLoginPrompt } from "./GlowCommunityLoginPrompt";
 import { CommentIcon, ThumbIcon } from "./GlowCommunityIcons";
+import { useI18n } from "../../i18n/I18nProvider";
+import type { MessageKey } from "../../i18n/messages";
+import { pickTranslated, useContentTranslations } from "../../i18n/useContentTranslations";
+import { TranslatedText, TranslationStatusBar, useShowOriginal } from "../../components/Translated/Translated";
 
 type GlowCommunityPostDetailProps = {
   readonly postId: number;
   readonly onBack: () => void;
   readonly onDeleted: () => void;
+};
+
+const TAG_KEYS: Readonly<Record<string, MessageKey>> = {
+  talk: "community.tag.talk",
+  question: "community.tag.question",
+  travel: "community.tag.travel",
 };
 
 export function GlowCommunityPostDetail({
@@ -32,7 +42,10 @@ export function GlowCommunityPostDetail({
   onDeleted,
 }: GlowCommunityPostDetailProps) {
   const { accessToken, authReady, user } = useAuth();
+  const { t } = useI18n();
   const [post, setPost] = useState<GlowCommunityPost | null>(null);
+  const [showOriginal, toggleOriginal] = useShowOriginal();
+  const translation = useContentTranslations("GLOW_COMMUNITY_POST", post ? [post.id] : [])(post?.id);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -54,11 +67,11 @@ export function GlowCommunityPostDetail({
         setPost(null);
         if (loadError instanceof ApiError && loadError.status === 404) {
           setError(
-            "게시글을 찾을 수 없습니다. 삭제되었거나 블라인드된 글일 수 있습니다.",
+            t("community.notFound"),
           );
           return;
         }
-        setError(apiErrorMessage(loadError, "게시글을 불러오지 못했습니다."));
+        setError(apiErrorMessage(loadError, t("community.loadFailed")));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -95,7 +108,7 @@ export function GlowCommunityPostDetail({
   const handleLike = async () => {
     if (!post) return;
     if (!loggedIn || !accessToken) {
-      setLoginMessage("좋아요를 누르려면 로그인해 주세요.");
+      setLoginMessage(t("like.loginRequired"));
       return;
     }
     try {
@@ -107,19 +120,19 @@ export function GlowCommunityPostDetail({
         likeCount: result.likeCount,
       });
     } catch (likeError) {
-      setNotice(apiErrorMessage(likeError, "좋아요를 처리하지 못했습니다."));
+      setNotice(apiErrorMessage(likeError, t("community.likeFailed")));
     }
   };
 
   const handleReport = async () => {
     if (!post) return;
     if (!loggedIn || !accessToken) {
-      setLoginMessage("신고하려면 로그인해 주세요.");
+      setLoginMessage(t("community.loginToReport"));
       return;
     }
     if (
       !window.confirm(
-        "이 게시글을 신고할까요? 신고가 누적되면 블라인드 처리됩니다.",
+        t("community.confirmReport"),
       )
     ) {
       return;
@@ -127,9 +140,9 @@ export function GlowCommunityPostDetail({
     setBusy(true);
     try {
       await reportGlowCommunityPost(post.id, accessToken);
-      setNotice("신고가 접수되었습니다.");
+      setNotice(t("community.reported"));
     } catch (reportError) {
-      setNotice(apiErrorMessage(reportError, "신고를 접수하지 못했습니다."));
+      setNotice(apiErrorMessage(reportError, t("community.reportFailed")));
     } finally {
       setBusy(false);
     }
@@ -138,7 +151,7 @@ export function GlowCommunityPostDetail({
   const handleDelete = async () => {
     if (!post || !accessToken) return;
     if (
-      !window.confirm("이 게시글을 삭제할까요? 삭제한 글은 되돌릴 수 없습니다.")
+      !window.confirm(t("community.confirmDelete"))
     )
       return;
     setBusy(true);
@@ -146,7 +159,7 @@ export function GlowCommunityPostDetail({
       await deleteGlowCommunityPost(post.id, accessToken);
       onDeleted();
     } catch (deleteError) {
-      setNotice(apiErrorMessage(deleteError, "게시글을 삭제하지 못했습니다."));
+      setNotice(apiErrorMessage(deleteError, t("community.deleteFailed")));
       setBusy(false);
     }
   };
@@ -159,12 +172,12 @@ export function GlowCommunityPostDetail({
     <div className={styles.detail}>
       <div className={styles.detailTopBar}>
         <button type="button" className={styles.backButton} onClick={onBack}>
-          ← 지역사회 목록
+          {t("community.backToList")}
         </button>
       </div>
 
       {loading ? (
-        <p className={styles.status}>게시글을 불러오는 중입니다.</p>
+        <p className={styles.status}>{t("community.loading")}</p>
       ) : null}
       {error ? (
         <p className={styles.errorBox} role="alert">
@@ -177,31 +190,34 @@ export function GlowCommunityPostDetail({
           <article className={styles.detailCard}>
             {post.blinded ? (
               <div className={styles.blindedBanner} role="note">
-                <strong>블라인드된 게시글입니다.</strong>
+                <strong>{t("community.blindedTitle")}</strong>
                 <span>
                   {post.blindReason
-                    ? `사유: ${post.blindReason}`
-                    : "신고 누적 또는 운영 정책에 따라 다른 회원에게는 보이지 않습니다."}
+                    ? t("community.blindReason", { reason: post.blindReason })
+                    : t("community.blindedBody")}
                 </span>
               </div>
             ) : null}
             <header className={styles.detailHead}>
               <span className={styles.tagBadge}>
-                {glowCommunityTagLabel(post)}
+                {TAG_KEYS[post.tag] ? t(TAG_KEYS[post.tag]) : glowCommunityTagLabel(post)}
               </span>
-              <h1 className={styles.detailTitle}>{post.title}</h1>
+              <TranslatedText as="h1" className={styles.detailTitle} translation={translation} field="title" original={post.title} showOriginal={showOriginal} />
               <p className={styles.postMeta}>
                 <span>{post.authorName}</span>
                 <time dateTime={post.createdAt ?? undefined}>
                   {formatIdolGlowDateTime(post.createdAt)}
                 </time>
-                {edited ? <em>수정됨</em> : null}
+                {edited ? <em>{t("comment.edited")}</em> : null}
               </p>
             </header>
-            <SafeMarkdown
-              markdown={post.content}
-              className={styles.detailBody}
-            />
+            <TranslationStatusBar translation={translation} showOriginal={showOriginal} onToggleOriginal={toggleOriginal} />
+            <div lang={pickTranslated(translation, "content", post.content, showOriginal).lang}>
+              <SafeMarkdown
+                markdown={pickTranslated(translation, "content", post.content, showOriginal).text}
+                className={styles.detailBody}
+              />
+            </div>
             <footer className={styles.detailFooter}>
               <div className={styles.counts}>
                 <button
@@ -212,13 +228,13 @@ export function GlowCommunityPostDetail({
                       : undefined
                   }
                   aria-pressed={post.liked || post.likedByMe}
-                  aria-label={`좋아요 ${post.likeCount}`}
+                  aria-label={t("community.likes", { count: post.likeCount })}
                   onClick={() => void handleLike()}
                 >
                   <ThumbIcon />
                   {post.likeCount}
                 </button>
-                <span aria-label={`댓글 ${post.commentCount}`}>
+                <span aria-label={t("community.comments", { count: post.commentCount })}>
                   <CommentIcon />
                   {post.commentCount}
                 </span>
@@ -231,7 +247,7 @@ export function GlowCommunityPostDetail({
                       disabled={busy}
                       onClick={() => setEditing(true)}
                     >
-                      수정
+                      {t("comment.save")}
                     </button>
                     <button
                       type="button"
@@ -239,7 +255,7 @@ export function GlowCommunityPostDetail({
                       disabled={busy}
                       onClick={() => void handleDelete()}
                     >
-                      삭제
+                      {t("comment.delete")}
                     </button>
                   </>
                 ) : (
@@ -249,7 +265,7 @@ export function GlowCommunityPostDetail({
                     disabled={busy}
                     onClick={() => void handleReport()}
                   >
-                    신고
+                    {t("community.reportShort")}
                   </button>
                 )}
               </div>
@@ -279,7 +295,7 @@ export function GlowCommunityPostDetail({
           onSaved={(saved) => {
             setPost(saved);
             setEditing(false);
-            setNotice("게시글을 수정했습니다.");
+            setNotice(t("community.updated"));
           }}
         />
       ) : null}

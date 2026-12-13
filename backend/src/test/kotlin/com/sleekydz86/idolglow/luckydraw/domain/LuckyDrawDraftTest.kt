@@ -14,7 +14,7 @@ class LuckyDrawDraftTest {
     private val start = LocalDateTime.of(2026, 12, 1, 11, 0)
     private val end = LocalDateTime.of(2026, 12, 8, 11, 0)
 
-    @DisplayName("D1 당첨자 수 0과 11은 거절한다")
+    @DisplayName("당첨자 수 0과 11은 거절한다")
     @ParameterizedTest
     @ValueSource(ints = [0, 11])
     fun rejectsWinnerCountOutOfRange(count: Int) {
@@ -25,7 +25,7 @@ class LuckyDrawDraftTest {
         assertEquals("당첨자 수는 1 이상 10 이하여야 합니다.", error.message)
     }
 
-    @DisplayName("D1 당첨자 수 경계 1과 10은 허용한다")
+    @DisplayName("당첨자 수 경계 1과 10은 허용한다")
     @ParameterizedTest
     @ValueSource(ints = [1, 10])
     fun allowsWinnerCountBoundary(count: Int) {
@@ -36,7 +36,7 @@ class LuckyDrawDraftTest {
         assertEquals(true, result.isSuccess)
     }
 
-    @DisplayName("D2 응모 종료가 시작과 같으면 거절한다")
+    @DisplayName("응모 종료가 시작과 같으면 거절한다")
     @Test
     fun rejectsSameStartAndEnd() {
         // when
@@ -46,7 +46,7 @@ class LuckyDrawDraftTest {
         assertEquals("응모 종료 시각은 시작 시각보다 뒤여야 합니다.", error.message)
     }
 
-    @DisplayName("D3 추첨 시각이 응모 종료보다 1초 앞이면 거절하고 같으면 허용한다")
+    @DisplayName("추첨 시각이 응모 종료보다 1초 앞이면 거절하고 같으면 허용한다")
     @Test
     fun drawAtBoundary() {
         // when
@@ -57,7 +57,7 @@ class LuckyDrawDraftTest {
         assertDoesNotThrow { draft(drawAt = end).validate() }
     }
 
-    @DisplayName("D4 공백만 있는 제목과 101자 경품 이름은 거절하고 100자는 허용한다")
+    @DisplayName("공백만 있는 제목과 101자 경품 이름은 거절하고 100자는 허용한다")
     @Test
     fun titleLengthBoundary() {
         // when
@@ -70,7 +70,7 @@ class LuckyDrawDraftTest {
         assertDoesNotThrow { draft(prizeName = "가".repeat(100)).validate() }
     }
 
-    @DisplayName("D4 길이는 코드 포인트로 센다: 이모지 100개는 허용하고 101개는 거절한다")
+    @DisplayName("길이는 코드 포인트로 센다: 이모지 100개는 허용하고 101개는 거절한다")
     @Test
     fun countsCodePoints() {
         // when
@@ -81,7 +81,7 @@ class LuckyDrawDraftTest {
         assertDoesNotThrow { draft(title = "🎁".repeat(100)).validate() }
     }
 
-    @DisplayName("D4 경품 설명은 일본어·중국어 1000자는 허용하고 1001자는 거절한다")
+    @DisplayName("경품 설명은 일본어·중국어 1000자는 허용하고 1001자는 거절한다")
     @Test
     fun descriptionLengthBoundary() {
         // when

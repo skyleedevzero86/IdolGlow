@@ -73,7 +73,7 @@ class SubwayStationPageApiTest {
             .setCustomArgumentResolvers(LoginUserArgumentResolver(userIdResolver))
             .build()
 
-    @DisplayName("R1 R2 좌표 자료에 있는 역은 station 에 위도와 경도를 숫자로 내려준다")
+    @DisplayName("좌표 자료에 있는 역은 station 에 위도와 경도를 숫자로 내려준다")
     @Test
     fun knownStationHasCoordinates() {
         // when
@@ -86,7 +86,7 @@ class SubwayStationPageApiTest {
             .andExpect(jsonPath("$.station.longitude").value(127.027539))
     }
 
-    @DisplayName("R3 R4 좌표 자료에 없는 역은 200 이고 위도와 경도가 둘 다 null 로 들어 있다")
+    @DisplayName("좌표 자료에 없는 역은 200 이고 위도와 경도가 둘 다 null 로 들어 있다")
     @Test
     fun unknownStationHasNullCoordinates() {
         // when
@@ -100,7 +100,7 @@ class SubwayStationPageApiTest {
             .andExpect(jsonPath("$.station.longitude").value(null as Any?))
     }
 
-    @DisplayName("R5 station 의 기존 다섯 필드와 앞뒤 역은 그대로다")
+    @DisplayName("station 의 기존 다섯 필드와 앞뒤 역은 그대로다")
     @Test
     fun existingFieldsAreKept() {
         // when
@@ -120,7 +120,7 @@ class SubwayStationPageApiTest {
             .andExpect(jsonPath("$.nearby.radiusMeters").value(500))
     }
 
-    @DisplayName("A1 노선별 역 목록의 역에는 좌표 필드가 없다")
+    @DisplayName("노선별 역 목록의 역에는 좌표 필드가 없다")
     @Test
     fun stationListHasNoCoordinates() {
         // when
@@ -134,7 +134,7 @@ class SubwayStationPageApiTest {
             .andExpect(jsonPath("$[0].latitude").doesNotExist())
     }
 
-    @DisplayName("R6 없는 노선은 404")
+    @DisplayName("없는 노선은 404")
     @Test
     fun unknownLineIsNotFound() {
         // when
@@ -144,7 +144,7 @@ class SubwayStationPageApiTest {
         result.andExpect(status().isNotFound)
     }
 
-    @DisplayName("R6 노선에 없는 역은 404")
+    @DisplayName("노선에 없는 역은 404")
     @Test
     fun stationOutsideLineIsNotFound() {
         // when

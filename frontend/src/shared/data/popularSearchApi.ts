@@ -1,3 +1,4 @@
+import { translateNow } from '../../ui/i18n/I18nProvider';
 import { getApiBaseUrl } from '../../auth/authConfig';
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
 
@@ -16,7 +17,7 @@ export async function fetchPopularSearchKeywords(limit = 6): Promise<readonly Po
     },
   });
   if (!response.ok) {
-    throw new Error(`자주 찾는 검색어를 불러오지 못했습니다. (${response.status})`);
+    throw new Error(translateNow('search.err.popular', { status: response.status }));
   }
   return (await response.json()) as readonly PopularSearchKeyword[];
 }

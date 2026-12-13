@@ -44,7 +44,7 @@ class ArchiveCommentLoginPostgresTest : PostgresIntegrationTest() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
-    @DisplayName("R1·R2 비로그인 아카이브 댓글 조회는 401 UNAUTHENTICATED 이고 댓글을 주지 않는다")
+    @DisplayName("비로그인 아카이브 댓글 조회는 401 UNAUTHENTICATED 이고 댓글을 주지 않는다")
     @Test
     fun anonymousArchiveCommentsUnauthorized() {
         // given
@@ -61,7 +61,7 @@ class ArchiveCommentLoginPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.totalElements").doesNotExist())
     }
 
-    @DisplayName("R4 대소문자·공백이 다른 아카이브 대상 종류도 비로그인이면 401 이다")
+    @DisplayName("대소문자·공백이 다른 아카이브 대상 종류도 비로그인이면 401 이다")
     @ParameterizedTest
     @ValueSource(strings = ["archive", "Archive", " ARCHIVE "])
     fun anonymousArchiveVariantsUnauthorized(targetType: String) {
@@ -75,7 +75,7 @@ class ArchiveCommentLoginPostgresTest : PostgresIntegrationTest() {
         result.andExpect(status().isUnauthorized).andExpect(jsonPath("$.errorCode").value("UNAUTHENTICATED"))
     }
 
-    @DisplayName("R6 서명이 틀린 토큰의 아카이브 댓글 조회는 401 이고 댓글을 주지 않는다")
+    @DisplayName("서명이 틀린 토큰의 아카이브 댓글 조회는 401 이고 댓글을 주지 않는다")
     @Test
     fun tamperedTokenArchiveCommentsUnauthorized() {
         // given
@@ -89,7 +89,7 @@ class ArchiveCommentLoginPostgresTest : PostgresIntegrationTest() {
         result.andExpect(status().isUnauthorized).andExpect(jsonPath("$.items").doesNotExist())
     }
 
-    @DisplayName("R3 로그인한 회원의 아카이브 댓글 조회는 200 이고 댓글을 준다")
+    @DisplayName("로그인한 회원의 아카이브 댓글 조회는 200 이고 댓글을 준다")
     @Test
     fun memberReadsArchiveComments() {
         // given
@@ -105,7 +105,7 @@ class ArchiveCommentLoginPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.items[0].contentMarkdown").value(COMMENT_TEXT))
     }
 
-    @DisplayName("R5 아카이브가 아닌 대상의 댓글은 비로그인도 200 으로 조회한다")
+    @DisplayName("아카이브가 아닌 대상의 댓글은 비로그인도 200 으로 조회한다")
     @Test
     fun anonymousReadsArticleComments() {
         // given

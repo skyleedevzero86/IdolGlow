@@ -54,7 +54,7 @@ class AdminBillingStatsApiPostgresTest : PostgresIntegrationTest() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
-    @DisplayName("S1·S9 비로그인은 401, 회원은 403, 관리자는 200 으로 통계를 받는다")
+    @DisplayName("비로그인은 401, 회원은 403, 관리자는 200 으로 통계를 받는다")
     @Test
     fun adminOnly() {
         // when
@@ -71,7 +71,7 @@ class AdminBillingStatsApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.renewalNotice.sent").isNumber)
     }
 
-    @DisplayName("S8 발송 시각이 정확히 7일 전과 조회 시각인 안내는 세고, 7일 전보다 1초 이르거나 1초 늦은 안내는 뺀다")
+    @DisplayName("발송 시각이 정확히 7일 전과 조회 시각인 안내는 세고, 7일 전보다 1초 이르거나 1초 늦은 안내는 뺀다")
     @Test
     fun renewalWindowBoundaries() {
         // given
@@ -91,7 +91,7 @@ class AdminBillingStatsApiPostgresTest : PostgresIntegrationTest() {
         assertThat(stats.renewalNotice.noAnswer).isEqualTo(0)
     }
 
-    @DisplayName("S10 이번 달 해지는 달 첫 시각부터 다음 달 첫 시각 전까지 요청을 상태와 상관없이 센다")
+    @DisplayName("이번 달 해지는 달 첫 시각부터 다음 달 첫 시각 전까지 요청을 상태와 상관없이 센다")
     @Test
     fun canceledThisMonthBoundaries() {
         // given
@@ -112,7 +112,7 @@ class AdminBillingStatsApiPostgresTest : PostgresIntegrationTest() {
         assertThat(stats.canceledThisMonthCount).isEqualTo(3)
     }
 
-    @DisplayName("S10 관리자 통계 응답에 이번 달 해지 수가 있다")
+    @DisplayName("관리자 통계 응답에 이번 달 해지 수가 있다")
     @Test
     fun responseHasCanceledThisMonth() {
         // when

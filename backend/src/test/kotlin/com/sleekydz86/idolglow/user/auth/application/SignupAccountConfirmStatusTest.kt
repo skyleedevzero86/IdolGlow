@@ -56,7 +56,7 @@ class SignupAccountConfirmStatusTest {
         return user
     }
 
-    @DisplayName("S2 막힌 상태 회원이 가입 확인 링크를 눌러도 사용 상태로 되돌아가지 않는다")
+    @DisplayName("막힌 상태 회원이 가입 확인 링크를 눌러도 사용 상태로 되돌아가지 않는다")
     @ParameterizedTest
     @EnumSource(value = UserAccountStatus::class, names = ["WITHDRAWN", "SUSPENDED", "REJECTED"])
     fun blockedMemberIsNotReapprovedByConfirmLink(status: UserAccountStatus) {
@@ -75,7 +75,7 @@ class SignupAccountConfirmStatusTest {
         verify(exactly = 0) { userRepository.save(any()) }
     }
 
-    @DisplayName("S2 승인 대기와 사용 상태 회원은 가입 확인 링크로 사용 상태가 된다")
+    @DisplayName("승인 대기와 사용 상태 회원은 가입 확인 링크로 사용 상태가 된다")
     @ParameterizedTest
     @EnumSource(value = UserAccountStatus::class, names = ["PENDING", "APPROVED"])
     fun openMemberIsApprovedByConfirmLink(status: UserAccountStatus) {

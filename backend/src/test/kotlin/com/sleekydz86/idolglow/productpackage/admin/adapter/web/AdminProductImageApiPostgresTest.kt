@@ -65,7 +65,7 @@ class AdminProductImageApiPostgresTest : PostgresIntegrationTest() {
         storage.reset()
     }
 
-    @DisplayName("R24 비로그인 401, 회원 403 이고 이미지가 생기지 않는다")
+    @DisplayName("비로그인 401, 회원 403 이고 이미지가 생기지 않는다")
     @Test
     fun requiresAdmin() {
         // given
@@ -81,7 +81,7 @@ class AdminProductImageApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, rows(productId))
     }
 
-    @DisplayName("R24 목록·지우기도 비로그인 401, 회원 403 이고 이미지가 그대로다")
+    @DisplayName("목록·지우기도 비로그인 401, 회원 403 이고 이미지가 그대로다")
     @Test
     fun listAndDeleteRequireAdmin() {
         // given
@@ -108,7 +108,7 @@ class AdminProductImageApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, rows(productId))
     }
 
-    @DisplayName("R25 없는 상품에 올리기·지우기는 404 이고 파일을 남기지 않는다")
+    @DisplayName("없는 상품에 올리기·지우기는 404 이고 파일을 남기지 않는다")
     @Test
     fun missingProductNotFound() {
         // given
@@ -127,7 +127,7 @@ class AdminProductImageApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, storage.keysStartingWith("catalog/products/$missing/").size)
     }
 
-    @DisplayName("R10·R13 여러 장을 올리면 요청 순서대로 0부터 번호를 매기고 공개 주소를 준다")
+    @DisplayName("여러 장을 올리면 요청 순서대로 0부터 번호를 매기고 공개 주소를 준다")
     @Test
     fun uploadsInOrder() {
         // given
@@ -148,7 +148,7 @@ class AdminProductImageApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(2, rows(productId))
     }
 
-    @DisplayName("R3·R10 한 장이라도 이미지가 아니면 400 PRODUCT_IMAGE_INVALID_FORMAT 이고 아무것도 저장하지 않는다")
+    @DisplayName("한 장이라도 이미지가 아니면 400 PRODUCT_IMAGE_INVALID_FORMAT 이고 아무것도 저장하지 않는다")
     @Test
     fun invalidFormatRejectsAll() {
         // given
@@ -164,7 +164,7 @@ class AdminProductImageApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, storage.keysStartingWith("catalog/products/$productId/").size)
     }
 
-    @DisplayName("R5 10MB 를 1바이트 넘으면 400 PRODUCT_IMAGE_TOO_LARGE, 빈 파일은 400 PRODUCT_IMAGE_EMPTY 다")
+    @DisplayName("10MB 를 1바이트 넘으면 400 PRODUCT_IMAGE_TOO_LARGE, 빈 파일은 400 PRODUCT_IMAGE_EMPTY 다")
     @Test
     fun sizeRules() {
         // given
@@ -182,7 +182,7 @@ class AdminProductImageApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, rows(productId))
     }
 
-    @DisplayName("R5 정확히 10MB 인 파일은 받는다")
+    @DisplayName("정확히 10MB 인 파일은 받는다")
     @Test
     fun exactlyTenMegabytesAccepted() {
         // given
@@ -196,7 +196,7 @@ class AdminProductImageApiPostgresTest : PostgresIntegrationTest() {
         result.andExpect(status().isOk).andExpect(jsonPath("$[0].fileSize").value(MAX))
     }
 
-    @DisplayName("R8 파일 칸이 비면 400 PRODUCT_IMAGE_EMPTY 다")
+    @DisplayName("파일 칸이 비면 400 PRODUCT_IMAGE_EMPTY 다")
     @Test
     fun noFilesRejected() {
         // given
@@ -209,7 +209,7 @@ class AdminProductImageApiPostgresTest : PostgresIntegrationTest() {
         result.andExpect(status().isBadRequest).andExpect(jsonPath("$.errorCode").value("PRODUCT_IMAGE_EMPTY"))
     }
 
-    @DisplayName("R7 9장인 상품에 1장은 받고, 2장은 400 PRODUCT_IMAGE_LIMIT_EXCEEDED 이며 올린 파일을 지운다")
+    @DisplayName("9장인 상품에 1장은 받고, 2장은 400 PRODUCT_IMAGE_LIMIT_EXCEEDED 이며 올린 파일을 지운다")
     @Test
     fun tenImageLimit() {
         // given
@@ -230,7 +230,7 @@ class AdminProductImageApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(10, storage.keysStartingWith("catalog/products/$productId/").size)
     }
 
-    @DisplayName("R11 저장소가 중간에 실패하면 503 이고 줄은 없으며 먼저 올린 파일도 지운다")
+    @DisplayName("저장소가 중간에 실패하면 503 이고 줄은 없으며 먼저 올린 파일도 지운다")
     @Test
     fun storageFailureCleansUp() {
         // given
@@ -248,7 +248,7 @@ class AdminProductImageApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, storage.keysStartingWith("catalog/products/$productId/").size)
     }
 
-    @DisplayName("R14·R16 가운데 이미지를 지우면 파일도 지우고 남은 순서를 0부터 다시 매긴다")
+    @DisplayName("가운데 이미지를 지우면 파일도 지우고 남은 순서를 0부터 다시 매긴다")
     @Test
     fun deleteRenumbers() {
         // given
@@ -271,7 +271,7 @@ class AdminProductImageApiPostgresTest : PostgresIntegrationTest() {
         assertFalse(storage.contains(middleKey))
     }
 
-    @DisplayName("R2·R25 다른 상품의 이미지 번호는 404 PRODUCT_IMAGE_NOT_FOUND, 없는 상품은 404 다")
+    @DisplayName("다른 상품의 이미지 번호는 404 PRODUCT_IMAGE_NOT_FOUND, 없는 상품은 404 다")
     @Test
     fun foreignImageNotFound() {
         // given
@@ -294,7 +294,7 @@ class AdminProductImageApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, rows(owner))
     }
 
-    @DisplayName("R15 상품 썸네일은 순서가 가장 앞선 이미지다")
+    @DisplayName("상품 썸네일은 순서가 가장 앞선 이미지다")
     @Test
     fun thumbnailIsFirst() {
         // given

@@ -11,6 +11,8 @@ interface IdolGlowArticleRepository {
         slug: String,
     ): IdolGlowArticle?
 
+    fun findSlugsByIssueId(issueId: Long): List<String>
+
     fun findArchivedLinksByIdIn(ids: Collection<Long>): List<ArchivedArticleLink>
 
     fun findArchivedAfter(

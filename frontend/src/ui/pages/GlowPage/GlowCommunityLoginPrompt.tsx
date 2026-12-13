@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import styles from "./GlowCommunity.module.css";
+import { useI18n } from '../../i18n/I18nProvider';
 
 type GlowCommunityLoginPromptProps = {
   readonly message: string;
@@ -13,6 +14,7 @@ export function GlowCommunityLoginPrompt({
   onClose,
   redirectTo,
 }: GlowCommunityLoginPromptProps) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -42,8 +44,8 @@ export function GlowCommunityLoginPrompt({
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className={styles.dialogHeader}>
-          <h2 id="community-login-title">로그인이 필요합니다</h2>
-          <button type="button" aria-label="닫기" onClick={onClose}>
+          <h2 id="community-login-title">{t("auth.required")}</h2>
+          <button type="button" aria-label={t("common.close")} onClick={onClose}>
             ×
           </button>
         </div>
@@ -54,14 +56,14 @@ export function GlowCommunityLoginPrompt({
             className={styles.ghostButton}
             onClick={onClose}
           >
-            취소
+            {t("common.cancel")}
           </button>
           <button
             type="button"
             className={styles.primaryButton}
             onClick={goLogin}
           >
-            로그인
+            {t("header.login")}
           </button>
         </div>
       </section>

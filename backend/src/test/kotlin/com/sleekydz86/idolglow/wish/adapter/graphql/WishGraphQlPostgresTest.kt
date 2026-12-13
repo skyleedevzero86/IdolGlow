@@ -55,7 +55,7 @@ class WishGraphQlPostgresTest : PostgresIntegrationTest() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
-    @DisplayName("Q1 비로그인이 시간 칸 찜 변경을 부르면 오류이고 찜이 생기지 않는다")
+    @DisplayName("비로그인이 시간 칸 찜 변경을 부르면 오류이고 찜이 생기지 않는다")
     @Test
     fun anonymousMutationRejected() {
         // given
@@ -69,7 +69,7 @@ class WishGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, slotWishRows(slotId))
     }
 
-    @DisplayName("Q1 비로그인이 갤러리와 상태를 조회하면 오류이고 데이터를 주지 않는다")
+    @DisplayName("비로그인이 갤러리와 상태를 조회하면 오류이고 데이터를 주지 않는다")
     @Test
     fun anonymousQueriesRejected() {
         // given
@@ -84,7 +84,7 @@ class WishGraphQlPostgresTest : PostgresIntegrationTest() {
         status.andExpect(jsonPath("$.errors").exists()).andExpect(jsonPath("$.data.wishStatus").doesNotExist())
     }
 
-    @DisplayName("Q1 회원이 시간 칸을 찜하면 갤러리·상태 결과가 REST 와 같다")
+    @DisplayName("회원이 시간 칸을 찜하면 갤러리·상태 결과가 REST 와 같다")
     @Test
     fun memberResultsMatchRest() {
         // given
@@ -113,7 +113,7 @@ class WishGraphQlPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.items[0].slotId").value(slotId.toInt()))
     }
 
-    @DisplayName("W3 끝난 시간 칸 찜은 GraphQL 에서도 오류이고 찜이 생기지 않는다")
+    @DisplayName("끝난 시간 칸 찜은 GraphQL 에서도 오류이고 찜이 생기지 않는다")
     @Test
     fun endedSlotRejected() {
         // given

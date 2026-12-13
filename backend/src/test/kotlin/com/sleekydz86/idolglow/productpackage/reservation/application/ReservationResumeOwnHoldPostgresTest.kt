@@ -31,7 +31,7 @@ class ReservationResumeOwnHoldPostgresTest : PostgresIntegrationTest() {
     @Autowired private lateinit var reservationSlotQueryService: ReservationSlotQueryService
 
     @Test
-    @DisplayName("H1·H2 같은 회원이 같은 칸을 다시 고르면 같은 예약·결제·만료 시각을 이어받는다")
+    @DisplayName("같은 회원이 같은 칸을 다시 고르면 같은 예약·결제·만료 시각을 이어받는다")
     fun sameMemberResumesSameReservation() {
         // given
         val slot = fixture.persistOpenSlot()
@@ -53,7 +53,7 @@ class ReservationResumeOwnHoldPostgresTest : PostgresIntegrationTest() {
 
     @ParameterizedTest(name = "금액 차이 {0}")
     @ValueSource(ints = [3000, -3000])
-    @DisplayName("H3·H4 금액이 바뀌면 앞 예약을 정리하고 지금 금액·새 주문번호·같은 만료 시각으로 새로 만든다")
+    @DisplayName("금액이 바뀌면 앞 예약을 정리하고 지금 금액·새 주문번호·같은 만료 시각으로 새로 만든다")
     fun priceChangeCreatesNewReservationKeepingExpiry(delta: Int) {
         // given
         val slot = fixture.persistOpenSlot(BigDecimal("30000"))
@@ -78,7 +78,7 @@ class ReservationResumeOwnHoldPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("H14 예약 칸 목록에서 내가 잡아 둔 칸은 고를 수 있고 다른 회원에게는 막혀 있다")
+    @DisplayName("예약 칸 목록에서 내가 잡아 둔 칸은 고를 수 있고 다른 회원에게는 막혀 있다")
     fun openSlotsShowMyHoldAsAvailable() {
         // given
         val slot = fixture.persistOpenSlot()
@@ -98,7 +98,7 @@ class ReservationResumeOwnHoldPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("H6 다른 회원이 잡은 칸은 지금처럼 SLOT_HELD 로 거절한다")
+    @DisplayName("다른 회원이 잡은 칸은 지금처럼 SLOT_HELD 로 거절한다")
     fun otherMembersHoldIsRejected() {
         // given
         val slot = fixture.persistOpenSlot()
@@ -114,7 +114,7 @@ class ReservationResumeOwnHoldPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("H5 결제 승인 중이면 이어받지 않고 거절한다")
+    @DisplayName("결제 승인 중이면 이어받지 않고 거절한다")
     fun confirmingPaymentIsNotResumed() {
         // given
         val slot = fixture.persistOpenSlot()
@@ -131,7 +131,7 @@ class ReservationResumeOwnHoldPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("H8 판매가 끝났으면 이어받지 않고 PRODUCT_NOT_ON_SALE 로 거절한다")
+    @DisplayName("판매가 끝났으면 이어받지 않고 PRODUCT_NOT_ON_SALE 로 거절한다")
     fun saleEndedIsNotResumed() {
         // given
         val slot = fixture.persistOpenSlot()
@@ -152,7 +152,7 @@ class ReservationResumeOwnHoldPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("H11 같은 상품의 다른 칸을 고르면 앞서 잡아 둔 칸을 풀고 만료 알림은 보내지 않는다")
+    @DisplayName("같은 상품의 다른 칸을 고르면 앞서 잡아 둔 칸을 풀고 만료 알림은 보내지 않는다")
     fun otherSlotOfSameProductReleasesPreviousHold() {
         // given
         val slot = fixture.persistOpenSlot()
@@ -173,7 +173,7 @@ class ReservationResumeOwnHoldPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("H12 다른 상품에 잡아 둔 칸은 건드리지 않는다")
+    @DisplayName("다른 상품에 잡아 둔 칸은 건드리지 않는다")
     fun otherProductHoldIsKept() {
         // given
         val first = fixture.persistOpenSlot()
@@ -190,7 +190,7 @@ class ReservationResumeOwnHoldPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("H13 앞 결제가 승인 중이면 앞 칸을 풀지 않는다")
+    @DisplayName("앞 결제가 승인 중이면 앞 칸을 풀지 않는다")
     fun confirmingPreviousHoldIsKept() {
         // given
         val slot = fixture.persistOpenSlot()
@@ -208,7 +208,7 @@ class ReservationResumeOwnHoldPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("H13 새 칸 예약이 실패하면 앞 칸도 풀리지 않는다")
+    @DisplayName("새 칸 예약이 실패하면 앞 칸도 풀리지 않는다")
     fun failedNewSlotKeepsPreviousHold() {
         // given
         val slot = fixture.persistOpenSlot()
@@ -232,7 +232,7 @@ class ReservationResumeOwnHoldPostgresTest : PostgresIntegrationTest() {
     ) = reservationSlotQueryService.upcomingSlots(productId, userId).first { it.reservationSlotId == slotId }
 
     @Test
-    @DisplayName("H7·H11 같은 회원이 같은 상품의 두 칸을 동시에 고르면 멈추지 않고 내 결제 대기 예약은 하나만 남는다")
+    @DisplayName("같은 회원이 같은 상품의 두 칸을 동시에 고르면 멈추지 않고 내 결제 대기 예약은 하나만 남는다")
     fun concurrentSwapKeepsOnePendingHold() {
         // given
         val rounds = 5

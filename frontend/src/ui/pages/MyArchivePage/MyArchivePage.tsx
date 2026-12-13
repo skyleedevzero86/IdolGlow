@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import shellStyles from '../AdminMarketingPage/AdminMarketingPage.module.css';
 import { AdminMarketingShell } from '../AdminMarketingPage/AdminMarketingShell';
 import styles from './MyArchivePage.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 type ArchiveTab = 'all' | 'saved' | 'recent';
 
@@ -13,29 +14,30 @@ function parseTab(raw: string | null): ArchiveTab {
 }
 
 export const MyArchivePage = () => {
+  const { t } = useI18n();
   const [searchParams] = useSearchParams();
   const tab = useMemo(() => parseTab(searchParams.get('tab')), [searchParams]);
 
   const title =
-    tab === 'saved' ? '저장 모음' : tab === 'recent' ? '최근 본' : '전체';
+    tab === 'saved' ? t('archive.saved') : tab === 'recent' ? t('archive.recent') : t('glow.tab.all');
 
   return (
     <AdminMarketingShell
       currentPath="/my-archive"
-      title="나의 이야기"
-      description="저장한 글과 최근 본 기사를 한곳에서 모아봅니다."
-      statusText="GLOW 추천에서 이어지는 개인 보관함"
+      title={t("archive.title")}
+      description={t("archive.description")}
+      statusText={t("archive.status")}
       classNames={{
         toolbarCard: styles.flatToolbar,
       }}
       stats={[
-        { label: '현재 보기', value: title },
-        { label: '저장 모음', value: '0' },
-        { label: '최근 본', value: '0' },
+        { label: t("archive.current"), value: title },
+        { label: t("archive.saved"), value: '0' },
+        { label: t("archive.recent"), value: '0' },
       ]}
     >
-      <section className={`${shellStyles.panel} ${styles.archivePanel}`} aria-label="나의 아카이브">
-        <nav className={styles.tabNav} aria-label="나의 아카이브 구분">
+      <section className={`${shellStyles.panel} ${styles.archivePanel}`} aria-label={t("archive.aria")}>
+        <nav className={styles.tabNav} aria-label={t("archive.tabs")}>
           <ul className={styles.tabList}>
             <li>
               <Link
@@ -43,7 +45,7 @@ export const MyArchivePage = () => {
                 className={tab === 'all' ? styles.tabActive : styles.tab}
                 aria-current={tab === 'all' ? 'page' : undefined}
               >
-                전체
+                {t("glow.tab.all")}
               </Link>
             </li>
             <li>
@@ -52,7 +54,7 @@ export const MyArchivePage = () => {
                 className={tab === 'saved' ? styles.tabActive : styles.tab}
                 aria-current={tab === 'saved' ? 'page' : undefined}
               >
-                저장 모음
+                {t("archive.saved")}
               </Link>
             </li>
             <li>
@@ -61,7 +63,7 @@ export const MyArchivePage = () => {
                 className={tab === 'recent' ? styles.tabActive : styles.tab}
                 aria-current={tab === 'recent' ? 'page' : undefined}
               >
-                최근 본
+                {t("archive.recent")}
               </Link>
             </li>
           </ul>
@@ -74,9 +76,9 @@ export const MyArchivePage = () => {
               {title}
             </h2>
             <p className={styles.placeholder} role="status">
-              {tab === 'all' && '아직 모아둔 글이 없습니다. GLOW 추천에서 마음에 드는 아티클을 저장해 보세요.'}
-              {tab === 'saved' && '저장한 글이 없습니다.'}
-              {tab === 'recent' && '최근 본 기록이 없습니다.'}
+              {tab === 'all' && t('archive.emptyAll')}
+              {tab === 'saved' && t('archive.emptySaved')}
+              {tab === 'recent' && t('archive.emptyRecent')}
             </p>
           </section>
         </div>

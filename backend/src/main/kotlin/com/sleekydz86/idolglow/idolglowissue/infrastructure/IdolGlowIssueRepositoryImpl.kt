@@ -6,6 +6,7 @@ import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Repository
 import java.time.LocalDate
 
+@Suppress("TooManyFunctions")
 @Repository
 class IdolGlowIssueRepositoryImpl(
     private val idolglowIssueJpaRepository: IdolGlowIssueJpaRepository,
@@ -22,6 +23,8 @@ class IdolGlowIssueRepositoryImpl(
         idolglowIssueJpaRepository.findAllPublishedWithArticles(publishedOnOrBefore)
 
     override fun findBySlug(slug: String): IdolGlowIssue? = idolglowIssueJpaRepository.findBySlug(slug)
+
+    override fun findBySlugForUpdate(slug: String): IdolGlowIssue? = idolglowIssueJpaRepository.findLockedBySlug(slug)
 
     override fun findBySlugWithArticles(slug: String): IdolGlowIssue? =
         idolglowIssueJpaRepository.findBySlugWithArticles(slug)

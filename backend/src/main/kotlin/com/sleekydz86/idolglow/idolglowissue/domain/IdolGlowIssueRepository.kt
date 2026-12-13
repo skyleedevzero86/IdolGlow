@@ -2,12 +2,15 @@ package com.sleekydz86.idolglow.idolglowissue.domain
 
 import java.time.LocalDate
 
+@Suppress("TooManyFunctions")
 interface IdolGlowIssueRepository {
     fun findAllByLatest(): List<IdolGlowIssue>
 
     fun findAllPublishedWithArticles(publishedOnOrBefore: LocalDate): List<IdolGlowIssue>
 
     fun findBySlug(slug: String): IdolGlowIssue?
+
+    fun findBySlugForUpdate(slug: String): IdolGlowIssue?
 
     fun findBySlugWithArticles(slug: String): IdolGlowIssue?
 

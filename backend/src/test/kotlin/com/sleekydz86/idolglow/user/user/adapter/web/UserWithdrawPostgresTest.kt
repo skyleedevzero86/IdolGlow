@@ -63,7 +63,7 @@ class UserWithdrawPostgresTest : PostgresIntegrationTest() {
 
     private fun bearer(user: User): String = "Bearer ${jwtProvider.generateToken(user.id, user.role).accessToken}"
 
-    @DisplayName("W5 토큰 없이 탈퇴를 요청하면 401 UNAUTHENTICATED 다")
+    @DisplayName("토큰 없이 탈퇴를 요청하면 401 UNAUTHENTICATED 다")
     @Test
     fun withdrawRequiresLogin() {
         // given
@@ -77,7 +77,7 @@ class UserWithdrawPostgresTest : PostgresIntegrationTest() {
         assertEquals(UNAUTHORIZED, result.andReturn().response.status)
     }
 
-    @DisplayName("W2·W5 사용 상태 회원이 탈퇴하면 204 이고 저장된 상태가 WITHDRAWN 이며 로그인 쿠키를 지운다")
+    @DisplayName("사용 상태 회원이 탈퇴하면 204 이고 저장된 상태가 WITHDRAWN 이며 로그인 쿠키를 지운다")
     @Test
     fun withdrawStoresStatusAndClearsCookies() {
         // given
@@ -97,7 +97,7 @@ class UserWithdrawPostgresTest : PostgresIntegrationTest() {
         assertTrue(cookies.any { it.startsWith("refreshToken=;") && it.contains("Max-Age=0") })
     }
 
-    @DisplayName("W9 탈퇴한 회원이 남은 토큰으로 다시 요청해도 204 이고 상태는 WITHDRAWN 그대로다")
+    @DisplayName("탈퇴한 회원이 남은 토큰으로 다시 요청해도 204 이고 상태는 WITHDRAWN 그대로다")
     @Test
     fun repeatedWithdrawIsIdempotent() {
         // given
@@ -117,7 +117,7 @@ class UserWithdrawPostgresTest : PostgresIntegrationTest() {
         assertEquals(UserAccountStatus.WITHDRAWN, userRepository.findById(user.id)?.accountStatus)
     }
 
-    @DisplayName("S5 정지 상태 회원의 탈퇴 요청은 409 ACCOUNT_STATUS_TRANSITION_NOT_ALLOWED 이고 상태는 그대로다")
+    @DisplayName("정지 상태 회원의 탈퇴 요청은 409 ACCOUNT_STATUS_TRANSITION_NOT_ALLOWED 이고 상태는 그대로다")
     @Test
     fun suspendedMemberGetsConflict() {
         // given
@@ -132,7 +132,7 @@ class UserWithdrawPostgresTest : PostgresIntegrationTest() {
         assertEquals(UserAccountStatus.SUSPENDED, userRepository.findById(user.id)?.accountStatus)
     }
 
-    @DisplayName("L3 탈퇴한 회원의 로그인 연장은 403 ACCOUNT_WITHDRAWN 이고 로그인 쿠키를 지운다")
+    @DisplayName("탈퇴한 회원의 로그인 연장은 403 ACCOUNT_WITHDRAWN 이고 로그인 쿠키를 지운다")
     @Test
     fun reissueIsBlockedAfterWithdraw() {
         // given
@@ -160,7 +160,7 @@ class UserWithdrawPostgresTest : PostgresIntegrationTest() {
         )
     }
 
-    @DisplayName("W10·G3 사용 상태 관리자가 한 명뿐이면 그 관리자의 탈퇴는 409 WITHDRAW_BLOCKED_LAST_ADMIN 이고 상태는 그대로다")
+    @DisplayName("사용 상태 관리자가 한 명뿐이면 그 관리자의 탈퇴는 409 WITHDRAW_BLOCKED_LAST_ADMIN 이고 상태는 그대로다")
     @Test
     fun lastActiveAdminGetsConflict() {
         // given
@@ -181,7 +181,7 @@ class UserWithdrawPostgresTest : PostgresIntegrationTest() {
         assertEquals(UserAccountStatus.APPROVED, userRepository.findById(admin.id)?.accountStatus)
     }
 
-    @DisplayName("G3 사용 상태 관리자가 둘이면 그중 한 명은 탈퇴할 수 있다")
+    @DisplayName("사용 상태 관리자가 둘이면 그중 한 명은 탈퇴할 수 있다")
     @Test
     fun adminCanWithdrawWhenAnotherActiveAdminExists() {
         // given

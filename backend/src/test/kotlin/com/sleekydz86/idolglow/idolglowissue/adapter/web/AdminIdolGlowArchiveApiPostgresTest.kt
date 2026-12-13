@@ -168,7 +168,7 @@ class AdminIdolGlowArchiveApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(Stored(null, null, false, 0), stored())
     }
 
-    @DisplayName("C1 K-Guide 묶음은 하위 메뉴와 함께 저장하고 공개 목록의 그 하위 메뉴에만 나온다")
+    @DisplayName("K-Guide 묶음은 하위 메뉴와 함께 저장하고 공개 목록의 그 하위 메뉴에만 나온다")
     @Test
     fun storesGuideSubMenu() {
         // given
@@ -194,7 +194,7 @@ class AdminIdolGlowArchiveApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.items[?(@.articleSlug == '$articleSlug')]").isEmpty)
     }
 
-    @DisplayName("C1 K-Guide 묶음에 하위 메뉴가 없으면 400 ARCHIVE_CLASSIFICATION_INVALID 이고 저장하지 않는다")
+    @DisplayName("K-Guide 묶음에 하위 메뉴가 없으면 400 ARCHIVE_CLASSIFICATION_INVALID 이고 저장하지 않는다")
     @Test
     fun rejectsGuideWithoutSubMenu() {
         // given

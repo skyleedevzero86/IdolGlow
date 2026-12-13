@@ -65,7 +65,7 @@ class BlockedAccountLeftoverTokenPostgresTest : PostgresIntegrationTest() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
-    @DisplayName("T1 탈퇴·정지·거절 계정의 예약 생성은 그 상태의 오류로 거절되고 예약이 생기지 않는다")
+    @DisplayName("탈퇴·정지·거절 계정의 예약 생성은 그 상태의 오류로 거절되고 예약이 생기지 않는다")
     @ParameterizedTest(name = "{0}")
     @CsvSource("WITHDRAWN,ACCOUNT_WITHDRAWN", "SUSPENDED,ACCOUNT_SUSPENDED", "REJECTED,ACCOUNT_REJECTED")
     fun blockedAccountCannotReserve(
@@ -85,7 +85,7 @@ class BlockedAccountLeftoverTokenPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, count("select count(*) from reservations where reservation_slot_id = ?", slot.slotId))
     }
 
-    @DisplayName("T2 탈퇴 전에 받은 토큰으로 예약 생성 REST 를 부르면 403 과 ACCOUNT_WITHDRAWN 이다")
+    @DisplayName("탈퇴 전에 받은 토큰으로 예약 생성 REST 를 부르면 403 과 ACCOUNT_WITHDRAWN 이다")
     @Test
     fun leftoverTokenReservationIsForbidden() {
         // given
@@ -109,7 +109,7 @@ class BlockedAccountLeftoverTokenPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, count("select count(*) from reservations where reservation_slot_id = ?", slot.slotId))
     }
 
-    @DisplayName("T3 탈퇴한 계정의 정기결제 시작은 ACCOUNT_WITHDRAWN 으로 거절되고 구독이 생기지 않는다")
+    @DisplayName("탈퇴한 계정의 정기결제 시작은 ACCOUNT_WITHDRAWN 으로 거절되고 구독이 생기지 않는다")
     @Test
     fun withdrawnAccountCannotStartSubscription() {
         // given
@@ -127,7 +127,7 @@ class BlockedAccountLeftoverTokenPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, count("select count(*) from toss_billing_subscriptions where user_id = ?", user.id))
     }
 
-    @DisplayName("T4 탈퇴한 뒤 자기 리뷰를 지우려 하면 거절되고 리뷰 수와 별점 합계가 한 번 더 줄지 않는다")
+    @DisplayName("탈퇴한 뒤 자기 리뷰를 지우려 하면 거절되고 리뷰 수와 별점 합계가 한 번 더 줄지 않는다")
     @Test
     fun withdrawnAuthorCannotDeleteReview() {
         // given
@@ -149,7 +149,7 @@ class BlockedAccountLeftoverTokenPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, count("select count(*) from product_reviews where id = ?", reviewId))
     }
 
-    @DisplayName("T5 탈퇴한 뒤 자기 리뷰를 고치려 하면 거절되고 별점 합계와 리뷰 별점이 그대로다")
+    @DisplayName("탈퇴한 뒤 자기 리뷰를 고치려 하면 거절되고 별점 합계와 리뷰 별점이 그대로다")
     @Test
     fun withdrawnAuthorCannotUpdateReview() {
         // given
@@ -169,7 +169,7 @@ class BlockedAccountLeftoverTokenPostgresTest : PostgresIntegrationTest() {
         assertEquals(LEAVER_RATING, count("select rating from product_reviews where id = ?", reviewId))
     }
 
-    @DisplayName("T6 탈퇴 전에 받은 토큰으로 GraphQL 예약 생성을 부르면 ACCOUNT_WITHDRAWN 오류이고 예약이 생기지 않는다")
+    @DisplayName("탈퇴 전에 받은 토큰으로 GraphQL 예약 생성을 부르면 ACCOUNT_WITHDRAWN 오류이고 예약이 생기지 않는다")
     @Test
     fun leftoverTokenGraphQlReservationIsRejected() {
         // given
@@ -188,7 +188,7 @@ class BlockedAccountLeftoverTokenPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, count("select count(*) from reservations where reservation_slot_id = ?", slot.slotId))
     }
 
-    @DisplayName("T7 탈퇴 전에 받은 토큰으로 GraphQL 리뷰 삭제를 부르면 ACCOUNT_WITHDRAWN 오류이고 리뷰 수가 그대로다")
+    @DisplayName("탈퇴 전에 받은 토큰으로 GraphQL 리뷰 삭제를 부르면 ACCOUNT_WITHDRAWN 오류이고 리뷰 수가 그대로다")
     @Test
     fun leftoverTokenGraphQlReviewDeleteIsRejected() {
         // given

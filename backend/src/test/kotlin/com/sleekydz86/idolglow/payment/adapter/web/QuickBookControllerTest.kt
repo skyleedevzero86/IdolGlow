@@ -42,7 +42,7 @@ class QuickBookControllerTest {
                 .build()
     }
 
-    @DisplayName("R1 로그인하지 않으면 401 UNAUTHENTICATED 이고 예약하지 않는다")
+    @DisplayName("로그인하지 않으면 401 UNAUTHENTICATED 이고 예약하지 않는다")
     @Test
     fun unauthenticatedRejected() {
         // given
@@ -56,7 +56,7 @@ class QuickBookControllerTest {
         verify(exactly = 0) { quickBookService.book(any()) }
     }
 
-    @DisplayName("R1 슬롯 번호가 0 이면 400 이고 예약하지 않는다")
+    @DisplayName("슬롯 번호가 0 이면 400 이고 예약하지 않는다")
     @Test
     fun invalidSlotRejected() {
         // when
@@ -67,7 +67,7 @@ class QuickBookControllerTest {
         verify(exactly = 0) { quickBookService.book(any()) }
     }
 
-    @DisplayName("R8 요청은 바로 예약 경로로 서비스에 넘긴다")
+    @DisplayName("요청은 바로 예약 경로로 서비스에 넘긴다")
     @Test
     fun passesQuickBookChannel() {
         // given

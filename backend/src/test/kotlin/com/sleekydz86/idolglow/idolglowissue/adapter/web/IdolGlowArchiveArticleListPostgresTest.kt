@@ -120,6 +120,35 @@ class IdolGlowArchiveArticleListPostgresTest : PostgresIntegrationTest() {
         assertEquals(beforeAcademy + 1, total(list("glow", "academy")))
     }
 
+    @DisplayName("인기순·공감순도 묶음과 하위 메뉴로 거른 글만 정렬하고 다른 묶음의 글은 공감이 많아도 넣지 않는다")
+    @Test
+    fun sortsWithinFilteredTab() {
+        // given
+        val fewLikes = fixture.article(today, "${fixture.token} 공감 적은 맛집 글")
+        val manyLikes = fixture.article(today.minusDays(1), "${fixture.token} 공감 많은 맛집 글")
+        val manyViews = fixture.article(today.minusDays(2), "${fixture.token} 조회 많은 맛집 글")
+        val otherGroup = fixture.article(today, "${fixture.token} 소식 글")
+        listOf(fewLikes, manyLikes, manyViews).forEach { classify(it, """{"group":"travel","subMenu":"mustEat"}""") }
+        classify(otherGroup, """{"group":"news"}""")
+        fixture.react("ARTICLE", "ARTICLE", fewLikes.key, count = 1)
+        fixture.react("ARTICLE", null, manyLikes.key, count = 5)
+        fixture.react(null, "ARTICLE", manyViews.key, count = 8)
+        fixture.react("ARTICLE", null, otherGroup.key, count = 50)
+        val mine = listOf(fewLikes, manyLikes, manyViews, otherGroup).map { it.key }
+
+        // when
+        val popularTab = keys(list("travel", "mustEat", sort = "popular"), mine)
+        val likesTab = keys(list("travel", "mustEat", sort = "likes"), mine)
+        val popularGroup = keys(list("travel", null, sort = "popular"), mine)
+        val likesGroup = keys(list("travel", null, sort = "likes"), mine)
+
+        // then
+        assertEquals(listOf(manyViews.key, manyLikes.key, fewLikes.key), popularTab)
+        assertEquals(listOf(manyLikes.key, fewLikes.key, manyViews.key), likesTab)
+        assertEquals(popularTab, popularGroup)
+        assertEquals(likesTab, likesGroup)
+    }
+
     @DisplayName("모르는 묶음이나 묶음과 맞지 않는 하위 메뉴로 거르면 400 ARCHIVE_CLASSIFICATION_INVALID 다")
     @ParameterizedTest(name = "archiveGroup={0} archiveSubMenu={1}")
     @CsvSource(
@@ -163,8 +192,9 @@ class IdolGlowArchiveArticleListPostgresTest : PostgresIntegrationTest() {
         group: String?,
         subMenu: String?,
         size: String = "50",
+        sort: String = "latest",
     ): MockHttpServletRequestBuilder {
-        val request = get("/api/idolglow/articles").param("sort", "latest").param("size", size)
+        val request = get("/api/idolglow/articles").param("sort", sort).param("size", size)
         group?.let { request.param("archiveGroup", it) }
         subMenu?.let { request.param("archiveSubMenu", it) }
         return request

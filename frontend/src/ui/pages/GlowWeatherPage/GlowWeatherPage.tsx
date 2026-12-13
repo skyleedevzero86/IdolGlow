@@ -9,6 +9,7 @@ import {
 } from '../../../shared/data/glowWeatherApi';
 import { AdminMarketingShell } from '../AdminMarketingPage/AdminMarketingShell';
 import styles from './GlowWeatherPage.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 type TemperatureUnit = 'C' | 'F';
 
@@ -112,12 +113,13 @@ function WindCompass({ points, degrees, direction }: { readonly points: readonly
 }
 
 function ForecastBanner() {
+  const { t } = useI18n();
   return (
     <div className={styles.forecastBanner}>
       <div className={styles.forecastBannerContent}>
-        <strong>이번 주 바깥 일정, 조금 더 편하게 챙겨보세요</strong>
-        <p>강수와 기온 흐름만 먼저 보면 외출 준비가 훨씬 가벼워져요.</p>
-        <span className={styles.forecastBannerChip}>지금 시도해 보세요</span>
+        <strong>{t("weather.bannerTitle")}</strong>
+        <p>{t("weather.bannerBody")}</p>
+        <span className={styles.forecastBannerChip}>{t("weather.tryNow")}</span>
       </div>
       <div className={styles.forecastBannerMarks} aria-hidden="true">
         <span>☀</span>
@@ -129,6 +131,7 @@ function ForecastBanner() {
 }
 
 export const GlowWeatherPage = () => {
+  const { t } = useI18n();
   const { accessToken, authReady } = useAuth();
   const [regionId, setRegionId] = useState<string>('seoul');
   const [unit, setUnit] = useState<TemperatureUnit>('C');
@@ -153,7 +156,7 @@ export const GlowWeatherPage = () => {
       })
       .catch(cause => {
         if (cancelled) return;
-        setError(cause instanceof Error ? cause.message : 'Glow 날씨 정보를 불러오지 못했어요.');
+        setError(cause instanceof Error ? cause.message : t("weather.loadFailed"));
       })
       .finally(() => {
         if (!cancelled) {
@@ -173,9 +176,9 @@ export const GlowWeatherPage = () => {
 
   const stats = data
     ? [
-        { label: '현재 기온', value: formatTemperature(data.current.temperatureC, unit) },
-        { label: '하늘 상태', value: data.current.skyLabel },
-        { label: '풍향', value: `${data.current.windDirectionLabel}${data.current.windSpeedMps != null ? ` / ${data.current.windSpeedMps.toFixed(1)}m/s` : ''}` },
+        { label: t("weather.currentTemp"), value: formatTemperature(data.current.temperatureC, unit) },
+        { label: t("weather.sky"), value: data.current.skyLabel },
+        { label: t("weather.wind"), value: `${data.current.windDirectionLabel}${data.current.windSpeedMps != null ? ` / ${data.current.windSpeedMps.toFixed(1)}m/s` : ''}` },
       ]
     : [];
 
@@ -186,15 +189,15 @@ export const GlowWeatherPage = () => {
   return (
     <AdminMarketingShell
       currentPath="/glow-weather"
-      title="Glow 날씨"
-      description="지역별 날씨 흐름과 바깥 일정 감각을 한 화면에서 볼 수 있어요."
+      title={t("weather.title")}
+      description={t("weather.description")}
       stats={stats}
       classNames={{ main: styles.shellMain, toolbarCard: styles.toolbarCard, statCard: styles.statCard }}
     >
       <section className={styles.pageSection}>
         <div className={styles.controlCard}>
           <label className={styles.selectField}>
-            <span className={styles.srOnly}>지역 선택</span>
+            <span className={styles.srOnly}>{t("weather.chooseRegion")}</span>
             <select value={regionId} onChange={event => setRegionId(event.target.value)}>
               {GLOW_WEATHER_REGION_OPTIONS.map(item => (
                 <option key={item.id} value={item.id}>
@@ -205,28 +208,28 @@ export const GlowWeatherPage = () => {
           </label>
         </div>
 
-        <section className={styles.summaryCard} aria-label="월간 요약">
+        <section className={styles.summaryCard} aria-label={t("weather.monthly")}>
           <div className={styles.summaryHeader}>
             <h2>{data?.monthlySummary.monthLabel ?? '-'}</h2>
             <span>{data?.monthlySummary.basedOn ?? ''}</span>
           </div>
           <ul className={styles.summaryList}>
             <li>
-              <span>{data?.region.name ?? '서울'}의 평균 기온은</span>
+              <span>{t('weather.avgTemp', { region: data?.region.name ?? t('weather.seoul') })}</span>
               <strong>{formatTemperature(data?.monthlySummary.averageTemperatureC ?? null, unit)}</strong>
             </li>
             <li>
-              <span>한 달 내 비 오는 일수</span>
-              <strong>{data?.monthlySummary.rainyDays ?? 0}일</strong>
+              <span>{t("weather.rainyDays")}</span>
+              <strong>{t('weather.rainyDaysValue', { count: data?.monthlySummary.rainyDays ?? 0 })}</strong>
             </li>
           </ul>
         </section>
 
-        <section className={styles.forecastSection} aria-label="10일 예보">
+        <section className={styles.forecastSection} aria-label={t("weather.forecast10")}>
           <div className={styles.forecastHeader}>
             <div>
-              <h2>향후 10일간의 일기예보</h2>
-              <p>{data?.current.regionName ?? '서울'} · {data?.current.observedAt ?? ''}</p>
+              <h2>{t("weather.forecastTitle")}</h2>
+              <p>{data?.current.regionName ?? t('weather.seoul')} · {data?.current.observedAt ?? ''}</p>
             </div>
             <label className={styles.unitToggle}>
               <input
@@ -234,11 +237,11 @@ export const GlowWeatherPage = () => {
                 checked={unit === 'F'}
                 onChange={event => setUnit(event.target.checked ? 'F' : 'C')}
               />
-              <span>화씨에서 보기</span>
+              <span>{t("weather.fahrenheit")}</span>
             </label>
           </div>
 
-          {loading ? <p className={styles.infoText}>날씨 정보를 불러오는 중이에요.</p> : null}
+          {loading ? <p className={styles.infoText}>{t("weather.loading")}</p> : null}
           {error ? <p className={styles.errorText}>{error}</p> : null}
 
           <div className={styles.forecastList}>
@@ -250,7 +253,7 @@ export const GlowWeatherPage = () => {
                 </div>
                 <div className={styles.forecastMeta}>
                   <span>{item.summary}</span>
-                  <small>{item.precipitationChance != null ? `강수 ${item.precipitationChance}%` : '강수 정보 없음'}</small>
+                  <small>{item.precipitationChance != null ? t('weather.rainChance', { percent: item.precipitationChance }) : t('weather.noRain')}</small>
                 </div>
                 <div className={styles.forecastWeather}>
                   <WeatherIcon icon={item.icon} />
@@ -268,12 +271,12 @@ export const GlowWeatherPage = () => {
             className={styles.expandButton}
             onClick={() => setExpandedForecast(current => !current)}
           >
-            {expandedForecast ? '닫습니다' : '더 읽기'}
+            {expandedForecast ? t("weather.close") : t("weather.readMore")}
           </button>
         </section>
 
-        <section className={styles.recommendSection} aria-label="추천 카드">
-          <h2>이제 어떻게 계획을 세울 수 있죠?</h2>
+        <section className={styles.recommendSection} aria-label={t("weather.recommend")}>
+          <h2>{t("weather.planTitle")}</h2>
           <div className={styles.recommendList}>
             {(data?.recommendations ?? []).map(item => {
               const expanded = expandedRecommendationId === item.id;
@@ -291,7 +294,7 @@ export const GlowWeatherPage = () => {
                   </div>
                   {expanded ? <p className={styles.recommendDetail}>{item.description}</p> : null}
                   <button type="button" className={styles.recommendButton} onClick={() => toggleRecommendation(item)}>
-                    {expanded ? '접기' : '더 읽기'}
+                    {expanded ? t("weather.collapse") : t("weather.readMore")}
                   </button>
                 </article>
               );
@@ -299,26 +302,26 @@ export const GlowWeatherPage = () => {
           </div>
         </section>
 
-        <section className={styles.windSection} aria-label="풍향 가이드">
+        <section className={styles.windSection} aria-label={t("weather.windGuide")}>
           <div className={styles.windCopy}>
-            <h2>풍향</h2>
-            <p>{data?.windGuide.message ?? '풍향 데이터를 준비 중이에요.'}</p>
+            <h2>{t("weather.wind")}</h2>
+            <p>{data?.windGuide.message ?? t("weather.windPreparing")}</p>
             {data?.windGuide.windFromClimateStatistics && data.windGuide.climateStatisticsMonth != null ? (
               <p className={styles.windClimateCaption}>
-                {data.windGuide.climateStatisticsMonth}월 기준 기후통계(최다풍향·평균풍속)
+                {t('weather.climateCaption', { month: data.windGuide.climateStatisticsMonth })}
               </p>
             ) : null}
             <dl className={styles.windFacts}>
               <div>
-                <dt>{data?.windGuide.windFromClimateStatistics ? '최다풍향(통계)' : '현재 풍향'}</dt>
+                <dt>{data?.windGuide.windFromClimateStatistics ? t("weather.prevailingStat") : t("weather.currentWind")}</dt>
                 <dd>{data?.windGuide.directionLabel ?? '-'}</dd>
               </div>
               <div>
-                <dt>{data?.windGuide.windFromClimateStatistics ? '참고 각도' : '각도'}</dt>
+                <dt>{data?.windGuide.windFromClimateStatistics ? t("weather.refAngle") : t("weather.angle")}</dt>
                 <dd>{data?.windGuide.directionDegrees != null ? `${data.windGuide.directionDegrees}°` : '-'}</dd>
               </div>
               <div>
-                <dt>{data?.windGuide.windFromClimateStatistics ? '평균 풍속' : '풍속'}</dt>
+                <dt>{data?.windGuide.windFromClimateStatistics ? t("weather.avgWind") : t("weather.windSpeed")}</dt>
                 <dd>{data?.windGuide.speedMps != null ? `${data.windGuide.speedMps.toFixed(1)}m/s` : '-'}</dd>
               </div>
             </dl>

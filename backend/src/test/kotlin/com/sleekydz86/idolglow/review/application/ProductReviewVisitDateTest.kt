@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.review.application
 
+import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.image.application.ImageEventPublisher
 import com.sleekydz86.idolglow.productpackage.product.application.ProductEventCalendar
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
@@ -46,7 +47,7 @@ class ProductReviewVisitDateTest {
             mockk(relaxed = true),
         )
 
-    @DisplayName("한국 시간 새벽 3시 30분에 어제 방문한 예약의 리뷰를 받는다 (R17)")
+    @DisplayName("한국 시간 새벽 3시 30분에 어제 방문한 예약의 리뷰를 받는다")
     @Test
     fun acceptsVisitOnTheDayBeforeToday() {
         // given
@@ -62,7 +63,7 @@ class ProductReviewVisitDateTest {
         verify(exactly = 1) { productAggregateCounter.changeReviewAggregate(PRODUCT_ID, 1L, 4L) }
     }
 
-    @DisplayName("한국 날짜로 오늘 방문하는 예약의 리뷰는 거절하고 저장하지 않는다 (R17)")
+    @DisplayName("한국 날짜로 오늘 방문하는 예약의 리뷰는 거절하고 저장하지 않는다")
     @Test
     fun rejectsVisitOnToday() {
         // given
@@ -70,10 +71,31 @@ class ProductReviewVisitDateTest {
 
         // when // then
         assertThatThrownBy { service.createReview(COMMAND) }
-            .isInstanceOf(IllegalArgumentException::class.java)
-            .hasMessage("방문일 이후에만 리뷰를 작성할 수 있습니다.")
+            .isInstanceOf(CustomException::class.java)
+            .satisfies({
+                assertThat((it as CustomException).getExceptionType().errorCode)
+                    .isEqualTo("PRODUCT_REVIEW_BEFORE_VISIT")
+            })
+            .hasMessageContaining("방문일 이후에만 리뷰를 작성할 수 있습니다.")
         verify(exactly = 0) { productReviewRepository.save(any()) }
         verify(exactly = 0) { productAggregateCounter.changeReviewAggregate(any(), any(), any()) }
+    }
+
+    @DisplayName("이미 리뷰가 달린 예약으로 쓰면 PRODUCT_REVIEW_RESERVATION_ALREADY_USED 로 거절하고 저장하지 않는다")
+    @Test
+    fun rejectsReservationAlreadyReviewed() {
+        // given
+        givenBookedReservationVisitedOn(TODAY.minusDays(1))
+        every { productReviewRepository.existsByReservationId(RESERVATION_ID) } returns true
+
+        // when // then
+        assertThatThrownBy { service.createReview(COMMAND) }
+            .isInstanceOf(CustomException::class.java)
+            .satisfies({
+                assertThat((it as CustomException).getExceptionType().errorCode)
+                    .isEqualTo("PRODUCT_REVIEW_RESERVATION_ALREADY_USED")
+            })
+        verify(exactly = 0) { productReviewRepository.save(any()) }
     }
 
     private fun givenBookedReservationVisitedOn(visitDate: LocalDate) {

@@ -26,7 +26,7 @@ class OAuth2SuccessHandlerKakaoTest {
     private val principal = DefaultOAuth2User(emptyList(), mapOf("id" to 77L), "id")
     private val token = OAuth2AuthenticationToken(principal, emptyList(), "kakao")
 
-    @DisplayName("K10 KAKAO_EMAIL_REQUIRED 면 쿠키 없이 콜백 주소에 oauth_error=kakao_email 을 붙여 보낸다")
+    @DisplayName("KAKAO_EMAIL_REQUIRED 면 쿠키 없이 콜백 주소에 oauth_error=kakao_email 을 붙여 보낸다")
     @Test
     fun redirectsWithKakaoEmailError() {
         // given
@@ -58,7 +58,7 @@ class OAuth2SuccessHandlerKakaoTest {
         verify(exactly = 0) { cookies.addRefreshTokenCookie(any(), any()) }
     }
 
-    @DisplayName("L8 막힌 상태 회원이면 쿠키 없이 콜백 주소에 계정 오류 코드를 붙여 보낸다")
+    @DisplayName("막힌 상태 회원이면 쿠키 없이 콜백 주소에 계정 오류 코드를 붙여 보낸다")
     @ParameterizedTest(name = "{0} → {1}")
     @CsvSource(
         "ACCOUNT_WITHDRAWN,account_withdrawn",
@@ -81,7 +81,7 @@ class OAuth2SuccessHandlerKakaoTest {
         verify(exactly = 0) { cookies.addRefreshTokenCookie(any(), any()) }
     }
 
-    @DisplayName("K11 다른 오류는 그대로 던진다")
+    @DisplayName("다른 오류는 그대로 던진다")
     @Test
     fun otherErrorsPropagate() {
         // given

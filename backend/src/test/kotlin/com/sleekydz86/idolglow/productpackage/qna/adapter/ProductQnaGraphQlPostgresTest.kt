@@ -40,7 +40,7 @@ class ProductQnaGraphQlPostgresTest : PostgresIntegrationTest() {
         fixture = ProductQnaWebFixture(mockMvc, jwtProvider, userJpaRepository, productJpaRepository, jdbcTemplate)
     }
 
-    @DisplayName("Q-24 로그인 안 한 createProductQna 는 오류이고 질문이 생기지 않으며 회원은 만든다")
+    @DisplayName("로그인 안 한 createProductQna 는 오류이고 질문이 생기지 않으며 회원은 만든다")
     @Test
     fun createRequiresLogin() {
         // given
@@ -59,7 +59,7 @@ class ProductQnaGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, fixture.qnaCount(productId))
     }
 
-    @DisplayName("Q-24 남의 질문 updateProductQna·deleteProductQna 는 오류이고 본문과 삭제 상태가 그대로다")
+    @DisplayName("남의 질문 updateProductQna·deleteProductQna 는 오류이고 본문과 삭제 상태가 그대로다")
     @Test
     fun otherMemberMutationsRejected() {
         // given
@@ -85,7 +85,7 @@ class ProductQnaGraphQlPostgresTest : PostgresIntegrationTest() {
         assertNull(fixture.column(qnaId, "deleted_at"))
     }
 
-    @DisplayName("Q-6 USER·로그인 안 한 answerProductQna·updateProductQnaAnswer 는 오류이고 답변이 바뀌지 않으며 ADMIN 은 단다")
+    @DisplayName("USER·로그인 안 한 answerProductQna·updateProductQnaAnswer 는 오류이고 답변이 바뀌지 않으며 ADMIN 은 단다")
     @Test
     fun answerMutationsForStaffOnly() {
         // given
@@ -114,7 +114,7 @@ class ProductQnaGraphQlPostgresTest : PostgresIntegrationTest() {
         assertNull(fixture.column(qnaId, "answer_updated_by"))
     }
 
-    @DisplayName("Q-13 productQnas 조회는 남에게 비공개 본문·답변을 주지 않고 가린 이름만 준다")
+    @DisplayName("productQnas 조회는 남에게 비공개 본문·답변을 주지 않고 가린 이름만 준다")
     @Test
     fun secretHiddenInQuery() {
         // given

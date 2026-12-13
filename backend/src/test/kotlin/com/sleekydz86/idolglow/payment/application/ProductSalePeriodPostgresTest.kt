@@ -51,7 +51,7 @@ class ProductSalePeriodPostgresTest : PostgresIntegrationTest() {
     private lateinit var tossPaymentsApiClient: TossPaymentsApiClient
 
     @Test
-    @DisplayName("S4 판매가 끝난 상품은 예약을 409 PRODUCT_NOT_ON_SALE 로 거절하고 예약·칸이 그대로다")
+    @DisplayName("판매가 끝난 상품은 예약을 409 PRODUCT_NOT_ON_SALE 로 거절하고 예약·칸이 그대로다")
     fun reservationAfterSaleEndIsRejected() {
         // given
         val user = fixture.persistUser()
@@ -70,7 +70,7 @@ class ProductSalePeriodPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("S4 판매 시작 전 상품은 예약을 409 PRODUCT_NOT_ON_SALE 로 거절한다")
+    @DisplayName("판매 시작 전 상품은 예약을 409 PRODUCT_NOT_ON_SALE 로 거절한다")
     fun reservationBeforeSaleStartIsRejected() {
         // given
         val user = fixture.persistUser()
@@ -87,7 +87,7 @@ class ProductSalePeriodPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("D1 판매 종료 시각이 지난 그 1분 안의 예약은 받는다")
+    @DisplayName("판매 종료 시각이 지난 그 1분 안의 예약은 받는다")
     fun reservationInsideAcceptedMinuteSucceeds() {
         // given
         val user = fixture.persistUser()
@@ -104,7 +104,7 @@ class ProductSalePeriodPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("D2 판매 기간이 없는 상품은 지금처럼 예약된다")
+    @DisplayName("판매 기간이 없는 상품은 지금처럼 예약된다")
     fun productWithoutPeriodIsAlwaysOnSale() {
         // given
         val user = fixture.persistUser()
@@ -118,7 +118,7 @@ class ProductSalePeriodPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("D5 판매 기간 안이면 판매 종료 뒤 날짜의 체험 칸도 예약된다")
+    @DisplayName("판매 기간 안이면 판매 종료 뒤 날짜의 체험 칸도 예약된다")
     fun slotAfterSaleEndCanBeBoughtDuringSale() {
         // given
         val user = fixture.persistUser()
@@ -134,7 +134,7 @@ class ProductSalePeriodPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("R10 시작 시각이 지난 체험 칸은 409 SLOT_ALREADY_STARTED 로 거절하고 칸이 그대로다")
+    @DisplayName("시작 시각이 지난 체험 칸은 409 SLOT_ALREADY_STARTED 로 거절하고 칸이 그대로다")
     fun startedSlotIsRejected() {
         // given
         val user = fixture.persistUser()
@@ -151,7 +151,7 @@ class ProductSalePeriodPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("D3 결제창이 떠 있는 동안 판매가 끝나면 토스를 부르지 않고 409 로 거절하고 결제 FAILED·예약 CANCELED·칸이 풀린다")
+    @DisplayName("결제창이 떠 있는 동안 판매가 끝나면 토스를 부르지 않고 409 로 거절하고 결제 FAILED·예약 CANCELED·칸이 풀린다")
     fun confirmAfterSaleEndDoesNotCallToss() {
         // given
         val user = fixture.persistUser()
@@ -181,7 +181,7 @@ class ProductSalePeriodPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("D3 판매 마감으로 거절된 결제를 다시 승인해도 토스를 부르지 않고 상태가 그대로다")
+    @DisplayName("판매 마감으로 거절된 결제를 다시 승인해도 토스를 부르지 않고 상태가 그대로다")
     fun repeatedConfirmAfterSaleEndChangesNothing() {
         // given
         val user = fixture.persistUser()
@@ -205,7 +205,7 @@ class ProductSalePeriodPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("R9 이미 토스에 승인을 요청한 CONFIRMING 결제는 판매가 끝나도 FAILED 로 바꾸지 않고 토스 결과를 따른다")
+    @DisplayName("이미 토스에 승인을 요청한 CONFIRMING 결제는 판매가 끝나도 FAILED 로 바꾸지 않고 토스 결과를 따른다")
     fun confirmingPaymentFollowsTossAfterSaleEnd() {
         // given
         val user = fixture.persistUser()
@@ -226,7 +226,7 @@ class ProductSalePeriodPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("S3 바로 예약은 판매가 끝났으면 409 로 거절하고 카드 청구를 하지 않는다")
+    @DisplayName("바로 예약은 판매가 끝났으면 409 로 거절하고 카드 청구를 하지 않는다")
     fun quickBookAfterSaleEndDoesNotCharge() {
         // given
         val user = fixture.persistUser()
@@ -253,7 +253,7 @@ class ProductSalePeriodPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("D3 모의 결제 성공이 판매 마감 뒤에 오면 성공 대신 실패 처리하고 칸을 푼다")
+    @DisplayName("모의 결제 성공이 판매 마감 뒤에 오면 성공 대신 실패 처리하고 칸을 푼다")
     fun mockSuccessAfterSaleEndFails() {
         // given
         val user = fixture.persistUser()
@@ -272,7 +272,7 @@ class ProductSalePeriodPostgresTest : PostgresIntegrationTest() {
     }
 
     @Test
-    @DisplayName("D3 모의 결제 성공이 판매 중에 오면 예약이 확정된다")
+    @DisplayName("모의 결제 성공이 판매 중에 오면 예약이 확정된다")
     fun mockSuccessDuringSaleBooks() {
         // given
         val user = fixture.persistUser()

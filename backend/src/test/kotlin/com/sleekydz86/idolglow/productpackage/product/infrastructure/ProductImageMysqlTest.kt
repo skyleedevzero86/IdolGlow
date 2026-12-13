@@ -22,7 +22,7 @@ class ProductImageMysqlTest : MysqlIntegrationTest() {
 
     @Autowired private lateinit var productCommandRepository: ProductCommandRepository
 
-    @DisplayName("R6 MySQL 에서도 이모지·한중일 255 코드 포인트 원본 이름을 그대로 저장하고 읽는다")
+    @DisplayName("MySQL 에서도 이모지·한중일 255 코드 포인트 원본 이름을 그대로 저장하고 읽는다")
     @Test
     fun longNameRoundTrip() {
         // given

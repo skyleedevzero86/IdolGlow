@@ -18,10 +18,12 @@ import { BillingChargeList } from './components/BillingChargeList';
 import { BillingMethodCard } from './components/BillingMethodCard';
 import { BillingSubscriptionCard } from './components/BillingSubscriptionCard';
 import styles from './BillingPage.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 const SET_AS_DEFAULT_KEY = 'tossBilling.setAsDefault';
 
 export function BillingPage() {
+  const { t } = useI18n();
   const { accessToken, authReady, user } = useAuth();
   const [overview, setOverview] = useState<TossBillingOverview | null>(null);
   const [selectedMethodId, setSelectedMethodId] = useState<number | null>(null);
@@ -42,7 +44,7 @@ export function BillingPage() {
         return next.method?.id ?? next.methods[0]?.id ?? null;
       });
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : '빌링 정보를 불러오지 못했습니다.');
+      setError(loadError instanceof Error ? loadError.message : t("billing.loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -67,7 +69,7 @@ export function BillingPage() {
         customerName: user?.nickname ?? user?.email,
       });
     } catch (registerError) {
-      setError(registerError instanceof Error ? registerError.message : '카드 등록창을 열지 못했습니다.');
+      setError(registerError instanceof Error ? registerError.message : t("billing.registerFailed"));
       setBusy(false);
     }
   };
@@ -79,10 +81,10 @@ export function BillingPage() {
     setMessage(null);
     try {
       await startTossBillingSubscription(accessToken, { chargeImmediately: true });
-      setMessage('월간 구독을 시작했습니다. 즉시 결제도 함께 요청했습니다.');
+      setMessage(t("billing.started"));
       await reload();
     } catch (startError) {
-      setError(startError instanceof Error ? startError.message : '구독 시작에 실패했습니다.');
+      setError(startError instanceof Error ? startError.message : t("billing.startFailed"));
     } finally {
       setBusy(false);
     }
@@ -90,16 +92,16 @@ export function BillingPage() {
 
   const handleCancelSubscription = async () => {
     if (!accessToken) return;
-    if (!window.confirm('해지를 예약할까요? 이번 이용 기간이 끝날 때까지 Glow Pass 혜택은 유지됩니다.')) return;
+    if (!window.confirm(t("billing.confirmCancel"))) return;
     setBusy(true);
     setError(null);
     setMessage(null);
     try {
       await cancelTossBillingSubscription(accessToken);
-      setMessage('해지를 예약했습니다. 이용 기간이 끝나면 자동으로 종료됩니다.');
+      setMessage(t("billing.cancelScheduled"));
       await reload();
     } catch (cancelError) {
-      setError(cancelError instanceof Error ? cancelError.message : '해지 예약에 실패했습니다.');
+      setError(cancelError instanceof Error ? cancelError.message : t("billing.cancelFailed"));
     } finally {
       setBusy(false);
     }
@@ -112,10 +114,10 @@ export function BillingPage() {
     setMessage(null);
     try {
       await withdrawTossBillingCancel(accessToken);
-      setMessage('해지 예약을 철회했습니다.');
+      setMessage(t("billing.withdrawn"));
       await reload();
     } catch (withdrawError) {
-      setError(withdrawError instanceof Error ? withdrawError.message : '해지 철회에 실패했습니다.');
+      setError(withdrawError instanceof Error ? withdrawError.message : t("billing.withdrawFailed"));
     } finally {
       setBusy(false);
     }
@@ -128,10 +130,10 @@ export function BillingPage() {
     setMessage(null);
     try {
       await chargeTossBillingNow(accessToken);
-      setMessage('테스트 자동결제를 요청했습니다.');
+      setMessage(t("billing.testCharged"));
       await reload();
     } catch (chargeError) {
-      setError(chargeError instanceof Error ? chargeError.message : '즉시 결제에 실패했습니다.');
+      setError(chargeError instanceof Error ? chargeError.message : t("billing.chargeFailed"));
     } finally {
       setBusy(false);
     }
@@ -148,7 +150,7 @@ export function BillingPage() {
       const unpaidCharges = (overview?.charges ?? []).filter(charge => charge.status === 'FAILED');
       if (unpaidCharges.length > 0) {
         const payUnpaid = window.confirm(
-          '기본 카드를 변경했습니다. 미납된 정기결제도 이 카드로 지금 결제할까요?',
+          t("billing.confirmPayUnpaid"),
         );
         if (payUnpaid) {
           for (const charge of unpaidCharges) {
@@ -157,16 +159,16 @@ export function BillingPage() {
               setAsDefault: false,
             });
           }
-          setMessage('기본 카드를 바꾸고 미납 회차도 결제했습니다. 다음 정기결제부터 새 카드가 사용됩니다.');
+          setMessage(t("billing.changedAndPaid"));
         } else {
-          setMessage('기본 카드를 변경했습니다. 다음 정기결제부터 새 카드로 청구됩니다.');
+          setMessage(t("billing.changed"));
         }
       } else {
-        setMessage('기본 카드를 변경했습니다. 다음 정기결제부터 새 카드로 청구됩니다.');
+        setMessage(t("billing.changed"));
       }
       await reload();
     } catch (defaultError) {
-      setError(defaultError instanceof Error ? defaultError.message : '기본 카드 변경에 실패했습니다.');
+      setError(defaultError instanceof Error ? defaultError.message : t("billing.changeFailed"));
     } finally {
       setBusy(false);
     }
@@ -174,16 +176,16 @@ export function BillingPage() {
 
   const handleDeactivate = async (methodId: number) => {
     if (!accessToken) return;
-    if (!window.confirm('이 카드를 삭제할까요?')) return;
+    if (!window.confirm(t("billing.confirmDeleteCard"))) return;
     setBusy(true);
     setError(null);
     setMessage(null);
     try {
       await deactivateTossBillingMethod(accessToken, methodId);
-      setMessage('카드를 삭제했습니다.');
+      setMessage(t("billing.cardDeleted"));
       await reload();
     } catch (deactivateError) {
-      setError(deactivateError instanceof Error ? deactivateError.message : '카드 삭제에 실패했습니다.');
+      setError(deactivateError instanceof Error ? deactivateError.message : t("billing.cardDeleteFailed"));
     } finally {
       setBusy(false);
     }
@@ -201,12 +203,12 @@ export function BillingPage() {
       });
       setMessage(
         setAsDefault
-          ? '미납 회차를 결제하고 기본 카드를 변경했습니다.'
-          : '미납 회차를 선택한 카드로 결제했습니다.',
+          ? t("billing.paidAndChanged")
+          : t("billing.paidWithCard"),
       );
       await reload();
     } catch (retryError) {
-      setError(retryError instanceof Error ? retryError.message : '재결제에 실패했습니다.');
+      setError(retryError instanceof Error ? retryError.message : t("billing.retryFailed"));
     } finally {
       setBusy(false);
     }
@@ -216,7 +218,7 @@ export function BillingPage() {
     return (
       <main className={styles.page}>
         <div className={styles.container}>
-          <p className={styles.status}>로그인 상태를 확인하는 중입니다.</p>
+          <p className={styles.status}>{t("billing.checkingLogin")}</p>
         </div>
       </main>
     );
@@ -226,10 +228,10 @@ export function BillingPage() {
     return (
       <main className={styles.page}>
         <div className={styles.container}>
-          <h1 className={styles.title}>자동결제(빌링)</h1>
-          <p className={styles.lead}>로그인 후 카드 등록과 월간 구독을 이용할 수 있습니다.</p>
+          <h1 className={styles.title}>{t("billing.title")}</h1>
+          <p className={styles.lead}>{t("billing.loginLead")}</p>
           <Link to="/" className={styles.secondaryButton}>
-            홈으로
+            {t("billing.home")}
           </Link>
         </div>
       </main>
@@ -243,20 +245,18 @@ export function BillingPage() {
     <main className={styles.page}>
       <div className={styles.container}>
         <header>
-          <h1 className={styles.title}>Glow Pass 정기결제</h1>
+          <h1 className={styles.title}>{t("billing.passTitle")}</h1>
           <p className={styles.lead}>
-            카드는 실패와 관계없이 언제든 바꿀 수 있습니다. 결제 실패가 있을 때만 미납 회차를 다른
-            카드로 다시 결제하면 됩니다.
+            {t('billing.lead2')}
           </p>
         </header>
 
-        {loading ? <p className={styles.status}>불러오는 중...</p> : null}
+        {loading ? <p className={styles.status}>{t("common.loadingDots")}</p> : null}
         {error ? <p className={styles.error}>{error}</p> : null}
         {message ? <p className={styles.success}>{message}</p> : null}
         {unpaid ? (
           <p className={styles.error}>
-            미납된 정기결제가 있습니다. 기본 카드를 바꾸거나, 아래에서 카드를 골라 미납만 결제할 수
-            있습니다.
+            {t('billing.unpaidNotice')}
           </p>
         ) : null}
 
@@ -308,10 +308,10 @@ export function BillingPage() {
 
         <div className={styles.rowActions}>
           <Link to="/my-payments" className={styles.secondaryButton}>
-            일반 결제 내역
+            {t("billing.paymentHistory")}
           </Link>
           <Link to="/mypage" className={styles.secondaryButton}>
-            마이페이지
+            {t("billing.myPage")}
           </Link>
         </div>
       </div>

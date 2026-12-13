@@ -113,7 +113,7 @@ class AdminArchiveDeadLetterApiPostgresTest : PostgresIntegrationTest() {
         all.andExpect(status().isOk).andExpect(jsonPath("$.length()").value(2))
     }
 
-    @DisplayName("P6 다시 처리에 성공하면 조회용 메타에 반영되고 또 요청하면 409 ARCHIVE_DEAD_LETTER_ALREADY_REPROCESSED 다")
+    @DisplayName("다시 처리에 성공하면 조회용 메타에 반영되고 또 요청하면 409 ARCHIVE_DEAD_LETTER_ALREADY_REPROCESSED 다")
     @Test
     fun reprocessOnce() {
         // given
@@ -141,7 +141,7 @@ class AdminArchiveDeadLetterApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, projectionCount())
     }
 
-    @DisplayName("L2 같은 실패 건을 같은 순간에 두 번 다시 처리하면 하나만 200 이고 다른 하나는 409 ARCHIVE_DEAD_LETTER_ALREADY_REPROCESSED 다")
+    @DisplayName("같은 실패 건을 같은 순간에 두 번 다시 처리하면 하나만 200 이고 다른 하나는 409 ARCHIVE_DEAD_LETTER_ALREADY_REPROCESSED 다")
     @Test
     fun concurrentReprocessSucceedsOnce() {
         // given
@@ -177,7 +177,7 @@ class AdminArchiveDeadLetterApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(CONCURRENT_ROUNDS, auditCount())
     }
 
-    @DisplayName("L3 다시 처리에 성공하면 감사 기록이 한 줄 남고 실패하면 남지 않는다")
+    @DisplayName("다시 처리에 성공하면 감사 기록이 한 줄 남고 실패하면 남지 않는다")
     @Test
     fun reprocessLeavesAuditOnlyOnSuccess() {
         // given
@@ -202,7 +202,7 @@ class AdminArchiveDeadLetterApiPostgresTest : PostgresIntegrationTest() {
         assertEquals("result=APPLIED", audits.single()["detail"])
     }
 
-    @DisplayName("P7 다시 처리가 또 실패하면 409 ARCHIVE_DEAD_LETTER_REPROCESS_FAILED 이고 다시 처리 안 됨으로 남는다")
+    @DisplayName("다시 처리가 또 실패하면 409 ARCHIVE_DEAD_LETTER_REPROCESS_FAILED 이고 다시 처리 안 됨으로 남는다")
     @Test
     fun failedReprocessStaysPending() {
         // given

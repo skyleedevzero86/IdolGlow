@@ -18,7 +18,7 @@ import java.time.LocalDateTime
 
 @DisplayName("공연·응모 행사 찜 규칙")
 class EventInfoWishRulesTest {
-    @DisplayName("R6 제목은 앞뒤 공백을 빼고 200 코드 포인트까지 받는다")
+    @DisplayName("제목은 앞뒤 공백을 빼고 200 코드 포인트까지 받는다")
     @Test
     fun titleAcceptsTwoHundredCodePoints() {
         // given
@@ -32,7 +32,7 @@ class EventInfoWishRulesTest {
         assertEquals("가😀あ中".repeat(50), title)
     }
 
-    @DisplayName("R6 제목이 비었거나 201 코드 포인트면 400 WISH_TITLE_INVALID 다")
+    @DisplayName("제목이 비었거나 201 코드 포인트면 400 WISH_TITLE_INVALID 다")
     @ParameterizedTest
     @ValueSource(strings = ["", "   ", " "])
     fun blankTitleRejected(raw: String) {
@@ -43,7 +43,7 @@ class EventInfoWishRulesTest {
         assertEquals(WishExceptionType.TITLE_INVALID, error.getExceptionType())
     }
 
-    @DisplayName("R6 이모지를 섞은 201 코드 포인트 제목은 거절한다")
+    @DisplayName("이모지를 섞은 201 코드 포인트 제목은 거절한다")
     @Test
     fun tooLongTitleRejected() {
         // given
@@ -56,7 +56,7 @@ class EventInfoWishRulesTest {
         assertEquals(WishExceptionType.TITLE_INVALID, error.getExceptionType())
     }
 
-    @DisplayName("R6 이미지 주소는 http·https 500자 이하만 남기고 나머지는 비운다")
+    @DisplayName("이미지 주소는 http·https 500자 이하만 남기고 나머지는 비운다")
     @Test
     fun imageUrlKeepsOnlyWebAddresses() {
         // given
@@ -74,7 +74,7 @@ class EventInfoWishRulesTest {
         assertNull(tooLong)
     }
 
-    @DisplayName("R7 날짜는 yyyyMMdd 와 yyyy-MM-dd 를 읽고 틀린 형식은 비운다")
+    @DisplayName("날짜는 yyyyMMdd 와 yyyy-MM-dd 를 읽고 틀린 형식은 비운다")
     @Test
     fun datesParseTwoFormats() {
         // when
@@ -90,7 +90,7 @@ class EventInfoWishRulesTest {
         assertNull(impossible)
     }
 
-    @DisplayName("R9 종료일이 어제면 끝났고, 오늘이거나 없으면 끝나지 않았다")
+    @DisplayName("종료일이 어제면 끝났고, 오늘이거나 없으면 끝나지 않았다")
     @Test
     fun eventEndsAfterEndDate() {
         // given
@@ -107,7 +107,7 @@ class EventInfoWishRulesTest {
         assertFalse(noEnd)
     }
 
-    @DisplayName("R10 응모 마감 시각과 같으면 끝났고 1초 전이면 끝나지 않았다")
+    @DisplayName("응모 마감 시각과 같으면 끝났고 1초 전이면 끝나지 않았다")
     @Test
     fun luckyDrawEndsAtEntryEnd() {
         // given

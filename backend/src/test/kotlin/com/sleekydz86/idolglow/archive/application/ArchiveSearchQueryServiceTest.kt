@@ -36,7 +36,7 @@ class ArchiveSearchQueryServiceTest {
         every { schools.findExistingIds(any()) } returns emptySet()
     }
 
-    @DisplayName("S1 한 글자 검색어는 받는다")
+    @DisplayName("한 글자 검색어는 받는다")
     @ParameterizedTest(name = "[{0}]")
     @ValueSource(strings = ["가", "😀", "あ", "中", "İ", "a"])
     fun acceptsOneCharacter(unit: String) {
@@ -51,7 +51,7 @@ class ArchiveSearchQueryServiceTest {
         verify(exactly = 1) { port.search(unit, DEFAULT_SIZE) }
     }
 
-    @DisplayName("S1 코드 포인트 100자는 받고 101자는 ARCHIVE_SEARCH_QUERY_INVALID 로 거절한다")
+    @DisplayName("코드 포인트 100자는 받고 101자는 ARCHIVE_SEARCH_QUERY_INVALID 로 거절한다")
     @ParameterizedTest(name = "[{0}]")
     @ValueSource(strings = ["가", "😀", "あ", "中", "İ"])
     fun acceptsHundredRejectsHundredOne(unit: String) {
@@ -69,7 +69,7 @@ class ArchiveSearchQueryServiceTest {
         verify(exactly = 0) { port.search(hundredOne, any()) }
     }
 
-    @DisplayName("S1 없는 검색어와 공백뿐인 검색어는 ARCHIVE_SEARCH_QUERY_INVALID 로 거절하고 검색 엔진을 부르지 않는다")
+    @DisplayName("없는 검색어와 공백뿐인 검색어는 ARCHIVE_SEARCH_QUERY_INVALID 로 거절하고 검색 엔진을 부르지 않는다")
     @ParameterizedTest(name = "[{0}]")
     @ValueSource(strings = ["", "   ", "\u00A0", "\t\n", "\u3000"])
     fun rejectsBlankQuery(query: String) {
@@ -86,7 +86,7 @@ class ArchiveSearchQueryServiceTest {
         verify(exactly = 0) { port.search(any(), any()) }
     }
 
-    @DisplayName("S2 관리자 검색의 건수는 없으면 20 이고 1 보다 작으면 1, 50 보다 크면 50 으로 맞춘다")
+    @DisplayName("관리자 검색의 건수는 없으면 20 이고 1 보다 작으면 1, 50 보다 크면 50 으로 맞춘다")
     @ParameterizedTest(name = "{0} -> {1}")
     @CsvSource(", 20", "0, 1", "-3, 1", "1, 1", "50, 50", "51, 50")
     fun coercesSize(
@@ -103,7 +103,7 @@ class ArchiveSearchQueryServiceTest {
         verify(exactly = 1) { port.search(query, expected) }
     }
 
-    @DisplayName("S16 방문자와 관리자 검색은 받은 묶음과 하위 메뉴를 검색 엔진에 그대로 넘긴다")
+    @DisplayName("방문자와 관리자 검색은 받은 묶음과 하위 메뉴를 검색 엔진에 그대로 넘긴다")
     @Test
     fun passesClassificationToEngine() {
         // given
@@ -119,7 +119,7 @@ class ArchiveSearchQueryServiceTest {
         verify(exactly = 1) { port.search("강좌", 10, filter) }
     }
 
-    @DisplayName("S18 방문자와 관리자 검색은 받은 대상 종류를 검색 엔진에 그대로 넘긴다")
+    @DisplayName("방문자와 관리자 검색은 받은 대상 종류를 검색 엔진에 그대로 넘긴다")
     @Test
     fun passesTargetTypeToEngine() {
         // given
@@ -152,7 +152,7 @@ class ArchiveSearchQueryServiceTest {
         verify(exactly = 1) { port.search(query, expected) }
     }
 
-    @DisplayName("S4 검색 엔진에 닿지 못하면 ARCHIVE_SEARCH_FAILED 이다")
+    @DisplayName("검색 엔진에 닿지 못하면 ARCHIVE_SEARCH_FAILED 이다")
     @Test
     fun reportsEngineFailure() {
         // given
@@ -165,7 +165,7 @@ class ArchiveSearchQueryServiceTest {
         assertEquals(ArchiveExceptionType.SEARCH_FAILED, thrown.getExceptionType())
     }
 
-    @DisplayName("S3 검색 설정이 꺼져 있으면 검색어를 보기 전에 ARCHIVE_SEARCH_DISABLED 이다")
+    @DisplayName("검색 설정이 꺼져 있으면 검색어를 보기 전에 ARCHIVE_SEARCH_DISABLED 이다")
     @Test
     fun reportsDisabled() {
         // given

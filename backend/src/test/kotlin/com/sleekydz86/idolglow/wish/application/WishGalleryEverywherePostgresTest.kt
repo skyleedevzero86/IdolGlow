@@ -39,7 +39,7 @@ class WishGalleryEverywherePostgresTest : PostgresIntegrationTest() {
 
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
 
-    @DisplayName("R14 네 종류를 찜한 시각 내림차순, 같은 시각이면 시간 칸·상품·공연·응모 행사 순서로 섞고 쪽을 나눈다")
+    @DisplayName("네 종류를 찜한 시각 내림차순, 같은 시각이면 시간 칸·상품·공연·응모 행사 순서로 섞고 쪽을 나눈다")
     @Test
     fun galleryMixesFourKinds() {
         // given
@@ -73,7 +73,7 @@ class WishGalleryEverywherePostgresTest : PostgresIntegrationTest() {
         assertFalse(lucky.ended)
     }
 
-    @DisplayName("R14 다른 회원의 공연·응모 행사 찜은 내 갤러리와 수에 들어가지 않는다")
+    @DisplayName("다른 회원의 공연·응모 행사 찜은 내 갤러리와 수에 들어가지 않는다")
     @Test
     fun otherMembersWishesHidden() {
         // given
@@ -93,7 +93,7 @@ class WishGalleryEverywherePostgresTest : PostgresIntegrationTest() {
         assertFalse(page.items.single().ended)
     }
 
-    @DisplayName("R10 응모 마감이 지난 행사 카드는 끝남으로 보인다")
+    @DisplayName("응모 마감이 지난 행사 카드는 끝남으로 보인다")
     @Test
     fun closedLuckyDrawCardEnded() {
         // given

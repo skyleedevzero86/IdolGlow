@@ -18,7 +18,7 @@ class SlotWishRulesTest {
     private val start = LocalTime.of(10, 0)
     private val startAt = LocalDateTime.of(date, start)
 
-    @DisplayName("R3 시작 시각과 지금이 같으면 끝난 칸이다")
+    @DisplayName("시작 시각과 지금이 같으면 끝난 칸이다")
     @Test
     fun startEqualsNowIsEnded() {
         // given
@@ -31,7 +31,7 @@ class SlotWishRulesTest {
         assertTrue(ended)
     }
 
-    @DisplayName("R3 시작 1초 전이면 끝나지 않은 칸이다")
+    @DisplayName("시작 1초 전이면 끝나지 않은 칸이다")
     @Test
     fun oneSecondBeforeStartIsOpen() {
         // given
@@ -44,7 +44,7 @@ class SlotWishRulesTest {
         assertFalse(ended)
     }
 
-    @DisplayName("R3 예약된 칸은 시작 전이어도 끝난 칸이다")
+    @DisplayName("예약된 칸은 시작 전이어도 끝난 칸이다")
     @Test
     fun bookedIsEnded() {
         // given
@@ -62,7 +62,7 @@ class SlotWishRulesTest {
         assertTrue(ended)
     }
 
-    @DisplayName("R4 결제 중 선점된 칸은 끝난 칸으로 보지 않는다")
+    @DisplayName("결제 중 선점된 칸은 끝난 칸으로 보지 않는다")
     @Test
     fun heldIsNotEnded() {
         // given

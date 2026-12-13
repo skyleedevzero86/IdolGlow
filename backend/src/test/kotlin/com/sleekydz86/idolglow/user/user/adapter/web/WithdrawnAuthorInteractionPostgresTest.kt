@@ -78,7 +78,7 @@ class WithdrawnAuthorInteractionPostgresTest : PostgresIntegrationTest() {
         fixture.cleanup()
     }
 
-    @DisplayName("V11 탈퇴 회원의 하나뿐인 리뷰를 관리자가 비공개로 바꾸고 되돌려도 성공하고 리뷰 수는 0 그대로다")
+    @DisplayName("탈퇴 회원의 하나뿐인 리뷰를 관리자가 비공개로 바꾸고 되돌려도 성공하고 리뷰 수는 0 그대로다")
     @Test
     fun adminHidesWithdrawnAuthorsOnlyReview() {
         // given
@@ -99,7 +99,7 @@ class WithdrawnAuthorInteractionPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(0L to 0L, 0L to 0L), listOf(afterHide, afterUnhide))
     }
 
-    @DisplayName("V10 탈퇴 회원의 리뷰에는 도움돼요와 신고를 새로 할 수 없고 없는 리뷰와 같은 400 이다")
+    @DisplayName("탈퇴 회원의 리뷰에는 도움돼요와 신고를 새로 할 수 없고 없는 리뷰와 같은 400 이다")
     @Test
     fun withdrawnAuthorsReviewRejectsHelpfulAndReport() {
         // given
@@ -119,7 +119,7 @@ class WithdrawnAuthorInteractionPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, count("select count(*) from product_review_reports where review_id = ?", review.id))
     }
 
-    @DisplayName("V10 탈퇴 회원의 커뮤니티 글에는 전용 좋아요와 신고 주소로도 새로 할 수 없고 404 다")
+    @DisplayName("탈퇴 회원의 커뮤니티 글에는 전용 좋아요와 신고 주소로도 새로 할 수 없고 404 다")
     @Test
     fun withdrawnAuthorsPostRejectsLikeAndReport() {
         // given
@@ -137,7 +137,7 @@ class WithdrawnAuthorInteractionPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, count("select like_count + report_count from glow_community_posts where id = ?", post.id))
     }
 
-    @DisplayName("V2 탈퇴 회원의 댓글에는 답글을 새로 달 수 없고 없는 댓글과 같은 400 이며 답글이 저장되지 않는다")
+    @DisplayName("탈퇴 회원의 댓글에는 답글을 새로 달 수 없고 없는 댓글과 같은 400 이며 답글이 저장되지 않는다")
     @Test
     fun withdrawnAuthorsCommentRejectsReply() {
         // given
@@ -158,7 +158,7 @@ class WithdrawnAuthorInteractionPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, count("select count(*) from content_comments where parent_id = ?", parent.id))
     }
 
-    @DisplayName("H1 탈퇴 회원의 글은 키워드 재료인 최신 글과 인기 글 조회에서 빠진다")
+    @DisplayName("탈퇴 회원의 글은 키워드 재료인 최신 글과 인기 글 조회에서 빠진다")
     @Test
     fun withdrawnAuthorsPostLeavesKeywordSources() {
         // given
@@ -177,7 +177,7 @@ class WithdrawnAuthorInteractionPostgresTest : PostgresIntegrationTest() {
         assertEquals(listOf(false, false), after.map { it == post.id })
     }
 
-    @DisplayName("V7 인기 상품 순서는 탈퇴 회원의 리뷰 별점을 세지 않는다")
+    @DisplayName("인기 상품 순서는 탈퇴 회원의 리뷰 별점을 세지 않는다")
     @Test
     fun popularOrderIgnoresWithdrawnAuthorsReview() {
         // given

@@ -1135,6 +1135,7 @@ type AdminBillingSubscriptionDetail {
 type AdminBillingCharge {
     chargeId: ID!
     orderId: String!
+    orderName: String!
     amount: String!
     creditUsed: String!
     status: String!

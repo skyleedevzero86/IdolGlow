@@ -21,6 +21,10 @@ import { shareLink } from "../../../shared/data/shareLink";
 import styles from "./GlowAllFeed.module.css";
 import { GlowCommunityLoginPrompt } from "./GlowCommunityLoginPrompt";
 import pageStyles from "./GlowPage.module.css";
+import { useI18n } from "../../i18n/I18nProvider";
+import type { MessageKey } from "../../i18n/messages";
+import { useContentTranslations } from "../../i18n/useContentTranslations";
+import { TranslatedText } from "../../components/Translated/Translated";
 
 const PAGE_SIZE = 12;
 const TOAST_MS = 2000;
@@ -68,6 +72,21 @@ const ShareIcon = () => (
   </svg>
 );
 
+const CATEGORY_KEYS: Readonly<Record<GlowFeedCategory, MessageKey>> = {
+  trend: "glow.tab.trend",
+  news: "glow.tab.news",
+  recent: "glow.tab.recent",
+  local: "glow.tab.local",
+};
+
+const GlowCategoryLabel = ({ category }: { readonly category: GlowFeedCategory }) => {
+  const { t } = useI18n();
+  return <>{t(CATEGORY_KEYS[category])}</>;
+};
+
+const keysOf = (list: readonly GlowFeedItem[], targetType: string): string[] =>
+  list.filter((item) => item.likeTargetType === targetType).map((item) => item.likeTargetKey);
+
 const CardImage = ({
   item,
   eager,
@@ -79,7 +98,7 @@ const CardImage = ({
       className={`${styles.placeholder} ${styles[item.category]}`}
       aria-hidden="true"
     >
-      {GLOW_FEED_CATEGORY_LABELS[item.category]}
+      <GlowCategoryLabel category={item.category} />
     </span>
   );
 
@@ -89,7 +108,7 @@ const CategoryBadge = ({
   <span
     className={`${pageStyles.categoryBadge} ${pageStyles[CATEGORY_CLASS[category]]}`}
   >
-    {GLOW_FEED_CATEGORY_LABELS[category]}
+    <GlowCategoryLabel category={category} />
   </span>
 );
 
@@ -110,7 +129,19 @@ export const GlowAllFeed = ({
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [popularTab, setPopularTab] = useState<GlowFeedHighlightSort>("latest");
+  const { t } = useI18n();
   const [highlights, setHighlights] = useState<readonly GlowFeedItem[]>([]);
+  const articleTranslations = useContentTranslations("ARTICLE", [...keysOf(items, "ARTICLE"), ...keysOf(highlights, "ARTICLE")]);
+  const postTranslations = useContentTranslations(
+    "GLOW_COMMUNITY_POST",
+    [...keysOf(items, "GLOW_COMMUNITY_POST"), ...keysOf(highlights, "GLOW_COMMUNITY_POST")],
+  );
+  const feedTranslation = (item: GlowFeedItem) =>
+    item.likeTargetType === "ARTICLE"
+      ? articleTranslations(item.likeTargetKey)
+      : item.likeTargetType === "GLOW_COMMUNITY_POST"
+        ? postTranslations(item.likeTargetKey)
+        : undefined;
   const [highlightLoading, setHighlightLoading] = useState(true);
   const [highlightError, setHighlightError] = useState<string | null>(null);
   const [pendingLikes, setPendingLikes] = useState<ReadonlySet<string>>(
@@ -137,7 +168,7 @@ export const GlowAllFeed = ({
         if (controller.signal.aborted) return;
         setItems([]);
         setHasNext(false);
-        setError(errorMessage(loadError, "콘텐츠를 불러오지 못했습니다."));
+        setError(errorMessage(loadError, t("glow.loadFailed")));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -156,7 +187,7 @@ export const GlowAllFeed = ({
         if (controller.signal.aborted) return;
         setHighlights([]);
         setHighlightError(
-          errorMessage(loadError, "추천 콘텐츠를 불러오지 못했습니다."),
+          errorMessage(loadError, t("glow.highlightFailed")),
         );
       })
       .finally(() => {
@@ -183,7 +214,7 @@ export const GlowAllFeed = ({
       setPage(next.page);
       setHasNext(next.hasNext);
     } catch (loadError) {
-      setToast(errorMessage(loadError, "콘텐츠를 더 불러오지 못했습니다."));
+      setToast(errorMessage(loadError, t("glow.moreFailed")));
     } finally {
       setLoadingMore(false);
     }
@@ -229,7 +260,7 @@ export const GlowAllFeed = ({
       applyLike(key, item.liked, item.likeCount);
       if (likeError instanceof ApiError && likeError.status === 401)
         setLoginOpen(true);
-      else setToast(errorMessage(likeError, "좋아요를 반영하지 못했습니다."));
+      else setToast(errorMessage(likeError, t("like.failed")));
     } finally {
       setPendingLikes((current) => {
         const next = new Set(current);
@@ -241,8 +272,8 @@ export const GlowAllFeed = ({
 
   const handleShare = async (item: GlowFeedItem) => {
     const result = await shareLink(item.title, item.path);
-    if (result === "copied") setToast("링크를 복사했어요");
-    if (result === "failed") setToast("링크를 복사하지 못했어요");
+    if (result === "copied") setToast(t("share.linkCopied"));
+    if (result === "failed") setToast(t("share.linkCopyFailed"));
   };
 
   return (
@@ -253,7 +284,7 @@ export const GlowAllFeed = ({
 
           <div className={pageStyles.articleGrid} aria-busy={loading}>
             {loading ? (
-              <p className={styles.status}>콘텐츠를 불러오는 중입니다.</p>
+              <p className={styles.status}>{t("glow.loading")}</p>
             ) : null}
             {!loading && error ? (
               <p className={`${styles.status} ${styles.error}`} role="alert">
@@ -263,12 +294,12 @@ export const GlowAllFeed = ({
                   className={styles.retryButton}
                   onClick={() => setReloadKey((key) => key + 1)}
                 >
-                  다시 시도
+                  {t("common.retry")}
                 </button>
               </p>
             ) : null}
             {!loading && !error && items.length === 0 ? (
-              <p className={styles.status}>아직 등록된 콘텐츠가 없습니다.</p>
+              <p className={styles.status}>{t("glow.empty")}</p>
             ) : null}
             {!loading
               ? items.map((item, index) => {
@@ -290,7 +321,7 @@ export const GlowAllFeed = ({
                             <button
                               type="button"
                               className={`${pageStyles.actionButton} ${pageStyles.likeButton} ${item.liked ? pageStyles.liked : ""}`}
-                              aria-label={item.liked ? "좋아요 취소" : "좋아요"}
+                              aria-label={item.liked ? t("like.unlike") : t("like.like")}
                               aria-pressed={item.liked}
                               disabled={pendingLikes.has(likeKey(item))}
                               onClick={() => void handleLike(item)}
@@ -306,7 +337,7 @@ export const GlowAllFeed = ({
                             <button
                               type="button"
                               className={pageStyles.actionButton}
-                              aria-label="공유하기"
+                              aria-label={t("share.title")}
                               onClick={() => void handleShare(item)}
                             >
                               <ShareIcon />
@@ -314,7 +345,9 @@ export const GlowAllFeed = ({
                           </div>
                         </div>
                         <h2>
-                          <Link to={item.path}>{item.title}</Link>
+                          <Link to={item.path}>
+                            <TranslatedText translation={feedTranslation(item)} field="title" original={item.title} />
+                          </Link>
                         </h2>
                         <div className={pageStyles.cardFooter}>
                           {footer ? <strong>{footer}</strong> : null}
@@ -335,12 +368,12 @@ export const GlowAllFeed = ({
 
         <aside
           className={pageStyles.popularPanel}
-          aria-label="추천 콘텐츠 정렬"
+          aria-label={t("glow.highlightSort")}
         >
           <div
             className={pageStyles.popularHeader}
             role="tablist"
-            aria-label="추천 콘텐츠 정렬"
+            aria-label={t("glow.highlightSort")}
           >
             <button
               type="button"
@@ -353,7 +386,7 @@ export const GlowAllFeed = ({
               }
               onClick={() => setPopularTab("latest")}
             >
-              최신 콘텐츠
+              {t("glow.latest")}
             </button>
             <button
               type="button"
@@ -366,12 +399,12 @@ export const GlowAllFeed = ({
               }
               onClick={() => setPopularTab("popular")}
             >
-              많이 본 콘텐츠
+              {t("glow.mostViewed")}
             </button>
           </div>
           <div className={pageStyles.popularList}>
             {highlightLoading ? (
-              <p className={styles.sideStatus}>불러오는 중입니다.</p>
+              <p className={styles.sideStatus}>{t("common.loading")}</p>
             ) : null}
             {!highlightLoading && highlightError ? (
               <p className={styles.sideStatus} role="alert">
@@ -379,7 +412,7 @@ export const GlowAllFeed = ({
               </p>
             ) : null}
             {!highlightLoading && !highlightError && highlights.length === 0 ? (
-              <p className={styles.sideStatus}>표시할 콘텐츠가 없습니다.</p>
+              <p className={styles.sideStatus}>{t("glow.nothing")}</p>
             ) : null}
             {!highlightLoading
               ? highlights.map((item) => (
@@ -398,7 +431,9 @@ export const GlowAllFeed = ({
                         </span>
                       </div>
                       <h3>
-                        <Link to={item.path}>{item.title}</Link>
+                        <Link to={item.path}>
+                          <TranslatedText translation={feedTranslation(item)} field="title" original={item.title} />
+                        </Link>
                       </h3>
                       {footerLabel(item) ? <p>{footerLabel(item)}</p> : null}
                     </div>
@@ -412,7 +447,7 @@ export const GlowAllFeed = ({
         <button
           type="button"
           className={pageStyles.moreButton}
-          aria-label={loadingMore ? "콘텐츠 불러오는 중" : "콘텐츠 더 보기"}
+          aria-label={loadingMore ? t("glow.loadingMore") : t("glow.loadMore")}
           aria-busy={loadingMore}
           disabled={loadingMore}
           onClick={() => void handleLoadMore()}
@@ -426,7 +461,7 @@ export const GlowAllFeed = ({
       ) : null}
       {loginOpen ? (
         <GlowCommunityLoginPrompt
-          message="좋아요를 누르려면 로그인해 주세요."
+          message={t("like.loginRequired")}
           redirectTo={`${location.pathname}${location.search}${location.hash}`}
           onClose={() => setLoginOpen(false)}
         />

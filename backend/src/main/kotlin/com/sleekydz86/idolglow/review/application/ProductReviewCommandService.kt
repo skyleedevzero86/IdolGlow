@@ -1,5 +1,7 @@
 package com.sleekydz86.idolglow.review.application
 
+import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
+import com.sleekydz86.idolglow.global.infrastructure.exception.review.ProductReviewExceptionType
 import com.sleekydz86.idolglow.image.application.ImageEventPublisher
 import com.sleekydz86.idolglow.image.domain.vo.ImageAggregateType
 import com.sleekydz86.idolglow.productpackage.product.application.ProductEventCalendar
@@ -48,8 +50,8 @@ class ProductReviewCommandService(
                 userId = command.userId,
                 today = productEventCalendar.today(),
             )
-        require(!productReviewRepository.existsByReservationId(reservation.id)) {
-            "이 예약으로 이미 리뷰가 등록되었습니다."
+        if (productReviewRepository.existsByReservationId(reservation.id)) {
+            throw CustomException(ProductReviewExceptionType.RESERVATION_ALREADY_USED)
         }
 
         val review =
@@ -77,9 +79,9 @@ class ProductReviewCommandService(
             reservationRepository.findByIdWithSlotAndProduct(reservationId)
                 ?: throw EntityNotFoundException("예약을 찾을 수 없습니다: $reservationId")
         r.validateOwner(userId)
-        require(r.reservationSlot.product.id == productId) { "예약이 해당 상품과 일치하지 않습니다." }
-        require(r.status == ReservationStatus.BOOKED) { "확정된 예약만 리뷰를 작성할 수 있습니다." }
-        require(r.visitDate.isBefore(today)) { "방문일 이후에만 리뷰를 작성할 수 있습니다." }
+        rejectUnless(r.reservationSlot.product.id == productId, ProductReviewExceptionType.RESERVATION_MISMATCH)
+        rejectUnless(r.status == ReservationStatus.BOOKED, ProductReviewExceptionType.RESERVATION_NOT_BOOKED)
+        rejectUnless(r.visitDate.isBefore(today), ProductReviewExceptionType.BEFORE_VISIT)
         return r
     }
 
@@ -92,7 +94,14 @@ class ProductReviewCommandService(
         userId: Long,
     ) {
         val existing = productReviewRepository.findByProductIdAndUserId(productId, userId)
-        require(existing == null) { "이 상품에는 이미 리뷰를 작성했습니다." }
+        rejectUnless(existing == null, ProductReviewExceptionType.ALREADY_WRITTEN)
+    }
+
+    private fun rejectUnless(
+        allowed: Boolean,
+        rejection: ProductReviewExceptionType,
+    ) {
+        if (!allowed) throw CustomException(rejection)
     }
 
     fun updateReview(

@@ -66,7 +66,7 @@ class BlockedAccountEntryPointsPostgresTest : PostgresIntegrationTest() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
-    @DisplayName("L5 방문이 끝난 예약이 있는 회원이 탈퇴한 뒤 리뷰를 새로 쓰면 거절되고 리뷰 수가 늘지 않는다")
+    @DisplayName("방문이 끝난 예약이 있는 회원이 탈퇴한 뒤 리뷰를 새로 쓰면 거절되고 리뷰 수가 늘지 않는다")
     @Test
     fun withdrawnMemberCannotCreateReview() {
         // given
@@ -89,7 +89,7 @@ class BlockedAccountEntryPointsPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, number("select count(*) from product_reviews where product_id = ?", slot.productId))
     }
 
-    @DisplayName("L6 일시 정지된 구독이 있는 탈퇴 계정의 카드 등록은 거절되고 구독은 일시 정지 그대로다")
+    @DisplayName("일시 정지된 구독이 있는 탈퇴 계정의 카드 등록은 거절되고 구독은 일시 정지 그대로다")
     @Test
     fun withdrawnMemberCannotResumeByCardRegistration() {
         // given
@@ -106,7 +106,7 @@ class BlockedAccountEntryPointsPostgresTest : PostgresIntegrationTest() {
         assertEquals("PAUSED", subscriptionStatus(user))
     }
 
-    @DisplayName("L7 정지된 계정이 해지 예약을 취소하려 하면 403 ACCOUNT_SUSPENDED 이고 구독은 해지 예약 그대로다")
+    @DisplayName("정지된 계정이 해지 예약을 취소하려 하면 403 ACCOUNT_SUSPENDED 이고 구독은 해지 예약 그대로다")
     @Test
     fun suspendedMemberCannotWithdrawCancel() {
         // given
@@ -127,7 +127,7 @@ class BlockedAccountEntryPointsPostgresTest : PostgresIntegrationTest() {
         assertEquals("CANCEL_SCHEDULED", subscriptionStatus(user))
     }
 
-    @DisplayName("L8 정지된 계정의 실패 회차 다시 결제는 ACCOUNT_SUSPENDED 로 거절된다")
+    @DisplayName("정지된 계정의 실패 회차 다시 결제는 ACCOUNT_SUSPENDED 로 거절된다")
     @Test
     fun suspendedMemberCannotRetryCharge() {
         // given
@@ -145,7 +145,7 @@ class BlockedAccountEntryPointsPostgresTest : PostgresIntegrationTest() {
         assertEquals(AuthExceptionType.ACCOUNT_SUSPENDED, thrown.getExceptionType())
     }
 
-    @DisplayName("L9 정지된 계정의 이용권 변경은 ACCOUNT_SUSPENDED 로 거절되고 결제 주기가 그대로다")
+    @DisplayName("정지된 계정의 이용권 변경은 ACCOUNT_SUSPENDED 로 거절되고 결제 주기가 그대로다")
     @Test
     fun suspendedMemberCannotChangePlan() {
         // given
@@ -164,7 +164,7 @@ class BlockedAccountEntryPointsPostgresTest : PostgresIntegrationTest() {
         assertEquals(1, number("select cycle_months from toss_billing_subscriptions where user_id = ?", user.id))
     }
 
-    @DisplayName("L2 탈퇴 전에 받은 토큰으로 정기결제 시작 REST 를 부르면 403 ACCOUNT_WITHDRAWN 이고 구독이 생기지 않는다")
+    @DisplayName("탈퇴 전에 받은 토큰으로 정기결제 시작 REST 를 부르면 403 ACCOUNT_WITHDRAWN 이고 구독이 생기지 않는다")
     @Test
     fun leftoverTokenStartSubscriptionIsForbidden() {
         // given

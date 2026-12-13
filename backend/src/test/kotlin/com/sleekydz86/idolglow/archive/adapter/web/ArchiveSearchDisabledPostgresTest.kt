@@ -68,7 +68,7 @@ class ArchiveSearchDisabledPostgresTest : PostgresIntegrationTest() {
         fixture.cleanup()
     }
 
-    @DisplayName("S3 설정이 꺼져 있으면 방문자 검색과 관리자 검색과 다시 만들기가 503 ARCHIVE_SEARCH_DISABLED 이다")
+    @DisplayName("설정이 꺼져 있으면 방문자 검색과 관리자 검색과 다시 만들기가 503 ARCHIVE_SEARCH_DISABLED 이다")
     @Test
     fun restAnswersDisabled() {
         // given
@@ -85,7 +85,7 @@ class ArchiveSearchDisabledPostgresTest : PostgresIntegrationTest() {
         assertEquals(0, auditCount())
     }
 
-    @DisplayName("S3 설정이 꺼져 있으면 GraphQL 검색과 다시 만들기도 ARCHIVE_SEARCH_DISABLED 이다")
+    @DisplayName("설정이 꺼져 있으면 GraphQL 검색과 다시 만들기도 ARCHIVE_SEARCH_DISABLED 이다")
     @Test
     fun graphqlAnswersDisabled() {
         // given
@@ -104,7 +104,7 @@ class ArchiveSearchDisabledPostgresTest : PostgresIntegrationTest() {
         assertEquals(List(operations.size) { DISABLED_STATUS }, answers.map { it.path("status").asInt() })
     }
 
-    @DisplayName("S3 설정이 꺼져 있어도 학교 등록은 성공한다")
+    @DisplayName("설정이 꺼져 있어도 학교 등록은 성공한다")
     @Test
     fun schoolRegistrationStillWorks() {
         // given

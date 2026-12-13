@@ -41,7 +41,7 @@ class EventInfoGraphQlPostgresTest : PostgresIntegrationTest() {
             listOf(item("tour-1", "TOUR_API"), item("kopis-1", "KOPIS"))
     }
 
-    @DisplayName("F7 로그인 없이 GraphQL 로 공연 목록을 받고, 같은 인자의 REST 와 항목·순서가 같다")
+    @DisplayName("로그인 없이 GraphQL 로 공연 목록을 받고, 같은 인자의 REST 와 항목·순서가 같다")
     @Test
     fun anonymousMatchesRest() {
         // when
@@ -62,7 +62,7 @@ class EventInfoGraphQlPostgresTest : PostgresIntegrationTest() {
         verify(exactly = 2) { festivalFeed.festivals("20261205", 1, 20, any()) }
     }
 
-    @DisplayName("F6 GraphQL 개수 51 은 50 으로 맞추고 REST 는 그대로 넘긴다")
+    @DisplayName("GraphQL 개수 51 은 50 으로 맞추고 REST 는 그대로 넘긴다")
     @Test
     fun graphQlCapsRowsRestDoesNot() {
         // when

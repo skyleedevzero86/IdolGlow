@@ -31,7 +31,7 @@ class AdminBillingControlServiceTest {
             queryService = mockk(),
         )
 
-    @DisplayName("R8 사전 검사 뒤 다른 요청이 먼저 취소 중으로 바꿨으면 409 상태 충돌이고 기록은 없다")
+    @DisplayName("사전 검사 뒤 다른 요청이 먼저 취소 중으로 바꿨으면 409 상태 충돌이고 기록은 없다")
     @Test
     fun concurrentCancelBecomesConflict() {
         // given
@@ -51,7 +51,7 @@ class AdminBillingControlServiceTest {
         verify(exactly = 0) { adminAuditService.log(any(), any(), any(), any()) }
     }
 
-    @DisplayName("C3a 토스 취소 결과가 불확실하면 취소 요청 기록을 남기고 결과 확인 중 오류를 그대로 돌려준다")
+    @DisplayName("토스 취소 결과가 불확실하면 취소 요청 기록을 남기고 결과 확인 중 오류를 그대로 돌려준다")
     @Test
     fun pendingCancelIsAudited() {
         // given

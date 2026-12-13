@@ -3,6 +3,7 @@ package com.sleekydz86.idolglow.archive.adapter.kafka
 import com.sleekydz86.idolglow.archive.application.ArchiveSearchIndexService
 import com.sleekydz86.idolglow.archive.domain.ArchiveChangeMessage
 import com.sleekydz86.idolglow.archive.infrastructure.ArchiveStreamTopicConfig
+import com.sleekydz86.idolglow.global.config.KafkaOffsets
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression
 import org.springframework.kafka.annotation.KafkaListener
@@ -20,6 +21,7 @@ class ArchiveSearchKafkaListener(
     @KafkaListener(
         topics = ["\${app.archive.stream.topic:archive-meta.changed}"],
         groupId = ArchiveSearchIndexService.CONSUMER,
+        properties = [KafkaOffsets.FROM_EARLIEST],
         containerFactory = ArchiveStreamTopicConfig.LISTENER_FACTORY,
     )
     fun onSearchIndex(payload: String) {

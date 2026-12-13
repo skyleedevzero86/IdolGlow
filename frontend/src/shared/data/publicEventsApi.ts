@@ -1,3 +1,4 @@
+import { translateNow } from "../../ui/i18n/I18nProvider";
 import { getApiBaseUrl } from "../../auth/authConfig";
 import { hasNoticeBoardMarker } from "./mbrdBoardMarkers";
 
@@ -141,7 +142,7 @@ async function fetchPublishedDocumentPage(page: number, size: number): Promise<M
     },
   );
   if (!response.ok) {
-    throw new Error("이벤트 목록을 불러오지 못했습니다.");
+    throw new Error(translateNow("event.err.list"));
   }
   return (await response.json()) as MbrdPageResponse;
 }
@@ -191,11 +192,11 @@ export async function fetchPublicEventDetail(
     },
   );
   if (!response.ok) {
-    throw new Error("이벤트 상세를 불러오지 못했습니다.");
+    throw new Error(translateNow("event.err.detail"));
   }
   const body = (await response.json()) as MbrdDraftResponse;
   if (body.status !== "published") {
-    throw new Error("임시저장 이벤트는 공개 페이지에서 볼 수 없습니다.");
+    throw new Error(translateNow("event.err.draft"));
   }
   const { startDate, endDate, visibleTags } = extractDateMeta(body.tags);
   return {

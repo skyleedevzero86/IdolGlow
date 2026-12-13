@@ -66,7 +66,7 @@ class AdminBillingGraphQlPostgresTest : PostgresIntegrationTest() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
-    @DisplayName("A4 조회는 비로그인·회원이면 오류이고 데이터를 주지 않는다")
+    @DisplayName("조회는 비로그인·회원이면 오류이고 데이터를 주지 않는다")
     @Test
     fun queriesAdminOnly() {
         // given
@@ -88,7 +88,7 @@ class AdminBillingGraphQlPostgresTest : PostgresIntegrationTest() {
         }
     }
 
-    @DisplayName("A4 변경은 비로그인·회원이면 오류이고 구독 상태와 행동 기록이 그대로다")
+    @DisplayName("변경은 비로그인·회원이면 오류이고 구독 상태와 행동 기록이 그대로다")
     @Test
     fun mutationsAdminOnly() {
         // given
@@ -144,7 +144,7 @@ class AdminBillingGraphQlPostgresTest : PostgresIntegrationTest() {
             )
     }
 
-    @DisplayName("관리자 해지 예약 변경은 상태를 바꾸고 기록을 남기며 비밀 값을 주지 않는다")
+    @DisplayName("관리자 해지 예약 변경은 상태를 바꾸고 기록을 남기며 회차 상품명을 주고 비밀 값을 주지 않는다")
     @Test
     fun scheduleCancelMutation() {
         // given
@@ -159,6 +159,10 @@ class AdminBillingGraphQlPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.errors").doesNotExist())
             .andExpect(jsonPath("$.data.adminScheduleBillingCancel.resultStatus").value("CANCEL_SCHEDULED"))
             .andExpect(jsonPath("$.data.adminScheduleBillingCancel.detail.charges[0].cancelable").value(true))
+            .andExpect(
+                jsonPath("$.data.adminScheduleBillingCancel.detail.charges[0].orderName")
+                    .value(BillingDefaults.DEFAULT_ORDER_NAME),
+            )
         assertEquals(TossBillingSubscriptionStatus.CANCEL_SCHEDULED, subscription(seeded).status)
         assertEquals(1, auditCount(seeded))
         val body = result.andReturn().response.contentAsString
@@ -185,7 +189,7 @@ class AdminBillingGraphQlPostgresTest : PostgresIntegrationTest() {
         reason: String,
     ): String =
         "mutation { adminScheduleBillingCancel(subscriptionId: \"${seeded.subscriptionId}\", reason: \"$reason\") " +
-            "{ resultStatus detail { charges { cancelable } } } }"
+            "{ resultStatus detail { charges { cancelable orderName } } } }"
 
     private fun graphql(
         query: String,

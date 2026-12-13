@@ -63,7 +63,7 @@ class WishGalleryApiPostgresTest : PostgresIntegrationTest() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
-    @DisplayName("G1·R16 상품 찜과 시간 칸 찜을 섞어 최신순으로 주고 같은 시각이면 시간 칸 찜이 먼저다")
+    @DisplayName("상품 찜과 시간 칸 찜을 섞어 최신순으로 주고 같은 시각이면 시간 칸 찜이 먼저다")
     @Test
     fun mixesKindsNewestFirst() {
         // given
@@ -83,7 +83,7 @@ class WishGalleryApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.items[*].wishId", contains(slotWish.toInt(), sameTime.toInt(), older.toInt())))
     }
 
-    @DisplayName("G4·G6 끝난 찜도 목록에 남아 ended 가 true 이고 시간 칸 찜은 날짜와 시각을 준다")
+    @DisplayName("끝난 찜도 목록에 남아 ended 가 true 이고 시간 칸 찜은 날짜와 시각을 준다")
     @Test
     fun endedItemsStayWithSlotDetail() {
         // given
@@ -109,7 +109,7 @@ class WishGalleryApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.items[1].startTime").value("09:00:00"))
     }
 
-    @DisplayName("R3·R6 판매 중 상품의 예약된 칸 찜과 이벤트가 끝난 상품의 남은 칸 찜은 끝났고, 판매 중 상품 찜은 끝나지 않았다")
+    @DisplayName("판매 중 상품의 예약된 칸 찜과 이벤트가 끝난 상품의 남은 칸 찜은 끝났고, 판매 중 상품 찜은 끝나지 않았다")
     @Test
     fun slotEndedIndependentOfProduct() {
         // given
@@ -142,7 +142,7 @@ class WishGalleryApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.items[*].ended", contains(false, true, true)))
     }
 
-    @DisplayName("G2 쪽 크기 0 은 1, 51 은 50, 음수 쪽은 0, 크기를 안 주면 12 로 바뀐다")
+    @DisplayName("쪽 크기 0 은 1, 51 은 50, 음수 쪽은 0, 크기를 안 주면 12 로 바뀐다")
     @Test
     fun clampsPaging() {
         // given
@@ -167,7 +167,7 @@ class WishGalleryApiPostgresTest : PostgresIntegrationTest() {
         second.andExpect(jsonPath("$.items.length()").value(1))
     }
 
-    @DisplayName("G7 다른 회원의 찜은 목록과 전체 개수에 들어가지 않는다")
+    @DisplayName("다른 회원의 찜은 목록과 전체 개수에 들어가지 않는다")
     @Test
     fun otherMembersHidden() {
         // given
@@ -184,7 +184,7 @@ class WishGalleryApiPostgresTest : PostgresIntegrationTest() {
         result.andExpect(jsonPath("$.totalElements").value(1)).andExpect(jsonPath("$.items.length()").value(1))
     }
 
-    @DisplayName("W1 비로그인은 갤러리와 상태를 볼 수 없고 401 이다")
+    @DisplayName("비로그인은 갤러리와 상태를 볼 수 없고 401 이다")
     @Test
     fun anonymousRejected() {
         // given
@@ -199,7 +199,7 @@ class WishGalleryApiPostgresTest : PostgresIntegrationTest() {
         state.andExpect(status().isUnauthorized)
     }
 
-    @DisplayName("S1 상태는 상품 찜 여부, 이 상품의 찜한 시간 칸 번호, 끝났는지를 한 번에 준다")
+    @DisplayName("상태는 상품 찜 여부, 이 상품의 찜한 시간 칸 번호, 끝났는지를 한 번에 준다")
     @Test
     fun statusShowsWishes() {
         // given
@@ -226,7 +226,7 @@ class WishGalleryApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.productEnded").value(true))
     }
 
-    @DisplayName("R21 없는 상품의 상태는 404 NOT_FOUND 다")
+    @DisplayName("없는 상품의 상태는 404 NOT_FOUND 다")
     @Test
     fun missingProductStatus() {
         // when

@@ -3,6 +3,7 @@ import { uploadCommentImage } from "../../../shared/data/contentCommentApi";
 import { MarkdownEditorField } from "../MarkdownEditorField/MarkdownEditorField";
 import { SafeMarkdown } from "../SafeMarkdown/SafeMarkdown";
 import styles from "./ContentComments.module.css";
+import { useI18n } from "../../i18n/I18nProvider";
 
 const MAX_LENGTH = 5000;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -34,6 +35,7 @@ export function CommentComposer({
   onSubmit,
   onCancel,
 }: CommentComposerProps) {
+  const { t } = useI18n();
   const [value, setValue] = useState(initialValue);
   const [preview, setPreview] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -42,12 +44,12 @@ export function CommentComposer({
   const handleUpload = async (file: File): Promise<string> => {
     setError(null);
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      const message = "PNG, JPG, GIF, WEBP 이미지만 올릴 수 있습니다.";
+      const message = t("upload.imageType");
       setError(message);
       throw new Error(message);
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      const message = "이미지는 10MB 이하만 올릴 수 있습니다.";
+      const message = t("upload.imageSize");
       setError(message);
       throw new Error(message);
     }
@@ -57,7 +59,7 @@ export function CommentComposer({
       const message =
         uploadError instanceof Error
           ? uploadError.message
-          : "이미지를 올리지 못했습니다.";
+          : t("upload.failed");
       setError(message);
       throw uploadError;
     }
@@ -68,7 +70,7 @@ export function CommentComposer({
     const trimmed = value.trim();
     if (!trimmed || submitting) return;
     if (trimmed.length > MAX_LENGTH) {
-      setError(`댓글은 ${MAX_LENGTH.toLocaleString()}자 이하로 입력해 주세요.`);
+      setError(t("comment.tooLong", { max: MAX_LENGTH.toLocaleString() }));
       return;
     }
     setSubmitting(true);
@@ -81,7 +83,7 @@ export function CommentComposer({
       setError(
         submitError instanceof Error
           ? submitError.message
-          : "댓글을 저장하지 못했습니다.",
+          : t("comment.saveFailed"),
       );
     } finally {
       setSubmitting(false);
@@ -96,7 +98,7 @@ export function CommentComposer({
       <div
         className={styles.composerTabs}
         role="tablist"
-        aria-label={`${label} 작성 방식`}
+        aria-label={t("comment.writeMode", { label })}
       >
         <button
           type="button"
@@ -105,7 +107,7 @@ export function CommentComposer({
           className={!preview ? styles.composerTabActive : styles.composerTab}
           onClick={() => setPreview(false)}
         >
-          작성
+          {t("comment.compose")}
         </button>
         <button
           type="button"
@@ -114,7 +116,7 @@ export function CommentComposer({
           className={preview ? styles.composerTabActive : styles.composerTab}
           onClick={() => setPreview(true)}
         >
-          미리보기
+          {t("comment.preview")}
         </button>
         <span className={styles.composerCount}>
           {value.length.toLocaleString()} / {MAX_LENGTH.toLocaleString()}
@@ -125,7 +127,7 @@ export function CommentComposer({
           <SafeMarkdown
             markdown={value}
             compact
-            emptyText="미리볼 내용이 없습니다."
+            emptyText={t("comment.previewEmpty")}
           />
         </div>
       ) : (
@@ -151,7 +153,7 @@ export function CommentComposer({
             className={styles.ghostButton}
             onClick={onCancel}
           >
-            취소
+            {t("common.cancel")}
           </button>
         ) : null}
         <button
@@ -159,7 +161,7 @@ export function CommentComposer({
           className={styles.primaryButton}
           disabled={submitting || !value.trim()}
         >
-          {submitting ? "저장 중..." : submitLabel}
+          {submitting ? t("common.saving") : submitLabel}
         </button>
       </div>
     </form>

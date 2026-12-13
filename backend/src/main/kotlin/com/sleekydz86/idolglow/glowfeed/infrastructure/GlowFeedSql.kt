@@ -55,7 +55,11 @@ internal object GlowFeedSql {
     private const val LIKED_EVENT =
         "SELECT 'EVENT' AS kind, r.id AS ref_id, r.created_at AS sort_at, 'EVENT_INFO' AS like_type, " +
             "CONCAT(r.source, ':', r.source_id) AS like_key, 'EVENT_INFO' AS view_type, " +
-            "CONCAT(r.source, ':', r.source_id) AS view_key, 0 AS base_likes FROM event_source_ref r"
+            "CONCAT(r.source, ':', r.source_id) AS view_key, 0 AS base_likes " +
+            "FROM content_likes el JOIN event_source_ref r " +
+            "ON r.source = SUBSTRING(el.target_key, 1, GREATEST(POSITION(':' IN el.target_key) - 1, 0)) " +
+            "AND r.source_id = SUBSTRING(el.target_key, POSITION(':' IN el.target_key) + 1) " +
+            "WHERE el.user_id = :userId AND el.target_type = 'EVENT_INFO'"
 
     private const val MY_LIKES =
         "SELECT cl.target_type AS like_type, cl.target_key AS like_key, cl.created_at AS liked_at, cl.id AS like_id " +
