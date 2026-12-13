@@ -16,10 +16,13 @@ import {
   type FestivalImageItem,
 } from "../../../shared/data/festivalInfoApi";
 import { ContentComments } from "../../components/ContentComments/ContentComments";
+import { EventInterestButton } from "../../components/EventInterestButton/EventInterestButton";
+import { EventSessionList } from "../../components/EventSessionList/EventSessionList";
 import { useRecordContentView } from "../../hooks/useContentView";
 import shellStyles from "../AdminMarketingPage/AdminMarketingPage.module.css";
 import { AdminMarketingShell } from "../AdminMarketingPage/AdminMarketingShell";
 import styles from "./EventInfoDetailPage.module.css";
+import { formatCurrencyNow, translateNow, useI18n } from "../../i18n/I18nProvider";
 
 type EventInfoLocationState = {
   readonly item?: FestivalEventItem;
@@ -74,7 +77,7 @@ function toInputDate(yyyymmdd: string | null): string | null {
 }
 
 function formatPeriod(start: string | null, end: string | null): string {
-  if (!start && !end) return "일정 정보 없음";
+  if (!start && !end) return translateNow("eventInfo.noSchedule");
   return `${toInputDate(start) ?? "-"} ~ ${toInputDate(end) ?? "-"}`;
 }
 
@@ -140,7 +143,7 @@ function commonDetailToEventItem(
 ): FestivalEventItem {
   return {
     contentId,
-    title: detail.title || "행사 상세",
+    title: detail.title || translateNow("eventInfo.detailTitle"),
     address: addressFrom(null, detail),
     eventStartDate: null,
     eventEndDate: null,
@@ -168,14 +171,14 @@ function placeLabelFromAddress(address: string | null): string {
 }
 
 function formatWon(value: number): string {
-  if (!Number.isFinite(value) || value <= 0) return "가격 확인";
-  return `${new Intl.NumberFormat("ko-KR").format(value)}원`;
+  if (!Number.isFinite(value) || value <= 0) return translateNow("eventInfo.checkPrice");
+  return formatCurrencyNow(value);
 }
 
 function productAddressOf(product: AdminProductSummary): string {
   const display = product.location?.displayAddress?.trim();
   if (display && display !== "—") return display;
-  return product.location?.name?.trim() || "위치 정보 없음";
+  return product.location?.name?.trim() || translateNow("eventInfo.noLocation");
 }
 
 function kakaoMapSearchUrl(title: string, address: string | null, coords: MapCoords | null): string {
@@ -216,12 +219,12 @@ function loadKakaoMaps(appKey: string): Promise<EventKakaoMaps> {
     script.addEventListener("load", () => {
       const loadedWindow = kakaoWindow();
       if (!loadedWindow.kakao?.maps) {
-        reject(new Error("Kakao 지도 SDK를 불러오지 못했습니다."));
+        reject(new Error(translateNow("eventInfo.kakaoLoadFailed")));
         return;
       }
       loadedWindow.kakao.maps.load(() => resolve(loadedWindow.kakao!.maps));
     });
-    script.addEventListener("error", () => reject(new Error("Kakao 지도 SDK 로드에 실패했습니다.")));
+    script.addEventListener("error", () => reject(new Error(translateNow("eventInfo.kakaoLoadError"))));
 
     if (!existingScript) {
       document.head.append(script);
@@ -243,6 +246,7 @@ function EventKakaoMapView({
   readonly address: string | null;
   readonly coords: MapCoords | null;
 }) {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const markerRef = useRef<EventKakaoMarker | null>(null);
   const [status, setStatus] = useState<"empty" | "missing-key" | "loading" | "ready" | "error">(
@@ -309,24 +313,24 @@ function EventKakaoMapView({
         <div className={styles.mapState} role={status === "error" ? "alert" : "status"}>
           <strong>
             {status === "missing-key"
-              ? "Kakao 지도 앱 키가 필요합니다."
+              ? t("eventInfo.kakaoKeyNeeded")
               : status === "error"
-                ? "Kakao 지도를 불러오지 못했습니다."
+                ? t("eventInfo.kakaoFailed")
                 : status === "empty"
-                  ? "표시할 좌표 정보가 없습니다."
-                  : "Kakao 지도를 불러오는 중입니다."}
+                  ? t("eventInfo.noCoords")
+                  : t("eventInfo.kakaoLoading")}
           </strong>
           <span>
             {status === "missing-key"
-              ? ".env.development에 VITE_KAKAO_MAP_APP_KEY를 추가하면 실제 Kakao 지도가 표시됩니다."
+              ? t("eventInfo.kakaoKeyHint")
               : status === "empty"
-                ? "아래 버튼으로 Kakao 지도 검색을 열 수 있습니다."
-                : "앱 키, 도메인 등록, 네트워크 상태를 확인해 주세요."}
+                ? t("eventInfo.kakaoSearchHint")
+                : t("eventInfo.kakaoCheckHint")}
           </span>
         </div>
       ) : null}
       <a className={styles.mapOpenLink} href={kakaoMapSearchUrl(title, address, coords)} target="_blank" rel="noreferrer">
-        Kakao 지도에서 보기
+        {t("eventInfo.openKakao")}
       </a>
     </div>
   );
@@ -354,6 +358,7 @@ function ProductRecommendationCard({ product }: { readonly product: AdminProduct
 }
 
 export function EventInfoDetailPage() {
+  const { t } = useI18n();
   const { source: sourceParam, contentId: contentIdParam } = useParams<{ source: string; contentId: string }>();
   const source = safeDecode(sourceParam);
   const contentId = safeDecode(contentIdParam);
@@ -390,11 +395,11 @@ export function EventInfoDetailPage() {
   useEffect(() => {
     if (!authReady) return;
     if (!accessToken) {
-      setError("로그인이 필요합니다.");
+      setError(t("comment.loginRequired"));
       return;
     }
     if (!source || !contentId) {
-      setError("행사 상세 경로가 올바르지 않습니다.");
+      setError(t("eventInfo.badPath"));
       return;
     }
 
@@ -429,7 +434,7 @@ export function EventInfoDetailPage() {
         }
       } catch (loadError) {
         if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : "행사 상세 정보를 불러오지 못했습니다.");
+          setError(loadError instanceof Error ? loadError.message : t("eventInfo.detailFailed"));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -441,14 +446,14 @@ export function EventInfoDetailPage() {
     };
   }, [accessToken, authReady, contentId, source]);
 
-  const title = commonDetail?.title || eventItem?.title || "행사 상세";
+  const title = commonDetail?.title || eventItem?.title || t("eventInfo.detailTitle");
   const address = useMemo(() => addressFrom(eventItem, commonDetail), [commonDetail, eventItem]);
   const coords = useMemo(() => coordsFrom(eventItem, commonDetail), [commonDetail, eventItem]);
   const period = formatPeriod(eventItem?.eventStartDate ?? null, eventItem?.eventEndDate ?? null);
   const overview =
     cleanText(commonDetail?.overview) ||
     cleanText(eventItem?.synopsis) ||
-    "상세 소개 정보가 준비 중입니다. 행사 장소와 일정은 위 정보를 먼저 확인해 주세요.";
+    t("eventInfo.overviewPreparing");
   const phone = commonDetail?.tel || eventItem?.phone || null;
   const externalLink = normalizeExternalLink(commonDetail?.homepage) || normalizeExternalLink(eventItem?.detailUrl);
   const galleryImages = useMemo(
@@ -540,24 +545,24 @@ export function EventInfoDetailPage() {
   return (
     <AdminMarketingShell
       currentPath="/event-info"
-      title="Glow 행사정보"
-      description="행사 상세, 위치, 주변 추천을 한 페이지에서 확인"
+      title={t("glow.eventInfo")}
+      description={t("eventInfo.detailDescription")}
       stats={[]}
     >
       <section className={`${shellStyles.panel} ${styles.detailPanel}`}>
         <div className={shellStyles.panelBody}>
           <div className={styles.detailTopBar}>
             <Link to="/event-info" className={styles.backLink}>
-              행사 목록으로
+              {t("eventInfo.backToList")}
             </Link>
             {externalLink ? (
               <a href={externalLink.href} target="_blank" rel="noreferrer" className={styles.externalLink}>
-                외부 상세 보기
+                {t("eventInfo.external")}
               </a>
             ) : null}
           </div>
 
-          {loading ? <p className={styles.status}>행사 상세 정보를 불러오는 중입니다.</p> : null}
+          {loading ? <p className={styles.status}>{t("eventInfo.detailLoading")}</p> : null}
           {error ? <p className={styles.error}>{error}</p> : null}
 
           <article className={styles.detailPage}>
@@ -576,29 +581,29 @@ export function EventInfoDetailPage() {
                 {contentImages.length > 0 ? (
                   <div className={styles.imageStack}>
                     {contentImages.map((url, index) => (
-                      <img key={url} src={url} alt={`${title} 이미지 ${index + 1}`} loading="lazy" decoding="async" />
+                      <img key={url} src={url} alt={t("eventInfo.imageAlt", { title, index: index + 1 })} loading="lazy" decoding="async" />
                     ))}
                   </div>
                 ) : null}
               </div>
 
-              <aside className={styles.infoCard} aria-label="행사 기본 정보">
+              <aside className={styles.infoCard} aria-label={t("eventInfo.basicInfo")}>
                 <div className={styles.dateLine}>
                   <span aria-hidden="true">▣</span>
                   <strong>{period}</strong>
                 </div>
                 <dl>
                   <div>
-                    <dt>Location</dt>
-                    <dd>{address || "장소 정보 없음"}</dd>
+                    <dt>{t("eventInfo.location")}</dt>
+                    <dd>{address || t("eventInfo.noPlace")}</dd>
                   </div>
                   <div>
-                    <dt>Fees</dt>
-                    <dd>요금 정보 없음</dd>
+                    <dt>{t("eventInfo.fees")}</dt>
+                    <dd>{t("eventInfo.noFee")}</dd>
                   </div>
                   <div>
-                    <dt>Hours Of Operation</dt>
-                    <dd>{eventItem?.runningTime || "운영시간 정보 없음"}</dd>
+                    <dt>{t("eventInfo.hours")}</dt>
+                    <dd>{eventItem?.runningTime || t("eventInfo.noHours")}</dd>
                   </div>
                   {phone ? (
                     <div>
@@ -613,6 +618,8 @@ export function EventInfoDetailPage() {
                     </div>
                   ) : null}
                 </dl>
+                <EventSessionList source={source} contentId={contentId} />
+                <EventInterestButton source={source} contentId={contentId} />
               </aside>
             </div>
 
@@ -621,10 +628,10 @@ export function EventInfoDetailPage() {
               <EventKakaoMapView title={title} address={address} coords={coords} />
               <div className={styles.addressRow}>
                 <span aria-hidden="true">●</span>
-                <p>{address || "주소 정보 없음"}</p>
+                <p>{address || t("eventInfo.noAddress")}</p>
                 {address ? (
                   <button type="button" onClick={copyAddress}>
-                    {copied ? "복사됨" : "주소 복사"}
+                    {copied ? t("eventInfo.copied") : t("eventInfo.copyAddress")}
                   </button>
                 ) : null}
               </div>
@@ -636,16 +643,16 @@ export function EventInfoDetailPage() {
             <section className={styles.shareSection}>
               <h2>Like the information?</h2>
               <button type="button" onClick={shareDetail}>
-                {shared ? "공유 링크가 준비됐습니다" : "Share with a friend"}
+                {shared ? t("eventInfo.shareReady") : "Share with a friend"}
               </button>
             </section>
 
             <section className={styles.recommendSection}>
               <div className={styles.recommendHeader}>
                 <h2>Best In {placeLabel}</h2>
-                <Link to="/glow_map">더 보기</Link>
+                <Link to="/glow_map">{t("common.more")}</Link>
               </div>
-              {relatedLoading ? <p className={styles.status}>주변 추천을 불러오는 중입니다.</p> : null}
+              {relatedLoading ? <p className={styles.status}>{t("eventInfo.nearbyLoading")}</p> : null}
               {!relatedLoading && relatedProducts.length > 0 ? (
                 <div className={styles.recommendGrid}>
                   {relatedProducts.map((product) => (

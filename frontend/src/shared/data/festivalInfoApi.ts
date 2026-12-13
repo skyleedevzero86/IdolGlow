@@ -1,3 +1,4 @@
+import { translateNow } from "../../ui/i18n/I18nProvider";
 import { getApiBaseUrl } from "../../auth/authConfig";
 import { acceptLanguageHeader } from "../../ui/i18n/uiLangStorage";
 
@@ -144,10 +145,10 @@ export async function fetchFestivalEventsByDate(
   );
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
-      throw new Error("로그인이 필요합니다.");
+      throw new Error(translateNow("apiError.status401"));
     }
-    const text = response.statusText || "요청 실패";
-    throw new Error(`행사 정보를 불러오지 못했습니다. (${response.status} ${text})`);
+    const text = response.statusText || translateNow("apiError.requestFailed");
+    throw new Error(translateNow("eventInfo.err.list", { status: response.status, text }));
   }
   return (await response.json()) as FestivalEventItem[];
 }
@@ -167,7 +168,7 @@ export async function fetchFestivalCommonDetail(
   );
   if (!response.ok) {
     if (response.status === 404) return null;
-    throw new Error(`상세 정보를 불러오지 못했습니다. (${response.status})`);
+    throw new Error(translateNow("eventInfo.err.detail", { status: response.status }));
   }
   return (await response.json()) as FestivalCommonDetail | null;
 }
@@ -187,7 +188,7 @@ export async function fetchCultureCalendarDetail(
   });
   if (!response.ok) {
     if (response.status === 404) return null;
-    throw new Error(`문화캘린더 상세를 불러오지 못했습니다. (${response.status})`);
+    throw new Error(translateNow("eventInfo.err.cultureDetail", { status: response.status }));
   }
   return (await response.json()) as FestivalCommonDetail | null;
 }
@@ -224,9 +225,9 @@ export async function fetchCultureRealm2Events(
   );
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
-      throw new Error("로그인이 필요합니다.");
+      throw new Error(translateNow("apiError.status401"));
     }
-    throw new Error(`문화 realm2 목록을 불러오지 못했습니다. (${response.status})`);
+    throw new Error(translateNow("eventInfo.err.realm", { status: response.status }));
   }
   return (await response.json()) as FestivalEventItem[];
 }
@@ -261,9 +262,9 @@ export async function fetchCultureArea2Events(
   );
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
-      throw new Error("로그인이 필요합니다.");
+      throw new Error(translateNow("apiError.status401"));
     }
-    throw new Error(`문화 area2 목록을 불러오지 못했습니다. (${response.status})`);
+    throw new Error(translateNow("eventInfo.err.area", { status: response.status }));
   }
   return (await response.json()) as FestivalEventItem[];
 }
@@ -276,7 +277,7 @@ export async function fetchCultureSidoReference(accessToken: OptionalAccessToken
     headers: authHeaders(accessToken),
   });
   if (!response.ok) {
-    throw new Error(`시·도 참고 목록을 불러오지 못했습니다. (${response.status})`);
+    throw new Error(translateNow("eventInfo.err.sido", { status: response.status }));
   }
   return (await response.json()) as TourCodeItem[];
 }
@@ -289,7 +290,7 @@ export async function fetchCultureRealmCodeReference(accessToken: OptionalAccess
     headers: authHeaders(accessToken),
   });
   if (!response.ok) {
-    throw new Error(`분야 코드 참고를 불러오지 못했습니다. (${response.status})`);
+    throw new Error(translateNow("eventInfo.err.categoryCodes", { status: response.status }));
   }
   return (await response.json()) as TourCodeItem[];
 }
@@ -310,7 +311,7 @@ export async function fetchFestivalImages(
     },
   );
   if (!response.ok) {
-    throw new Error(`이미지 정보를 불러오지 못했습니다. (${response.status})`);
+    throw new Error(translateNow("eventInfo.err.images", { status: response.status }));
   }
   return (await response.json()) as FestivalImageItem[];
 }
@@ -345,7 +346,7 @@ export async function searchFestivalByKeyword(
     headers: authHeaders(accessToken),
   });
   if (!response.ok) {
-    throw new Error(`키워드 검색에 실패했습니다. (${response.status})`);
+    throw new Error(translateNow("eventInfo.err.keyword", { status: response.status }));
   }
   return (await response.json()) as FestivalEventItem[];
 }
@@ -364,7 +365,7 @@ export async function fetchLDongCodes(
     headers: authHeaders(accessToken),
   });
   if (!response.ok) {
-    throw new Error(`법정동 코드 조회에 실패했습니다. (${response.status})`);
+    throw new Error(translateNow("eventInfo.err.ldong", { status: response.status }));
   }
   return (await response.json()) as TourCodeItem[];
 }
@@ -391,7 +392,7 @@ export async function fetchLclsCodes(
     headers: authHeaders(accessToken),
   });
   if (!response.ok) {
-    throw new Error(`분류체계 코드 조회에 실패했습니다. (${response.status})`);
+    throw new Error(translateNow("eventInfo.err.lcls", { status: response.status }));
   }
   return (await response.json()) as TourCodeItem[];
 }
@@ -409,7 +410,7 @@ export async function fetchKopisAreaStats(
     headers: authHeaders(accessToken),
   });
   if (!response.ok) {
-    throw new Error(`KOPIS 지역 통계를 불러오지 못했습니다. (${response.status})`);
+    throw new Error(translateNow("eventInfo.err.kopisStats", { status: response.status }));
   }
   return (await response.json()) as KopisAreaStatItem[];
 }
@@ -429,7 +430,7 @@ export async function fetchKopisPerformanceDetail(
   );
   if (!response.ok) {
     if (response.status === 404) return null;
-    throw new Error(`KOPIS 공연 상세를 불러오지 못했습니다. (${response.status})`);
+    throw new Error(translateNow("eventInfo.err.kopisDetail", { status: response.status }));
   }
   return (await response.json()) as FestivalEventItem | null;
 }
@@ -449,7 +450,7 @@ export async function fetchSjwPerformanceDetail(
   );
   if (!response.ok) {
     if (response.status === 404) return null;
-    throw new Error(`세종문화회관 공연 상세를 불러오지 못했습니다. (${response.status})`);
+    throw new Error(translateNow("eventInfo.err.sejongDetail", { status: response.status }));
   }
   return (await response.json()) as FestivalEventItem | null;
 }
@@ -471,7 +472,7 @@ async function fetchSpecialDaysByType(
     },
   );
   if (!response.ok) {
-    throw new Error(`특일 정보를 불러오지 못했습니다. (${response.status})`);
+    throw new Error(translateNow("eventInfo.err.holidays", { status: response.status }));
   }
   return (await response.json()) as SpecialDayItem[];
 }

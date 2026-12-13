@@ -9,6 +9,9 @@ import { firstMarkdownImage } from "../../../shared/data/recentViewsStore";
 import { renderIdolGlowMarkdown } from "../../../shared/markdown/idolGlowMarkdown";
 import { useRecordContentView } from "../../hooks/useContentView";
 import styles from "./EventPublicDetailPage.module.css";
+import { translateNow, useI18n } from "../../i18n/I18nProvider";
+import { pickTranslated, useContentTranslations } from "../../i18n/useContentTranslations";
+import { TranslationStatusBar, useShowOriginal } from "../../components/Translated/Translated";
 
 const normalizeTag = (tag: string) => {
   const clean = tag.startsWith("#") ? tag.slice(1) : tag;
@@ -16,7 +19,9 @@ const normalizeTag = (tag: string) => {
 };
 
 export const EventPublicDetailPage = () => {
+  const { t } = useI18n();
   const { documentId } = useParams<{ documentId: string }>();
+  const [showOriginal, toggleOriginal] = useShowOriginal();
   const [item, setItem] = useState<PublicEventDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +39,7 @@ export const EventPublicDetailPage = () => {
         setError(
           loadError instanceof Error
             ? loadError.message
-            : "이벤트를 불러오지 못했습니다.",
+            : translateNow("event.loadFailed"),
         );
       } finally {
         setLoading(false);
@@ -43,9 +48,13 @@ export const EventPublicDetailPage = () => {
     void load();
   }, [documentId]);
 
+  const translationOf = useContentTranslations("EVENT", item ? [item.documentId] : []);
+  const translation = translationOf(item?.documentId);
+  const titleText = pickTranslated(translation, "title", item?.title ?? "", showOriginal);
+  const bodyText = pickTranslated(translation, "body", item?.markdown ?? "", showOriginal);
   const html = useMemo(
-    () => renderIdolGlowMarkdown(item?.markdown ?? ""),
-    [item?.markdown],
+    () => renderIdolGlowMarkdown(bodyText.text),
+    [bodyText.text],
   );
   const viewEntry = useMemo(
     () =>
@@ -64,11 +73,11 @@ export const EventPublicDetailPage = () => {
   useRecordContentView(viewEntry);
 
   if (loading)
-    return <main className={styles.main}>이벤트를 불러오는 중입니다.</main>;
+    return <main className={styles.main}>{t("event.loading")}</main>;
   if (error || !item)
     return (
       <main className={styles.main}>
-        {error ?? "이벤트가 존재하지 않습니다."}
+        {error ?? t("event.notFound")}
       </main>
     );
 
@@ -77,12 +86,14 @@ export const EventPublicDetailPage = () => {
       <section className={styles.section}>
         <div className={styles.wrap}>
           <div className={styles.articleSign}>
-            <p>이벤트</p>
-            <h2 className={styles.title}>{item.title}</h2>
+            <p>{t("event.category")}</p>
+            <h2 className={styles.title} lang={titleText.lang}>{titleText.text}</h2>
           </div>
+          <TranslationStatusBar translation={translation} showOriginal={showOriginal} onToggleOriginal={toggleOriginal} />
           <div className={styles.content}>
             <div
               className={styles.markdown}
+              lang={bodyText.lang}
               // biome-ignore lint/security/noDangerouslySetInnerHtml: trusted internal content
               dangerouslySetInnerHTML={{ __html: html }}
             />
@@ -98,7 +109,7 @@ export const EventPublicDetailPage = () => {
           </div>
           <div className={styles.articleBottom}>
             <div className={styles.backList}>
-              <Link to="/events">목록보기</Link>
+              <Link to="/events">{t("common.listView")}</Link>
             </div>
           </div>
         </div>
