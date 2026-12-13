@@ -18,6 +18,20 @@ export function fetchEventInterestStatus(
   });
 }
 
+export type EventInterestItem = {
+  readonly globalId: string;
+  readonly title: string;
+};
+
+export function fetchMyEventInterests(
+  accessToken: string,
+): Promise<readonly EventInterestItem[]> {
+  return apiRequest<readonly EventInterestItem[]>(
+    "/api/event-info/interests",
+    { accessToken },
+  );
+}
+
 export function setEventInterest(
   accessToken: string,
   globalId: string,

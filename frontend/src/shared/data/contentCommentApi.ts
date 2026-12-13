@@ -52,6 +52,49 @@ export type ContentComment = {
   readonly mine: boolean;
   readonly deleted: boolean;
   readonly replies: readonly ContentComment[];
+  readonly likeCount: number;
+  readonly dislikeCount: number;
+  readonly myReaction: CommentReaction;
+  readonly blinded: boolean;
+};
+
+export type CommentReaction = "LIKE" | "DISLIKE" | "NONE";
+
+export const COMMENT_REPORT_REASON_MAX = 200;
+
+export type CommentReactionResult = {
+  readonly commentId: number;
+  readonly reaction: CommentReaction;
+  readonly likeCount: number;
+  readonly dislikeCount: number;
+};
+
+export type CommentReportResult = {
+  readonly commentId: number;
+  readonly reportCount: number;
+  readonly blinded: boolean;
+};
+
+export type AdminCommentReport = {
+  readonly commentId: number;
+  readonly targetType: string;
+  readonly targetKey: string;
+  readonly targetTitle: string;
+  readonly targetPath: string | null;
+  readonly authorId: number;
+  readonly authorName: string | null;
+  readonly contentMarkdown: string;
+  readonly reportCount: number;
+  readonly blinded: boolean;
+  readonly deleted: boolean;
+  readonly lastReportedAt: string;
+  readonly reasons: readonly string[];
+};
+
+export type AdminCommentModeration = {
+  readonly commentId: number;
+  readonly blinded: boolean;
+  readonly reportCount: number;
 };
 
 export type MyReview = {
@@ -64,6 +107,8 @@ export type MyReview = {
   readonly excerpt: string;
   readonly parentId: number | null;
   readonly parentExcerpt: string | null;
+  readonly parentBlinded: boolean;
+  readonly parentDeleted: boolean;
   readonly depth: number;
   readonly createdAt: string | null;
   readonly updatedAt: string | null;
@@ -161,5 +206,51 @@ export function fetchMyContentReviews(
   return apiRequest<OffsetPage<MyReview>>("/me/reviews", {
     accessToken,
     query: { page, size },
+  });
+}
+
+export function setCommentReaction(
+  commentId: number,
+  reaction: CommentReaction,
+  accessToken: string,
+): Promise<CommentReactionResult> {
+  return apiRequest<CommentReactionResult>(`/api/comments/${commentId}/reaction`, {
+    method: "PUT",
+    accessToken,
+    json: { reaction },
+  });
+}
+
+export function reportComment(
+  commentId: number,
+  reason: string,
+  accessToken: string,
+): Promise<CommentReportResult> {
+  return apiRequest<CommentReportResult>(`/api/comments/${commentId}/reports`, {
+    method: "POST",
+    accessToken,
+    json: { reason: reason.trim() || null },
+  });
+}
+
+export function fetchAdminCommentReports(
+  accessToken: string,
+  page: number,
+  size: number,
+): Promise<OffsetPage<AdminCommentReport>> {
+  return apiRequest<OffsetPage<AdminCommentReport>>("/api/admin/comments/reports", {
+    accessToken,
+    query: { page, size },
+  });
+}
+
+export function moderateComment(
+  commentId: number,
+  action: "blind" | "unblind",
+  accessToken: string,
+): Promise<AdminCommentModeration> {
+  return apiRequest<AdminCommentModeration>(`/api/admin/comments/${commentId}/${action}`, {
+    method: "POST",
+    accessToken,
   });
 }

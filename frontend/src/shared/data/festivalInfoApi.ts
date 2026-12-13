@@ -22,6 +22,7 @@ export type FestivalEventItem = {
   readonly age: string | null;
   readonly bookingPlaces: string | null;
   readonly introImageUrls: readonly string[];
+  readonly translationOrigin?: string | null;
 };
 
 export type FestivalCommonDetail = {

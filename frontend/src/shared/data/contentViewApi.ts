@@ -1,4 +1,5 @@
 import { ApiError, type OffsetPage, apiRequest } from "./apiClient";
+import type { MessageKey } from "../../ui/i18n/messages";
 import type { ContentTargetType } from "./contentCommentApi";
 
 export type ContentView = {
@@ -82,3 +83,16 @@ export function clearContentViews(accessToken: string): Promise<void> {
     accessToken,
   });
 }
+
+const STATIC_VIEW_TITLE_KEYS: Readonly<Record<string, MessageKey>> = {
+  GLOW: "nav.glow",
+  ARCHIVE: "nav.archive",
+  SUBWAY: "subway.title",
+  AIRPORT_CROWD: "airport.title",
+  EXCHANGE_RATE: "exchange.title",
+  GLOW_WEATHER: "weather.title",
+  GLOW_MAP: "map.title",
+};
+
+export const contentViewTitleKey = (contentType: string): MessageKey | null =>
+  STATIC_VIEW_TITLE_KEYS[contentType] ?? null;

@@ -16,12 +16,14 @@ export type EventSearchReindexResult = {
   readonly stale: number;
 };
 
+const SEARCH_RESULT_LIMIT = 50;
+
 export function searchEvents(
   query: string,
   signal?: AbortSignal,
 ): Promise<EventSearchItem[]> {
   return apiRequest<EventSearchItem[]>("/api/event-info/search", {
-    query: { q: query },
+    query: { q: query, size: SEARCH_RESULT_LIMIT },
     signal,
   });
 }

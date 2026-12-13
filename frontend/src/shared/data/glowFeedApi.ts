@@ -25,6 +25,7 @@ export type GlowFeedItem = {
   readonly likeTargetKey: string;
   readonly likeCount: number;
   readonly liked: boolean;
+  readonly likeable: boolean;
   readonly viewerCount: number;
 };
 

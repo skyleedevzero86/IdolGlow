@@ -12,7 +12,21 @@ export type ContentLikeResult = {
   readonly likeCount: number;
 };
 
-const likePath = (targetType: string, targetKey: string): string =>
+export type MyLikedItem = {
+  readonly targetType: ContentLikeTargetType;
+  readonly targetKey: string;
+  readonly title: string;
+  readonly path: string;
+  readonly imageUrl: string | null;
+};
+
+export function fetchMyLikes(
+  accessToken: string,
+): Promise<readonly MyLikedItem[]> {
+  return apiRequest<readonly MyLikedItem[]>("/api/likes/me", { accessToken });
+}
+
+const likePath =(targetType: string, targetKey: string): string =>
   `/api/likes/${encodeURIComponent(targetType)}/${targetKey
     .split("/")
     .map((part) => encodeURIComponent(part))
