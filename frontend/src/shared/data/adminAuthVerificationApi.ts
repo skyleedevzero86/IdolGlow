@@ -1,9 +1,6 @@
 import { getApiBaseUrl } from '../../auth/authConfig';
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
-
-type ErrorBody = {
-  readonly message?: string;
-};
+import { ApiError, readApiError } from './apiClient';
 
 export type AdminAuthVerificationType =
   | ''
@@ -42,14 +39,6 @@ const withBaseHeaders = (accessToken: string, headers?: HeadersInit): HeadersIni
   ...headers,
 });
 
-async function readErrorMessage(response: Response): Promise<string> {
-  try {
-    const body = (await response.json()) as ErrorBody;
-    if (body.message?.trim()) return body.message;
-  } catch {}
-  return response.status >= 500 ? '서버 요청 처리 중 오류가 발생했습니다.' : '요청을 처리하지 못했습니다.';
-}
-
 async function fetchAuthVerificationWithFallback(
   accessToken: string,
   query: URLSearchParams
@@ -84,7 +73,7 @@ export async function fetchAdminAuthVerificationPage(
   }
 ): Promise<AdminAuthVerificationPage> {
   if (!accessToken) {
-    throw new Error('관리자 토큰이 없습니다.');
+    throw new ApiError(401, { fallbackKey: 'apiError.adminTokenMissing' });
   }
   const query = new URLSearchParams();
   query.set('page', String(Math.max(1, params.page)));
@@ -95,9 +84,10 @@ export async function fetchAdminAuthVerificationPage(
   const response = await fetchAuthVerificationWithFallback(accessToken, query);
   if (!response.ok) {
     if (response.status === 404) {
-      throw new Error('인증관리 API 경로를 찾을 수 없습니다. 백엔드 라우팅(/admin 또는 /api/admin)을 확인해 주세요.');
+      console.error('인증관리 API 경로를 찾을 수 없습니다. 백엔드 라우팅 /admin 또는 /api/admin 을 확인해 주세요.');
+      throw new ApiError(404, { fallbackKey: 'apiError.authVerificationRouteMissing' });
     }
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as AdminAuthVerificationPage;
 }

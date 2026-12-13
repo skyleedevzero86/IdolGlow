@@ -3,6 +3,8 @@ import { translateNow } from '../ui/i18n/I18nProvider';
 import { acceptLanguageHeader } from '../ui/i18n/uiLangStorage';
 import { getApiBaseUrl } from './authConfig';
 import { getCookie } from './cookieUtil';
+import { demoOAuthLoginUrl } from '../shared/demo/demoAccounts';
+import { DEMO_MODE } from '../shared/demo/demoMode';
 
 const CSRF_HEADER = 'X-Refresh-CSRF';
 
@@ -65,12 +67,13 @@ export function getGoogleLoginUrl(): string {
 }
 
 export function getOAuthLoginUrl(provider: 'google' | 'naver' | 'kakao'): string {
+  if (DEMO_MODE) return demoOAuthLoginUrl();
   return `${getApiBaseUrl()}/auth/login/${provider}`;
 }
 
 export async function reissueAccessToken(): Promise<string | null> {
-  const csrf = getCookie('refreshCsrfToken');
-  if (!csrf) return null;
+  const csrf = getCookie('refreshCsrfToken') ?? '';
+  if (!csrf && !DEMO_MODE) return null;
   try {
     const res = await fetch(`${getApiBaseUrl()}/auth/reissue`, {
       method: 'POST',
@@ -307,6 +310,11 @@ export async function downloadMyPaymentReceipt(accessToken: string, paymentId: n
   triggerDownload(blob, `my-payment-${paymentId}-receipt.pdf`);
 }
 
+export async function downloadMyPaymentsExcel(accessToken: string): Promise<void> {
+  const blob = await requestAuthedBlob(accessToken, '/my/payments/export.xlsx');
+  triggerDownload(blob, 'my-payments.xlsx');
+}
+
 export type ScheduleResponse = {
   scheduleId: number;
   productId: number;
@@ -382,6 +390,21 @@ export async function changePassword(
     return { ok: true };
   }
   const error = await readApiError(res, 'auth.err.passwordChangeFailed');
+  return { ok: false, message: error.message };
+}
+
+export async function withdrawAccount(
+  accessToken: string
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const res = await fetch(`${getApiBaseUrl()}/users/withdraw`, {
+    method: 'POST',
+    headers: withAcceptLanguage({ Authorization: `Bearer ${accessToken}` }),
+    credentials: 'include',
+  });
+  if (res.status === 204 || res.ok) {
+    return { ok: true };
+  }
+  const error = await readApiError(res, 'profile.withdrawFailed');
   return { ok: false, message: error.message };
 }
 
@@ -544,8 +567,8 @@ export async function requestAccountIdReminder(
 }
 
 export async function logoutRequest(): Promise<void> {
-  const csrf = getCookie('refreshCsrfToken');
-  if (!csrf) return;
+  const csrf = getCookie('refreshCsrfToken') ?? '';
+  if (!csrf && !DEMO_MODE) return;
   await fetch(`${getApiBaseUrl()}/auth/logout`, {
     method: 'POST',
     credentials: 'include',

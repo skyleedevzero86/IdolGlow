@@ -5,6 +5,10 @@ export const POPULAR_PRODUCTS_QUERY = `
       name
       minPrice
       wishCount
+      tagNames
+      averageRating
+      reviewCount
+      thumbnailUrl
     }
   }
 `;

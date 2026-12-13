@@ -1,5 +1,12 @@
+import {
+  normalizeProductEventSale,
+  toProductEventSalePayload,
+  type ProductEventSale,
+  type ProductEventSaleInput,
+} from "./productEventSale";
 import { getApiBaseUrl } from "../../auth/authConfig";
 import { acceptLanguageHeader } from "../../ui/i18n/uiLangStorage";
+import { ApiError, readApiError } from "./apiClient";
 
 export type ReservationStatus =
   | "PREBOOK"
@@ -30,6 +37,8 @@ export interface ProductLocationSummary {
   readonly displayAddress: string;
 }
 
+export type ProductSaleStatus = "BEFORE_SALE" | "ON_SALE" | "SALE_ENDED";
+
 export interface AdminProductSummary {
   readonly id: number;
   readonly name: string;
@@ -42,6 +51,10 @@ export interface AdminProductSummary {
   readonly location: ProductLocationSummary | null;
   readonly thumbnailUrl: string | null;
   readonly tourAttractionPickCount: number;
+  readonly event?: ProductEventSale | null;
+  readonly saleStartsAt?: string | null;
+  readonly saleEndsAt?: string | null;
+  readonly saleStatus?: ProductSaleStatus;
 }
 
 export interface AdminProductOption {
@@ -72,6 +85,11 @@ export interface AdminProductDetail {
   readonly thumbnailUrl: string | null;
   readonly imageUrls: readonly string[];
   readonly tourAttractionPicks?: readonly ProductTourAttractionItem[] | null;
+  readonly event?: ProductEventSale | null;
+  readonly saleStartsAt?: string | null;
+  readonly saleEndsAt?: string | null;
+  readonly saleStatus?: ProductSaleStatus;
+  readonly precautions?: string | null;
 }
 
 export interface ProductTourAttractionItem {
@@ -312,6 +330,10 @@ export interface ProductCommandInput {
   readonly tagNames: readonly string[];
   readonly location?: ProductLocationInput | null;
   readonly tourAttractionPicks?: readonly ProductTourAttractionItem[] | null;
+  readonly event?: ProductEventSaleInput | null;
+  readonly saleStartsAt?: string | null;
+  readonly saleEndsAt?: string | null;
+  readonly precautions?: string | null;
 }
 
 export interface ProductLocationInput {
@@ -339,10 +361,6 @@ export interface CreateSlotsInput {
   readonly adminNote?: string | null;
 }
 
-interface ErrorBody {
-  readonly message?: string;
-}
-
 const withBaseHeaders = (
   accessToken?: string | null,
   headers?: HeadersInit,
@@ -351,19 +369,6 @@ const withBaseHeaders = (
   "Accept-Language": acceptLanguageHeader(),
   ...headers,
 });
-
-async function readErrorMessage(response: Response): Promise<string> {
-  try {
-    const body = (await response.json()) as ErrorBody;
-    if (body.message?.trim()) {
-      return body.message;
-    }
-  } catch {}
-
-  return response.status >= 500
-    ? "요청 처리 중 서버 오류가 발생했습니다."
-    : "요청을 처리하지 못했습니다.";
-}
 
 async function requestJson<T>(
   input: RequestInfo | URL,
@@ -388,7 +393,7 @@ async function requestJson<T>(
   }
 
   if (!response.ok) {
-    throw new Error(`[${response.status}] ${await readErrorMessage(response)}`);
+    throw await readApiError(response);
   }
 
   return (await response.json()) as T;
@@ -417,7 +422,7 @@ async function requestVoid(
   }
 
   if (!response.ok) {
-    throw new Error(`[${response.status}] ${await readErrorMessage(response)}`);
+    throw await readApiError(response);
   }
 }
 
@@ -444,7 +449,7 @@ async function requestBlob(
   }
 
   if (!response.ok) {
-    throw new Error(`[${response.status}] ${await readErrorMessage(response)}`);
+    throw await readApiError(response);
   }
 
   return response.blob();
@@ -464,7 +469,7 @@ async function requestJsonWithAdminPathFallback<T>(
       retryWithoutBearer,
     );
   } catch (error) {
-    if (!(error instanceof Error) || !error.message.startsWith("[404]")) {
+    if (!(error instanceof ApiError) || error.status !== 404) {
       throw error;
     }
 
@@ -491,7 +496,7 @@ async function requestVoidWithAdminPathFallback(
     await requestVoid(`${baseUrl}${adminPath}`, init, retryWithoutBearer);
     return;
   } catch (error) {
-    if (!(error instanceof Error) || !error.message.startsWith("[404]")) {
+    if (!(error instanceof ApiError) || error.status !== 404) {
       throw error;
     }
 
@@ -517,7 +522,7 @@ async function requestBlobWithAdminPathFallback(
       retryWithoutBearer,
     );
   } catch (error) {
-    if (!(error instanceof Error) || !error.message.startsWith("[404]")) {
+    if (!(error instanceof ApiError) || error.status !== 404) {
       throw error;
     }
 
@@ -556,6 +561,8 @@ function toProductPayload(input: ProductCommandInput) {
     slotStartTime: input.slotStartTime?.trim() ? input.slotStartTime : null,
     slotEndTime: input.slotEndTime?.trim() ? input.slotEndTime : null,
     optionIds: input.optionIds,
+    saleStartsAt: input.saleStartsAt?.trim() ? input.saleStartsAt : null,
+    saleEndsAt: input.saleEndsAt?.trim() ? input.saleEndsAt : null,
     tagNames: input.tagNames,
     location: input.location
       ? {
@@ -580,6 +587,8 @@ function toProductPayload(input: ProductCommandInput) {
       score: item.score,
       reason: item.reason,
     })),
+    event: toProductEventSalePayload(input.event),
+    precautions: input.precautions ?? null,
   };
 }
 
@@ -694,6 +703,7 @@ export async function fetchAdminProduct(
       imageUrls: safeImageUrls(option.imageUrls),
     })),
     tourAttractionPicks: tourPicks,
+    event: normalizeProductEventSale(response.event),
   };
 }
 
