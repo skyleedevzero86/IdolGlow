@@ -82,6 +82,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --color-primary: #e4e4e7;
   --color-secondary: #a1a1aa;
 

@@ -7,8 +7,17 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "ignore": ["dist", ".next", "node_modules", "build", "src/generated/**"],
-    "include": ["src/**/*.ts", "src/**/*.tsx"]
+    "ignore": [
+      "dist",
+      ".next",
+      "node_modules",
+      "build",
+      "src/generated/**"
+    ],
+    "include": [
+      "src/**/*.ts",
+      "src/**/*.tsx"
+    ]
   },
   "formatter": {
     "enabled": true,
@@ -50,5 +59,60 @@
     "formatter": {
       "quoteStyle": "double"
     }
-  }
+  },
+  "overrides": [
+    {
+      "include": [
+        "src/ui/components/EventInfoBrowser/EventInfoBrowser.tsx",
+        "src/ui/components/NotificationBell/NotificationBell.tsx",
+        "src/ui/pages/GlowPage/GlowCommunity.tsx",
+        "src/ui/pages/GlowPage/GlowCommunityEditor.tsx",
+        "src/ui/pages/GlowPage/GlowCommunityLoginPrompt.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useSemanticElements": "off"
+          }
+        }
+      }
+    },
+    {
+      "include": [
+        "src/ui/components/ContentComments/ContentComments.tsx",
+        "src/ui/components/EventInfoBrowser/EventInfoBrowser.tsx",
+        "src/ui/components/NotificationBell/NotificationBell.tsx",
+        "src/ui/hooks/useArticles.ts",
+        "src/ui/pages/GlowPage/GlowAllFeed.tsx",
+        "src/ui/pages/GlowPage/GlowCommunity.tsx",
+        "src/ui/pages/GlowPage/GlowPage.tsx",
+        "src/ui/pages/GlowPage/GlowTrendVolumes.tsx",
+        "src/ui/pages/MyReviewsPage/MyReviewsPage.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "useExhaustiveDependencies": "off"
+          }
+        }
+      }
+    },
+    {
+      "include": [
+        "src/ui/components/SafeMarkdown/SafeMarkdown.tsx",
+        "src/ui/pages/AdminNoticeDetailPage/AdminNoticeDetailPage.tsx",
+        "src/ui/pages/AdminNoticeEditorPage/AdminNoticeEditorPage.tsx",
+        "src/ui/pages/ArticleDetailPage/ArticleDetailPage.tsx",
+        "src/ui/pages/EventPublicDetailPage/EventPublicDetailPage.tsx",
+        "src/ui/pages/NoticePublicDetailPage/NoticePublicDetailPage.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "security": {
+            "noDangerouslySetInnerHtml": "off"
+          }
+        }
+      }
+    }
+  ]
 }

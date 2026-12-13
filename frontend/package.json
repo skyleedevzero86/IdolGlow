@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build --outDir dist",
+    "build:demo": "tsc --noEmit && vite build --mode demo --emptyOutDir --outDir D:/intel/AiSamples/skyleedevzero86.github.io/lky-portfolio/public/demo/idolglow",
     "lint": "bunx tsc --noEmit && bunx biome lint --write",
     "format": "bunx biome format --write",
     "preview": "vite preview"

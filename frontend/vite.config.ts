@@ -1,5 +1,5 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 
 declare const process: {
   cwd(): string;
@@ -26,14 +26,22 @@ const BACKEND_PROXY_PREFIXES = [
   "^/mypage/(?!userInfo(?:$|[/?]))",
   "/admin",
   "/products",
+  "/lucky-draws",
   "/options",
   "/surveys",
   "/survey-forms",
+  "/survey-auto-pick",
+  "/reservations/",
+  "/my/",
   "/me/recommendation-mail",
+  "/me/dashboard",
+  "/visits",
   "/recommendation-mail",
   "/users",
   "/schedules",
   "/notifications",
+  "/wishes",
+  "/wish-categories",
   "/payments",
   "/uploads",
   "/health",
@@ -66,8 +74,26 @@ function bypassSpaNavigation(req: {
   return undefined;
 }
 
+const DEMO_BASE = "/demo/idolglow/";
+
+const PUBLIC_ASSET_LITERAL =
+  /(["'`(])\/((?!\/)[\w\-/.]+\.(?:png|svg|jpe?g|webp|gif|ico))(?=["'`)])/g;
+
+function demoPublicAssetBase(base: string): Plugin {
+  return {
+    name: "idolglow-demo-public-asset-base",
+    enforce: "pre",
+    transform(code: string, id: string) {
+      if (!/[\/]src[\/].*\.(tsx?|css)$/.test(id)) return null;
+      const next = code.replace(PUBLIC_ASSET_LITERAL, `$1${base}$2`);
+      return next === code ? null : { code: next, map: null };
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
+  const demo = mode === "demo";
   const backendTarget = resolveBackendTarget(env);
   const proxy = Object.fromEntries(
     BACKEND_PROXY_PREFIXES.map((prefix) => [
@@ -77,7 +103,9 @@ export default defineConfig(({ mode }) => {
   );
 
   return {
-    plugins: [react()],
+    base: demo ? DEMO_BASE : "/",
+    plugins: demo ? [react(), demoPublicAssetBase(DEMO_BASE)] : [react()],
+    esbuild: demo ? { legalComments: "none" as const } : undefined,
     server: {
       port: 3000,
       host: true,
