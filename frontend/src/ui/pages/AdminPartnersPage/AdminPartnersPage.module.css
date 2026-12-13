@@ -1,0 +1,144 @@
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: end;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.field,
+.button,
+.table {
+  font: inherit;
+}
+
+.field {
+  border: 1px solid var(--admin-border, #e2e4eb);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #fff;
+}
+
+.button {
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: #1a1a2e;
+  color: #fff;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.secondary {
+  background: #fff;
+  color: #1a1a2e;
+  border: 1px solid var(--admin-border, #e2e4eb);
+}
+
+.locales {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 4px 10px 8px;
+  border: 1px solid var(--admin-border, #e2e4eb);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.locales legend {
+  padding: 0 4px;
+  font-size: 13px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.limit {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.limit .field {
+  width: 120px;
+}
+
+.hint {
+  margin: 0 0 16px;
+  color: #5b5f6e;
+  font-size: 13px;
+}
+
+.issued {
+  margin-bottom: 16px;
+  padding: 12px;
+  background: #fffbea;
+  border: 1px solid #e9d27a;
+  border-radius: 8px;
+}
+
+.issuedTitle {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.warning {
+  margin: 0 0 8px;
+  color: #7a4b00;
+}
+
+.keyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.key {
+  padding: 6px 8px;
+  background: #fff;
+  border: 1px solid var(--admin-border, #e2e4eb);
+  border-radius: 6px;
+  word-break: break-all;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.table th,
+.table td {
+  border-bottom: 1px solid var(--admin-border, #e2e4eb);
+  padding: 10px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.error {
+  color: #9b1c1c;
+  margin-bottom: 12px;
+}
+
+.notice {
+  color: #1d5b2c;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 800px) {
+  .form {
+    grid-template-columns: 1fr;
+  }
+
+  .limit .field {
+    width: 100%;
+  }
+}
