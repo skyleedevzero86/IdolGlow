@@ -5,6 +5,7 @@ import {
   recordSearchKeyword,
 } from '../../../shared/data/popularSearchApi';
 import styles from './HeaderSearchPanel.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 const FALLBACK_TERMS = [
   '2025',
@@ -36,6 +37,7 @@ export type HeaderSearchPanelProps = {
 
 export const HeaderSearchPanel = ({ onClose }: HeaderSearchPanelProps) => {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [value, setValue] = useState('');
   const [popularTerms, setPopularTerms] = useState<readonly string[]>(FALLBACK_TERMS);
   const [pageIndex, setPageIndex] = useState(0);
@@ -150,10 +152,10 @@ export const HeaderSearchPanel = ({ onClose }: HeaderSearchPanelProps) => {
           action="/search"
           onSubmit={handleSubmit}
           role="search"
-          aria-label="통합검색"
+          aria-label={t("search.panel")}
         >
           <label htmlFor="srch_kwd" className={styles.srOnly}>
-            검색어
+            {t("search.keyword")}
           </label>
           <input
             ref={inputRef}
@@ -164,17 +166,17 @@ export const HeaderSearchPanel = ({ onClose }: HeaderSearchPanelProps) => {
             value={value}
             onChange={e => setValue(e.target.value)}
             autoComplete="off"
-            placeholder="검색어를 입력하세요"
+            placeholder={t("search.placeholder")}
             enterKeyHint="search"
           />
-          <button type="submit" className={styles.submit} aria-label="검색">
-            <span className={styles.submitLabel}>검색</span>
+          <button type="submit" className={styles.submit} aria-label={t("common.search")}>
+            <span className={styles.submitLabel}>{t("common.search")}</span>
             <SearchGlyph />
           </button>
         </form>
 
-        <div className={styles.popularSlider} aria-label="자주 찾는 검색어">
-          <strong className={styles.popularLabel}>인기검색어</strong>
+        <div className={styles.popularSlider} aria-label={t("search.popularList")}>
+          <strong className={styles.popularLabel}>{t("search.popular")}</strong>
           <div className={styles.sliderViewport}>
             <ul key={pageIndex} className={styles.wordList} data-direction={direction}>
               {visibleTerms.map(term => (
@@ -194,19 +196,19 @@ export const HeaderSearchPanel = ({ onClose }: HeaderSearchPanelProps) => {
             </ul>
           </div>
           <div className={styles.sliderControls}>
-            <button type="button" className={styles.controlButton} onClick={goPrev} aria-label="이전 인기검색어">
+            <button type="button" className={styles.controlButton} onClick={goPrev} aria-label={t("search.popularPrev")}>
               ‹
             </button>
             <button
               type="button"
               className={styles.controlButton}
               onClick={togglePause}
-              aria-label={paused ? '자동 이동 재생' : '자동 이동 일시정지'}
+              aria-label={paused ? t("search.autoPlay") : t("search.autoPause")}
               aria-pressed={paused}
             >
               {paused ? '▶' : '❚❚'}
             </button>
-            <button type="button" className={styles.controlButton} onClick={goNext} aria-label="다음 인기검색어">
+            <button type="button" className={styles.controlButton} onClick={goNext} aria-label={t("search.popularNext")}>
               ›
             </button>
           </div>

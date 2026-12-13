@@ -1,3 +1,5 @@
+import type { MessageKey } from '../../ui/i18n/messages';
+import { translateNow } from '../../ui/i18n/I18nProvider';
 import { getApiBaseUrl } from '../../auth/authConfig';
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
 
@@ -54,18 +56,18 @@ function headers(accessToken: string): Record<string, string> {
   };
 }
 
-function subwayRequestError(res: Response, fallbackMessage: string): Error {
+function subwayRequestError(res: Response, fallbackKey: MessageKey): Error {
   const base = getApiBaseUrl();
   const path = `${base}${SUBWAY_API_PREFIX}`;
   if (res.status === 404) {
     return new Error(
-      `지하철 API를 찾을 수 없습니다(404). 백엔드를 최신 코드로 빌드·재시작했는지 확인하세요. (${path}/… )`,
+      translateNow('subway.err.apiNotFound', { path }),
     );
   }
   if (res.status === 401 || res.status === 403) {
-    return new Error('로그인이 필요하거나 세션이 만료되었습니다. 다시 로그인해 주세요.');
+    return new Error(translateNow('apiError.loginRequiredOrExpired'));
   }
-  return new Error(res.statusText || fallbackMessage);
+  return new Error(res.statusText || translateNow(fallbackKey));
 }
 
 export async function fetchSubwayLines(accessToken: string): Promise<readonly SubwayLine[]> {
@@ -76,7 +78,7 @@ export async function fetchSubwayLines(accessToken: string): Promise<readonly Su
     headers: headers(accessToken),
   });
   if (!res.ok) {
-    throw subwayRequestError(res, '노선 목록을 불러오지 못했습니다.');
+    throw subwayRequestError(res, 'subway.err.lines');
   }
   return (await res.json()) as SubwayLine[];
 }
@@ -89,7 +91,7 @@ export async function fetchSubwayStations(accessToken: string, lineId: string): 
     headers: headers(accessToken),
   });
   if (!res.ok) {
-    throw subwayRequestError(res, '역 목록을 불러오지 못했습니다.');
+    throw subwayRequestError(res, 'subway.err.stations');
   }
   return (await res.json()) as SubwayStation[];
 }
@@ -103,7 +105,7 @@ export async function searchSubwayStations(accessToken: string, q: string): Prom
     headers: headers(accessToken),
   });
   if (!res.ok) {
-    throw subwayRequestError(res, '검색에 실패했습니다.');
+    throw subwayRequestError(res, 'subway.err.search');
   }
   return (await res.json()) as SubwayStationRef[];
 }
@@ -123,7 +125,7 @@ export async function fetchSubwayStationPage(
     },
   );
   if (!res.ok) {
-    throw subwayRequestError(res, '역 정보를 불러오지 못했습니다.');
+    throw subwayRequestError(res, 'subway.err.station');
   }
   return (await res.json()) as SubwayPage;
 }

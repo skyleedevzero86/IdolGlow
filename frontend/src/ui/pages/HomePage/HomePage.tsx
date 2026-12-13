@@ -16,6 +16,7 @@ import { SortFilter } from "../../components/SortFilter/SortFilter";
 import { VolumeSection } from "../../components/VolumeSection/VolumeSection";
 import { useIdolglowHomeArticles } from "../../hooks/useIdolglowHomeArticles";
 import styles from "./HomePage.module.css";
+import { useI18n } from "../../i18n/I18nProvider";
 
 const EMPTY_HOME_CONTENT: SiteHomeContentResponse = {
   heroSlides: [],
@@ -31,6 +32,7 @@ const LIGHT_INK = "#ffffff";
 const isExternalLink = (value: string): boolean => /^https?:\/\//i.test(value);
 
 export const HomePage = () => {
+  const { t } = useI18n();
   const [sortBy, setSortBy] = useState<SortOption>("latest");
   const [subscribeOpen, setSubscribeOpen] = useState(false);
   const [homeContent, setHomeContent] =
@@ -128,11 +130,11 @@ export const HomePage = () => {
 
         <div className={styles.socialBar}>
           <div className={styles.socialBarInner}>
-            <nav className={styles.idolglowQuickNav} aria-label="웹진 바로가기">
+            <nav className={styles.idolglowQuickNav} aria-label={t("home.quickNav")}>
               <ul className={`${styles.idolglowWrap} ${styles.blue}`}>
                 <li>
                   <Link to="/glow?tab=trend" className={styles.idolglowLink}>
-                    트렌드 보기
+                    {t("home.viewTrends")}
                   </Link>
                 </li>
                 <li>
@@ -141,7 +143,7 @@ export const HomePage = () => {
                     className={styles.idolglowActionButton}
                     onClick={() => setSubscribeOpen(true)}
                   >
-                    구독 신청
+                    {t("home.subscribe")}
                   </button>
                 </li>
               </ul>
@@ -155,23 +157,23 @@ export const HomePage = () => {
           <SortFilter
             currentSort={sortBy}
             onSortChange={handleSortChange}
-            title="한국의 최신 IdolGlow"
+            title={t("home.latestTitle")}
           />
 
           {loading ? (
-            <LoadingSpinner text="트렌드 기사를 불러오는 중..." />
+            <LoadingSpinner text={t("home.trendLoading")} />
           ) : null}
 
           {!loading && error ? (
             <div role="alert">
               <p>
-                트렌드 기사를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.
+                {t("home.trendFailed")}
               </p>
             </div>
           ) : null}
 
           {!loading && !error && volumeGroups.length === 0 ? (
-            <p className={styles.volumeEmpty}>아직 발행된 트렌드 기사가 없습니다.</p>
+            <p className={styles.volumeEmpty}>{t("home.trendEmpty")}</p>
           ) : null}
 
           <div>
@@ -195,14 +197,14 @@ export const HomePage = () => {
               aria-busy={loadingMore}
               onClick={() => void loadMore()}
             >
-              {loadingMore ? "불러오는 중..." : "기사 더 보기"}
+              {loadingMore ? t("common.loadingDots") : t("home.moreArticles")}
             </button>
           ) : null}
 
           {homeContent.banners.length > 0 ? (
-            <section className={styles.bannerSection} aria-label="패밀리사이트">
+            <section className={styles.bannerSection} aria-label={t("home.familySites")}>
               <div className={styles.bannerHeader}>
-                <h2 className={styles.bannerSectionTitle}>패밀리사이트</h2>
+                <h2 className={styles.bannerSectionTitle}>{t("home.familySites")}</h2>
                 {canSlideBanners ? (
                   <div className={styles.bannerControls}>
                     <button
@@ -215,7 +217,7 @@ export const HomePage = () => {
                             : previous - 1,
                         )
                       }
-                      aria-label="이전 배너"
+                      aria-label={t("home.prevBanner")}
                     >
                       &#8249;
                     </button>
@@ -231,7 +233,7 @@ export const HomePage = () => {
                             (previous + 1) % homeContent.banners.length,
                         )
                       }
-                      aria-label="다음 배너"
+                      aria-label={t("home.nextBanner")}
                     >
                       &#8250;
                     </button>
