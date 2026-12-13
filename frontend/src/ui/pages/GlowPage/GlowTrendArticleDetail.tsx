@@ -14,6 +14,9 @@ import {
 import { ContentComments } from "../../components/ContentComments/ContentComments";
 import { useRecordContentView } from "../../hooks/useContentView";
 import styles from "./GlowTrendDetail.module.css";
+import { useI18n } from "../../i18n/I18nProvider";
+import { useContentTranslations } from "../../i18n/useContentTranslations";
+import { TranslatedText, TranslationStatusBar, useShowOriginal } from "../../components/Translated/Translated";
 
 type LinkBuilder = (update: {
   readonly issue?: string | null;
@@ -33,7 +36,10 @@ export function GlowTrendArticleDetail({
   linkTo,
   onBack,
 }: GlowTrendArticleDetailProps) {
+  const { t } = useI18n();
   const [article, setArticle] = useState<IdolglowArticleDetail | null>(null);
+  const [showOriginal, toggleOriginal] = useShowOriginal();
+  const translation = useContentTranslations("ARTICLE", [`${issueSlug}/${articleSlug}`])(`${issueSlug}/${articleSlug}`);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,8 +57,8 @@ export function GlowTrendArticleDetail({
         setArticle(null);
         setError(
           loadError instanceof ApiError && loadError.status === 404
-            ? "발행되지 않았거나 찾을 수 없는 기사입니다."
-            : apiErrorMessage(loadError, "기사를 불러오지 못했습니다."),
+            ? t("glow.articleNotFound")
+            : apiErrorMessage(loadError, t("glow.articleFailed")),
         );
         setLoading(false);
       });
@@ -88,24 +94,24 @@ export function GlowTrendArticleDetail({
   );
 
   return (
-    <article className={styles.detail} aria-label="트렌드 기사">
+    <article className={styles.detail} aria-label={t("home.trendArticles")}>
       <div className={styles.toolbar}>
         <button type="button" className={styles.backButton} onClick={onBack}>
-          ‹ 트렌드 목록
+          {t("glow.backToTrends")}
         </button>
         <Link
           to={linkTo({ issue: issueSlug, article: null })}
           className={styles.issueLink}
         >
-          이 호의 기사 전체 보기
+          {t("glow.issueAll")}
         </Link>
       </div>
 
       {loading ? (
-        <output className={styles.status}>기사를 불러오는 중입니다.</output>
+        <output className={styles.status}>{t("glow.articleLoading")}</output>
       ) : error || !article ? (
         <p className={styles.status} role="alert">
-          {error ?? "기사를 불러오지 못했습니다."}
+          {error ?? t("glow.articleFailed")}
         </p>
       ) : (
         <>
@@ -116,15 +122,16 @@ export function GlowTrendArticleDetail({
               <strong>Vol.{article.volume}</strong>
               <span>{article.issueDate}</span>
             </p>
-            <h2 className={styles.articleTitle}>{article.title}</h2>
-            <p className={styles.articleKicker}>{article.kicker}</p>
+            <TranslatedText as="h2" className={styles.articleTitle} translation={translation} field="title" original={article.title} showOriginal={showOriginal} />
+            <TranslatedText as="p" className={styles.articleKicker} translation={translation} field="kicker" original={article.kicker} showOriginal={showOriginal} />
           </header>
+          <TranslationStatusBar translation={translation} showOriginal={showOriginal} onToggleOriginal={toggleOriginal} />
 
           <figure className={styles.hero}>
             <img src={article.heroImageUrl} alt="" />
           </figure>
 
-          <p className={styles.summary}>{article.summary}</p>
+          <TranslatedText as="p" className={styles.summary} translation={translation} field="summary" original={article.summary} showOriginal={showOriginal} />
 
           {article.highlightQuote ? (
             <blockquote className={styles.quote}>
@@ -154,7 +161,7 @@ export function GlowTrendArticleDetail({
           </div>
 
           {gallery.length > 0 ? (
-            <ul className={styles.gallery} aria-label="기사 이미지">
+            <ul className={styles.gallery} aria-label={t("glow.articleImages")}>
               {gallery.map((url) => (
                 <li key={url}>
                   <img src={url} alt="" loading="lazy" />
@@ -164,7 +171,7 @@ export function GlowTrendArticleDetail({
           ) : null}
 
           {article.tags.length > 0 ? (
-            <ul className={styles.tags} aria-label="태그">
+            <ul className={styles.tags} aria-label={t("glow.tags")}>
               {article.tags.map((tag) => (
                 <li key={tag}>#{tag}</li>
               ))}
@@ -172,12 +179,12 @@ export function GlowTrendArticleDetail({
           ) : null}
 
           <p className={styles.credit}>
-            <span>글 {article.authorName}</span>
+            <span>{t("glow.byAuthor", { name: article.authorName })}</span>
             <span>{article.creditLine}</span>
           </p>
 
           {article.previousArticle || article.nextArticle ? (
-            <nav className={styles.adjacent} aria-label="이전·다음 기사">
+            <nav className={styles.adjacent} aria-label={t("glow.prevNext")}>
               {article.previousArticle ? (
                 <Link
                   to={linkTo({
@@ -185,7 +192,7 @@ export function GlowTrendArticleDetail({
                     article: article.previousArticle.slug,
                   })}
                 >
-                  <span>이전 기사</span>
+                  <span>{t("glow.prevArticle")}</span>
                   <strong>{article.previousArticle.title}</strong>
                 </Link>
               ) : (
@@ -199,7 +206,7 @@ export function GlowTrendArticleDetail({
                   })}
                   className={styles.next}
                 >
-                  <span>다음 기사</span>
+                  <span>{t("glow.nextArticle")}</span>
                   <strong>{article.nextArticle.title}</strong>
                 </Link>
               ) : null}
@@ -209,10 +216,10 @@ export function GlowTrendArticleDetail({
           {article.relatedArticles.length > 0 ? (
             <section
               className={styles.related}
-              aria-label="같은 호의 다른 기사"
+              aria-label={t("glow.sameIssue")}
             >
               <h3 className={styles.relatedTitle}>
-                Vol.{article.volume}의 다른 기사
+                {t("glow.otherInVolume", { volume: article.volume })}
               </h3>
               <ul className={styles.cardGrid}>
                 {article.relatedArticles.map((related) => (

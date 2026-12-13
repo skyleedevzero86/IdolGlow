@@ -21,6 +21,7 @@ import {
 import { GlowTrendArticleDetail } from "./GlowTrendArticleDetail";
 import { GlowTrendIssueDetail } from "./GlowTrendIssueDetail";
 import styles from "./GlowTrendVolumes.module.css";
+import { useI18n } from "../../i18n/I18nProvider";
 
 const VOLUMES_PER_PAGE = 4;
 const PAGE_GROUP_SIZE = 10;
@@ -130,6 +131,7 @@ const SelectField = ({
 export const GlowTrendVolumes = ({
   filterBar,
 }: { readonly filterBar: ReactNode }) => {
+  const { t } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
   const year = parsePositiveInt(searchParams.get("year"));
   const month = parsePositiveInt(searchParams.get("month"));
@@ -189,7 +191,7 @@ export const GlowTrendVolumes = ({
       .catch((loadError: unknown) => {
         if (isAbortError(loadError)) return;
         setFiltersError(
-          apiErrorMessage(loadError, "호 찾기 조건을 불러오지 못했습니다."),
+          apiErrorMessage(loadError, t("glow.volumeFilterFailed")),
         );
       });
     return () => controller.abort();
@@ -220,7 +222,7 @@ export const GlowTrendVolumes = ({
         if (isAbortError(loadError)) return;
         setResult(null);
         setError(
-          apiErrorMessage(loadError, "트렌드 호 목록을 불러오지 못했습니다."),
+          apiErrorMessage(loadError, t("glow.volumesFailed")),
         );
         setLoading(false);
       });
@@ -231,9 +233,9 @@ export const GlowTrendVolumes = ({
     () =>
       (filters?.years ?? []).map((y) => ({
         value: String(y),
-        label: `${y}년`,
+        label: t("glow.year", { year: y }),
       })),
-    [filters],
+    [filters, t],
   );
   const monthOptions = useMemo(() => {
     if (!filters) return [];
@@ -242,8 +244,8 @@ export const GlowTrendVolumes = ({
       : [...new Set(Object.values(filters.months).flat())].sort(
           (a, b) => a - b,
         );
-    return months.map((m) => ({ value: String(m), label: `${m}월` }));
-  }, [filters, year]);
+    return months.map((m) => ({ value: String(m), label: t("glow.month", { month: m }) }));
+  }, [filters, year, t]);
   const volumeOptions = useMemo(
     () =>
       (filters?.volumes ?? [])
@@ -305,18 +307,18 @@ export const GlowTrendVolumes = ({
     }
     return (
       <>
-        <h2 className={styles.title}>트렌드 별 보기</h2>
+        <h2 className={styles.title}>{t("glow.byVolume")}</h2>
 
         {keyword ? (
           <output className={styles.resultSummary}>
-            ‘{keyword}’ 검색 결과 {result?.totalElements ?? 0}개 호
+            {t("glow.volumeSearchResult", { keyword, count: result?.totalElements ?? 0 })}
           </output>
         ) : null}
 
         <div className={styles.volumeList} aria-busy={loading}>
           {loading ? (
             <output className={styles.empty}>
-              트렌드 호를 불러오는 중입니다.
+              {t("glow.volumesLoading")}
             </output>
           ) : error ? (
             <div className={styles.empty} role="alert">
@@ -326,14 +328,14 @@ export const GlowTrendVolumes = ({
                 className={styles.retryButton}
                 onClick={() => setReloadKey((key) => key + 1)}
               >
-                다시 시도
+                {t("common.retry")}
               </button>
             </div>
           ) : issues.length === 0 ? (
             <output className={styles.empty}>
               {hasCondition
-                ? "조건에 맞는 호가 없습니다."
-                : "아직 발행된 트렌드 호가 없습니다."}
+                ? t("glow.noMatchingVolume")
+                : t("glow.noVolume")}
             </output>
           ) : (
             issues.map((issue) => (
@@ -343,12 +345,12 @@ export const GlowTrendVolumes = ({
         </div>
 
         {!loading && !error && totalPages > 1 ? (
-          <nav className={styles.pagination} aria-label="호별보기 페이지">
+          <nav className={styles.pagination} aria-label={t("glow.volumePaging")}>
             {page > 1 ? (
               <button
                 type="button"
                 className={styles.pageArrow}
-                aria-label="이전 페이지"
+                aria-label={t("common.prevPage")}
                 onClick={() => goToPage(page - 1)}
               >
                 ‹
@@ -369,7 +371,7 @@ export const GlowTrendVolumes = ({
               <button
                 type="button"
                 className={styles.pageArrow}
-                aria-label="다음 페이지"
+                aria-label={t("common.nextPage")}
                 onClick={() => goToPage(page + 1)}
               >
                 ›
@@ -388,13 +390,13 @@ export const GlowTrendVolumes = ({
         {renderMain()}
       </div>
 
-      <aside className={styles.volumeSidebar} aria-label="호 찾기">
+      <aside className={styles.volumeSidebar} aria-label={t("glow.findVolume")}>
         <p className={styles.latest}>
-          트렌드 별 Vol. <strong>{filters?.latestVolume ?? "-"}</strong>
+          {t("glow.latestVolume")} <strong>{filters?.latestVolume ?? "-"}</strong>
         </p>
         <div className={styles.selects}>
           <SelectField
-            label="발행 연도"
+            label={t("glow.publishYear")}
             value={year ? String(year) : ""}
             options={yearOptions}
             disabled={!filters}
@@ -410,7 +412,7 @@ export const GlowTrendVolumes = ({
             }
           />
           <SelectField
-            label="발행 월"
+            label={t("glow.publishMonth")}
             value={month ? String(month) : ""}
             options={monthOptions}
             disabled={!filters}
@@ -440,17 +442,17 @@ export const GlowTrendVolumes = ({
           />
           <form className={styles.searchForm} onSubmit={submitKeyword}>
             <label className={styles.srOnly} htmlFor="glow-trend-keyword">
-              트렌드 검색어
+              {t("glow.trendKeyword")}
             </label>
             <input
               id="glow-trend-keyword"
               type="search"
               value={keywordInput}
               maxLength={100}
-              placeholder="제목·내용 검색"
+              placeholder={t("glow.trendKeywordPlaceholder")}
               onChange={(event) => setKeywordInput(event.target.value)}
             />
-            <button type="submit">검색</button>
+            <button type="submit">{t("common.search")}</button>
           </form>
           {hasCondition ? (
             <button
@@ -458,7 +460,7 @@ export const GlowTrendVolumes = ({
               className={styles.resetButton}
               onClick={resetConditions}
             >
-              조건 초기화
+              {t("glow.resetFilters")}
             </button>
           ) : null}
           {filtersError ? (

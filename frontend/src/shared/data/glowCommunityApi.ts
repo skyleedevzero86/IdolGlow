@@ -1,3 +1,4 @@
+import { translateNow } from "../../ui/i18n/I18nProvider";
 import { type OffsetPage, apiRequest } from "./apiClient";
 
 export type GlowCommunityTag = "talk" | "question" | "travel";
@@ -11,9 +12,15 @@ export const GLOW_COMMUNITY_TAGS: readonly GlowCommunityTag[] = [
 ];
 
 export const GLOW_COMMUNITY_TAG_LABELS: Record<GlowCommunityTag, string> = {
-  talk: "토크",
-  question: "질문",
-  travel: "나의 여행계획",
+  get talk() {
+    return translateNow("community.tag.talk");
+  },
+  get question() {
+    return translateNow("community.tag.question");
+  },
+  get travel() {
+    return translateNow("community.tag.travel");
+  },
 };
 
 export type GlowCommunityPost = {
