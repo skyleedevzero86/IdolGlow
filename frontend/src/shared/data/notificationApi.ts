@@ -1,3 +1,5 @@
+import type { MessageKey } from "../../ui/i18n/messages";
+import { translateNow } from "../../ui/i18n/I18nProvider";
 import { buildApiUrl, apiRequest } from "./apiClient";
 
 export type NotificationType =
@@ -12,7 +14,8 @@ export type NotificationType =
   | "ADMIN_POST_REPORTED"
   | "ADMIN_POST_AUTO_BLINDED"
   | "ADMIN_PAYMENT_COMPLETED"
-  | "ADMIN_PAYMENT_ISSUE";
+  | "ADMIN_PAYMENT_ISSUE"
+  | "EVENT_INTEREST_CHANGED";
 
 export type SiteNotification = {
   readonly id: number;
@@ -24,23 +27,27 @@ export type SiteNotification = {
   readonly createdAt: string | null;
 };
 
-export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
-  RESERVATION_CONFIRMED: "예약",
-  RESERVATION_CANCELED: "예약",
-  PAYMENT_FAILED: "결제",
-  PAYMENT_EXPIRED: "결제",
-  RESERVATION_SLOT_AVAILABLE: "예약",
-  RESERVATION_EXPIRING_SOON: "예약",
-  COMMENT_ON_MY_POST: "댓글",
-  REPLY_TO_MY_COMMENT: "답글",
-  ADMIN_POST_REPORTED: "관리자",
-  ADMIN_POST_AUTO_BLINDED: "관리자",
-  ADMIN_PAYMENT_COMPLETED: "관리자",
-  ADMIN_PAYMENT_ISSUE: "관리자",
+export const NOTIFICATION_TYPE_LABEL_KEYS: Record<NotificationType, MessageKey> = {
+  RESERVATION_CONFIRMED: "notice.type.reservation",
+  RESERVATION_CANCELED: "notice.type.reservation",
+  PAYMENT_FAILED: "notice.type.payment",
+  PAYMENT_EXPIRED: "notice.type.payment",
+  RESERVATION_SLOT_AVAILABLE: "notice.type.reservation",
+  RESERVATION_EXPIRING_SOON: "notice.type.reservation",
+  COMMENT_ON_MY_POST: "notice.type.comment",
+  REPLY_TO_MY_COMMENT: "notice.type.reply",
+  ADMIN_POST_REPORTED: "notice.type.admin",
+  ADMIN_POST_AUTO_BLINDED: "notice.type.admin",
+  ADMIN_PAYMENT_COMPLETED: "notice.type.admin",
+  ADMIN_PAYMENT_ISSUE: "notice.type.admin",
+  EVENT_INTEREST_CHANGED: "notice.type.eventInterest",
 };
 
 export const notificationTypeLabel = (type: string): string =>
-  NOTIFICATION_TYPE_LABELS[type as NotificationType] ?? "알림";
+  translateNow(
+    NOTIFICATION_TYPE_LABEL_KEYS[type as NotificationType] ??
+      "notice.type.default",
+  );
 
 export const NOTIFICATIONS_CHANGED_EVENT = "site-notifications:changed";
 

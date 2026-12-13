@@ -1,3 +1,5 @@
+import type { MessageKey } from "../../ui/i18n/messages";
+import { translateNow } from "../../ui/i18n/I18nProvider";
 import { getApiBaseUrl } from "../../auth/authConfig";
 
 export type RecentViewEntry = {
@@ -26,13 +28,15 @@ export const RECENT_VIEW_DETAIL_TYPES: ReadonlySet<string> = new Set([
 const LEGACY_STORAGE_KEYS = ["idolglow.recentViews"] as const;
 const MAX_ENTRIES = 10;
 
-const RECENT_VIEW_TYPE_LABELS: Readonly<Record<string, string>> = {
-  NOTICE: "소식",
-  EVENT: "이벤트",
+const RECENT_VIEW_TYPE_LABEL_KEYS: Readonly<Record<string, MessageKey>> = {
+  NOTICE: "quick.type.notice",
+  EVENT: "quick.type.event",
 };
 
-export const recentViewTypeLabel = (value: string): string | null =>
-  RECENT_VIEW_TYPE_LABELS[value] ?? null;
+export const recentViewTypeLabel = (value: string): string | null => {
+  const key = RECENT_VIEW_TYPE_LABEL_KEYS[value];
+  return key ? translateNow(key) : null;
+};
 
 let legacyCleared = false;
 
