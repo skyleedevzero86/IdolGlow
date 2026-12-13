@@ -5,6 +5,7 @@ import {
   type HomePopup,
 } from '../../../shared/data/siteContentApi';
 import styles from './HomePopupModal.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 const STORAGE_KEY = 'idolglow:hidden-home-popups';
 const AUTO_SLIDE_MS = 4000;
@@ -77,6 +78,7 @@ export interface HomePopupModalProps {
 }
 
 export function HomePopupModal({ popups }: HomePopupModalProps) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [dismissedIds, setDismissedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -165,10 +167,10 @@ export function HomePopupModal({ popups }: HomePopupModalProps) {
         className={styles.modal}
         role="dialog"
         aria-modal="true"
-        aria-label={`팝업공지 ${popup.title}`}
+        aria-label={t('popup.aria', { title: popup.title })}
       >
         <aside className={styles.sidebar}>
-          <div className={styles.sidebarHeader}>팝업공지 ({visiblePopups.length}건)</div>
+          <div className={styles.sidebarHeader}>{t('popup.count', { count: visiblePopups.length })}</div>
           <div className={styles.sidebarList}>
             {visiblePopups.map((item, index) => (
               <button
@@ -199,7 +201,7 @@ export function HomePopupModal({ popups }: HomePopupModalProps) {
                   }));
                 }}
               />
-              <span>하루동안 보지 않기</span>
+              <span>{t("popup.hideToday")}</span>
             </label>
 
             <button
@@ -207,7 +209,7 @@ export function HomePopupModal({ popups }: HomePopupModalProps) {
               className={styles.textButton}
               onClick={closeModal}
             >
-              닫기
+              {t("common.close")}
             </button>
           </div>
         </aside>
@@ -239,24 +241,24 @@ export function HomePopupModal({ popups }: HomePopupModalProps) {
                 onClick={() => openPopupLink(popup, navigate)}
               >
                 <h2 className={styles.imageFallbackTitle}>{popup.title}</h2>
-                <p>등록된 팝업 이미지가 없습니다.</p>
+                <p>{t("popup.noImage")}</p>
               </div>
             )}
           </div>
 
           <div className={styles.controls}>
-            <button type="button" className={styles.iconButton} onClick={goToPrevious} aria-label="이전 팝업">
+            <button type="button" className={styles.iconButton} onClick={goToPrevious} aria-label={t("popup.prev")}>
               &#8249;
             </button>
             <button
               type="button"
               className={styles.iconButton}
               onClick={() => setAutoPlay(value => !value)}
-              aria-label={autoPlay ? '자동 슬라이드 일시정지' : '자동 슬라이드 재생'}
+              aria-label={autoPlay ? t("popup.autoPause") : t("popup.autoPlay")}
             >
               {autoPlay ? '||' : '\u25B6'}
             </button>
-            <button type="button" className={styles.iconButton} onClick={goToNext} aria-label="다음 팝업">
+            <button type="button" className={styles.iconButton} onClick={goToNext} aria-label={t("popup.next")}>
               &#8250;
             </button>
           </div>

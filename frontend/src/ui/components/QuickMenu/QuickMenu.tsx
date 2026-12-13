@@ -19,6 +19,16 @@ import {
   seedRecentViews,
 } from "../../../shared/data/recentViewsStore";
 import styles from "./QuickMenu.module.css";
+import { translateNow, useI18n } from "../../i18n/I18nProvider";
+import type { MessageKey } from "../../i18n/messages";
+import {
+  pickTranslated,
+  useContentTranslations,
+  type PickedText,
+  type TranslationGetter,
+} from "../../i18n/useContentTranslations";
+import { readUiLang } from "../../i18n/uiLangStorage";
+import { mockArticleTranslations } from "../../../shared/data/mockArticleTranslations";
 
 const QUICK_MENU_PATHS = new Set([
   "/",
@@ -40,8 +50,37 @@ const QUICK_MENU_DETAIL_PATTERNS = [
 
 const SWIPE_THRESHOLD = 30;
 
-const entryLabel = (contentType: string): string =>
-  recentViewTypeLabel(contentType) ?? contentTargetTypeLabel(contentType);
+const ENTRY_LABEL_KEYS: Readonly<Record<string, MessageKey>> = {
+  NOTICE: "quick.type.notice",
+  EVENT: "quick.type.event",
+  ARTICLE: "quick.type.article",
+  PRODUCT: "quick.type.product",
+  GLOW_COMMUNITY_POST: "quick.type.community",
+  EVENT_INFO: "quick.type.eventInfo",
+};
+
+const entryLabel = (contentType: string): string => {
+  const key = ENTRY_LABEL_KEYS[contentType];
+  return key ? translateNow(key) : recentViewTypeLabel(contentType) ?? contentTargetTypeLabel(contentType);
+};
+
+const TRANSLATED_TITLE_FIELDS: Readonly<Record<string, string>> = {
+  NOTICE: "title",
+  EVENT: "title",
+  PRODUCT: "name",
+  GLOW_COMMUNITY_POST: "title",
+  ARTICLE: "title",
+};
+
+const keysOfType = (entries: readonly RecentViewEntry[], type: string): string[] =>
+  entries.filter((entry) => entry.contentType === type).map((entry) => entry.contentKey);
+
+const mockArticleTitle = (entry: RecentViewEntry): string | null => {
+  if (entry.contentType !== "ARTICLE") return null;
+  const lang = readUiLang();
+  if (lang === "ko") return null;
+  return mockArticleTranslations[entry.contentKey]?.[lang]?.title ?? null;
+};
 
 const RecentThumb = ({ entry }: { readonly entry: RecentViewEntry }) => {
   const [failed, setFailed] = useState(false);
@@ -85,6 +124,26 @@ const RecentSlider = ({
 }: {
   readonly entries: readonly RecentViewEntry[];
 }) => {
+  const { t } = useI18n();
+  const notices = useContentTranslations("NOTICE", keysOfType(entries, "NOTICE"));
+  const events = useContentTranslations("EVENT", keysOfType(entries, "EVENT"));
+  const products = useContentTranslations("PRODUCT", keysOfType(entries, "PRODUCT"));
+  const posts = useContentTranslations("GLOW_COMMUNITY_POST", keysOfType(entries, "GLOW_COMMUNITY_POST"));
+  const articles = useContentTranslations("ARTICLE", keysOfType(entries, "ARTICLE"));
+  const getters: Readonly<Record<string, TranslationGetter>> = {
+    NOTICE: notices,
+    EVENT: events,
+    PRODUCT: products,
+    GLOW_COMMUNITY_POST: posts,
+    ARTICLE: articles,
+  };
+  const titleOf = (entry: RecentViewEntry): PickedText => {
+    const mockTitle = mockArticleTitle(entry);
+    if (mockTitle) return { text: mockTitle, lang: readUiLang(), translated: true };
+    const field = TRANSLATED_TITLE_FIELDS[entry.contentType];
+    const getter = getters[entry.contentType];
+    return pickTranslated(field && getter ? getter(entry.contentKey) : undefined, field ?? "title", entry.title);
+  };
   const [index, setIndex] = useState(0);
   const touchStartX = useRef<number | null>(null);
   const count = entries.length;
@@ -118,7 +177,7 @@ const RecentSlider = ({
     <div
       className={styles.slider}
       aria-roledescription="carousel"
-      aria-label="최근 본 콘텐츠 목록"
+      aria-label={t("quick.recentList")}
     >
       <div
         className={styles.sliderViewport}
@@ -142,13 +201,15 @@ const RecentSlider = ({
                 <Link
                   to={entry.path}
                   className={styles.recentItem}
-                  title={entry.title}
+                  title={titleOf(entry).text}
                   tabIndex={active ? undefined : -1}
                 >
                   <span className={styles.recentThumb}>
                     <RecentThumb entry={entry} />
                   </span>
-                  <span className={styles.recentTitle}>{entry.title}</span>
+                  <span className={styles.recentTitle} lang={titleOf(entry).lang}>
+                    {titleOf(entry).text}
+                  </span>
                 </Link>
               </li>
             );
@@ -161,7 +222,7 @@ const RecentSlider = ({
           className={styles.sliderButton}
           onClick={goPrev}
           disabled={count < 2}
-          aria-label="이전 콘텐츠"
+          aria-label={t("quick.prev")}
         >
           <SlideChevron direction="prev" />
         </button>
@@ -173,7 +234,7 @@ const RecentSlider = ({
           className={styles.sliderButton}
           onClick={goNext}
           disabled={count < 2}
-          aria-label="다음 콘텐츠"
+          aria-label={t("quick.next")}
         >
           <SlideChevron direction="next" />
         </button>
@@ -200,6 +261,7 @@ const TopArrowIcon = () => (
 
 export const QuickMenu = () => {
   const location = useLocation();
+  const { t } = useI18n();
   const { accessToken, authReady, user } = useAuth();
   const [recentViews, setRecentViews] = useState<readonly RecentViewEntry[]>(
     () => readRecentViews(),
@@ -259,33 +321,33 @@ export const QuickMenu = () => {
   }
 
   return (
-    <aside className={styles.quickMenuWrap} aria-label="빠른 메뉴">
+    <aside className={styles.quickMenuWrap} aria-label={t("quick.aria")}>
       <div className={styles.quickMenu}>
         <section
           className={styles.recentSection}
           aria-labelledby="quick-menu-recent-heading"
         >
           <h2 id="quick-menu-recent-heading" className={styles.quickTit}>
-            최근 본 콘텐츠
+            {t("quick.recentTitle")}
           </h2>
           {recentViews.length > 0 ? (
             <RecentSlider entries={recentViews} />
           ) : (
-            <p className={styles.noQuickSlide}>최근 본 콘텐츠가 없습니다.</p>
+            <p className={styles.noQuickSlide}>{t("quick.recentEmpty")}</p>
           )}
         </section>
 
-        <nav aria-label="바로가기">
+        <nav aria-label={t("quick.shortcuts")}>
           <ul className={styles.quickLink}>
             <li>
               <Link
                 to="/notices"
                 className={styles.circleLink}
-                aria-label="Idol Glow 소식 페이지로 이동"
+                aria-label={t("quick.news.aria")}
               >
                 <span className={styles.twoLine} aria-hidden="true">
                   <span>Idol Glow</span>
-                  <span>소식</span>
+                  <span>{t("quick.news")}</span>
                 </span>
               </Link>
             </li>
@@ -294,7 +356,7 @@ export const QuickMenu = () => {
                 type="button"
                 className={styles.totop}
                 onClick={scrollToTop}
-                aria-label="맨 위로"
+                aria-label={t("quick.top")}
               >
                 <TopArrowIcon />
               </button>

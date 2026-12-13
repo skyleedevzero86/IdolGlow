@@ -10,6 +10,8 @@ import {
   unsubscribeRecommendationMail,
 } from "../../../shared/data/recommendationMailApi";
 import styles from "./RecommendationMailPanel.module.css";
+import { useI18n } from "../../i18n/I18nProvider";
+import type { MessageKey } from "../../i18n/messages";
 
 type RecommendationMailPanelProps = {
   readonly accessToken: string;
@@ -20,16 +22,16 @@ type RecommendationMailPanelProps = {
 
 const BASIS_OPTIONS: ReadonlyArray<{
   readonly value: RecommendationMailPreferredBasis;
-  readonly label: string;
+  readonly label: MessageKey;
 }> = [
-  { value: "AUTO", label: "내 설문 취향 (설문이 없으면 인기순)" },
-  { value: "POPULAR", label: "인기순만" },
+  { value: "AUTO", label: "recoMail.basis.auto" },
+  { value: "POPULAR", label: "recoMail.basis.popular" },
 ];
 
-const expectedBasisLabel = (setting: RecommendationMailSetting): string =>
+const expectedBasisLabel = (setting: RecommendationMailSetting): MessageKey =>
   setting.expectedBasis === "PERSONALIZED"
-    ? "내 설문 취향에 맞춘 추천 상품"
-    : "인기순 상품";
+    ? "recoMail.expected.personal"
+    : "recoMail.expected.popular";
 
 export function RecommendationMailPanel({
   accessToken,
@@ -37,6 +39,7 @@ export function RecommendationMailPanel({
   showBasisOptions,
   reloadKey = 0,
 }: RecommendationMailPanelProps) {
+  const { t } = useI18n();
   const consentId = useId();
   const basisName = useId();
   const [setting, setSetting] = useState<RecommendationMailSetting | null>(
@@ -58,7 +61,7 @@ export function RecommendationMailPanel({
       setBasis(next.preferredBasis);
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "추천 메일 설정을 불러오지 못했습니다.",
+        e instanceof Error ? e.message : t("recoMail.loadFailed"),
       );
     } finally {
       setLoading(false);
@@ -72,7 +75,7 @@ export function RecommendationMailPanel({
 
   const handleSubscribe = async () => {
     if (!agreed) {
-      setError("광고성 정보 수신에 동의해야 추천 메일을 받을 수 있어요.");
+      setError(t("recoMail.consentRequired"));
       return;
     }
     setBusy(true);
@@ -86,9 +89,9 @@ export function RecommendationMailPanel({
       setSetting(next);
       setBasis(next.preferredBasis);
       setAgreed(false);
-      setMessage("추천 메일 받기를 신청했습니다.");
+      setMessage(t("recoMail.subscribed"));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "신청하지 못했습니다.");
+      setError(e instanceof Error ? e.message : t("recoMail.subscribeFailed"));
     } finally {
       setBusy(false);
     }
@@ -109,17 +112,17 @@ export function RecommendationMailPanel({
       });
       setSetting(saved);
       setBasis(saved.preferredBasis);
-      setMessage("추천 기준을 바꿨습니다.");
+      setMessage(t("recoMail.basisChanged"));
     } catch (e) {
       setBasis(setting.preferredBasis);
-      setError(e instanceof Error ? e.message : "추천 기준을 바꾸지 못했습니다.");
+      setError(e instanceof Error ? e.message : t("recoMail.basisFailed"));
     } finally {
       setBusy(false);
     }
   };
 
   const handleUnsubscribe = async () => {
-    if (!window.confirm("상품 추천 메일 수신을 거부할까요?")) {
+    if (!window.confirm(t("recoMail.confirmUnsubscribe"))) {
       return;
     }
     setBusy(true);
@@ -129,10 +132,10 @@ export function RecommendationMailPanel({
       const next = await unsubscribeRecommendationMail(accessToken);
       setSetting(next);
       setMessage(
-        "수신 거부를 처리했습니다. 이제 상품 추천 메일을 보내지 않아요.",
+        t("recoMail.unsubscribed"),
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "해지하지 못했습니다.");
+      setError(e instanceof Error ? e.message : t("recoMail.unsubscribeFailed"));
     } finally {
       setBusy(false);
     }
@@ -142,19 +145,19 @@ export function RecommendationMailPanel({
     <section className={styles.panel} aria-labelledby={`${consentId}-title`}>
       <div className={styles.header}>
         <h2 id={`${consentId}-title`} className={styles.title}>
-          취향 추천 메일 받기
+          {t("recoMail.title")}
         </h2>
         {setting ? (
           <span
             className={`${styles.status} ${setting.active ? styles.statusOn : ""}`}
           >
-            {setting.active ? "구독 중" : "받지 않음"}
+            {setting.active ? t("recoMail.active") : t("recoMail.inactive")}
           </span>
         ) : null}
       </div>
 
       {loading ? (
-        <p className={styles.muted}>추천 메일 설정을 불러오는 중…</p>
+        <p className={styles.muted}>{t("recoMail.loading")}</p>
       ) : !setting ? (
         <>
           {error ? <p className={styles.error}>{error}</p> : null}
@@ -163,27 +166,27 @@ export function RecommendationMailPanel({
             className={styles.secondaryButton}
             onClick={() => void load()}
           >
-            다시 불러오기
+            {t("survey.reload")}
           </button>
         </>
       ) : (
         <>
           <dl className={styles.infoList}>
             <div className={styles.infoRow}>
-              <dt>받는 이메일</dt>
-              <dd>{setting.maskedEmail ?? "등록된 이메일이 없어요"}</dd>
+              <dt>{t("recoMail.email")}</dt>
+              <dd>{setting.maskedEmail ?? t("recoMail.noEmail")}</dd>
             </div>
             <div className={styles.infoRow}>
-              <dt>받는 주기</dt>
-              <dd>정해진 주기 (밤 9시~아침 8시에는 보내지 않아요)</dd>
+              <dt>{t("recoMail.cycle")}</dt>
+              <dd>{t("recoMail.cycleValue")}</dd>
             </div>
             <div className={styles.infoRow}>
-              <dt>보내는 내용</dt>
-              <dd>{expectedBasisLabel(setting)}</dd>
+              <dt>{t("recoMail.content")}</dt>
+              <dd>{t(expectedBasisLabel(setting))}</dd>
             </div>
             {setting.active && setting.consentedAt ? (
               <div className={styles.infoRow}>
-                <dt>동의일</dt>
+                <dt>{t("recoMail.consentedAt")}</dt>
                 <dd>{formatIdolGlowDate(setting.consentedAt)}</dd>
               </div>
             ) : null}
@@ -191,7 +194,7 @@ export function RecommendationMailPanel({
 
           {showBasisOptions ? (
             <fieldset className={styles.basisGroup} disabled={busy}>
-              <legend className={styles.legend}>추천 기준</legend>
+              <legend className={styles.legend}>{t("recoMail.basis")}</legend>
               {BASIS_OPTIONS.map((option) => (
                 <label key={option.value} className={styles.choiceRow}>
                   <input
@@ -201,14 +204,14 @@ export function RecommendationMailPanel({
                     checked={basis === option.value}
                     onChange={() => void handleBasisChange(option.value)}
                   />
-                  <span>{option.label}</span>
+                  <span>{t(option.label)}</span>
                 </label>
               ))}
               {!setting.hasUserSurvey ? (
                 <p className={styles.hint}>
-                  설문을 저장하면 취향에 맞춰 보내 드려요.{" "}
+                  {t("recoMail.surveyHint")}{" "}
                   <Link to="/my-survey" className={styles.inlineLink}>
-                    설문하러 가기
+                    {t("recoMail.goSurvey")}
                   </Link>
                 </p>
               ) : null}
@@ -218,7 +221,7 @@ export function RecommendationMailPanel({
           {setting.active ? (
             <div className={styles.actions}>
               <span className={styles.muted}>
-                구독 중 · 언제든 해지할 수 있어요.
+                {t("recoMail.activeHint")}
               </span>
               <button
                 type="button"
@@ -226,7 +229,7 @@ export function RecommendationMailPanel({
                 onClick={() => void handleUnsubscribe()}
                 disabled={busy}
               >
-                {busy ? "처리 중…" : "해지"}
+                {busy ? t("recoMail.processing") : t("recoMail.unsubscribe")}
               </button>
             </div>
           ) : (
@@ -239,13 +242,12 @@ export function RecommendationMailPanel({
                   onChange={(event) => setAgreed(event.target.checked)}
                 />
                 <span>
-                  상품 추천 등 광고성 정보를 이메일로 받겠습니다{" "}
-                  <em className={styles.optional}>(선택)</em>
+                  {t("recoMail.consent")}{" "}
+                  <em className={styles.optional}>{t("recoMail.optional")}</em>
                 </span>
               </label>
               <p className={styles.hint}>
-                개인정보 수집·이용 동의, 소식지 구독과는 따로 받는 동의예요.
-                동의하지 않아도 서비스 이용에는 영향이 없어요.
+                {t("recoMail.consentHint")}
               </p>
               <button
                 type="button"
@@ -253,7 +255,7 @@ export function RecommendationMailPanel({
                 onClick={() => void handleSubscribe()}
                 disabled={busy || !agreed || !setting.maskedEmail}
               >
-                {busy ? "신청 중…" : "추천 메일 받기"}
+                {busy ? t("recoMail.applying") : t("recoMail.subscribe")}
               </button>
             </div>
           )}

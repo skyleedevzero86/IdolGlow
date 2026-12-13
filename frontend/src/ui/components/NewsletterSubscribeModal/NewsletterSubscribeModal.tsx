@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import subscribeHeroImage from '../../../assets/newsletter-subscribe-2026.jpg';
 import { registerIdolGlowSubscription } from '../../../shared/data/subscriptionApi';
 import styles from './NewsletterSubscribeModal.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 interface NewsletterSubscribeModalProps {
   readonly open: boolean;
@@ -20,6 +21,7 @@ export const NewsletterSubscribeModal = ({
   open,
   onClose,
 }: NewsletterSubscribeModalProps) => {
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,24 +63,24 @@ export const NewsletterSubscribeModal = ({
     if (error) {
       return error;
     }
-    return 'IdolGlow 홈페이지 회원가입을 통해서도 Idol Glow 소식과 호별보기를 받아보실 수 있습니다.';
-  }, [error]);
+    return t("newsletter.helper");
+  }, [error, t]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!email.trim()) {
-      setError('이메일 주소를 입력해 주세요.');
+      setError(t("auth.err.emailRequired"));
       return;
     }
 
     if (!isValidEmail(email.trim())) {
-      setError('올바른 이메일 형식으로 입력해 주세요.');
+      setError(t("newsletter.emailFormat"));
       return;
     }
 
     if (!agreed) {
-      setError('개인정보 수집 및 활용 동의에 체크해 주세요.');
+      setError(t("newsletter.consentRequired"));
       return;
     }
 
@@ -95,7 +97,7 @@ export const NewsletterSubscribeModal = ({
       setSuccessOpen(true);
     } catch (submitError) {
       setError(
-        submitError instanceof Error ? submitError.message : '구독 신청 처리에 실패했습니다.'
+        submitError instanceof Error ? submitError.message : t("newsletter.failed")
       );
     } finally {
       setSubmitting(false);
@@ -134,7 +136,7 @@ export const NewsletterSubscribeModal = ({
           type="button"
           className={styles.closeButton}
           onClick={handleClose}
-          aria-label="구독 신청 창 닫기"
+          aria-label={t("newsletter.closeAria")}
           disabled={submitting}
         >
           <CloseIcon />
@@ -143,43 +145,42 @@ export const NewsletterSubscribeModal = ({
         <div className={styles.leftPanel}>
           <span className={styles.kicker}>IDOLGLOW NEWSLETTER</span>
           <h2 id="newsletter-subscribe-title" className={styles.title}>
-            지금 Idol Glow를
+            {t('newsletter.titleHtml1')}
             <br />
-            구독해보세요!
+            {t('newsletter.titleHtml2')}
           </h2>
 
           <div className={styles.heroImageFrame}>
             <img
               src={subscribeHeroImage}
-              alt="2026 Idol Glow 뉴스레터 대표 이미지"
+              alt={t("newsletter.heroAlt")}
               className={styles.heroImage}
             />
           </div>
 
           <p className={styles.leftCaption}>
-            문화예술 소식과 웹진 업데이트를 메일로 빠르게 받아보고, 새로 발행된 소식지와
-            호별보기를 놓치지 마세요.
+            {t('newsletter.caption')}
           </p>
         </div>
 
         <div className={styles.rightPanel}>
           <form className={styles.form} onSubmit={handleSubmit} noValidate>
             <div className={styles.sectionHeader}>
-              <h3 className={styles.sectionTitle}>구독 신청</h3>
+              <h3 className={styles.sectionTitle}>{t("newsletter.sectionTitle")}</h3>
               <p className={styles.sectionDescription}>
-                이메일과 개인정보 수집 동의 후 Idol Glow 메일 구독을 신청할 수 있습니다.
+                {t('newsletter.sectionDesc')}
               </p>
             </div>
 
             <div className={styles.fieldBlock}>
               <label htmlFor="newsletter-subscribe-email" className={styles.srOnly}>
-                이메일 주소 입력
+                {t("auth.emailPlaceholder")}
               </label>
               <input
                 id="newsletter-subscribe-email"
                 type="email"
                 className={styles.input}
-                placeholder="이메일 주소 입력"
+                placeholder={t("auth.emailPlaceholder")}
                 value={email}
                 disabled={submitting}
                 onChange={event => {
@@ -195,26 +196,26 @@ export const NewsletterSubscribeModal = ({
             </div>
 
             <div className={styles.agreementCard}>
-              <h4 className={styles.agreementTitle}>개인정보 수집 및 활용 동의</h4>
+              <h4 className={styles.agreementTitle}>{t("newsletter.agreementTitle")}</h4>
               <dl className={styles.agreementList}>
                 <div>
-                  <dt>1. 이용목적</dt>
-                  <dd>'Idol Glow' 메일 발송</dd>
+                  <dt>{t("newsletter.purpose")}</dt>
+                  <dd>{t("newsletter.purposeValue")}</dd>
                 </div>
                 <div>
-                  <dt>2. 수집항목</dt>
-                  <dd>이메일</dd>
+                  <dt>{t("newsletter.items")}</dt>
+                  <dd>{t("auth.email")}</dd>
                 </div>
                 <div>
-                  <dt>3. 보유기간</dt>
-                  <dd>'구독 취소' 시 이메일 정보는 삭제됩니다.</dd>
+                  <dt>{t("newsletter.retention")}</dt>
+                  <dd>{t("newsletter.retentionValue")}</dd>
                 </div>
                 <div>
-                  <dt>4. 동의여부</dt>
+                  <dt>{t("newsletter.agreement")}</dt>
                   <dd>
-                    개인정보 수집 동의 후 Idol Glow 메일을 받아보실 수 있습니다.
+                    {t('newsletter.consentBody')}
                     <br />
-                    메일 발송 목적 이외의 다른 목적으로 사용하지 않습니다.
+                    {t('newsletter.consentPurpose')}
                   </dd>
                 </div>
               </dl>
@@ -231,13 +232,13 @@ export const NewsletterSubscribeModal = ({
                     }
                   }}
                 />
-                <span>개인정보 수집 및 활용에 동의합니다.</span>
+                <span>{t("newsletter.agree")}</span>
               </label>
             </div>
 
             <div className={styles.buttonRow}>
               <button type="submit" className={styles.submitButton} disabled={submitting}>
-                {submitting ? '신청 중...' : '구독신청'}
+                {submitting ? t("newsletter.submitting") : t("newsletter.submit")}
               </button>
               <button
                 type="button"
@@ -245,7 +246,7 @@ export const NewsletterSubscribeModal = ({
                 onClick={handleClose}
                 disabled={submitting}
               >
-                구독취소
+                {t("newsletter.cancel")}
               </button>
             </div>
           </form>
@@ -254,12 +255,12 @@ export const NewsletterSubscribeModal = ({
         {successOpen ? (
           <div className={styles.successBackdrop} role="presentation">
             <div className={styles.successDialog} role="alertdialog" aria-modal="true">
-              <h3 className={styles.successTitle}>구독신청되었습니다.</h3>
+              <h3 className={styles.successTitle}>{t("newsletter.success")}</h3>
               <p className={styles.successDescription}>
-                확인 버튼을 누르면 구독 입력 창이 사라집니다.
+                {t('newsletter.successDesc')}
               </p>
               <button type="button" className={styles.successButton} onClick={handleConfirmSuccess}>
-                확인
+                {t("newsletter.ok")}
               </button>
             </div>
           </div>

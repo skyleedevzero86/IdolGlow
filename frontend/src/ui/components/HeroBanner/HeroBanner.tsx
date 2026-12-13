@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Banner } from "../../../domains/banner/domain/banner.types";
 import styles from './HeroBanner.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 const isExternalLink = (value: string): boolean => /^https?:\/\//i.test(value);
 
@@ -46,6 +47,7 @@ export interface HeroBannerProps {
 }
 
 export const HeroBanner = memo(({ banners }: HeroBannerProps) => {
+  const { t } = useI18n();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
@@ -87,7 +89,7 @@ export const HeroBanner = memo(({ banners }: HeroBannerProps) => {
   return (
     <section
       className={styles.hero}
-      aria-label="주요 콘텐츠 슬라이더"
+      aria-label={t("hero.slider")}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
@@ -122,19 +124,19 @@ export const HeroBanner = memo(({ banners }: HeroBannerProps) => {
           type="button"
           className={styles.navButton}
           onClick={goToPrev}
-          aria-label="이전 슬라이드"
+          aria-label={t("hero.prev")}
         >
           <ChevronLeftIcon />
         </button>
 
-        <div className={styles.indicators} role="tablist" aria-label="슬라이드 선택">
+        <div className={styles.indicators} role="tablist" aria-label={t("hero.choose")}>
           {banners.map((banner, index) => (
             <button
               key={banner.id}
               type="button"
               className={`${styles.indicator} ${index === currentIndex ? styles.indicatorActive : ''}`}
               onClick={() => goToSlide(index)}
-              aria-label={`슬라이드 ${index + 1}로 이동`}
+              aria-label={t('hero.goTo', { index: index + 1 })}
               aria-selected={index === currentIndex}
               role="tab"
             />
@@ -145,7 +147,7 @@ export const HeroBanner = memo(({ banners }: HeroBannerProps) => {
           type="button"
           className={styles.navButton}
           onClick={goToNext}
-          aria-label="다음 슬라이드"
+          aria-label={t("hero.next")}
         >
           <ChevronRightIcon />
         </button>
