@@ -74,6 +74,7 @@ export type IdolglowArticleDetail = {
   readonly previousArticle: IdolglowHeadline | null;
   readonly nextArticle: IdolglowHeadline | null;
   readonly relatedArticles: readonly IdolglowArticleCard[];
+  readonly locked: boolean;
 };
 
 export type IdolglowVolumeOption = {
@@ -154,10 +155,11 @@ export function fetchIdolglowArticle(
   issueSlug: string,
   articleSlug: string,
   signal?: AbortSignal,
+  accessToken?: string | null,
 ): Promise<IdolglowArticleDetail> {
   return apiRequest<IdolglowArticleDetail>(
     `${BASE_PATH}/${segment(issueSlug)}/articles/${segment(articleSlug)}`,
-    { signal },
+    { signal, accessToken },
   );
 }
 

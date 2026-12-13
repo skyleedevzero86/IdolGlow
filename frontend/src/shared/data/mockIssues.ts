@@ -74,7 +74,7 @@ const relatedShowcase: readonly RelatedIssueContent[] = [
     title: '끊임없이 생성하는 신비감과 송고미',
     category: 'article',
     imageUrl:
-      'https://images.unsplash.com/photo-1518991791750-749a3f0d8e2f?auto=format&fit=crop&w=900&q=80',
+      'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80',
   },
   {
     id: 'related-sculpture',
@@ -90,16 +90,16 @@ const createGenericSections = (topic: string): readonly IssueArticleSection[] =>
     id: `${topic}-section-1`,
     heading: '기획 포인트',
     paragraphs: [
-      `${topic}는 가 지금 다루고 있는 전시·공연·교육 콘텐츠를 한 장면으로 묶어 보여주기 위한 더미 기사입니다.`,
-      '관리자에서 이 영역은 에디터 본문, 요약문, 이미지 배치, 태그 노출이 실제로 어떻게 보일지 검수하는 용도로 활용할 수 있습니다.',
+      `${topic}는 이번 호가 다루는 전시·공연·교육 소식을 한 장면으로 묶어 전합니다.`,
+      '현장을 찾은 관객의 반응과 기획자가 준비 과정에서 고민한 지점을 차례로 따라가 봅니다.',
     ],
   },
   {
     id: `${topic}-section-2`,
-    heading: '운영 메모',
+    heading: '함께 보면 좋은 이야기',
     paragraphs: [
-      '호별 기사 구조는 “호(issue) - 기사(article) - 본문 섹션(section)”으로 나누면 목록, 카드, 상세페이지를 모두 같은 데이터로 조립할 수 있습니다.',
-      '추후 CMS를 붙일 때는 이 영역을 리치텍스트 에디터나 블록 에디터로 전환하고, 공개 여부와 정렬 순서만 관리하면 됩니다.',
+      '같은 호에 실린 다른 기사와 이어서 읽으면 프로그램 사이의 연결이 더 잘 보입니다.',
+      '다음 호에서는 이번에 소개한 프로그램의 뒷이야기와 참여자 인터뷰를 이어서 싣습니다.',
     ],
   },
 ];
@@ -114,7 +114,7 @@ const volume101Articles: readonly IssueArticle[] = [
     title: '파편, 결핍이 아닌 존재의 언어로',
     kicker: '《파편의 파편: 박치호·정광희》전',
     summary:
-      '우리는 대개 부서지고 깨진 것을 쓸모없다고 여긴다. 하지만 완전히 산산조각이 나고 나서야 비로소 숨겨진 본연의 모습을 발견할 수 있다면 어떨까? 이번 더미 페이지는 전시 상세와 본문, 태그, 공유, 관련 콘텐츠가 한 흐름으로 어떻게 연결되는지 보여주기 위한 예시다.',
+      '우리는 대개 부서지고 깨진 것을 쓸모없다고 여긴다. 하지만 완전히 산산조각이 나고 나서야 비로소 숨겨진 본연의 모습을 발견할 수 있다면 어떨까? 두 작가는 깨진 조각을 결핍이 아닌 새로운 시작으로 읽어 낸다.',
     heroImageUrl:
       'https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=1400&q=80',
     cardImageUrl:
@@ -139,17 +139,17 @@ const volume101Articles: readonly IssueArticle[] = [
         id: 'fragment-section-2',
         heading: '전시 동선과 체험 설계',
         paragraphs: [
-          '이번 상세페이지 더미에서는 큰 대표 이미지, 요약정보, 카테고리 태그, 작성자 정보, 관련 콘텐츠 영역이 한 페이지에서 자연스럽게 이어지도록 설계했다.',
-          '사용자는 상단에서 전시 맥락을 빠르게 이해하고, 중간 본문에서 기획 의도와 비평을 읽고, 마지막에 관련 기사나 목록보기 버튼으로 다시 다른 글로 이동하게 된다.',
+          '전시장은 입구의 대형 설치 작품에서 시작해 두 작가의 방을 차례로 지나 마지막 기록 공간에서 끝나도록 짜였다.',
+          '관객은 입구에서 전시의 맥락을 먼저 만나고, 가운데 공간에서 작품을 가까이 들여다본 뒤, 마지막 방에서 자신의 문장을 한 줄 남기게 된다.',
         ],
-        note: '* 파편의 의미를 “깨뜨릴 파(破), 곧을 직(直)”처럼 새로 정의하는 식의 주석 영역도 본문 중간에 박스로 삽입할 수 있다.',
+        note: '* 작가는 파편을 “깨뜨릴 파(破), 조각 편(片)”의 뜻 그대로, 깨뜨려야 비로소 얻는 조각으로 설명한다.',
       },
       {
         id: 'fragment-section-3',
-        heading: 'CMS로 옮길 때 고려할 점',
+        heading: '전시가 남긴 질문',
         paragraphs: [
-          '상세 본문은 문자열 하나보다 “본문 블록 목록”으로 설계하는 것이 낫다. 문단, 이미지, 인용문, 주석, 영상 임베드 같은 요소를 별도 블록으로 분리해두면 편집과 재배치가 훨씬 쉬워진다.',
-          '관리자에서는 발행 상태, 대표 이미지, 관련 기사, 태그, SEO 메타값까지 한 화면에서 검수할 수 있게 묶는 편이 운영 효율이 높다.',
+          '전시는 답을 내놓기보다 질문을 건넨다. 부서진 뒤에 남는 것은 무엇이고, 우리는 그 조각으로 무엇을 다시 만들 수 있는가.',
+          '전시장을 나서는 관객의 손에는 각자가 적은 문장이 실린 작은 책 한 권이 들려 있다.',
         ],
       },
     ],
@@ -164,7 +164,7 @@ const volume101Articles: readonly IssueArticle[] = [
     title: '한 주의 중심에서 만난 문화 처방전,  수요극장',
     kicker: '상영 프로그램 큐레이션',
     summary:
-      '수요극장은 관객의 한 주에 리듬을 만들어주는 반복 프로그램이다. 영화 상영과 짧은 해설, 후속 콘텐츠를 연결하는 방식이 화면에서 어떻게 정리될지 살펴보기 위한 더미 데이터다.',
+      '수요극장은 관객의 한 주에 리듬을 만들어주는 반복 프로그램이다. 영화 상영에 짧은 해설과 관객과의 대화를 더해 수요일 저녁을 채운다.',
     heroImageUrl:
       'https://images.unsplash.com/photo-1503095396549-807759245b35?auto=format&fit=crop&w=1400&q=80',
     cardImageUrl:
@@ -187,7 +187,7 @@ const volume101Articles: readonly IssueArticle[] = [
     title: ' 아시아 예술체험 <아시아의 정원문화>',
     kicker: '교육·포럼 프로그램',
     summary:
-      '교육 체험형 프로그램은 카드 목록에서 밝고 직관적으로 보여야 한다. 사진, 카테고리, 해시태그만 봐도 성격이 드러나는 레이아웃을 가정했다.',
+      '아시아 여러 나라의 정원 문화를 직접 만들고 가꾸며 배우는 체험 프로그램이다. 아이와 어른이 함께 참여할 수 있다.',
     heroImageUrl:
       'https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=1400&q=80',
     cardImageUrl:
@@ -210,7 +210,7 @@ const volume101Articles: readonly IssueArticle[] = [
     title: '아시아, 우리는 지금 어떤 시대를 살고 있는가? : 《2026  NEXT 아시아 신진작가전》',
     kicker: '신진작가전 미리보기',
     summary:
-      '전시 미리보기형 기사에서는 제목 길이가 길어질 수 있으므로 카드와 상세 상단에서 줄바꿈 제어가 중요하다. 이 더미는 그 가독성을 검토하려는 목적을 갖는다.',
+      '아시아의 젊은 작가들이 지금 이 시대를 어떻게 바라보는지 묻는 전시다. 개막에 앞서 참여 작가와 주요 작품을 미리 살펴본다.',
     heroImageUrl:
       'https://images.unsplash.com/photo-1517048676732-d65bc937f952?auto=format&fit=crop&w=1400&q=80',
     cardImageUrl:
@@ -233,7 +233,7 @@ const volume101Articles: readonly IssueArticle[] = [
     title: '사람과 문화를 잇는 다리,  ‘별별브릿지마켓’',
     kicker: '행사·교류 현장 스케치',
     summary:
-      '행사성 기사에서는 사진 비중이 높고, 카드 리스트에서도 현장감이 먼저 느껴지는 구성이 중요하다. 대표 이미지와 짧은 설명만으로도 콘텐츠 성격이 드러나게 설계했다.',
+      '지역 창작자와 시민이 한자리에 모인 별별브릿지마켓 현장을 사진으로 전한다. 물건보다 이야기가 먼저 오간 하루였다.',
     heroImageUrl:
       'https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=1400&q=80',
     cardImageUrl:
@@ -282,7 +282,7 @@ const volume100Articles: readonly IssueArticle[] = [
     title: '인공지능이라는 거울 앞에 선 당신(Artificial You)',
     kicker: 'Vol.100 특집',
     summary:
-      '100호 특집은 키비주얼이 강하게 드러나는 볼륨으로 가정했다. 카드, 리스트, 상세 상단에서 모두 같은 비주얼 정체성이 유지되는지를 보려는 샘플 데이터다.',
+      '100호를 맞아 인공지능과 예술의 관계를 특집으로 다룬다. 기계가 만든 이미지 앞에서 우리는 무엇을 보게 되는지 묻는다.',
     heroImageUrl:
       'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1400&q=80',
     cardImageUrl:
@@ -328,7 +328,7 @@ const volume100Articles: readonly IssueArticle[] = [
     title: '“2025년 를 빛낸 작은 영웅들”',
     kicker: '행사·교류 스토리',
     summary:
-      '연말결산형 기사에서는 감성적인 제목과 요약문, 여러 장의 사진이 어우러진다. 현재는 카드/상세 구조 검토를 위한 더미로 구성했다.',
+      '한 해 동안 무대 뒤와 전시장 곳곳에서 묵묵히 자리를 지킨 사람들의 이야기를 사진과 함께 돌아본다.',
     heroImageUrl:
       'https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=1400&q=80',
     cardImageUrl:
@@ -351,7 +351,7 @@ const volume100Articles: readonly IssueArticle[] = [
     title: '오송은 – 가장 한국적인 색으로 자연과의 조화를 노래하다',
     kicker: '전시 인터뷰',
     summary:
-      '작가 인터뷰형 상세는 본문 섹션, 인용문, 이미지 캡션이 반복되기 때문에 기사 블록 설계를 먼저 정리해두는 편이 좋다.',
+      '전통 색을 오늘의 감각으로 풀어내는 작가를 작업실에서 만났다. 색을 고르는 기준과 자연에서 얻는 영감을 들었다.',
     heroImageUrl:
       'https://images.unsplash.com/photo-1459908676235-d5f02a50184b?auto=format&fit=crop&w=1400&q=80',
     cardImageUrl:
@@ -422,7 +422,7 @@ export const mockIssues: readonly IssueVolume[] = [
     coverImageUrl:
       'https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=1200&q=80',
     teaser:
-      '전시, 공연, 교육, 행사 콘텐츠가 한 권의 웹진 안에서 어떻게 묶이는지 미리 보는 101호 더미 데이터입니다.',
+      '전시, 공연, 교육, 행사 소식을 한 권에 담은 101호입니다.',
     articles: volume101Articles,
   },
   {
@@ -433,7 +433,7 @@ export const mockIssues: readonly IssueVolume[] = [
     coverImageUrl:
       'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80',
     teaser:
-      '100호 특집처럼 키비주얼이 강한 호에서는 볼륨 카드와 카드 리스트, 상세 상단의 시각적 연결감이 특히 중요합니다.',
+      '100호를 기념해 인공지능과 예술을 주제로 엮은 특집호입니다.',
     articles: volume100Articles,
   },
 ];
@@ -444,7 +444,7 @@ const cloneIssue = (baseIssue: IssueVolume, volume: number, issueDate: string): 
   slug: `vol-${volume}`,
   volume,
   issueDate,
-  teaser: `Vol.${volume} 더미 데이터입니다. 실제 운영에서는 CMS에서 호 설명과 대표 이미지를 관리하고, 이 화면은 무한 스크롤로 다음 호를 이어서 보여줄 수 있습니다.`,
+  teaser: `Vol.${volume}에 실린 전시, 공연, 교육, 행사 소식을 모았습니다.`,
   articles: baseIssue.articles.map((article, index) => ({
     ...article,
     id: `vol${volume}-article-${String(index + 1).padStart(2, '0')}`,

@@ -1,9 +1,19 @@
 import { getApiBaseUrl } from '../../auth/authConfig';
-import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
-import { mockArticles } from './mockArticles';
-import { localizeMockArticle } from './mockArticleTranslations';
-import { translateNow } from '../../ui/i18n/I18nProvider';
+import { acceptLanguageHeader, readUiLang } from '../../ui/i18n/uiLangStorage';
+import { formatCurrencyNow, translateNow } from '../../ui/i18n/I18nProvider';
 import type { MessageKey } from '../../ui/i18n/messages';
+import { archiveLocaleOf } from './archiveLocales';
+import {
+  ARCHIVE_SEARCH_MAX_LENGTH,
+  type ArchiveSearchFilter,
+  NO_ARCHIVE_SEARCH_FILTER,
+  archiveSearchLengthOf,
+  searchArchive,
+} from './archiveSearchApi';
+import { apiRequest } from './apiClient';
+import type { ProductBrowsePage } from './productBrowseApi';
+import { extractDateMeta } from './publicEventsApi';
+import { type GlowFeedItem, GLOW_FEED_CATEGORY_LABELS, fetchGlowFeed } from './glowFeedApi';
 import { hasNoticeBoardMarker } from './mbrdBoardMarkers';
 import { fetchSiteHomeContent } from './siteContentApi';
 
@@ -15,10 +25,13 @@ export type IntegratedSearchHit = {
   readonly href: string;
   readonly sourceLabel: string | null;
   readonly dateLabel: string | null;
+  readonly imageUrl?: string | null;
+  readonly priceLabel?: string | null;
+  readonly dateTone?: 'active' | 'muted';
 };
 
 export type IntegratedSearchSection = {
-  readonly id: 'menu' | 'article' | 'notice' | 'event' | 'product' | 'content';
+  readonly id: 'menu' | 'glow' | 'notice' | 'event' | 'wish' | 'archive' | 'content';
   readonly title: string;
   readonly totalCount: number;
   readonly items: readonly IntegratedSearchHit[];
@@ -48,19 +61,8 @@ type MbrdPageResponse = {
   readonly totalElements: number;
 };
 
-type ProductBrowseItem = {
-  readonly id: number;
-  readonly name: string;
-  readonly description: string;
-  readonly tagNames?: readonly string[];
-  readonly location?: string | null;
-};
-
-type ProductBrowseResponse = {
-  readonly items: readonly ProductBrowseItem[];
-};
-
 const PREVIEW_SIZE = 5;
+const WISH_PREVIEW_SIZE = 4;
 
 type MenuSection = 'glow' | 'mypage';
 
@@ -76,7 +78,6 @@ const MENU_ENTRIES: ReadonlyArray<{
   { section: 'glow', labelKey: 'search.menu.events', label: '이벤트', href: '/events', keywords: '이벤트 event' },
   { section: 'glow', labelKey: 'search.menu.archive', label: '아카이브', href: '/archive', keywords: '아카이브 archive' },
   { section: 'glow', labelKey: 'search.menu.notices', label: '공지', href: '/notices', keywords: '공지 공지사항 notice' },
-  { section: 'glow', labelKey: 'search.menu.articles', label: '아티클', href: '/articles', keywords: '아티클 기사 article' },
   { section: 'glow', labelKey: 'search.menu.alerts', label: 'Glow 알림', href: '/glow-alerts', keywords: '알림 glow alert' },
   { section: 'mypage', labelKey: 'search.menu.userInfo', label: '내 정보', href: '/mypage/userInfo', keywords: '마이페이지 내정보 프로필 mypage profile' },
   { section: 'mypage', labelKey: 'search.menu.survey', label: '설문', href: '/my-survey', keywords: '설문 survey' },
@@ -135,24 +136,6 @@ async function fetchMbrdDocuments(keyword: string, size: number): Promise<readon
   return body.content.filter(item => item.status === 'published');
 }
 
-async function fetchProductsByKeyword(keyword: string, size: number): Promise<readonly ProductBrowseItem[]> {
-  const query = new URLSearchParams({
-    size: String(size),
-    keyword,
-  });
-  const response = await fetch(`${getApiBaseUrl()}/products?${query.toString()}`, {
-    method: 'GET',
-    credentials: 'include',
-    cache: 'no-store',
-    headers: { 'Accept-Language': acceptLanguageHeader() },
-  });
-  if (!response.ok) {
-    return [];
-  }
-  const body = (await response.json()) as ProductBrowseResponse;
-  return body.items ?? [];
-}
-
 function searchMenus(keyword: string): IntegratedSearchHit[] {
   return MENU_ENTRIES.filter(entry =>
     includesKeyword(`${menuPathLabel(entry)} ${entry.label} ${entry.keywords}`, keyword),
@@ -167,38 +150,41 @@ function searchMenus(keyword: string): IntegratedSearchHit[] {
   }));
 }
 
-const ARTICLE_CATEGORY_KEYS: Readonly<Record<string, MessageKey>> = {
-  exhibition: 'article.category.exhibition',
-  performance: 'article.category.performance',
-  exchange: 'article.category.exchange',
-  archive: 'article.category.archive',
-  video: 'article.category.video',
-  event: 'article.category.event',
-};
+const GLOW_FEED_SIZE = 50;
+const GLOW_CATEGORY_ORDER: readonly GlowFeedItem['category'][] = ['trend', 'news', 'recent', 'local'];
 
-function articleCategoryLabel(category: string): string {
-  const key = ARTICLE_CATEGORY_KEYS[category];
-  return key ? translateNow(key) : category;
+function groupByGlowCategory(items: readonly GlowFeedItem[]): readonly GlowFeedItem[] {
+  return GLOW_CATEGORY_ORDER.flatMap(category => items.filter(item => item.category === category));
 }
 
-function searchArticles(keyword: string): IntegratedSearchHit[] {
-  return mockArticles
-    .map(localizeMockArticle)
-    .filter(article =>
-      includesKeyword(
-        `${article.title} ${article.excerpt} ${article.category} ${article.tags.join(' ')}`,
-        keyword,
-      ),
-    )
-    .map(article => ({
-      id: article.id,
-      title: article.title,
-      snippet: article.excerpt,
-      pathLabel: `${translateNow('search.menu.articles')} > ${articleCategoryLabel(article.category)}`,
-      href: `/articles/${article.id}`,
-      sourceLabel: article.authorName,
-      dateLabel: article.publishDate,
-    }));
+async function glowFeedHits(keyword: string): Promise<IntegratedSearchHit[]> {
+  let items: readonly GlowFeedItem[] = [];
+  try {
+    items = (await fetchGlowFeed(0, GLOW_FEED_SIZE)).items;
+  } catch {
+    return [];
+  }
+  const matched = items.filter(item =>
+    includesKeyword(`${item.title} ${item.meta ?? ''} ${item.tags.join(' ')}`, keyword),
+  );
+  return groupByGlowCategory(matched).map(item => ({
+    id: `glow-feed-${item.id}`,
+    title: item.title,
+    snippet: item.meta,
+    pathLabel: `GLOW > ${GLOW_FEED_CATEGORY_LABELS[item.category]}`,
+    href: item.path,
+    sourceLabel: null,
+    dateLabel: formatDate(item.publishedAt),
+  }));
+}
+
+function eventPeriod(tags: readonly string[]): { readonly label: string | null; readonly ended: boolean } {
+  const { startDate, endDate } = extractDateMeta(tags);
+  if (!startDate && !endDate) return { label: null, ended: false };
+  const end = endDate ? new Date(`${endDate}T23:59:59`).getTime() : Number.NaN;
+  const ended = Number.isFinite(end) && Date.now() > end;
+  const label = startDate && endDate ? `${startDate} ~ ${endDate}` : (startDate ?? endDate);
+  return { label, ended };
 }
 
 async function searchContents(keyword: string): Promise<IntegratedSearchHit[]> {
@@ -232,20 +218,67 @@ async function searchContents(keyword: string): Promise<IntegratedSearchHit[]> {
   }
 }
 
-export async function fetchIntegratedSearch(keywordRaw: string): Promise<IntegratedSearchResult> {
+const WISH_SEARCH_SIZE = 50;
+
+async function wishHits(keyword: string): Promise<IntegratedSearchHit[]> {
+  try {
+    const page = await apiRequest<ProductBrowsePage>('/products', {
+      query: { size: WISH_SEARCH_SIZE, sort: 'POPULARITY' },
+    });
+    return page.items
+      .filter(item => includesKeyword(`${item.name} ${item.description} ${item.tagNames.join(' ')}`, keyword))
+      .map(item => ({
+        id: `wish-${item.id}`,
+        title: item.name,
+        snippet: null,
+        pathLabel: 'WISH',
+        href: `/products/${item.id}`,
+        sourceLabel: null,
+        dateLabel: null,
+        imageUrl: item.thumbnailUrl,
+        priceLabel: formatCurrencyNow(item.minPrice),
+      }));
+  } catch (error) {
+    console.warn('통합검색에서 WISH 상품을 불러오지 못했습니다.', error);
+    return [];
+  }
+}
+
+async function archiveHits(keyword: string, filter: ArchiveSearchFilter): Promise<IntegratedSearchHit[]> {
+  if (archiveSearchLengthOf(keyword) > ARCHIVE_SEARCH_MAX_LENGTH) return [];
+  const results = await searchArchive(keyword, archiveLocaleOf(readUiLang()), filter);
+  return results.map(item => ({
+    id: `archive-${item.key}`,
+    title: item.title,
+    snippet: item.summary,
+    pathLabel: `${translateNow('search.menu.archive')} > ${translateNow(
+      item.kind === 'school' ? 'archiveSearch.kind.school' : 'archiveSearch.kind.article',
+    )}`,
+    href: item.path,
+    sourceLabel: item.membersOnly ? translateNow('archiveSearch.membersOnly') : null,
+    dateLabel: null,
+  }));
+}
+
+export async function fetchIntegratedSearch(
+  keywordRaw: string,
+  archiveFilter: ArchiveSearchFilter = NO_ARCHIVE_SEARCH_FILTER,
+): Promise<IntegratedSearchResult> {
   const keyword = keywordRaw.trim();
   if (!keyword) {
     return { keyword: '', totalCount: 0, sections: [] };
   }
 
-  const [mbrdDocs, products, contents] = await Promise.all([
+  const [mbrdDocs, contents, glowFeed, archives, wishes] = await Promise.all([
     fetchMbrdDocuments(keyword, 50),
-    fetchProductsByKeyword(keyword, 20),
     searchContents(keyword),
+    glowFeedHits(keyword),
+    archiveHits(keyword, archiveFilter),
+    wishHits(keyword),
   ]);
 
   const menus = searchMenus(keyword);
-  const articles = searchArticles(keyword);
+  const glowHits = glowFeed;
   const notices = mbrdDocs
     .filter(item => hasNoticeBoardMarker(item.tags))
     .map(item => ({
@@ -259,25 +292,19 @@ export async function fetchIntegratedSearch(keywordRaw: string): Promise<Integra
     }));
   const events = mbrdDocs
     .filter(item => !hasNoticeBoardMarker(item.tags))
-    .map(item => ({
-      id: item.documentId,
-      title: item.title,
-      snippet: item.introduction,
-      pathLabel: translateNow('search.menu.events'),
-      href: `/events/${item.documentId}`,
-      sourceLabel: item.author || translateNow('search.menu.events'),
-      dateLabel: formatDate(item.updatedAt),
-    }));
-  const productHits = products.map(item => ({
-    id: String(item.id),
-    title: item.name,
-    snippet: item.description,
-    pathLabel: item.location?.trim() || translateNow('search.section.product'),
-    href: `/products/${item.id}`,
-    sourceLabel: translateNow('search.section.product'),
-    dateLabel: null,
-  }));
-
+    .map((item): IntegratedSearchHit => {
+      const period = eventPeriod(item.tags);
+      return {
+        id: item.documentId,
+        title: item.title,
+        snippet: item.introduction,
+        pathLabel: translateNow('search.menu.events'),
+        href: `/events/${item.documentId}`,
+        sourceLabel: item.author || translateNow('search.menu.events'),
+        dateLabel: period.label ?? formatDate(item.updatedAt),
+        dateTone: period.ended ? 'muted' : 'active',
+      };
+    });
   const sections: IntegratedSearchSection[] = [
     {
       id: 'menu',
@@ -289,11 +316,20 @@ export async function fetchIntegratedSearch(keywordRaw: string): Promise<Integra
       emptyActionHref: null,
     },
     {
-      id: 'article',
-      title: translateNow('search.menu.articles'),
-      totalCount: articles.length,
-      items: articles.slice(0, 50),
-      moreHref: `/articles?q=${encodeURIComponent(keyword)}`,
+      id: 'glow',
+      title: 'GLOW',
+      totalCount: glowHits.length,
+      items: glowHits.slice(0, 50),
+      moreHref: glowHits.length > 0 ? '/glow' : null,
+      emptyActionLabel: null,
+      emptyActionHref: null,
+    },
+    {
+      id: 'wish',
+      title: 'WISH',
+      totalCount: wishes.length,
+      items: wishes.slice(0, 50),
+      moreHref: wishes.length > WISH_PREVIEW_SIZE ? `/search?q=${encodeURIComponent(keyword)}&section=wish` : null,
       emptyActionLabel: null,
       emptyActionHref: null,
     },
@@ -316,11 +352,11 @@ export async function fetchIntegratedSearch(keywordRaw: string): Promise<Integra
       emptyActionHref: null,
     },
     {
-      id: 'product',
-      title: translateNow('search.section.product'),
-      totalCount: productHits.length,
-      items: productHits.slice(0, 50),
-      moreHref: productHits.length > 0 ? `/glow` : null,
+      id: 'archive',
+      title: translateNow('search.menu.archive'),
+      totalCount: archives.length,
+      items: archives.slice(0, 50),
+      moreHref: archives.length > PREVIEW_SIZE ? `/search?q=${encodeURIComponent(keyword)}&section=archive` : null,
       emptyActionLabel: null,
       emptyActionHref: null,
     },
@@ -339,10 +375,25 @@ export async function fetchIntegratedSearch(keywordRaw: string): Promise<Integra
   return { keyword, totalCount, sections };
 }
 
+const HTML_ESCAPES: Readonly<Record<string, string>> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, char => HTML_ESCAPES[char] ?? char);
+}
+
 export function highlightKeyword(text: string, keyword: string): string {
-  if (!text || !keyword.trim()) {
-    return text;
-  }
-  const escaped = keyword.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return text.replace(new RegExp(`(${escaped})`, 'gi'), '<mark>$1</mark>');
+  if (!text) return text;
+  const trimmed = keyword.trim();
+  if (!trimmed) return escapeHtml(text);
+  const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text
+    .split(new RegExp(`(${escaped})`, 'gi'))
+    .map((part, index) => (index % 2 === 1 ? `<mark>${escapeHtml(part)}</mark>` : escapeHtml(part)))
+    .join('');
 }

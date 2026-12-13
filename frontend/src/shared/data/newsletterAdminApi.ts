@@ -1,5 +1,6 @@
 import { getApiBaseUrl } from '../../auth/authConfig';
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
+import { readApiError } from './apiClient';
 
 export interface AdminNewsletterSummary {
   readonly id: number;
@@ -50,34 +51,17 @@ export interface AdminNewsletterImageUploadResponse {
   readonly size: number;
 }
 
-interface ErrorBody {
-  readonly message?: string;
-}
-
 const withBaseHeaders = (accessToken: string, headers?: HeadersInit): HeadersInit => ({
   Authorization: `Bearer ${accessToken}`,
   'Accept-Language': acceptLanguageHeader(),
   ...headers,
 });
 
-async function readErrorMessage(response: Response): Promise<string> {
-  try {
-    const body = (await response.json()) as ErrorBody;
-    if (body.message?.trim()) {
-      return body.message;
-    }
-  } catch {}
-
-  return response.status >= 500
-    ? '서버 요청 처리 중 오류가 발생했습니다.'
-    : '요청을 처리하지 못했습니다.';
-}
-
 async function requestJson<T>(input: RequestInfo | URL, init: RequestInit): Promise<T> {
   const response = await fetch(input, { ...init, credentials: 'include' });
 
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
 
   return (await response.json()) as T;
@@ -87,7 +71,7 @@ async function requestVoid(input: RequestInfo | URL, init: RequestInit): Promise
   const response = await fetch(input, { ...init, credentials: 'include' });
 
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
 }
 

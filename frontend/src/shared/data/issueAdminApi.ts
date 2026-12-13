@@ -1,4 +1,5 @@
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
+import { readApiError } from './apiClient';
 import { getApiBaseUrl } from '../../auth/authConfig';
 import type { IssueCategoryKey } from './mockIssues';
 
@@ -152,10 +153,6 @@ export interface FetchAdminIssuesParams {
   readonly volume?: number | null;
 }
 
-interface ErrorBody {
-  readonly message?: string;
-}
-
 const withBaseHeaders = (accessToken: string, headers?: HeadersInit): HeadersInit => ({
   Authorization: `Bearer ${accessToken}`,
   'Accept-Language': acceptLanguageHeader(),
@@ -175,24 +172,11 @@ const toQueryString = (params: FetchAdminIssuesParams): string => {
   return query ? `?${query}` : '';
 };
 
-async function readErrorMessage(response: Response): Promise<string> {
-  try {
-    const body = (await response.json()) as ErrorBody;
-    if (body.message?.trim()) {
-      return body.message;
-    }
-  } catch {}
-
-  return response.status >= 500
-    ? '서버 요청 처리 중 오류가 발생했습니다.'
-    : '요청을 처리하지 못했습니다.';
-}
-
 async function requestJson<T>(input: RequestInfo | URL, init: RequestInit): Promise<T> {
   const response = await fetch(input, { ...init, credentials: 'include' });
 
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
 
   return (await response.json()) as T;
@@ -202,7 +186,7 @@ async function requestVoid(input: RequestInfo | URL, init: RequestInit): Promise
   const response = await fetch(input, { ...init, credentials: 'include' });
 
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
 }
 
@@ -310,6 +294,58 @@ export async function deleteAdminIssueArticle(
   articleSlug: string
 ): Promise<void> {
   await requestVoid(`${getApiBaseUrl()}/admin/issues/${issueSlug}/articles/${articleSlug}`, {
+    method: 'DELETE',
+    headers: withBaseHeaders(accessToken),
+  });
+}
+
+export type AdminArchiveClassification = {
+  readonly articleId: number;
+  readonly articleSlug: string;
+  readonly group: string | null;
+  readonly subMenu: string | null;
+  readonly membersOnly: boolean;
+  readonly version: number;
+};
+
+export type AdminArchiveClassificationInput = {
+  readonly group: string;
+  readonly subMenu: string | null;
+  readonly membersOnly: boolean;
+};
+
+const archiveClassificationUrl = (issueSlug: string, articleSlug: string): string =>
+  `${getApiBaseUrl()}/admin/issues/${issueSlug}/articles/${articleSlug}/archive`;
+
+export async function fetchAdminArchiveClassification(
+  accessToken: string,
+  issueSlug: string,
+  articleSlug: string
+): Promise<AdminArchiveClassification> {
+  return requestJson<AdminArchiveClassification>(archiveClassificationUrl(issueSlug, articleSlug), {
+    headers: withBaseHeaders(accessToken),
+  });
+}
+
+export async function saveAdminArchiveClassification(
+  accessToken: string,
+  issueSlug: string,
+  articleSlug: string,
+  payload: AdminArchiveClassificationInput
+): Promise<AdminArchiveClassification> {
+  return requestJson<AdminArchiveClassification>(archiveClassificationUrl(issueSlug, articleSlug), {
+    method: 'PUT',
+    headers: withBaseHeaders(accessToken, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function removeAdminArchiveClassification(
+  accessToken: string,
+  issueSlug: string,
+  articleSlug: string
+): Promise<void> {
+  await requestVoid(archiveClassificationUrl(issueSlug, articleSlug), {
     method: 'DELETE',
     headers: withBaseHeaders(accessToken),
   });
