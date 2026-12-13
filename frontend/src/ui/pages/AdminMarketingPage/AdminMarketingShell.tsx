@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { formatMyPageProfileLine } from '../../../auth/authApi';
 import { formatAdminSessionRemaining } from '../../../auth/adminSessionWall';
 import { useAuth } from '../../../auth/AuthContext';
+import { useI18n } from '../../i18n/I18nProvider';
 import styles from './AdminMarketingPage.module.css';
 import { ADMIN_SNB_GROUPS, avatarInitial } from './adminNavigation';
 
@@ -74,6 +75,7 @@ export function AdminMarketingShell({
   stats,
   children,
 }: AdminMarketingShellProps) {
+  const { t } = useI18n();
   const location = useLocation();
   const { user, accessToken, adminSessionDeadlineMs } = useAuth();
   const [, forceSessionTick] = useReducer((n: number) => n + 1, 0);
@@ -137,7 +139,7 @@ export function AdminMarketingShell({
   return (
     <main className={styles.page} id="main-content">
       <div className={styles.inner}>
-        <aside className={styles.aside} aria-label="사이드 메뉴">
+        <aside className={styles.aside} aria-label={t('adminShell.sideMenu')}>
           <div className={styles.profileCard}>
             <div className={styles.thumbWrap}>
               <div className={styles.thumbStack}>
@@ -158,7 +160,7 @@ export function AdminMarketingShell({
                     <Link
                       to="/mypage/userInfo"
                       className={styles.thumbRoundBtn}
-                      aria-label="개인정보 변경"
+                      aria-label={t('adminShell.editProfile')}
                     >
                       <EditIcon />
                     </Link>
@@ -168,12 +170,12 @@ export function AdminMarketingShell({
             </div>
 
             <div className={styles.profileName}>
-              {user ? formatMyPageProfileLine(user) : '관리자'}
+              {user ? formatMyPageProfileLine(user) : t('adminShell.defaultName')}
             </div>
-            <p className={styles.profileMeta}>어서오세요!</p>
+            <p className={styles.profileMeta}>{t('adminShell.welcome')}</p>
             {sessionRemainingLabel ? (
               <p className={styles.profileSessionHint} aria-live="polite">
-                자동 로그아웃까지 {sessionRemainingLabel}
+                {t('adminShell.sessionRemaining', { remaining: sessionRemainingLabel })}
               </p>
             ) : null}
           </div>
@@ -193,7 +195,7 @@ export function AdminMarketingShell({
                     onClick={() => toggleGroup(group.id)}
                     aria-expanded={isOpen}
                   >
-                    <span>{group.title}</span>
+                    <span>{t(group.titleKey)}</span>
                     <ChevronIcon open={isOpen} />
                   </button>
 
@@ -203,14 +205,14 @@ export function AdminMarketingShell({
                         const isActive = isMenuItemActive(item.href);
 
                         return (
-                          <li key={`${group.id}-${item.href}-${item.label}-${index}`}>
+                          <li key={`${group.id}-${item.href}-${item.labelKey}-${index}`}>
                             <Link
                               to={item.href}
                               className={[styles.menuLink, isActive ? styles.menuLinkActive : '']
                                 .filter(Boolean)
                                 .join(' ')}
                             >
-                              {item.label}
+                              {t(item.labelKey)}
                             </Link>
                           </li>
                         );
