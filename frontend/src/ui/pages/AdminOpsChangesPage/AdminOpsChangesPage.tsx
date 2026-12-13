@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { isOpsStaff } from '../../../auth/authApi';
 import { useAuth } from '../../../auth/AuthContext';
 import {
+  createEventMasterMerge,
   createEventMatchMerge,
   fetchAdminAuditTop,
   fetchOpsChanges,
@@ -9,6 +10,7 @@ import {
   type AdminAuditTop,
   type OpsChangeItem,
 } from '../../../shared/data/opsChangeApi';
+import { useI18n } from '../../i18n/I18nProvider';
 import { AdminMarketingShell } from '../AdminMarketingPage/AdminMarketingShell';
 import shellStyles from '../AdminMarketingPage/AdminMarketingPage.module.css';
 import shellToolbar from '../AdminUsersPage/AdminUsersShellToolbar.module.css';
@@ -33,6 +35,9 @@ const STATUS_LABEL: Record<OpsChangeItem['status'], string> = {
 
 export function AdminOpsChangesPage() {
   const { authReady, user, accessToken } = useAuth();
+  const { t } = useI18n();
+  const [fromGlobalId, setFromGlobalId] = useState('');
+  const [intoGlobalId, setIntoGlobalId] = useState('');
   const [items, setItems] = useState<OpsChangeItem[]>([]);
   const [auditTop, setAuditTop] = useState<AdminAuditTop | null>(null);
   const [auditNote, setAuditNote] = useState<string | null>(null);
@@ -89,6 +94,27 @@ export function AdminOpsChangesPage() {
       await load();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : '운영 변경 요청에 실패했습니다.');
+      setLoading(false);
+    }
+  };
+
+  const submitMasterMerge = async (event: FormEvent) => {
+    event.preventDefault();
+    const from = fromGlobalId.trim();
+    const into = intoGlobalId.trim();
+    if (from === into) {
+      setError(t('adminMeta.masterMerge.same'));
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      await createEventMasterMerge(accessToken, from, into);
+      setFromGlobalId('');
+      setIntoGlobalId('');
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t('adminMeta.masterMerge.failed'));
       setLoading(false);
     }
   };
@@ -164,6 +190,34 @@ export function AdminOpsChangesPage() {
             병합 요청
           </button>
         </form>
+      ) : null}
+      {canRequest ? (
+        <section className={styles.audit}>
+          <h2 className={styles.auditTitle}>{t('adminMeta.masterMerge.title')}</h2>
+          <p className={styles.basis}>{t('adminMeta.masterMerge.hint')}</p>
+          <form className={styles.form} onSubmit={(event) => void submitMasterMerge(event)}>
+            <input
+              className={styles.field}
+              value={fromGlobalId}
+              onChange={(event) => setFromGlobalId(event.target.value)}
+              placeholder={t('adminMeta.masterMerge.from')}
+            />
+            <input
+              className={styles.field}
+              value={intoGlobalId}
+              onChange={(event) => setIntoGlobalId(event.target.value)}
+              placeholder={t('adminMeta.masterMerge.into')}
+            />
+            <span />
+            <button
+              className={styles.button}
+              type="submit"
+              disabled={loading || fromGlobalId.trim() === '' || intoGlobalId.trim() === ''}
+            >
+              {t('adminMeta.masterMerge.submit')}
+            </button>
+          </form>
+        </section>
       ) : null}
       <table className={styles.table}>
         <thead>
