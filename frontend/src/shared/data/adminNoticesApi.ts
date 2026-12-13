@@ -11,6 +11,7 @@ import {
   NOTICE_BOARD_MARKER,
   hasNoticeBoardMarker,
 } from "./mbrdBoardMarkers";
+import { ApiError } from "./apiClient";
 import { firstNoticeImageUrl } from "./noticeFiles";
 
 export type AdminNoticeSummary = {
@@ -117,7 +118,7 @@ export async function fetchAdminNotice(
 ): Promise<AdminNoticeDetail> {
   const detail = await fetchAdminEvent(accessToken, documentId);
   if (!hasNoticeBoardMarker(detail.tags)) {
-    throw new Error("공지사항 문서를 찾지 못했습니다.");
+    throw new ApiError(404, { fallbackKey: "apiError.noticeNotFound" });
   }
   return toDetail(detail);
 }
@@ -154,7 +155,7 @@ export async function deleteAdminNotice(
 ): Promise<void> {
   const detail = await fetchAdminEvent(accessToken, documentId);
   if (!hasNoticeBoardMarker(detail.tags)) {
-    throw new Error("공지사항 문서만 삭제할 수 있습니다.");
+    throw new ApiError(400, { fallbackKey: "apiError.noticeOnlyDelete" });
   }
   await deleteAdminEvent(accessToken, documentId);
 }

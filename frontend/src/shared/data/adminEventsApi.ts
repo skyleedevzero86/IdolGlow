@@ -1,12 +1,7 @@
 import { getApiBaseUrl } from "../../auth/authConfig";
 import { acceptLanguageHeader } from "../../ui/i18n/uiLangStorage";
+import { ApiError, readApiError } from "./apiClient";
 import { filterOutNoticeBoardDocuments } from "./mbrdBoardMarkers";
-
-type ApiErrorBody = {
-  readonly message?: string;
-  readonly errorCode?: string;
-  readonly name?: string;
-};
 
 export type AdminEventStatus = "all" | "published" | "draft";
 
@@ -127,26 +122,6 @@ function normalizePageResponse(
   };
 }
 
-async function readErrorMessage(response: Response): Promise<string> {
-  const raw = await response.text();
-  const fallback =
-    response.status >= 500
-      ? "서버 요청 처리 중 오류가 발생했습니다."
-      : "요청을 처리하지 못했습니다.";
-  if (!raw.trim()) {
-    return fallback;
-  }
-  try {
-    const body = JSON.parse(raw) as ApiErrorBody;
-    if (typeof body.message === "string" && body.message.trim()) {
-      return body.message.trim();
-    }
-  } catch {
-    return raw.trim().slice(0, 800);
-  }
-  return fallback;
-}
-
 function normalizeStatusForMbrd(
   status: AdminEventStatus,
 ): "published" | "draft" {
@@ -194,7 +169,7 @@ export async function fetchMbrdEditorSummariesUnfiltered(
   },
 ): Promise<readonly AdminEventSummary[]> {
   if (!accessToken) {
-    throw new Error("관리자 토큰이 없습니다.");
+    throw new ApiError(401, { fallbackKey: "apiError.adminTokenMissing" });
   }
   const baseUrl = getApiBaseUrl();
   const fetchMbrdByStatus = async (
@@ -217,7 +192,7 @@ export async function fetchMbrdEditorSummariesUnfiltered(
       },
     );
     if (!response.ok) {
-      throw new Error(await readErrorMessage(response));
+      throw await readApiError(response);
     }
     return (await response.json()) as MbrdPageResponse;
   };
@@ -284,7 +259,7 @@ export async function fetchAdminEvent(
   documentId: string,
 ): Promise<AdminEventDetail> {
   if (!accessToken) {
-    throw new Error("관리자 토큰이 없습니다.");
+    throw new ApiError(401, { fallbackKey: "apiError.adminTokenMissing" });
   }
   const fallbackResponse = await fetch(
     `${getApiBaseUrl()}/api/mbrd/editor/documents/${encodeURIComponent(documentId)}`,
@@ -296,7 +271,7 @@ export async function fetchAdminEvent(
     },
   );
   if (!fallbackResponse.ok) {
-    throw new Error(await readErrorMessage(fallbackResponse));
+    throw await readApiError(fallbackResponse);
   }
   return mapMbrdDraft((await fallbackResponse.json()) as MbrdDraftResponse);
 }
@@ -306,7 +281,7 @@ export async function upsertAdminEvent(
   input: UpsertAdminEventInput,
 ): Promise<AdminEventDetail> {
   if (!accessToken) {
-    throw new Error("관리자 토큰이 없습니다.");
+    throw new ApiError(401, { fallbackKey: "apiError.adminTokenMissing" });
   }
   const fallbackResponse = await fetch(
     `${getApiBaseUrl()}/api/mbrd/editor/draft`,
@@ -320,7 +295,7 @@ export async function upsertAdminEvent(
     },
   );
   if (!fallbackResponse.ok) {
-    throw new Error(await readErrorMessage(fallbackResponse));
+    throw await readApiError(fallbackResponse);
   }
   return mapMbrdDraft((await fallbackResponse.json()) as MbrdDraftResponse);
 }
@@ -330,7 +305,7 @@ export async function deleteAdminEvent(
   documentId: string,
 ): Promise<void> {
   if (!accessToken) {
-    throw new Error("관리자 토큰이 없습니다.");
+    throw new ApiError(401, { fallbackKey: "apiError.adminTokenMissing" });
   }
   const fallbackResponse = await fetch(
     `${getApiBaseUrl()}/api/mbrd/editor/documents/${encodeURIComponent(documentId)}`,
@@ -341,7 +316,7 @@ export async function deleteAdminEvent(
     },
   );
   if (!fallbackResponse.ok) {
-    throw new Error(await readErrorMessage(fallbackResponse));
+    throw await readApiError(fallbackResponse);
   }
 }
 
@@ -350,7 +325,7 @@ export async function uploadAdminEventImage(
   file: File,
 ): Promise<AdminEventImageUploadResponse> {
   if (!accessToken) {
-    throw new Error("관리자 토큰이 없습니다.");
+    throw new ApiError(401, { fallbackKey: "apiError.adminTokenMissing" });
   }
   const formData = new FormData();
   formData.append("file", file);
@@ -374,6 +349,7 @@ export async function uploadAdminEventImage(
   ];
 
   const failures: string[] = [];
+  let lastStatus = 0;
   for (const endpoint of uploadEndpoints) {
     const response = await fetch(endpoint.url, {
       method: "POST",
@@ -384,9 +360,10 @@ export async function uploadAdminEventImage(
     if (response.ok) {
       return endpoint.mapper(await response.json());
     }
-    const reason = await readErrorMessage(response);
-    failures.push(`${response.status}(${endpoint.url}) ${reason}`);
+    failures.push(`${response.status}(${endpoint.url})`);
+    lastStatus = response.status;
   }
 
-  throw new Error(`이미지 업로드에 실패했습니다. ${failures.join(" | ")}`);
+  console.error("관리자 이벤트 이미지 업로드 실패", failures.join(" | "));
+  throw new ApiError(lastStatus, { fallbackKey: "apiError.imageUploadFailed" });
 }

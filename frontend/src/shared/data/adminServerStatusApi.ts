@@ -1,5 +1,6 @@
 import { getApiBaseUrl } from '../../auth/authConfig';
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
+import { ApiError, readApiError } from './apiClient';
 
 export type ServerStatusLevel = 'UP' | 'DOWN' | 'DEGRADED' | 'NOT_CONFIGURED' | 'UNKNOWN';
 
@@ -86,32 +87,11 @@ export interface AdminActuatorMetric {
   readonly value: number | null;
 }
 
-interface ErrorBody {
-  readonly message?: string;
-}
-
 const withBaseHeaders = (accessToken?: string | null, headers?: HeadersInit): HeadersInit => ({
   ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
   'Accept-Language': acceptLanguageHeader(),
   ...headers,
 });
-
-async function readErrorMessage(response: Response): Promise<string> {
-  try {
-    const body = (await response.json()) as ErrorBody;
-    if (body.message?.trim()) {
-      return body.message;
-    }
-  } catch {
-    return response.status >= 500
-      ? '서버 상태를 가져오는 중 오류가 발생했습니다.'
-      : '서버 상태 요청을 처리하지 못했습니다.';
-  }
-
-  return response.status >= 500
-    ? '서버 상태를 가져오는 중 오류가 발생했습니다.'
-    : '서버 상태 요청을 처리하지 못했습니다.';
-}
 
 async function requestJson<T>(
   input: RequestInfo | URL,
@@ -136,7 +116,7 @@ async function requestJson<T>(
   }
 
   if (!response.ok) {
-    throw new Error(`[${response.status}] ${await readErrorMessage(response)}`);
+    throw await readApiError(response);
   }
 
   return (await response.json()) as T;
@@ -152,7 +132,7 @@ async function requestJsonWithAdminPathFallback<T>(
   try {
     return await requestJson<T>(`${baseUrl}${adminPath}`, init, retryWithoutBearer);
   } catch (error) {
-    if (!(error instanceof Error) || !error.message.startsWith('[404]')) {
+    if (!(error instanceof ApiError) || error.status !== 404) {
       throw error;
     }
 

@@ -38,14 +38,6 @@ export type GlossaryTerm = {
 
 export const TRANSLATION_STATUSES: readonly TranslationStatus[] = ["REVIEW", "FAILED", "PENDING", "VISIBLE", "SKIPPED"];
 
-export const TRANSLATION_STATUS_LABELS: Readonly<Record<TranslationStatus, string>> = {
-  REVIEW: "검수 대기",
-  FAILED: "실패",
-  PENDING: "번역 대기",
-  VISIBLE: "노출 중",
-  SKIPPED: "건너뜀",
-};
-
 export const TRANSLATION_TYPES: readonly TranslationContentType[] = [
   "NOTICE",
   "EVENT",
@@ -54,21 +46,6 @@ export const TRANSLATION_TYPES: readonly TranslationContentType[] = [
   "GLOW_COMMUNITY_POST",
   "CONTENT_COMMENT",
 ];
-
-export const TRANSLATION_TYPE_LABELS: Readonly<Record<TranslationContentType, string>> = {
-  NOTICE: "공지사항",
-  EVENT: "이벤트",
-  PRODUCT: "상품",
-  ARTICLE: "트렌드 기사",
-  GLOW_COMMUNITY_POST: "GLOW 게시글",
-  CONTENT_COMMENT: "댓글",
-};
-
-export const TRANSLATION_LOCALE_LABELS: Readonly<Record<string, string>> = {
-  en: "영어",
-  ja: "일본어",
-  zh: "중국어",
-};
 
 const BASE = "/api/admin/translations";
 

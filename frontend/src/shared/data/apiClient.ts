@@ -64,6 +64,7 @@ type ApiRequestOptions = {
   readonly formData?: FormData;
   readonly query?: Record<string, string | number | null | undefined>;
   readonly signal?: AbortSignal;
+  readonly headers?: Readonly<Record<string, string>>;
 };
 
 const trimmedText = (value: unknown): string | null =>
@@ -145,6 +146,7 @@ async function sendApiRequest<T>(
   options: ApiRequestOptions,
 ): Promise<T> {
   const headers: Record<string, string> = {
+    ...options.headers,
     "Accept-Language": acceptLanguageHeader(),
   };
   if (options.accessToken) {
