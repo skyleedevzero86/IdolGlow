@@ -1,4 +1,6 @@
 import { createArticle } from "../domain/Article";
+import { intlLocaleNow, translateNow } from "../../../ui/i18n/I18nProvider";
+import type { MessageKey } from "../../../ui/i18n/messages";
 import type {
   Article,
   ArticleDTO,
@@ -25,34 +27,27 @@ const toCategoryType = (category: string): CategoryType => {
   return categoryMap[category.toLowerCase()] || "exhibition";
 };
 
-const getCategoryLabel = (category: CategoryType): string => {
-  const labels: Record<CategoryType, string> = {
-    exhibition: "전시",
-    performance: "공연",
-    exchange: "행사·교류",
-    archive: "아카이브",
-    video: "비디오",
-    event: "이벤트",
-  };
-  return labels[category];
+const CATEGORY_LABEL_KEYS: Record<CategoryType, MessageKey> = {
+  exhibition: "article.category.exhibition",
+  performance: "article.category.performance",
+  exchange: "article.category.exchange",
+  archive: "article.category.archive",
+  video: "article.category.video",
+  event: "article.category.event",
 };
 
-const formatCount = (count: number): string => {
-  if (count >= 10000) {
-    return `${(count / 10000).toFixed(1)}만`;
-  }
-  if (count >= 1000) {
-    return `${(count / 1000).toFixed(1)}천`;
-  }
-  return count.toLocaleString("ko-KR");
-};
+const getCategoryLabel = (category: CategoryType): string => translateNow(CATEGORY_LABEL_KEYS[category]);
 
-const formatDate = (date: Date): string => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}.${month}.${day}`;
-};
+const COMPACT_FROM = 1000;
+
+const formatCount = (count: number): string =>
+  new Intl.NumberFormat(intlLocaleNow(), {
+    notation: count >= COMPACT_FROM ? "compact" : "standard",
+    maximumFractionDigits: 1,
+  }).format(count);
+
+const formatDate = (date: Date): string =>
+  new Intl.DateTimeFormat(intlLocaleNow(), { year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 
 export const mapDTOToEntity = (dto: ArticleDTO): Article => {
   return createArticle({

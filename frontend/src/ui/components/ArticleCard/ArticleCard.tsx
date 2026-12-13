@@ -5,6 +5,9 @@ import { useAuth } from '../../../auth/AuthContext';
 import { setContentLiked } from '../../../shared/data/contentLikeApi';
 import type { ArticleViewModel, CategoryType } from "../../../domains/article/domain/article.types";
 import styles from './ArticleCard.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
+import type { TranslationLookup } from '../../../shared/data/contentTranslationApi';
+import { TranslatedText } from '../Translated/Translated';
 
 export interface ArticleCardLikeTarget {
   readonly type: string;
@@ -16,6 +19,7 @@ interface ArticleCardProps {
   readonly article: ArticleViewModel;
   readonly linkTo?: string;
   readonly likeTarget?: ArticleCardLikeTarget;
+  readonly translation?: TranslationLookup;
 }
 
 const getCategoryClass = (category: CategoryType): string => {
@@ -53,7 +57,8 @@ const LinkIcon = () => (
   </svg>
 );
 
-export const ArticleCard = memo<ArticleCardProps>(({ article, linkTo, likeTarget }) => {
+export const ArticleCard = memo<ArticleCardProps>(({ article, linkTo, likeTarget, translation }) => {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const { accessToken, authReady, user } = useAuth();
@@ -161,7 +166,7 @@ export const ArticleCard = memo<ArticleCardProps>(({ article, linkTo, likeTarget
             <button
               type="button"
               className={`${styles.actionButton} ${styles.likeButton} ${isLiked ? styles.liked : ''}`}
-              aria-label={isLiked ? '좋아요 취소' : '좋아요'}
+              aria-label={isLiked ? t("like.unlike") : t("like.like")}
               aria-pressed={isLiked}
               disabled={likePending}
               onClick={toggleLike}
@@ -172,7 +177,7 @@ export const ArticleCard = memo<ArticleCardProps>(({ article, linkTo, likeTarget
             <button
               type="button"
               className={styles.actionButton}
-              aria-label="공유하기"
+              aria-label={t("share.title")}
               onClick={openSharePopup}
             >
               <ShareIcon />
@@ -185,13 +190,13 @@ export const ArticleCard = memo<ArticleCardProps>(({ article, linkTo, likeTarget
             to={articlePath}
             className={styles.titleLink}
           >
-            {article.title}
+            <TranslatedText translation={translation} field="title" original={article.title} />
           </Link>
         </h3>
 
         <p className={styles.volume}>{article.volumeLabel}</p>
 
-        <div className={styles.tags} aria-label="태그 목록">
+        <div className={styles.tags} aria-label={t("common.tags")}>
           {article.tags.slice(0, 4).map(tag => (
             <span key={tag} className={styles.tag}>
               {tag}
@@ -210,17 +215,17 @@ export const ArticleCard = memo<ArticleCardProps>(({ article, linkTo, likeTarget
           onMouseDown={(event) => event.stopPropagation()}
         >
           <div className={styles.sharePopupHeader}>
-            <h2 id={`article-share-title-${article.id}`}>공유하기</h2>
-            <button type="button" aria-label="공유 창 닫기" onClick={() => setShareOpen(false)}>×</button>
+            <h2 id={`article-share-title-${article.id}`}>{t("share.title")}</h2>
+            <button type="button" aria-label={t("share.close")} onClick={() => setShareOpen(false)}>×</button>
           </div>
           <p className={styles.shareArticleTitle}>{article.title}</p>
           <div className={styles.shareUrlRow}>
-            <input aria-label="게시물 주소" value={articleUrl} readOnly onFocus={(event) => event.currentTarget.select()} />
-            <button type="button" aria-label="게시물 주소 복사" onClick={() => void copyArticleUrl()}>
+            <input aria-label={t("share.url")} value={articleUrl} readOnly onFocus={(event) => event.currentTarget.select()} />
+            <button type="button" aria-label={t("share.copy")} onClick={() => void copyArticleUrl()}>
               <LinkIcon />
             </button>
           </div>
-          <p className={styles.copyStatus} role="status">{isCopied ? '주소가 복사되었습니다.' : ''}</p>
+          <p className={styles.copyStatus} role="status">{isCopied ? t("share.copied") : ''}</p>
         </section>
       </div>,
       document.body,

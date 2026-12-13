@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ChangeEvent, type CompositionEvent, type KeyboardEvent } from 'react';
 import { renderIdolGlowMarkdown } from '../../../shared/markdown/idolGlowMarkdown';
 import styles from './MarkdownEditorField.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 const TAG_FORBIDDEN_PATTERN = /[^0-9A-Za-z가-힣_\-\s]/g;
 const TAG_HAS_FORBIDDEN_PATTERN = /[^0-9A-Za-z가-힣_\-\s]/;
@@ -51,10 +52,12 @@ export function MarkdownEditorField({
   minHeight = 320,
   tagsValue,
   onTagsChange,
-  tagsPlaceholder = '태그를 입력하세요',
+  tagsPlaceholder,
   onUploadImage,
   showPreview = true,
 }: MarkdownEditorFieldProps) {
+  const { t } = useI18n();
+  const tagsPlaceholderText = tagsPlaceholder ?? t('editor.tagsPlaceholder');
   const previewHtml = renderIdolGlowMarkdown(value);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
@@ -112,7 +115,7 @@ export function MarkdownEditorField({
     updateAtSelection(`${prefix}${fallback}`, lineStart, lineStart);
   };
 
-  const applyHeading = (level: 1 | 2 | 3 | 4, fallback = '제목') => {
+  const applyHeading = (level: 1 | 2 | 3 | 4, fallback = t("editor.heading")) => {
     const target = textareaRef.current;
     if (!target) {
       return;
@@ -177,7 +180,7 @@ export function MarkdownEditorField({
     setUploading(true);
     try {
       const uploadedUrl = await onUploadImage(file);
-      insertAtCursor(`\n![이미지](${uploadedUrl}){${buildImageAttributes()}}\n`);
+      insertAtCursor(`\n![${t('editor.imageAlt')}](${uploadedUrl}){${buildImageAttributes()}}\n`);
     } finally {
       setUploading(false);
     }
@@ -191,11 +194,11 @@ export function MarkdownEditorField({
     const start = target.selectionStart ?? 0;
     const end = target.selectionEnd ?? 0;
     const selected = value.slice(start, end).trim();
-    const text = window.prompt('링크 텍스트', selected || '링크');
+    const text = window.prompt(t("editor.linkText"), selected || t("editor.link"));
     if (!text) {
       return;
     }
-    const url = window.prompt('링크 주소 (https://...)', 'https://');
+    const url = window.prompt(t("editor.linkUrl"), 'https://');
     if (!url) {
       return;
     }
@@ -217,7 +220,7 @@ export function MarkdownEditorField({
     const { value: normalized, hadForbiddenChar } = normalizeTagText(rawValue);
     const committed = parseTagList(normalized).join(' ');
     onTagsChange(committed);
-    setTagsError(hadForbiddenChar ? '해시태그/특수기호는 입력할 수 없습니다. (공백으로 구분해 주세요)' : null);
+    setTagsError(hadForbiddenChar ? t("editor.tagForbidden") : null);
   };
 
   const handleTagsInputChange = (rawValue: string) => {
@@ -230,7 +233,7 @@ export function MarkdownEditorField({
     }
     const { value: normalized, hadForbiddenChar } = normalizeTagText(rawValue);
     onTagsChange(normalized);
-    setTagsError(hadForbiddenChar ? '해시태그/특수기호는 입력할 수 없습니다. (공백으로 구분해 주세요)' : null);
+    setTagsError(hadForbiddenChar ? t("editor.tagForbidden") : null);
   };
 
   const handleTagsCompositionStart = () => {
@@ -260,30 +263,30 @@ export function MarkdownEditorField({
         <div className={styles.markdownHeader}>
           <span className={styles.label}>{label}</span>
           <div className={styles.markdownTools}>
-            <button type="button" className={styles.markdownTextTool} onClick={() => applyHeading(1, '제목')}>
+            <button type="button" className={styles.markdownTextTool} onClick={() => applyHeading(1, t("editor.heading"))}>
               H1
             </button>
-            <button type="button" className={styles.markdownTextTool} onClick={() => applyHeading(2, '소제목')}>
+            <button type="button" className={styles.markdownTextTool} onClick={() => applyHeading(2, t("editor.subheading"))}>
               H2
             </button>
-            <button type="button" className={styles.markdownTextTool} onClick={() => applyHeading(3, '소제목')}>
+            <button type="button" className={styles.markdownTextTool} onClick={() => applyHeading(3, t("editor.subheading"))}>
               H3
             </button>
-            <button type="button" className={styles.markdownTextTool} onClick={() => applyHeading(4, '소제목')}>
+            <button type="button" className={styles.markdownTextTool} onClick={() => applyHeading(4, t("editor.subheading"))}>
               H4
             </button>
             <span className={styles.markdownDivider} />
-            <button type="button" className={styles.markdownTextTool} onClick={() => surroundSelection('**', '**', '강조 텍스트')}>
+            <button type="button" className={styles.markdownTextTool} onClick={() => surroundSelection('**', '**', t("editor.bold"))}>
               B
             </button>
-            <button type="button" className={styles.markdownTextTool} onClick={() => surroundSelection('*', '*', '기울임 텍스트')}>
+            <button type="button" className={styles.markdownTextTool} onClick={() => surroundSelection('*', '*', t("editor.italic"))}>
               I
             </button>
-            <button type="button" className={styles.markdownTextTool} onClick={() => insertLinePrefix('- ', '항목')}>
+            <button type="button" className={styles.markdownTextTool} onClick={() => insertLinePrefix('- ', t("editor.item"))}>
               •
             </button>
             <span className={styles.markdownDivider} />
-            <button type="button" className={styles.markdownTextTool} onClick={() => insertLinePrefix('> ', '인용문')}>
+            <button type="button" className={styles.markdownTextTool} onClick={() => insertLinePrefix('> ', t("editor.quote"))}>
               ❞
             </button>
             <button type="button" className={styles.markdownTextTool} onClick={handleInsertLink}>
@@ -293,19 +296,19 @@ export function MarkdownEditorField({
               className={styles.markdownSelect}
               value={selectedImageAlign}
               onChange={event => setSelectedImageAlign(event.target.value as 'left' | 'center' | 'right')}
-              aria-label="이미지 정렬"
-              title="이미지 정렬"
+              aria-label={t("editor.imageAlign")}
+              title={t("editor.imageAlign")}
             >
-              <option value="left">좌</option>
-              <option value="center">중</option>
-              <option value="right">우</option>
+              <option value="left">{t("editor.left")}</option>
+              <option value="center">{t("editor.center")}</option>
+              <option value="right">{t("editor.right")}</option>
             </select>
             <select
               className={styles.markdownSelect}
               value={selectedImageWidth}
               onChange={event => setSelectedImageWidth(event.target.value as '40%' | '60%' | '80%' | '100%')}
-              aria-label="이미지 너비"
-              title="이미지 너비"
+              aria-label={t("editor.imageWidth")}
+              title={t("editor.imageWidth")}
             >
               <option value="40%">40%</option>
               <option value="60%">60%</option>
@@ -316,16 +319,16 @@ export function MarkdownEditorField({
               className={styles.markdownSelect}
               value={selectedImageHeight}
               onChange={event => setSelectedImageHeight(event.target.value as 'auto' | '240px' | '320px' | '420px')}
-              aria-label="이미지 높이"
-              title="이미지 높이"
+              aria-label={t("editor.imageHeight")}
+              title={t("editor.imageHeight")}
             >
-              <option value="auto">높이 자동</option>
+              <option value="auto">{t("editor.heightAuto")}</option>
               <option value="240px">240px</option>
               <option value="320px">320px</option>
               <option value="420px">420px</option>
             </select>
-            <button type="button" className={styles.markdownTextTool} title="이미지 크기/높이 적용" onClick={applyImageAttributes}>
-              적용
+            <button type="button" className={styles.markdownTextTool} title={t("editor.applySize")} onClick={applyImageAttributes}>
+              {t("editor.apply")}
             </button>
             {onUploadImage ? (
               <>
@@ -341,8 +344,8 @@ export function MarkdownEditorField({
                   className={styles.markdownImageButton}
                   onClick={() => imageInputRef.current?.click()}
                   disabled={uploading}
-                  title="이미지 삽입"
-                  aria-label="이미지 삽입"
+                  title={t("editor.insertImage")}
+                  aria-label={t("editor.insertImage")}
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h13A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-13Zm2 0v10.86l4.12-4.12a1.5 1.5 0 0 1 2.12 0l1.76 1.76 2.38-2.38a1.5 1.5 0 0 1 2.12 0L19 13.12V5.5a.5.5 0 0 0-.5-.5h-13a.5.5 0 0 0-.5.5Zm14 12.58-2.56-2.56L14 18h4.5a.5.5 0 0 0 .5-.42ZM9 8.75a1.75 1.75 0 1 1 3.5 0 1.75 1.75 0 0 1-3.5 0Z" />
@@ -364,7 +367,7 @@ export function MarkdownEditorField({
           <label className={styles.tagField}>
             <input
               className={styles.editorTagInput}
-              placeholder={tagsPlaceholder}
+              placeholder={tagsPlaceholderText}
               value={tagsValue ?? ''}
               onChange={event => handleTagsInputChange(event.target.value)}
               onCompositionStart={handleTagsCompositionStart}
@@ -376,7 +379,7 @@ export function MarkdownEditorField({
             />
             {tagsError ? <p className={styles.tagError}>{tagsError}</p> : null}
             <p className={styles.tagHint}>
-              태그 구분은 공백, 태그 안 띄어쓰기는 `_` (예: 설문_조사 → #설문 조사). Enter는 확정만 하고 저장하지 않습니다.
+              {t('editor.tagHint')}
             </p>
             <div className={styles.tagRow}>
               {parsedTags.map(tag => (
@@ -385,7 +388,7 @@ export function MarkdownEditorField({
                   type="button"
                   className={styles.tagChip}
                   onClick={() => removeTag(tag)}
-                  title="클릭하면 태그가 삭제됩니다."
+                  title={t("editor.tagRemoveHint")}
                 >
                   #{formatTagLabel(tag)}
                 </button>
@@ -398,13 +401,13 @@ export function MarkdownEditorField({
       {showPreview ? (
         <section className={styles.previewPane}>
           <header className={styles.paneHeader}>
-            <h3 className={styles.title}>미리보기</h3>
+            <h3 className={styles.title}>{t("editor.preview")}</h3>
           </header>
           <div
             className={styles.previewBody}
             style={{ minHeight }}
             dangerouslySetInnerHTML={{
-              __html: previewHtml || `<p class="${styles.empty}">미리보기 내용이 없습니다.</p>`,
+              __html: previewHtml || `<p class="${styles.empty}">${t('editor.emptyPreview')}</p>`,
             }}
           />
         </section>
