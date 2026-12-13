@@ -1,3 +1,4 @@
+import { translateNow } from '../../ui/i18n/I18nProvider';
 import { getApiBaseUrl } from '../../auth/authConfig';
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
 
@@ -31,16 +32,16 @@ export async function fetchDailyExchangeRates(
     headers: withAuthHeaders(accessToken),
   });
   if (!response.ok) {
-    const text = response.statusText || '요청 실패';
+    const text = response.statusText || translateNow('apiError.requestFailed');
     if (response.status === 404) {
       throw new Error(
-        `환율 API를 찾을 수 없습니다(404). 백엔드를 재시작했는지 확인하세요. (${base}/mypage/exchange-rates/daily)`,
+        translateNow('exchange.err.apiNotFound', { path: `${base}/mypage/exchange-rates/daily` }),
       );
     }
     if (response.status === 401 || response.status === 403) {
-      throw new Error('로그인이 필요하거나 권한이 없습니다. 다시 로그인한 뒤 시도하세요.');
+      throw new Error(translateNow('exchange.err.authRequired'));
     }
-    throw new Error(`환율 정보를 불러오지 못했습니다. (${response.status} ${text})`);
+    throw new Error(translateNow('exchange.err.rates', { status: response.status, text }));
   }
   return (await response.json()) as ExchangeRateItem[];
 }

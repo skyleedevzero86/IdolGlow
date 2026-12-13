@@ -11,11 +11,13 @@ import {
   type SubwayStationRef,
 } from '../../../shared/data/subwayApi';
 import styles from './SubwayPage.module.css';
+import { useI18n } from '../../i18n/I18nProvider';
 
 const DEFAULT_LINE = '2';
 const DEFAULT_STATION = '0222';
 
 export function SubwaySection() {
+  const { t } = useI18n();
   const { accessToken, authReady } = useAuth();
   const [lines, setLines] = useState<readonly SubwayLine[]>([]);
   const [stations, setStations] = useState<readonly SubwayStation[]>([]);
@@ -42,7 +44,7 @@ export function SubwaySection() {
         setLines(ls);
       } catch (e) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : '노선을 불러오지 못했습니다.');
+          setError(e instanceof Error ? e.message : t("subway.linesFailed"));
         }
       }
     })();
@@ -67,7 +69,7 @@ export function SubwaySection() {
       } catch (e) {
         if (!cancelled) {
           setStations([]);
-          setError(e instanceof Error ? e.message : '역 목록을 불러오지 못했습니다.');
+          setError(e instanceof Error ? e.message : t("subway.stationsFailed"));
         }
       }
     })();
@@ -98,7 +100,7 @@ export function SubwaySection() {
       } catch (e) {
         if (!cancelled) {
           setPage(null);
-          setError(e instanceof Error ? e.message : '역 정보를 불러오지 못했습니다.');
+          setError(e instanceof Error ? e.message : t("subway.stationFailed"));
         }
       } finally {
         if (!cancelled) {
@@ -160,30 +162,39 @@ export function SubwaySection() {
   const nearbySentence = useMemo(() => {
     if (!displayPage) return '';
     const { nearby, station } = displayPage;
-    const stationLabel = `${station.name}역`;
+    const stationLabel = t('subway.station', { name: station.name });
     if (nearby.count <= 0) {
-      return `${stationLabel} 주변 ${nearby.radiusMeters.toLocaleString()}m 이내 ${nearby.label} 거점 정보를 준비 중입니다.`;
+      return t('subway.nearbyPreparing', {
+        station: stationLabel,
+        radius: nearby.radiusMeters.toLocaleString(),
+        label: nearby.label,
+      });
     }
-    return `${stationLabel} 주변 ${nearby.radiusMeters.toLocaleString()}m 이내에 ${nearby.count.toLocaleString()}개의 ${nearby.label} 거점이 있습니다.`;
-  }, [displayPage]);
+    return t('subway.nearby', {
+      station: stationLabel,
+      radius: nearby.radiusMeters.toLocaleString(),
+      count: nearby.count.toLocaleString(),
+      label: nearby.label,
+    });
+  }, [displayPage, t]);
 
   if (!authReady) {
-    return <p className={styles.error}>로딩 중…</p>;
+    return <p className={styles.error}>{t("common.loadingEllipsis")}</p>;
   }
   if (!token) {
-    return <p className={styles.error}>로그인 후 이용할 수 있습니다.</p>;
+    return <p className={styles.error}>{t("common.loginToUse")}</p>;
   }
 
   return (
     <div className={styles.wrap}>
       <div className={styles.toolbar}>
         <div className={styles.field}>
-          <span className={styles.fieldLabel}>노선</span>
+          <span className={styles.fieldLabel}>{t("subway.line")}</span>
           <select
             className={styles.select}
             value={lineId}
             onChange={e => setLineId(e.target.value)}
-            aria-label="노선 선택"
+            aria-label={t("subway.chooseLine")}
           >
             {lines.map(l => (
               <option key={l.id} value={l.id}>
@@ -193,12 +204,12 @@ export function SubwaySection() {
           </select>
         </div>
         <div className={styles.field}>
-          <span className={styles.fieldLabel}>역</span>
+          <span className={styles.fieldLabel}>{t("subway.stationLabel")}</span>
           <select
             className={styles.select}
             value={stationCd}
             onChange={e => setStationCd(e.target.value)}
-            aria-label="역 선택"
+            aria-label={t("subway.chooseStation")}
             disabled={stations.length === 0}
           >
             {stations.map(s => (
@@ -209,7 +220,7 @@ export function SubwaySection() {
           </select>
         </div>
         <div className={`${styles.field} ${styles.searchWrap}`}>
-          <span className={styles.fieldLabel}>검색</span>
+          <span className={styles.fieldLabel}>{t("common.search")}</span>
           <span className={styles.searchIcon} aria-hidden>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
               <path
@@ -221,7 +232,7 @@ export function SubwaySection() {
           </span>
           <input
             className={styles.searchInput}
-            placeholder="역 이름으로 검색"
+            placeholder={t("subway.searchPlaceholder")}
             value={searchText}
             onChange={e => {
               setSearchText(e.target.value);
@@ -229,7 +240,7 @@ export function SubwaySection() {
             }}
             onFocus={() => setSuggestOpen(true)}
             onBlur={() => window.setTimeout(() => setSuggestOpen(false), 180)}
-            aria-label="역 이름으로 검색"
+            aria-label={t("subway.searchPlaceholder")}
             autoComplete="off"
           />
           {suggestOpen && suggest.length > 0 ? (
@@ -245,7 +256,7 @@ export function SubwaySection() {
                   >
                     {hit.name}
                     <span className={styles.suggestMeta}>
-                      {hit.lineName} · 외부코드 {hit.frCode}
+                      {t('subway.hitCode', { line: hit.lineName, code: hit.frCode })}
                     </span>
                   </button>
                 </li>
@@ -257,7 +268,7 @@ export function SubwaySection() {
 
       {error ? <p className={styles.error}>{error}</p> : null}
 
-      {loadingPage && !displayPage ? <p className={styles.error}>역 정보를 불러오는 중…</p> : null}
+      {loadingPage && !displayPage ? <p className={styles.error}>{t("subway.stationLoading")}</p> : null}
 
       {displayPage ? (
         <>
@@ -267,7 +278,7 @@ export function SubwaySection() {
               className={`${styles.railSide} ${styles.railSidePrev} ${styles.railNavBtn}`}
               onClick={() => goToStationRef(displayPage.prevStation)}
               disabled={loadingPage}
-              aria-label={`이전 역 ${displayPage.prevStation.name}으로 이동`}
+              aria-label={t('subway.prevStation', { name: displayPage.prevStation.name })}
             >
               <span className={styles.railArrow} aria-hidden>
                 ‹
@@ -290,7 +301,7 @@ export function SubwaySection() {
               className={`${styles.railSide} ${styles.railSideNext} ${styles.railNavBtn}`}
               onClick={() => goToStationRef(displayPage.nextStation)}
               disabled={loadingPage}
-              aria-label={`다음 역 ${displayPage.nextStation.name}으로 이동`}
+              aria-label={t('subway.nextStation', { name: displayPage.nextStation.name })}
             >
               <span className={styles.railName}>{displayPage.nextStation.name}</span>
               <span className={styles.railArrow} aria-hidden>
@@ -301,7 +312,7 @@ export function SubwaySection() {
 
           <section className={styles.aiCard} aria-labelledby="subway-ai-summary">
             <div className={styles.aiHead}>
-              <span className={styles.aiBadge}>AI 요약</span>
+              <span className={styles.aiBadge}>{t("subway.aiSummary")}</span>
               <span id="subway-ai-summary" className={styles.aiTitle}>
                 {displayPage.summary.title}
               </span>
