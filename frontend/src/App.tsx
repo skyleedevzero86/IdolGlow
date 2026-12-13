@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
+import { I18nProvider } from "./ui/i18n/I18nProvider";
 import { Layout } from "./ui/components/Layout/Layout";
 import {
   RequireAdmin,
@@ -13,6 +14,7 @@ import { AdminEventDetailPage } from "./ui/pages/AdminEventDetailPage/AdminEvent
 import { AdminEventEditorPage } from "./ui/pages/AdminEventEditorPage/AdminEventEditorPage";
 import { AdminEventsPage } from "./ui/pages/AdminEventsPage/AdminEventsPage";
 import { AdminGlowCommunityReportsPage } from "./ui/pages/AdminGlowCommunityReportsPage/AdminGlowCommunityReportsPage";
+import { AdminTranslationsPage } from "./ui/pages/AdminTranslationsPage/AdminTranslationsPage";
 import { AdminGlowRecommendationPage } from "./ui/pages/AdminGlowRecommendationPage/AdminGlowRecommendationPage";
 import { AdminIssueArticleEditorPage } from "./ui/pages/AdminIssueArticleEditorPage/AdminIssueArticleEditorPage";
 import { AdminIssueArticlePage } from "./ui/pages/AdminIssueArticlePage/AdminIssueArticlePage";
@@ -26,6 +28,10 @@ import { AdminNoticeDetailPage } from "./ui/pages/AdminNoticeDetailPage/AdminNot
 import { AdminNoticeEditorPage } from "./ui/pages/AdminNoticeEditorPage/AdminNoticeEditorPage";
 import { AdminNoticesPage } from "./ui/pages/AdminNoticesPage/AdminNoticesPage";
 import { AdminOpsChangesPage } from "./ui/pages/AdminOpsChangesPage/AdminOpsChangesPage";
+import { AdminPartnersPage } from "./ui/pages/AdminPartnersPage/AdminPartnersPage";
+import { AdminEventMetaDeadLettersPage } from "./ui/pages/AdminEventMetaDeadLettersPage/AdminEventMetaDeadLettersPage";
+import { AdminEventExternalIdsPage } from "./ui/pages/AdminEventExternalIdsPage/AdminEventExternalIdsPage";
+import { AdminEventSearchPage } from "./ui/pages/AdminEventSearchPage/AdminEventSearchPage";
 import { AdminOptionEditorPage } from "./ui/pages/AdminOptionEditorPage/AdminOptionEditorPage";
 import { AdminOptionsPage } from "./ui/pages/AdminOptionsPage/AdminOptionsPage";
 import { AdminPaymentsPage } from "./ui/pages/AdminPaymentsPage/AdminPaymentsPage";
@@ -81,6 +87,7 @@ import { WishPage } from "./ui/pages/WishPage/WishPage";
 function App() {
   return (
     <AuthProvider>
+      <I18nProvider>
       <BrowserRouter
         future={{
           v7_startTransition: true,
@@ -261,6 +268,11 @@ function App() {
                 path="admin/glow-community/reports"
                 element={<AdminGlowCommunityReportsPage />}
               />
+              <Route path="admin/translations" element={<AdminTranslationsPage />} />
+              <Route path="admin/partners" element={<AdminPartnersPage />} />
+              <Route path="admin/event-meta/dead-letters" element={<AdminEventMetaDeadLettersPage />} />
+              <Route path="admin/event-external-ids" element={<AdminEventExternalIdsPage />} />
+              <Route path="admin/event-search" element={<AdminEventSearchPage />} />
               <Route
                 path="admin/server-status"
                 element={<AdminServerStatusPage />}
@@ -288,6 +300,7 @@ function App() {
           </Route>
         </Routes>
       </BrowserRouter>
+      </I18nProvider>
     </AuthProvider>
   );
 }
