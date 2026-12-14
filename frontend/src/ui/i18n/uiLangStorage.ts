@@ -18,13 +18,6 @@ const LANG_CODE: Record<UiLang, string> = {
   zh: 'ZH',
 };
 
-const LANG_ARIA: Record<UiLang, string> = {
-  ko: '한국어 사용 중. 영어로 전환',
-  en: '영어 사용 중. 일본어로 전환',
-  ja: '일본어 사용 중. 중국어로 전환',
-  zh: '중국어 사용 중. 한국어로 전환',
-};
-
 export function isUiLang(value: string | null): value is UiLang {
   return value === 'ko' || value === 'en' || value === 'ja' || value === 'zh';
 }
@@ -54,10 +47,6 @@ export function nextUiLang(current: UiLang): UiLang {
 
 export function uiLangCode(lang: UiLang): string {
   return LANG_CODE[lang];
-}
-
-export function uiLangAria(lang: UiLang): string {
-  return LANG_ARIA[lang];
 }
 
 export function acceptLanguageHeader(): string {

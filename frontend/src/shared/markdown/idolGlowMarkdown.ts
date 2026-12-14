@@ -81,6 +81,23 @@ const renderInlineHeading = (level: string, content: string): string => {
   return `<span class="idol-glow-inline-heading idol-glow-inline-heading--${normalizedLevel}" style="${style}">${content}</span>`;
 };
 
+const TEXT_SIZES = new Set(['40%', '60%', '80%']);
+const TEXT_LINE_HEIGHTS = new Set(['1.6', '2', '2.4']);
+const TEXT_ALIGNS = new Set(['center', 'right']);
+
+const renderTextBlock = (rawAttributes: string, content: string): string => {
+  const classes = ['idol-glow-text'];
+  const styleParts: string[] = [];
+  for (const token of rawAttributes.trim().split(/\s+/)) {
+    const [key, attr] = token.split('=');
+    if (key === 'align' && TEXT_ALIGNS.has(attr)) classes.push(`idol-glow-text--${attr}`);
+    if (key === 'size' && TEXT_SIZES.has(attr)) styleParts.push(`font-size:${attr}`);
+    if (key === 'lh' && TEXT_LINE_HEIGHTS.has(attr)) styleParts.push(`line-height:${attr}`);
+  }
+  const style = styleParts.length > 0 ? ` style="${styleParts.join(';')}"` : '';
+  return `<span class="${classes.join(' ')}"${style}>${content}</span>`;
+};
+
 const parseInline = (value: string): string => {
   const escaped = escapeHtml(value);
   return escaped
@@ -97,11 +114,17 @@ const parseInline = (value: string): string => {
         `<a href="${normalizeAssetUrl(url)}" target="${target}" rel="noreferrer">${text}</a>`
     )
     .replace(/\[(.+?)\]\((.+?)\)/g, (_, text, url) => `<a href="${normalizeAssetUrl(url)}" target="_blank" rel="noreferrer">${text}</a>`)
-    .replace(/\[\[(h[1-4]):(.+?)\]\]/gi, (_, level, content) => renderInlineHeading(level, content));
+    .replace(/\[\[(h[1-4]):(.+?)\]\]/gi, (_, level, content) => renderInlineHeading(level, content))
+    .replace(/\[\[text([^:\]]*):(.+?)\]\]/g, (_, rawAttributes, content) => renderTextBlock(rawAttributes, content));
 };
 
+const TEXT_WRAPPED_PREFIX = /^(\s*)\[\[text([^:\]]*):(>\s?|[-*•]\s)(.*)\]\]\s*$/;
+
+const liftLinePrefix = (line: string): string =>
+  line.replace(TEXT_WRAPPED_PREFIX, (_, indent, attrs, prefix, content) => `${indent}${prefix}[[text${attrs}:${content}]]`);
+
 export function renderIdolGlowMarkdown(markdown: string): string {
-  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n').map(liftLinePrefix);
   const html: string[] = [];
   let index = 0;
   let inList = false;
