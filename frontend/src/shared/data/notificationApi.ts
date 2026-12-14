@@ -15,7 +15,8 @@ export type NotificationType =
   | "ADMIN_POST_AUTO_BLINDED"
   | "ADMIN_PAYMENT_COMPLETED"
   | "ADMIN_PAYMENT_ISSUE"
-  | "EVENT_INTEREST_CHANGED";
+  | "EVENT_INTEREST_CHANGED"
+  | "LUCKY_DRAW_WON";
 
 export type SiteNotification = {
   readonly id: number;
@@ -41,6 +42,7 @@ export const NOTIFICATION_TYPE_LABEL_KEYS: Record<NotificationType, MessageKey> 
   ADMIN_PAYMENT_COMPLETED: "notice.type.admin",
   ADMIN_PAYMENT_ISSUE: "notice.type.admin",
   EVENT_INTEREST_CHANGED: "notice.type.eventInterest",
+  LUCKY_DRAW_WON: "notice.type.luckyDraw",
 };
 
 export const notificationTypeLabel = (type: string): string =>

@@ -1,5 +1,6 @@
 import { getApiBaseUrl } from '../../auth/authConfig';
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
+import { readApiError } from './apiClient';
 
 export type OpsChangeStatus = 'REQUESTED' | 'APPROVED' | 'REJECTED' | 'APPLIED' | 'REVERTED';
 
@@ -16,37 +17,16 @@ export interface OpsChangeItem {
   readonly appliedAt: string | null;
 }
 
-interface ErrorBody {
-  readonly message?: string;
-}
-
 const withHeaders = (accessToken: string | null, json = false): HeadersInit => ({
   ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
   'Accept-Language': acceptLanguageHeader(),
   ...(json ? { 'Content-Type': 'application/json' } : {}),
 });
 
-async function readErrorMessage(response: Response): Promise<string> {
-  try {
-    const body = (await response.json()) as ErrorBody;
-    if (body.message?.trim()) {
-      return body.message;
-    }
-  } catch {
-    return response.status >= 500
-      ? '서버 요청 처리 중 오류가 발생했습니다.'
-      : '운영 변경 요청을 처리하지 못했습니다.';
-  }
-
-  return response.status >= 500
-    ? '서버 요청 처리 중 오류가 발생했습니다.'
-    : '운영 변경 요청을 처리하지 못했습니다.';
-}
-
 async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
   const response = await fetch(`${getApiBaseUrl()}${path}`, { ...init, credentials: 'include' });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as T;
 }
@@ -123,5 +103,55 @@ export function postOpsAction(
   return requestJson<OpsChangeItem>(`/admin/ops-changes/${requestId}/${action}`, {
     method: 'POST',
     headers: withHeaders(accessToken),
+  });
+}
+
+export interface EventMatchConflict {
+  readonly source: string;
+  readonly contentId: string;
+  readonly title: string;
+  readonly startDate: string | null;
+  readonly endDate: string | null;
+  readonly venue: string | null;
+  readonly matchStatus: string;
+  readonly globalId: string | null;
+}
+
+export interface EventMatchConflictPage {
+  readonly items: readonly EventMatchConflict[];
+  readonly totalCount: number;
+  readonly page: number;
+  readonly size: number;
+}
+
+export interface EventMatchComparison {
+  readonly left: EventMatchConflict;
+  readonly right: EventMatchConflict;
+  readonly sameNormalizedTitle: boolean;
+  readonly periodsOverlap: boolean;
+  readonly sameVenue: boolean;
+  readonly reason: string;
+}
+
+export const eventMatchTarget = (item: EventMatchConflict): string => `${item.source}|${item.contentId}`;
+
+export function fetchEventMatchConflicts(accessToken: string | null, page: number): Promise<EventMatchConflictPage> {
+  return requestJson<EventMatchConflictPage>(`/api/admin/event-matches?page=${page}`, {
+    method: 'GET',
+    headers: withHeaders(accessToken),
+    cache: 'no-store',
+  });
+}
+
+export function fetchEventMatchComparison(
+  accessToken: string | null,
+  left: string,
+  right: string,
+): Promise<EventMatchComparison> {
+  const query = new URLSearchParams({ left, right });
+  return requestJson<EventMatchComparison>(`/api/admin/event-matches/compare?${query.toString()}`, {
+    method: 'GET',
+    headers: withHeaders(accessToken),
+    cache: 'no-store',
   });
 }

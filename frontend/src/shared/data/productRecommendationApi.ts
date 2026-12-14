@@ -1,4 +1,5 @@
 import { readApiError } from './apiClient';
+import { normalizeProductEventSale, type ProductEventSale } from './productEventSale';
 import { getApiBaseUrl } from '../../auth/authConfig';
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
 
@@ -16,6 +17,7 @@ export interface ProductRecommendationItem {
   readonly averageRating?: number;
   readonly reviewCount?: number;
   readonly tourAttractionPickCount?: number;
+  readonly event?: ProductEventSale | null;
 }
 
 function safeImageUrl(url: string | null | undefined): string | null {
@@ -29,6 +31,7 @@ export function sanitizeProductRecommendationItem(item: ProductRecommendationIte
   return {
     ...item,
     thumbnailUrl: safeImageUrl(item.thumbnailUrl),
+    event: normalizeProductEventSale(item.event),
   };
 }
 

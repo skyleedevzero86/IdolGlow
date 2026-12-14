@@ -75,7 +75,7 @@ const normalizeAssetUrl = (url: string | null): string | null => {
   return url;
 };
 
-const extractDateMeta = (tags: readonly string[]) => {
+export const extractDateMeta = (tags: readonly string[]) => {
   let startDate: string | null = null;
   let endDate: string | null = null;
   const visibleTags: string[] = [];
