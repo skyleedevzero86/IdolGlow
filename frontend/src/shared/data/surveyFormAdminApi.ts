@@ -1,5 +1,7 @@
 import { getApiBaseUrl } from '../../auth/authConfig';
+import { translateNow } from '../../ui/i18n/I18nProvider';
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
+import { readApiError } from './apiClient';
 
 export type SurveyQuestionType = 'SHORT_TEXT' | 'LONG_TEXT' | 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'TEXT';
 
@@ -129,25 +131,11 @@ export interface UpsertSurveyFormInput {
   readonly questions: readonly SurveyFormQuestionInput[];
 }
 
-interface ErrorBody {
-  readonly message?: string;
-}
-
 const withBaseHeaders = (accessToken: string, headers?: HeadersInit): HeadersInit => ({
   Authorization: `Bearer ${accessToken}`,
   'Accept-Language': acceptLanguageHeader(),
   ...headers,
 });
-
-async function readErrorMessage(response: Response): Promise<string> {
-  try {
-    const body = (await response.json()) as ErrorBody;
-    if (body.message?.trim()) {
-      return body.message;
-    }
-  } catch {}
-  return response.status >= 500 ? '서버 처리 중 오류가 발생했습니다.' : '요청을 처리하지 못했습니다.';
-}
 
 export async function fetchAdminCurrentSurveyForm(accessToken: string): Promise<SurveyFormResponse | null> {
   const response = await fetch(`${getApiBaseUrl()}/admin/survey-forms/current`, {
@@ -160,7 +148,7 @@ export async function fetchAdminCurrentSurveyForm(accessToken: string): Promise<
     return null;
   }
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as SurveyFormResponse;
 }
@@ -182,7 +170,7 @@ export async function fetchAdminSurveyForms(
     headers: withBaseHeaders(accessToken),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as readonly SurveyFormSummaryResponse[];
 }
@@ -216,7 +204,7 @@ export async function fetchAdminSurveyFormPage(
     headers: withBaseHeaders(accessToken),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as SurveyFormPageResponse;
 }
@@ -255,7 +243,7 @@ export async function fetchAdminSurveyFormStatistics(
     headers: withBaseHeaders(accessToken),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as SurveyFormStatistics;
 }
@@ -269,7 +257,8 @@ function statisticsStamp(now: Date): string {
 
 function statisticsFileName(title: string, now: Date): string {
   const cleaned = title.replace(/[\\/:*?"<>|]/g, ' ').trim();
-  return `${cleaned || '설문'}-통계-${statisticsStamp(now)}.xlsx`;
+  const name = cleaned || translateNow('adminSurveys.exportFileDefaultName');
+  return `${name}-${translateNow('adminSurveys.exportFileSuffix')}-${statisticsStamp(now)}.xlsx`;
 }
 
 export async function downloadAdminSurveyStatistics(
@@ -284,7 +273,7 @@ export async function downloadAdminSurveyStatistics(
     headers: withBaseHeaders(accessToken),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
@@ -306,7 +295,7 @@ export async function fetchAdminSurveyForm(
     headers: withBaseHeaders(accessToken),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as SurveyFormResponse;
 }
@@ -322,7 +311,7 @@ export async function createAdminSurveyForm(
     body: JSON.stringify(input),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as SurveyFormResponse;
 }
@@ -339,7 +328,7 @@ export async function updateAdminSurveyForm(
     body: JSON.stringify(input),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as SurveyFormResponse;
 }
@@ -355,7 +344,46 @@ export async function upsertAdminCurrentSurveyForm(
     body: JSON.stringify(input),
   });
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await readApiError(response);
   }
   return (await response.json()) as SurveyFormResponse;
+}
+
+export interface SurveyParticipant {
+  readonly submissionId: number;
+  readonly userId: number;
+  readonly name: string;
+  readonly accessLabel: string;
+  readonly loginId: string;
+  readonly submittedAt: string | null;
+}
+
+export interface SurveyParticipantPage {
+  readonly items: readonly SurveyParticipant[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+  readonly hasNext: boolean;
+}
+
+export async function fetchAdminSurveyParticipants(
+  accessToken: string,
+  id: number,
+  page: number,
+  size = 20,
+): Promise<SurveyParticipantPage> {
+  const response = await fetch(
+    `${getApiBaseUrl()}/admin/survey-forms/${id}/participants?page=${page}&size=${size}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: withBaseHeaders(accessToken),
+    },
+  );
+  if (!response.ok) {
+    throw await readApiError(response);
+  }
+  return (await response.json()) as SurveyParticipantPage;
 }

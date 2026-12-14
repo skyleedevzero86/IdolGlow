@@ -38,6 +38,21 @@ export const recentViewTypeLabel = (value: string): string | null => {
   return key ? translateNow(key) : null;
 };
 
+const STATIC_VIEW_TITLE_KEYS: Readonly<Record<string, MessageKey>> = {
+  GLOW: "comment.target.glow",
+  ARCHIVE: "nav.archive",
+  SUBWAY: "subway.title",
+  AIRPORT_CROWD: "airport.title",
+  EXCHANGE_RATE: "exchange.title",
+  GLOW_WEATHER: "weather.title",
+  GLOW_MAP: "map.title",
+};
+
+export const staticViewTitle = (contentType: string): string | null => {
+  const key = STATIC_VIEW_TITLE_KEYS[contentType];
+  return key ? translateNow(key) : null;
+};
+
 let legacyCleared = false;
 
 const clearLegacyStorage = () => {

@@ -53,6 +53,13 @@ export const SEOUL_DISTRICT_SIGNGU_OPTIONS: readonly DistrictOption[] = [...DIST
   .sort((a, b) => translate("ko", a.labelKey).localeCompare(translate("ko", b.labelKey), "ko"))
   .map(districtOption);
 
+export function findSeoulSignguCode(address: string | null | undefined): number | null {
+  if (!address) return null;
+  const tokens = address.split(/\s+/);
+  const match = DISTRICT_ENTRIES.find((entry) => tokens.includes(translate("ko", entry.labelKey)));
+  return match ? match.signguCode : null;
+}
+
 export function getDefaultTourBaseYmSeoul(): string {
   const formatter = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Seoul",
@@ -107,4 +114,25 @@ export function formatTourSpotLabel(item: {
 export function formatTourBaseYmLabel(baseYm: string): string {
   const matched = /^(\d{4})(\d{2})$/.exec(baseYm);
   return matched ? translateNow("glowReco.yearMonth", { year: matched[1], month: Number(matched[2]) }) : baseYm;
+}
+
+const SEOUL_AREA_NAMES: readonly string[] = ["서울특별시", "서울"];
+
+const localizedRegionPart = (part: string | null): string | null => {
+  if (!part) return part;
+  if (SEOUL_AREA_NAMES.includes(part)) return translateNow("eventInfo.region.seoul");
+  const district = DISTRICT_ENTRIES.find((entry) => translate("ko", entry.labelKey) === part);
+  return district ? translateNow(district.labelKey) : part;
+};
+
+export function formatLocalizedTourSpotLabel(item: {
+  readonly areaName: string | null;
+  readonly signguName: string | null;
+  readonly name: string;
+}): string {
+  return formatTourSpotLabel({
+    areaName: localizedRegionPart(item.areaName),
+    signguName: localizedRegionPart(item.signguName),
+    name: item.name,
+  });
 }

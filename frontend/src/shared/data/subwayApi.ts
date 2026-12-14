@@ -19,6 +19,11 @@ export type SubwayStation = {
   readonly lineName: string;
 };
 
+export type SubwayPageStation = SubwayStation & {
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+};
+
 export type SubwayStationRef = {
   readonly lineId: string;
   readonly lineName: string;
@@ -42,7 +47,7 @@ export type SubwayNearby = {
 
 export type SubwayPage = {
   readonly line: SubwayLine;
-  readonly station: SubwayStation;
+  readonly station: SubwayPageStation;
   readonly prevStation: SubwayStationRef;
   readonly nextStation: SubwayStationRef;
   readonly summary: SubwaySummary;

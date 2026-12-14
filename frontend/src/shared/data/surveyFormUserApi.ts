@@ -63,6 +63,7 @@ export interface SurveyRecommendationResponse {
   readonly attractions: readonly SurveyRecommendedAttractionResponse[];
   readonly recommendedProducts: readonly PersonalizedRecommendationItem[];
   readonly usedSignals: readonly SurveyUsedSignal[];
+  readonly answerHighlights: readonly string[] | null;
 }
 
 const USED_SIGNAL_TYPES: ReadonlySet<string> = new Set<SurveyUsedSignalType>([
@@ -104,6 +105,9 @@ function sanitizeSurveyRecommendation(raw: unknown): SurveyRecommendationRespons
     attractions: Array.isArray(body.attractions) ? (body.attractions as SurveyRecommendedAttractionResponse[]) : [],
     recommendedProducts: sanitizePersonalizedRecommendationList(body.recommendedProducts),
     usedSignals: sanitizeUsedSignals(body.usedSignals),
+    answerHighlights: Array.isArray(body.answerHighlights)
+      ? body.answerHighlights.filter((v): v is string => typeof v === "string")
+      : null,
   };
 }
 

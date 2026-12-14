@@ -1,9 +1,6 @@
 import { getApiBaseUrl } from '../../auth/authConfig';
 import { acceptLanguageHeader } from '../../ui/i18n/uiLangStorage';
-
-interface ErrorBody {
-  readonly message?: string;
-}
+import { ApiError, readApiError } from './apiClient';
 
 const API_UNAVAILABLE_COOLDOWN_MS = 15000;
 let apiUnavailableUntil = 0;
@@ -65,34 +62,27 @@ const withBaseHeaders = (accessToken: string, headers?: HeadersInit): HeadersIni
   ...headers,
 });
 
-function buildBackendUnavailableMessage(): string {
-  return `백엔드 서버에 연결할 수 없습니다. API 주소(${getApiBaseUrl()})가 맞고 서버가 실행 중인지 확인해 주세요.`;
+function backendUnavailableError(): ApiError {
+  console.error('백엔드 서버에 연결할 수 없습니다. API 주소를 확인해 주세요.', getApiBaseUrl());
+  return new ApiError(0, { fallbackKey: 'apiError.network' });
 }
 
-async function readErrorMessage(response: Response): Promise<string> {
-  try {
-    const body = (await response.json()) as ErrorBody;
-    if (body.message?.trim()) {
-      if (
-        body.message.includes('No static resource') ||
-        body.message.includes('요청한 API 경로를 찾지 못했습니다')
-      ) {
-        return '업로드 API를 찾지 못했습니다. 백엔드를 재시작하고 최신 코드가 반영됐는지 확인해 주세요.';
-      }
-      return body.message;
-    }
-  } catch {}
+const MISSING_ROUTE_MARKERS: readonly string[] = ['No static resource', '요청한 API 경로를 찾지 못했습니다'];
 
-  return response.status >= 500
-    ? '서버 처리 중 오류가 발생했습니다.'
-    : '요청을 처리하지 못했습니다.';
+async function responseError(response: Response): Promise<ApiError> {
+  const error = await readApiError(response);
+  const serverMessage = error.serverMessage ?? '';
+  if (MISSING_ROUTE_MARKERS.some((marker) => serverMessage.includes(marker))) {
+    return new ApiError(response.status, { fallbackKey: 'apiError.uploadApiMissing' });
+  }
+  return error;
 }
 
 async function requestJson<T>(input: RequestInfo | URL, init: RequestInit): Promise<T> {
   const response = await performRequest(input, init);
 
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await responseError(response);
   }
 
   return (await response.json()) as T;
@@ -102,13 +92,13 @@ async function requestVoid(input: RequestInfo | URL, init: RequestInit): Promise
   const response = await performRequest(input, init);
 
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
+    throw await responseError(response);
   }
 }
 
 async function performRequest(input: RequestInfo | URL, init: RequestInit): Promise<Response> {
   if (Date.now() < apiUnavailableUntil) {
-    throw new Error(buildBackendUnavailableMessage());
+    throw backendUnavailableError();
   }
 
   try {
@@ -117,7 +107,7 @@ async function performRequest(input: RequestInfo | URL, init: RequestInit): Prom
     return response;
   } catch {
     apiUnavailableUntil = Date.now() + API_UNAVAILABLE_COOLDOWN_MS;
-    throw new Error(buildBackendUnavailableMessage());
+    throw backendUnavailableError();
   }
 }
 
