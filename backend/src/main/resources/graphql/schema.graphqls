@@ -778,6 +778,9 @@ type MyPaymentSummary {
     canCancel: Boolean!
     cancelDeadlineAt: String
     receiptAvailable: Boolean!
+    orderId: String!
+    gatewayMethod: String
+    cardCompany: String
 }
 
 enum ReservationStatus {

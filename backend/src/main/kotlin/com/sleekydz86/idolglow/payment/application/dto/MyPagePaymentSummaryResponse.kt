@@ -28,6 +28,9 @@ data class MyPagePaymentSummaryResponse(
     val canCancel: Boolean,
     val cancelDeadlineAt: LocalDateTime?,
     val receiptAvailable: Boolean,
+    val orderId: String,
+    val gatewayMethod: String?,
+    val cardCompany: String?,
 ) {
     companion object {
         fun from(
@@ -56,6 +59,9 @@ data class MyPagePaymentSummaryResponse(
                 canCancel = canCancel,
                 cancelDeadlineAt = cancelDeadlineAt,
                 receiptAvailable = receiptAvailable,
+                orderId = payment.orderId,
+                gatewayMethod = payment.gatewayMethod,
+                cardCompany = payment.cardCompany,
             )
     }
 }

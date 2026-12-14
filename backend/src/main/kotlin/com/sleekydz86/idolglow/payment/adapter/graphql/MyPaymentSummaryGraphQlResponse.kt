@@ -25,6 +25,9 @@ data class MyPaymentSummaryGraphQlResponse(
     val canCancel: Boolean,
     val cancelDeadlineAt: String?,
     val receiptAvailable: Boolean,
+    val orderId: String,
+    val gatewayMethod: String?,
+    val cardCompany: String?,
 ) {
     companion object {
         fun from(response: MyPagePaymentSummaryResponse): MyPaymentSummaryGraphQlResponse =
@@ -48,6 +51,9 @@ data class MyPaymentSummaryGraphQlResponse(
                 canCancel = response.canCancel,
                 cancelDeadlineAt = response.cancelDeadlineAt.asGraphQlValue(),
                 receiptAvailable = response.receiptAvailable,
+                orderId = response.orderId,
+                gatewayMethod = response.gatewayMethod,
+                cardCompany = response.cardCompany,
             )
     }
 }
