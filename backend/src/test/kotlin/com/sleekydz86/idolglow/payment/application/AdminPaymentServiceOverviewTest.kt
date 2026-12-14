@@ -44,6 +44,60 @@ class AdminPaymentServiceOverviewTest {
         assertEquals(2L, overview.processingStaleCount)
     }
 
+    @Test
+    @DisplayName("순매출은 승인된 결제 금액만 더하고 환불·부분 취소 금액을 빼며, 대기·실패·만료·승인 전 취소 금액은 넣지 않는다")
+    fun overviewSumsOnlyApprovedPayments() {
+        // given
+        val items =
+            listOf(
+                paymentOf("1000") { },
+                paymentOf("2000") { it.markConfirming() },
+                paymentOf("4000") { it.markFailed("승인 실패") },
+                paymentOf("8000") { it.markExpired() },
+                paymentOf("16000") { it.markCanceled("승인 전 취소") },
+                paymentOf("32000") { it.markSucceeded() },
+                paymentOf("64000") {
+                    it.markSucceeded()
+                    it.markRefunding()
+                },
+                paymentOf("128000") {
+                    it.markSucceeded()
+                    it.markPartialRefund(BigDecimal("28000"))
+                },
+                paymentOf("256000") {
+                    it.markSucceeded()
+                    it.markFullRefund()
+                },
+            )
+        every { repository.findPayments(null, null, null, 5_000) } returns items
+
+        // when
+        val overview = service.overview(status = null, visitDate = null, productId = null)
+
+        // then
+        assertAmount("480000", overview.grossAmount)
+        assertAmount("284000", overview.refundedAmount)
+        assertAmount("196000", overview.netAmount)
+    }
+
+    private fun assertAmount(
+        expected: String,
+        actual: BigDecimal,
+    ) {
+        assertEquals(0, BigDecimal(expected).compareTo(actual), "기대 금액 $expected, 실제 금액 $actual")
+    }
+
+    private fun paymentOf(
+        amount: String,
+        transition: (Payment) -> Unit,
+    ): Payment {
+        val reservation = mockk<com.sleekydz86.idolglow.productpackage.reservation.domain.Reservation>(relaxed = true)
+        every { reservation.totalPrice } returns BigDecimal(amount)
+        val created = Payment.createPendingForToss(reservation, "pay-$amount")
+        transition(created)
+        return created
+    }
+
     private fun payment(
         status: PaymentStatus,
         minutesAgo: Long,

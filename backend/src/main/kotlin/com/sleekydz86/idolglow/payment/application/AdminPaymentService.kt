@@ -62,8 +62,9 @@ class AdminPaymentService(
                 size = 5_000,
             )
 
-        val grossAmount = items.fold(BigDecimal.ZERO) { acc, payment -> acc + payment.amount }
-        val refundedAmount = items.fold(BigDecimal.ZERO) { acc, payment -> acc + payment.cancelAmount }
+        val approved = items.filter { it.status in APPROVED_STATUSES }
+        val grossAmount = approved.fold(BigDecimal.ZERO) { acc, payment -> acc + payment.amount }
+        val refundedAmount = approved.fold(BigDecimal.ZERO) { acc, payment -> acc + payment.cancelAmount }
         val processing = processingSnapshot(items)
 
         return AdminPaymentOverviewResponse(
@@ -200,6 +201,13 @@ class AdminPaymentService(
     companion object {
         private val MONTH_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM")
         private const val PROCESSING_STALE_MINUTES = 10L
+        private val APPROVED_STATUSES =
+            setOf(
+                PaymentStatus.SUCCEEDED,
+                PaymentStatus.REFUNDING,
+                PaymentStatus.PARTIAL_CANCELED,
+                PaymentStatus.REFUNDED,
+            )
     }
 }
 
