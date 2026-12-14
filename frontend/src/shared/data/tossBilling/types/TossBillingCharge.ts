@@ -1,4 +1,9 @@
-export type TossBillingChargeStatus = 'PENDING' | 'DONE' | 'FAILED';
+export type TossBillingChargeStatus =
+  | "PENDING"
+  | "DONE"
+  | "FAILED"
+  | "CANCELING"
+  | "CANCELED";
 
 export type TossBillingChargeAttempt = {
   readonly id: number;
@@ -24,4 +29,8 @@ export type TossBillingCharge = {
   readonly failMessage: string | null;
   readonly approvedAt: string | null;
   readonly attempts: readonly TossBillingChargeAttempt[];
+  readonly creditUsed: number;
+  readonly canceledAt?: string | null;
+  readonly cancelDeadlineAt?: string | null;
+  readonly receiptAvailable?: boolean;
 };
