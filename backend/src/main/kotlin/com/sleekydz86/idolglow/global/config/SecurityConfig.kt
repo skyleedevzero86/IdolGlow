@@ -78,6 +78,7 @@ class SecurityConfig(
                 auth.requestMatchers(HttpMethod.GET, "/uploads/profile-avatars/**").permitAll()
                 auth.requestMatchers(HttpMethod.GET, "/uploads/idolglow/**").permitAll()
                 auth.requestMatchers(HttpMethod.GET, *PUBLIC_GET).permitAll()
+                auth.requestMatchers(HttpMethod.GET, "/api/mbrd/editor/bootstrap").hasRole("ADMIN")
                 auth.requestMatchers(HttpMethod.GET, "/api/mbrd/**").permitAll()
                 auth.requestMatchers(HttpMethod.POST, "/api/mbrd/editor/documents/*/view").permitAll()
                 auth.requestMatchers("/api/mbrd/**").hasRole("ADMIN")

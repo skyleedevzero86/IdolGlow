@@ -2,11 +2,16 @@ package com.sleekydz86.idolglow.mbrd.adapter.web
 
 import com.sleekydz86.idolglow.mbrd.adapter.web.dto.MbrdSaveDraftRequest
 import com.sleekydz86.idolglow.mbrd.application.MbrdEditorBootstrapService
+import com.sleekydz86.idolglow.mbrd.application.MbrdEditorDocumentPagePayload
 import com.sleekydz86.idolglow.mbrd.application.MbrdEditorDocumentViewCountPayload
+import com.sleekydz86.idolglow.mbrd.application.MbrdEditorDraftPayload
+import com.sleekydz86.idolglow.mbrd.domain.MbrdDocumentPublicationStatus
+import com.sleekydz86.idolglow.user.user.domain.vo.UserRole
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.validation.annotation.Validated
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -17,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
 
 @Tag(name = "마크다운 에디터", description = "마크다운 에디터 게시판 REST API")
 @Validated
@@ -36,13 +42,18 @@ class MbrdEditorRestController(
         @RequestParam(defaultValue = "25") size: Int,
         @RequestParam(defaultValue = "") query: String,
         @RequestParam(defaultValue = "published") status: String,
-    ) = editorBootstrapService.list(page, size, query, status)
+    ): MbrdEditorDocumentPagePayload {
+        if (MbrdDocumentPublicationStatus.fromApiValue(status) == MbrdDocumentPublicationStatus.DRAFT && !isAdmin()) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "임시 저장 글은 관리자만 볼 수 있습니다.")
+        }
+        return editorBootstrapService.list(page, size, query, status)
+    }
 
     @Operation(summary = "문서 상세 조회")
     @GetMapping("/documents/{documentId}")
     fun loadDocument(
         @PathVariable documentId: String,
-    ) = editorBootstrapService.loadDocument(documentId)
+    ): MbrdEditorDraftPayload = visibleToViewer(editorBootstrapService.loadDocument(documentId))
 
     @Operation(summary = "URL slug 로 출간 문서 상세 조회")
     @GetMapping("/documents/slug/{urlSlug}")
@@ -71,4 +82,19 @@ class MbrdEditorRestController(
     fun recordDocumentView(
         @PathVariable documentId: String,
     ): MbrdEditorDocumentViewCountPayload = editorBootstrapService.recordDocumentView(documentId)
+
+    private fun visibleToViewer(document: MbrdEditorDraftPayload): MbrdEditorDraftPayload {
+        if (document.status == MbrdDocumentPublicationStatus.DRAFT.toApiValue() && !isAdmin()) {
+            throw IllegalArgumentException("존재하지 않는 문서입니다.")
+        }
+        return document
+    }
+
+    private fun isAdmin(): Boolean =
+        SecurityContextHolder
+            .getContext()
+            .authentication
+            ?.authorities
+            ?.any { it.authority == "ROLE_${UserRole.ADMIN.name}" }
+            ?: false
 }
