@@ -236,7 +236,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 14px;
 }
 
 .author {
@@ -248,15 +248,9 @@
   font-weight: 800;
 }
 
-.mineBadge {
-  padding: 1px 6px;
-  border: 1px solid var(--cc-black);
-  color: var(--cc-ink);
-  font-size: 0.68rem;
-  font-weight: 800;
-}
 
 .time {
+  margin-left: auto;
   color: var(--cc-muted);
   font-size: 0.78rem;
 }
@@ -271,6 +265,7 @@
 .commentActions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 2px;
   margin-top: 8px;
 }

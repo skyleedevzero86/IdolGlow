@@ -1,0 +1,235 @@
+.bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 10px;
+}
+
+.count,
+.reaction,
+.active,
+.report {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid #e8e8e8;
+  border-radius: 0;
+  background: #ffffff;
+  color: #8b919a;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.reaction,
+.active,
+.report {
+  cursor: pointer;
+}
+
+.reaction:hover:not(:disabled),
+.report:hover:not(:disabled) {
+  border-color: #111111;
+  color: #111111;
+}
+
+.active {
+  border-color: #e94560;
+  color: #e94560;
+}
+
+.reaction:disabled,
+.active:disabled,
+.report:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.report {
+  border-color: transparent;
+  background: transparent;
+}
+
+.blindedBox {
+  position: relative;
+  min-height: 64px;
+  overflow: hidden;
+}
+
+.blurredBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 0;
+  filter: blur(4px);
+  user-select: none;
+}
+
+.blurredBody span {
+  display: block;
+  height: 10px;
+  background: #c9cdd3;
+}
+
+.blurredBody span:nth-child(1) {
+  width: 92%;
+}
+
+.blurredBody span:nth-child(2) {
+  width: 76%;
+}
+
+.blurredBody span:nth-child(3) {
+  width: 54%;
+}
+
+.blindedNotice {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: #111111;
+  font-size: 0.88rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+:global(html[data-theme='dark']) .blurredBody span {
+  background: #475569;
+}
+
+:global(html[data-theme='dark']) .blindedNotice {
+  color: #f8fafc;
+}
+
+.blindedBadge {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 6px;
+  border: 1px solid #e94560;
+  color: #e94560;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(420px, 100%);
+  padding: 20px;
+  border: 1px solid #dddddd;
+  background: #ffffff;
+  color: #1a1a1a;
+}
+
+.dialogTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.dialogHint {
+  margin: 0;
+  color: #666666;
+  font-size: 0.82rem;
+}
+
+.reason {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #dddddd;
+  border-radius: 0;
+  font: inherit;
+  font-size: 0.88rem;
+  resize: vertical;
+}
+
+.remaining,
+.overLimit {
+  margin: 0;
+  font-size: 0.76rem;
+  text-align: right;
+}
+
+.remaining {
+  color: #8b919a;
+}
+
+.overLimit,
+.dialogError {
+  color: #d3263b;
+}
+
+.dialogError {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.cancel,
+.submit {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid #111111;
+  border-radius: 0;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cancel {
+  border-color: #dddddd;
+  background: #ffffff;
+  color: #333333;
+}
+
+.submit {
+  background: #111111;
+  color: #ffffff;
+}
+
+.submit:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+:global(html[data-theme='dark']) .count,
+:global(html[data-theme='dark']) .reaction {
+  border-color: #334155;
+  background: transparent;
+  color: #94a3b8;
+}
+
+:global(html[data-theme='dark']) .dialog {
+  border-color: #334155;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+:global(html[data-theme='dark']) .reason,
+:global(html[data-theme='dark']) .cancel {
+  border-color: #334155;
+  background: #0f172a;
+  color: #e2e8f0;
+}
