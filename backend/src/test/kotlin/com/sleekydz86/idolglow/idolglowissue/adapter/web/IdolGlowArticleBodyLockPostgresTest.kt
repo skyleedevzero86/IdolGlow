@@ -135,6 +135,20 @@ class IdolGlowArticleBodyLockPostgresTest : PostgresIntegrationTest() {
         expectLocked(result)
     }
 
+    @DisplayName("첫 결제가 끝나지 않은 구독 회원은 회원 전용 글의 본문을 받지 못한다")
+    @Test
+    fun memberAwaitingFirstChargeGetsLockedArticle() {
+        // given
+        classify(membersOnly = true)
+        val userId = persistMember(TossBillingSubscriptionStatus.ACTIVE, awaitingFirstCharge = true)
+
+        // when
+        val result = detail(bearer(userId, UserRole.USER))
+
+        // then
+        expectLocked(result)
+    }
+
     @DisplayName("이용권 회원이라도 만료된 토큰으로 부르면 방문자로 보고 본문을 주지 않는다")
     @Test
     fun expiredTokenIsTreatedAsVisitor() {
@@ -300,7 +314,10 @@ class IdolGlowArticleBodyLockPostgresTest : PostgresIntegrationTest() {
         return user.id
     }
 
-    private fun persistMember(status: TossBillingSubscriptionStatus): Long {
+    private fun persistMember(
+        status: TossBillingSubscriptionStatus,
+        awaitingFirstCharge: Boolean = false,
+    ): Long {
         val userId = persistUser()
         val method =
             methodRepository.save(
@@ -321,6 +338,7 @@ class IdolGlowArticleBodyLockPostgresTest : PostgresIntegrationTest() {
                 amount = BillingDefaults.MONTHLY_AMOUNT,
                 status = status,
                 nextBillingAt = LocalDateTime.now().plusDays(NEXT_BILLING_DAYS),
+                awaitingFirstCharge = awaitingFirstCharge,
             ),
         )
         return userId

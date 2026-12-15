@@ -2231,3 +2231,5 @@ COMMENT ON COLUMN toss_billing_plan_changes.source_charge_id IS '적립금을 �
 COMMENT ON COLUMN toss_billing_charges.credit_forfeit IS '이 회차를 환불할 때 구독 적립금에서 회수할 금액 원 단위. 환불 준비 때 적고 취소 완료 때 뺌';
 COMMENT ON COLUMN toss_billing_charges.refund_review_reason IS '자동 환불을 멈추고 정산 검토로 넘긴 사유. CREDIT_USED 적립금 사용, CREDIT_SOURCE_UNKNOWN 출처 모름, CHARGE_USED_CREDIT 적립금을 쓴 회차, PLAN_CHANGE_CHARGE 변경 차액 회차, FORFEIT_SHORTFALL 회수 잔액 부족';
 COMMENT ON COLUMN toss_billing_charges.refund_review_at IS '정산 검토로 넘긴 첫 시각';
+
+COMMENT ON COLUMN toss_billing_subscriptions.awaiting_first_charge IS '구독 시작·정지 해제 뒤 첫 결제를 기다리는 중이면 참. 참이면 혜택 없음. 결제 완료 때 거짓으로 바꿈';

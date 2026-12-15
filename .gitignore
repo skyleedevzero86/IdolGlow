@@ -69,3 +69,4 @@ kubeconfig*
 *.pfx
 *.jks
 *.keystore
+hs_err_pid*.log

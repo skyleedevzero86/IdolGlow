@@ -2818,3 +2818,8 @@ ALTER TABLE toss_billing_charges
     ADD COLUMN refund_review_reason VARCHAR(40) NULL COMMENT '자동 환불을 멈추고 정산 검토로 넘긴 사유. CREDIT_USED 적립금 사용, CREDIT_SOURCE_UNKNOWN 출처 모름, CHARGE_USED_CREDIT 적립금을 쓴 회차, PLAN_CHANGE_CHARGE 변경 차액 회차, FORFEIT_SHORTFALL 회수 잔액 부족',
     ADD COLUMN refund_review_at DATETIME(6) NULL COMMENT '정산 검토로 넘긴 첫 시각',
     ADD CONSTRAINT chk_toss_billing_charges_credit_forfeit CHECK (credit_forfeit >= 0);
+
+-- 구독 첫 결제 대기
+-- 구독 시작과 정지 해제 뒤 첫 결제가 끝날 때까지 상태가 ACTIVE 여도 혜택을 주지 않는다
+ALTER TABLE toss_billing_subscriptions
+    ADD COLUMN awaiting_first_charge BOOLEAN NOT NULL DEFAULT FALSE COMMENT '구독 시작·정지 해제 뒤 첫 결제를 기다리는 중이면 참. 참이면 혜택 없음. 결제 완료 때 거짓으로 바꿈';

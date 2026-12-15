@@ -17,6 +17,7 @@ import com.sleekydz86.idolglow.payment.domain.TossBillingCustomer
 import com.sleekydz86.idolglow.payment.domain.TossBillingMethod
 import com.sleekydz86.idolglow.payment.domain.TossBillingSubscription
 import com.sleekydz86.idolglow.payment.domain.TossBillingSubscriptionStatus
+import com.sleekydz86.idolglow.payment.domain.awaitFirstCharge
 import com.sleekydz86.idolglow.payment.infrastructure.TossBillingChargeAttemptJpaRepository
 import com.sleekydz86.idolglow.payment.infrastructure.TossBillingChargeJpaRepository
 import com.sleekydz86.idolglow.payment.infrastructure.TossBillingCustomerJpaRepository
@@ -209,6 +210,7 @@ class TossBillingService(
             paused.failCount = 0
             paused.retryAt = null
             paused.nextBillingAt = LocalDateTime.now()
+            paused.awaitFirstCharge()
             paused.id
         }
     }
@@ -255,6 +257,7 @@ class TossBillingService(
                     nextBillingAt = if (request.chargeImmediately) now else now.plusMonths(1),
                     cycleMonths = cycle.months,
                     autoRenew = request.autoRenew,
+                    awaitingFirstCharge = true,
                 )
             } else {
                 existing.billingMethod = method
@@ -266,6 +269,7 @@ class TossBillingService(
                 existing.failCount = 0
                 existing.retryAt = null
                 existing.endsAt = null
+                existing.awaitFirstCharge()
                 if (request.chargeImmediately) {
                     existing.nextBillingAt = now
                 } else if (existing.nextBillingAt == null) {

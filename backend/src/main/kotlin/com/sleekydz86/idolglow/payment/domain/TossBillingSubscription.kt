@@ -53,6 +53,8 @@ class TossBillingSubscription(
     var creditAmount: Long = 0L,
     @Column(name = "cancel_requested_at")
     var cancelRequestedAt: LocalDateTime? = null,
+    @Column(name = "awaiting_first_charge", nullable = false)
+    var awaitingFirstCharge: Boolean = false,
 ) : BaseEntity() {
     fun markCharged(now: LocalDateTime = LocalDateTime.now()) {
         val billedPeriodStart = nextBillingAt ?: now
@@ -60,6 +62,7 @@ class TossBillingSubscription(
         nextBillingAt = billedPeriodStart.plusMonths(cycleMonths.toLong())
         failCount = 0
         retryAt = null
+        awaitingFirstCharge = false
         if (status != TossBillingSubscriptionStatus.CANCEL_SCHEDULED) {
             status = TossBillingSubscriptionStatus.ACTIVE
         }
@@ -71,9 +74,13 @@ class TossBillingSubscription(
 
     fun markChargeFailed(now: LocalDateTime = LocalDateTime.now()) {
         failCount += 1
-        when (failCount) {
-            1 -> retryAt = now.plusDays(1)
-            2 -> retryAt = now.plusDays(2)
+        when {
+            awaitingFirstCharge -> {
+                status = TossBillingSubscriptionStatus.PAUSED
+                retryAt = null
+            }
+            failCount == 1 -> retryAt = now.plusDays(1)
+            failCount == 2 -> retryAt = now.plusDays(2)
             else -> {
                 status = TossBillingSubscriptionStatus.PAUSED
                 retryAt = null
@@ -118,6 +125,9 @@ class TossBillingSubscription(
 
     fun isMembershipActive(at: LocalDateTime = LocalDateTime.now()): Boolean {
         finalizeCanceledIfEnded(at)
+        if (awaitingFirstCharge) {
+            return false
+        }
         return when (status) {
             TossBillingSubscriptionStatus.ACTIVE -> true
             TossBillingSubscriptionStatus.CANCEL_SCHEDULED -> {
@@ -150,7 +160,7 @@ class TossBillingSubscription(
         return when {
             status != TossBillingSubscriptionStatus.ACTIVE || !autoRenew -> PlanChangeBlock.NOT_ACTIVE
             failCount > 0 -> PlanChangeBlock.HAS_FAILURE
-            lastChargedAt == null || end == null -> PlanChangeBlock.NOT_CHARGED_YET
+            awaitingFirstCharge || lastChargedAt == null || end == null -> PlanChangeBlock.NOT_CHARGED_YET
             targetCycleMonths == cycleMonths -> PlanChangeBlock.SAME_CYCLE
             BillingPlanChangeCalculator.remainingDays(today, end.toLocalDate()) < 1 -> PlanChangeBlock.TOO_CLOSE
             else -> null

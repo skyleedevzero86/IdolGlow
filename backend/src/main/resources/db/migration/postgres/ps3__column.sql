@@ -1733,3 +1733,7 @@ ALTER TABLE toss_billing_charges ADD CONSTRAINT chk_toss_billing_charges_credit_
 ALTER TABLE toss_billing_charges ADD COLUMN IF NOT EXISTS refund_review_reason VARCHAR(40) NULL;
 
 ALTER TABLE toss_billing_charges ADD COLUMN IF NOT EXISTS refund_review_at TIMESTAMP(6) NULL;
+
+-- 구독 첫 결제 대기
+-- 구독 시작과 정지 해제 뒤 첫 결제가 끝날 때까지 상태가 ACTIVE 여도 혜택을 주지 않는다
+ALTER TABLE toss_billing_subscriptions ADD COLUMN IF NOT EXISTS awaiting_first_charge BOOLEAN NOT NULL DEFAULT FALSE;

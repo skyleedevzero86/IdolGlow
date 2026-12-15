@@ -18,6 +18,7 @@ data class TossBillingSubscriptionResponse(
     val retryAt: LocalDateTime?,
     val endsAt: LocalDateTime?,
     val creditAmount: Long,
+    val awaitingFirstCharge: Boolean,
     val billingMethod: TossBillingMethodResponse,
 ) {
     companion object {
@@ -36,6 +37,7 @@ data class TossBillingSubscriptionResponse(
                 retryAt = entity.retryAt,
                 endsAt = entity.endsAt,
                 creditAmount = entity.creditAmount,
+                awaitingFirstCharge = entity.awaitingFirstCharge,
                 billingMethod = TossBillingMethodResponse.from(entity.billingMethod),
             )
     }
