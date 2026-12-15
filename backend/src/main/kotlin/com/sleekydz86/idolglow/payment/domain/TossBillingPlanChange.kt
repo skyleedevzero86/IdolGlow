@@ -37,6 +37,8 @@ class TossBillingPlanChange(
     @Column(name = "period_end_at", nullable = false)
     val periodEndAt: LocalDateTime,
     quote: PlanChangeQuote,
+    @Column(name = "source_charge_id")
+    val sourceChargeId: Long? = null,
 ) : BaseEntity() {
     @Column(name = "period_days", nullable = false)
     var periodDays: Int = quote.periodDays

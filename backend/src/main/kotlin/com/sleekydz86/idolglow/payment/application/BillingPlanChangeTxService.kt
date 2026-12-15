@@ -27,6 +27,7 @@ class BillingPlanChangeTxService(
     private val chargeRepository: TossBillingChargeJpaRepository,
     private val planChangeRepository: TossBillingPlanChangeJpaRepository,
     private val settlement: BillingChargeSettlement,
+    private val refundCreditPolicy: BillingRefundCreditPolicy,
 ) {
     @Transactional(readOnly = true)
     fun preview(
@@ -161,6 +162,7 @@ class BillingPlanChangeTxService(
                 toCycleMonths = cycle.months,
                 periodEndAt = periodEnd,
                 quote = quote,
+                sourceChargeId = refundCreditPolicy.creditSourceOf(subscription.id),
             ),
         )
     }

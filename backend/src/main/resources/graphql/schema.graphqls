@@ -77,6 +77,7 @@ type Query {
     adminPaymentDetail(paymentId: ID!): AdminPaymentDetail!
     myPayments(size: Int = 100): [MyPaymentSummary!]!
     myPaymentDetail(paymentId: ID!): MyPaymentSummary!
+    myPaymentStatementXlsx(paymentIds: [ID!]!, lang: String): FileDownload!
     myBillingChargeReceipt(chargeId: ID!): BillingChargeReceipt!
     adminBillingStats: AdminBillingStats!
     adminBillingSubscriptions(status: AdminBillingSubscriptionStatus, keyword: String, page: Int = 0, size: Int = 20): AdminBillingSubscriptionPage!
@@ -756,6 +757,12 @@ type AdminPaymentDetail {
     visitEndTime: String!
     canCancel: Boolean!
     receiptAvailable: Boolean!
+}
+
+type FileDownload {
+    fileName: String!
+    contentType: String!
+    base64: String!
 }
 
 type MyPaymentSummary {

@@ -77,6 +77,7 @@ class BillingChargeExecutorTest {
                 status = TossBillingChargeStatus.DONE,
             )
         every { subscriptionRepository.findWithBillingMethodById(12L) } returns subscription
+        every { subscriptionRepository.findByIdForUpdate(12L) } returns subscription
         every { chargeRepository.findByOrderId(orderId) } returns done
 
         // when
@@ -247,6 +248,7 @@ class BillingChargeExecutorTest {
         attemptSlot: io.mockk.CapturingSlot<TossBillingChargeAttempt>,
     ) {
         every { subscriptionRepository.findWithBillingMethodById(12L) } returns subscription
+        every { subscriptionRepository.findByIdForUpdate(12L) } returns subscription
         every { chargeRepository.findByOrderId(pending.orderId) } returns pending andThen pending
         every { chargeRepository.findById(7L) } returns Optional.of(pending)
         every { chargeRepository.findByIdForUpdate(7L) } returns pending
@@ -307,8 +309,9 @@ class BillingChargeExecutorTest {
                 """{"paymentKey":"pay-b","status":"DONE","totalAmount":4900}""",
             )
         every { userRepository.findById(1L) } returns testUser()
-        every { subscriptionRepository.findWithBillingMethodById(12L) } returns
-            subscription(id = 12L, nextBillingAt = due, method = cardA)
+        val subscription = subscription(id = 12L, nextBillingAt = due, method = cardA)
+        every { subscriptionRepository.findWithBillingMethodById(12L) } returns subscription
+        every { subscriptionRepository.findByIdForUpdate(12L) } returns subscription
     }
 
     private fun testUser() =

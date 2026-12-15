@@ -29,7 +29,7 @@ class BillingChargeCancelService(
         reason: String?,
         now: LocalDateTime = LocalDateTime.now(),
     ): TossBillingChargeResponse {
-        val prepared = txService.prepare(userId, chargeId, now)
+        val prepared = readyOrReview(txService.prepare(userId, chargeId, now))
         val response =
             tossPaymentsApiClient.cancel(
                 paymentKey = prepared.paymentKey,
@@ -40,6 +40,15 @@ class BillingChargeCancelService(
         applyOutcome(prepared.chargeId, response, now)
         return TossBillingChargeResponse.from(chargeRepository.findById(prepared.chargeId).orElseThrow())
     }
+
+    private fun readyOrReview(prepared: PreparedChargeCancel): PreparedChargeCancel.Ready =
+        when (prepared) {
+            is PreparedChargeCancel.Ready -> prepared
+            is PreparedChargeCancel.NeedsReview -> {
+                log.warn("빌링 회차 자동 환불 보류, 정산 검토 chargeId={} reason={}", prepared.chargeId, prepared.reason)
+                throw CustomException(BillingChargeCancelExceptionType.REFUND_REVIEW_REQUIRED)
+            }
+        }
 
     fun cancelByMember(
         userId: Long,

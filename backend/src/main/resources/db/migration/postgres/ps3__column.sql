@@ -1717,3 +1717,19 @@ ALTER TABLE archive_guide_places DROP CONSTRAINT IF EXISTS chk_archive_guide_pla
 
 ALTER TABLE archive_guide_places ADD CONSTRAINT chk_archive_guide_places_kind
     CHECK (kind IN ('FOOD', 'METRO', 'AREA_REGION', 'AREA_SPOT', 'ACADEMY'));
+
+-- 이용권 변경 적립금의 원본 회차
+-- 적립금을 만든 기간을 낸 회차를 남겨 그 회차를 환불할 때 회수할 적립금을 찾는다
+ALTER TABLE toss_billing_plan_changes ADD COLUMN IF NOT EXISTS source_charge_id BIGINT NULL;
+
+-- 빌링 회차 환불 때 회수할 적립금과 정산 검토
+-- 회수 금액은 환불 준비 때 적고 토스 취소가 확인된 뒤 한 번만 뺀다
+ALTER TABLE toss_billing_charges ADD COLUMN IF NOT EXISTS credit_forfeit BIGINT NOT NULL DEFAULT 0;
+
+ALTER TABLE toss_billing_charges DROP CONSTRAINT IF EXISTS chk_toss_billing_charges_credit_forfeit;
+
+ALTER TABLE toss_billing_charges ADD CONSTRAINT chk_toss_billing_charges_credit_forfeit CHECK (credit_forfeit >= 0);
+
+ALTER TABLE toss_billing_charges ADD COLUMN IF NOT EXISTS refund_review_reason VARCHAR(40) NULL;
+
+ALTER TABLE toss_billing_charges ADD COLUMN IF NOT EXISTS refund_review_at TIMESTAMP(6) NULL;

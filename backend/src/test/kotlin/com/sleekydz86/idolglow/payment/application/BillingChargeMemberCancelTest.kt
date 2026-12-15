@@ -99,7 +99,7 @@ class BillingChargeMemberCancelTest {
     }
 
     private fun preparedWith(response: TossApiResponse) {
-        every { txService.prepare(USER_ID, CHARGE_ID, NOW) } returns PreparedChargeCancel(CHARGE_ID, "pay-key")
+        every { txService.prepare(USER_ID, CHARGE_ID, NOW) } returns PreparedChargeCancel.Ready(CHARGE_ID, "pay-key")
         every { tossClient.cancel("pay-key", any(), null, any()) } returns response
     }
 

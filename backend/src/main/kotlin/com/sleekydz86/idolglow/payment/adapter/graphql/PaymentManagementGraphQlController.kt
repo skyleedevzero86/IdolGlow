@@ -5,6 +5,7 @@ import com.sleekydz86.idolglow.global.adapter.graphql.toGraphQlLocalDate
 import com.sleekydz86.idolglow.global.adapter.resolver.AuthenticatedUserIdResolver
 import com.sleekydz86.idolglow.payment.application.AdminPaymentService
 import com.sleekydz86.idolglow.payment.application.MyPagePaymentService
+import com.sleekydz86.idolglow.payment.application.PaymentStatementFileName
 import com.sleekydz86.idolglow.payment.domain.PaymentStatus
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping
@@ -94,6 +95,22 @@ class PaymentManagementGraphQlController(
                 userId = authenticatedUserIdResolver.resolveRequired(),
                 paymentId = paymentId.toGraphQlIdLong("paymentId"),
             ),
+        )
+
+    @QueryMapping
+    @PreAuthorize("isAuthenticated()")
+    fun myPaymentStatementXlsx(
+        @Argument paymentIds: List<String>,
+        @Argument lang: String?,
+    ): FileDownloadGraphQlResponse =
+        FileDownloadGraphQlResponse.xlsx(
+            fileName = PaymentStatementFileName.today(),
+            bytes =
+                myPagePaymentService.exportStatementXlsx(
+                    userId = authenticatedUserIdResolver.resolveRequired(),
+                    paymentIds = paymentIds.map { it.toGraphQlIdLong("paymentIds") },
+                    acceptLanguage = lang,
+                ),
         )
 
     @MutationMapping

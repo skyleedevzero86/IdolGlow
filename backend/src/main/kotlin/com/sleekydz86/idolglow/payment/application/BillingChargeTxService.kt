@@ -38,7 +38,7 @@ class BillingChargeTxService(
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     fun preparePeriodCharge(subscriptionId: Long): PreparedBillingCharge {
         val subscription =
-            subscriptionRepository.findWithBillingMethodById(subscriptionId)
+            subscriptionRepository.findByIdForUpdate(subscriptionId)
                 ?: throw IllegalArgumentException("구독을 찾을 수 없습니다. subscriptionId=$subscriptionId")
         require(subscription.status == TossBillingSubscriptionStatus.ACTIVE) {
             "ACTIVE 구독만 자동결제할 수 있습니다. status=${subscription.status}"
@@ -69,6 +69,9 @@ class BillingChargeTxService(
         subscription: TossBillingSubscription,
         orderId: String,
     ): PreparedBillingCharge {
+        check(!chargeRepository.existsBySubscriptionIdAndStatus(subscription.id, TossBillingChargeStatus.CANCELING)) {
+            "환불 처리 중인 회차가 있어 새 회차를 만들지 않습니다. subscriptionId=${subscription.id}"
+        }
         val creditUsed = minOf(subscription.creditAmount, subscription.amount)
         val cardAmount = BillingPlanChangeCalculator.chargeableAmount(subscription.amount - creditUsed)
         val charge =

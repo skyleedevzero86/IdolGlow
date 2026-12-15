@@ -2805,3 +2805,16 @@ ALTER TABLE archive_guide_places DROP CHECK chk_archive_guide_places_kind;
 
 ALTER TABLE archive_guide_places ADD CONSTRAINT chk_archive_guide_places_kind
     CHECK (kind IN ('FOOD', 'METRO', 'AREA_REGION', 'AREA_SPOT', 'ACADEMY'));
+
+-- 이용권 변경 적립금의 원본 회차
+-- 적립금을 만든 기간을 낸 회차를 남겨 그 회차를 환불할 때 회수할 적립금을 찾는다
+ALTER TABLE toss_billing_plan_changes
+    ADD COLUMN source_charge_id BIGINT NULL COMMENT '적립금을 만든 기간을 낸 회차 아이디. 그 뒤 카드 차액 변경이 있었거나 예전 기록이면 비움';
+
+-- 빌링 회차 환불 때 회수할 적립금과 정산 검토
+-- 회수 금액은 환불 준비 때 적고 토스 취소가 확인된 뒤 한 번만 뺀다
+ALTER TABLE toss_billing_charges
+    ADD COLUMN credit_forfeit BIGINT NOT NULL DEFAULT 0 COMMENT '이 회차를 환불할 때 구독 적립금에서 회수할 금액 원 단위. 환불 준비 때 적고 취소 완료 때 뺌',
+    ADD COLUMN refund_review_reason VARCHAR(40) NULL COMMENT '자동 환불을 멈추고 정산 검토로 넘긴 사유. CREDIT_USED 적립금 사용, CREDIT_SOURCE_UNKNOWN 출처 모름, CHARGE_USED_CREDIT 적립금을 쓴 회차, PLAN_CHANGE_CHARGE 변경 차액 회차, FORFEIT_SHORTFALL 회수 잔액 부족',
+    ADD COLUMN refund_review_at DATETIME(6) NULL COMMENT '정산 검토로 넘긴 첫 시각',
+    ADD CONSTRAINT chk_toss_billing_charges_credit_forfeit CHECK (credit_forfeit >= 0);

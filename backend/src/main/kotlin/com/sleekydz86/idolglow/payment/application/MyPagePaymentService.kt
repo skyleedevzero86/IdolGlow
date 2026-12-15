@@ -1,12 +1,16 @@
 package com.sleekydz86.idolglow.payment.application
 
+import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
+import com.sleekydz86.idolglow.global.infrastructure.exception.billing.PaymentStatementExceptionType
 import com.sleekydz86.idolglow.payment.application.dto.MyPagePaymentSummaryResponse
 import com.sleekydz86.idolglow.payment.infrastructure.AdminPaymentQueryRepository
 import com.sleekydz86.idolglow.productpackage.reservation.application.ReservationCancelFacade
+import com.sleekydz86.idolglow.user.user.domain.UserRepository
 import org.springframework.context.annotation.Lazy
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDate
 
 @Transactional(readOnly = true)
 @Service
@@ -15,6 +19,8 @@ class MyPagePaymentService(
     private val paymentViewPolicyService: PaymentViewPolicyService,
     private val paymentDocumentService: PaymentDocumentService,
     private val reservationCancelFacade: ReservationCancelFacade,
+    private val statementXlsxWriter: PaymentStatementXlsxWriter,
+    private val userRepository: UserRepository,
     @Lazy private val self: MyPagePaymentService,
 ) {
     fun exportPaymentsXlsx(userId: Long): ByteArray =
@@ -73,7 +79,48 @@ class MyPagePaymentService(
         return paymentDocumentService.buildReceiptPdf(payment, "사용자")
     }
 
+    fun exportStatementXlsx(
+        userId: Long,
+        paymentIds: List<Long>,
+        acceptLanguage: String?,
+    ): ByteArray {
+        val lines =
+            ownedStatementPayments(userId, paymentIds)
+                .filter(paymentViewPolicyService::receiptAvailable)
+                .map {
+                    PaymentStatementLine(
+                        paymentId = it.id,
+                        productName = it.reservation.reservationSlot.product.name,
+                        amount = it.amount,
+                        cancelAmount = it.cancelAmount,
+                        approvedOn = it.approvedAt?.toLocalDate(),
+                    )
+                }
+        if (lines.isEmpty()) throw CustomException(PaymentStatementExceptionType.EMPTY)
+        return statementXlsxWriter.write(
+            PaymentStatementRequest(
+                recipientName = userRepository.findById(userId)?.nickname?.value.orEmpty(),
+                issuedOn = LocalDate.now(),
+                lines = lines,
+                texts = PaymentStatementTexts.forAcceptLanguage(acceptLanguage),
+            ),
+        )
+    }
+
+    private fun ownedStatementPayments(
+        userId: Long,
+        paymentIds: List<Long>,
+    ) = paymentIds.distinct().also { ids ->
+        if (ids.isEmpty() || ids.size > MAX_STATEMENT_PAYMENTS) {
+            throw CustomException(PaymentStatementExceptionType.INVALID_SELECTION)
+        }
+    }.map { paymentId ->
+        adminPaymentQueryRepository.findPaymentByIdAndUserId(paymentId, userId)
+            ?: throw CustomException(PaymentStatementExceptionType.PAYMENT_NOT_FOUND)
+    }
+
     companion object {
         private const val MAX_EXPORT_ROWS = 1_000
+        const val MAX_STATEMENT_PAYMENTS = 20
     }
 }

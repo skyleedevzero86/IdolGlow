@@ -51,6 +51,29 @@ class TossBillingCharge(
     @Column(name = "credit_used", nullable = false)
     val creditUsed: Long = 0L,
 ) : BaseEntity() {
+    @Column(name = "credit_forfeit", nullable = false)
+    var creditForfeit: Long = 0L
+        private set
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "refund_review_reason", length = 40)
+    var refundReviewReason: BillingRefundReviewReason? = null
+        private set
+
+    @Column(name = "refund_review_at")
+    var refundReviewAt: LocalDateTime? = null
+        private set
+
+    fun markRefundReview(
+        reason: BillingRefundReviewReason,
+        now: LocalDateTime,
+    ) {
+        refundReviewReason = reason
+        if (refundReviewAt == null) {
+            refundReviewAt = now
+        }
+    }
+
     fun cancelDeadline(): LocalDateTime? = approvedAt?.takeIf { hasCancelableStatus() }?.plusDays(CANCEL_WINDOW_DAYS)
 
     fun assertCancelable(now: LocalDateTime) {
@@ -68,9 +91,14 @@ class TossBillingCharge(
         throw BillingChargeNotCancelableException(reason, block)
     }
 
-    fun markCanceling(now: LocalDateTime) {
+    fun markCanceling(
+        now: LocalDateTime,
+        creditForfeit: Long = 0L,
+    ) {
+        require(creditForfeit >= 0) { "회수할 적립금은 0 이상이어야 합니다. creditForfeit=$creditForfeit" }
         assertCancelable(now)
         status = TossBillingChargeStatus.CANCELING
+        this.creditForfeit = creditForfeit
     }
 
     fun markCanceled(
@@ -86,6 +114,7 @@ class TossBillingCharge(
     fun revertCanceling() {
         require(isCanceling()) { "취소 중인 회차만 되돌릴 수 있습니다. status=$status" }
         status = TossBillingChargeStatus.DONE
+        creditForfeit = 0L
     }
 
     fun markDone(

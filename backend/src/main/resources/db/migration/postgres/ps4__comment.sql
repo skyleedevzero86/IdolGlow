@@ -2226,3 +2226,8 @@ COMMENT ON COLUMN archive_guide_places.image_urls IS '이미지 주소 목록. J
 COMMENT ON COLUMN archive_guide_places.tags IS '꼬리표 목록. JSON 배열, 20개 이하';
 COMMENT ON COLUMN archive_guide_places.display_order IS '보이는 순서. 작은 수가 먼저';
 COMMENT ON COLUMN archive_guide_places.version IS '내용이 바뀔 때마다 1씩 커지는 수. 등록이 1';
+
+COMMENT ON COLUMN toss_billing_plan_changes.source_charge_id IS '적립금을 만든 기간을 낸 회차 아이디. 그 뒤 카드 차액 변경이 있었거나 예전 기록이면 비움';
+COMMENT ON COLUMN toss_billing_charges.credit_forfeit IS '이 회차를 환불할 때 구독 적립금에서 회수할 금액 원 단위. 환불 준비 때 적고 취소 완료 때 뺌';
+COMMENT ON COLUMN toss_billing_charges.refund_review_reason IS '자동 환불을 멈추고 정산 검토로 넘긴 사유. CREDIT_USED 적립금 사용, CREDIT_SOURCE_UNKNOWN 출처 모름, CHARGE_USED_CREDIT 적립금을 쓴 회차, PLAN_CHANGE_CHARGE 변경 차액 회차, FORFEIT_SHORTFALL 회수 잔액 부족';
+COMMENT ON COLUMN toss_billing_charges.refund_review_at IS '정산 검토로 넘긴 첫 시각';
