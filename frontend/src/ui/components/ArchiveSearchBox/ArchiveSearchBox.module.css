@@ -1,0 +1,157 @@
+.search {
+  margin: 0 0 1rem;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.field {
+  flex: 1 1 14rem;
+  min-width: 0;
+  min-height: 2.5rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0;
+  padding: 0 0.75rem;
+  font: inherit;
+  color: #111827;
+  background: #fff;
+}
+
+.button,
+.clear {
+  min-height: 2.5rem;
+  border: 1px solid #111827;
+  border-radius: 0;
+  padding: 0 1rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.button {
+  background: #111827;
+  color: #fff;
+}
+
+.clear {
+  background: #fff;
+  color: #111827;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.hint {
+  display: block;
+  margin: 0.5rem 0 0;
+  color: #6b7280;
+  font-size: 0.8125rem;
+}
+
+.error {
+  margin: 0.5rem 0 0;
+  color: #b91c1c;
+  font-size: 0.875rem;
+}
+
+.list {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid #d1d5db;
+}
+
+.item {
+  padding: 0.75rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.item:first-child {
+  border-top: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.kind,
+.badge {
+  border: 1px solid #d1d5db;
+  padding: 0 0.375rem;
+  color: #374151;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.badge {
+  border-color: #111827;
+  color: #111827;
+}
+
+.title {
+  min-width: 0;
+  color: #111827;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.title:hover {
+  text-decoration: underline;
+}
+
+.summary,
+.tags {
+  margin: 0.25rem 0 0;
+  color: #4b5563;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.tags {
+  color: #6b7280;
+}
+
+:global(html[data-theme='dark']) .field,
+:global(html[data-theme='dark']) .clear {
+  border-color: #4b5563;
+  background: #111827;
+  color: #f9fafb;
+}
+
+:global(html[data-theme='dark']) .button {
+  border-color: #f9fafb;
+  background: #f9fafb;
+  color: #111827;
+}
+
+:global(html[data-theme='dark']) .list,
+:global(html[data-theme='dark']) .item,
+:global(html[data-theme='dark']) .kind {
+  border-color: #374151;
+}
+
+:global(html[data-theme='dark']) .title,
+:global(html[data-theme='dark']) .badge {
+  border-color: #f9fafb;
+  color: #f9fafb;
+}
+
+:global(html[data-theme='dark']) .kind,
+:global(html[data-theme='dark']) .summary,
+:global(html[data-theme='dark']) .tags,
+:global(html[data-theme='dark']) .hint {
+  color: #d1d5db;
+}
+
+:global(html[data-theme='dark']) .error {
+  color: #fca5a5;
+}
