@@ -1,6 +1,8 @@
 package com.sleekydz86.idolglow.payment.application
 
 import com.sleekydz86.idolglow.global.config.TossPaymentProperties
+import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
+import com.sleekydz86.idolglow.global.infrastructure.exception.billing.BillingStartExceptionType
 import com.sleekydz86.idolglow.global.support.IdolGlowDateTimes
 import com.sleekydz86.idolglow.payment.application.dto.ChargeTossBillingRequest
 import com.sleekydz86.idolglow.payment.application.dto.IssueTossBillingKeyRequest
@@ -26,6 +28,7 @@ import com.sleekydz86.idolglow.payment.infrastructure.TossBillingMethodJpaReposi
 import com.sleekydz86.idolglow.payment.infrastructure.TossBillingSubscriptionJpaRepository
 import com.sleekydz86.idolglow.payment.infrastructure.TossPaymentsApiClient
 import com.sleekydz86.idolglow.user.user.application.ActiveAccountGuard
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Lazy
 import org.springframework.dao.DataIntegrityViolationException
@@ -48,6 +51,7 @@ class TossBillingService(
     private val dueClaimRepository: TossBillingDueClaimRepository,
     private val billingChargeExecutor: BillingChargeExecutor,
     private val billingKeyDeletionService: BillingKeyDeletionService,
+    private val billingStartPolicy: BillingStartPolicy,
     private val activeAccountGuard: ActiveAccountGuard,
     @Lazy private val self: TossBillingService,
     @param:Value("\${app.frontend-base-url:http://localhost:3000}")
@@ -219,18 +223,22 @@ class TossBillingService(
         userId: Long,
         request: StartTossBillingSubscriptionRequest,
     ): TossBillingSubscriptionResponse {
-        val subscriptionId = self.saveSubscription(userId, request)
-        if (request.chargeImmediately) {
-            billingChargeExecutor.chargeSubscription(subscriptionId)
-        }
-        return self.subscriptionResponse(subscriptionId)
+        val started =
+            try {
+                self.saveSubscription(userId, request)
+            } catch (ex: DataIntegrityViolationException) {
+                log.warn("구독 시작 동시 요청 충돌 userId={} cause={}", userId, ex.mostSpecificCause.message)
+                throw CustomException(BillingStartExceptionType.START_IN_PROGRESS)
+            }
+        started.chargeId?.let { billingChargeExecutor.chargePrepared(it) }
+        return self.subscriptionResponse(started.subscriptionId)
     }
 
     @Transactional
     fun saveSubscription(
         userId: Long,
         request: StartTossBillingSubscriptionRequest,
-    ): Long {
+    ): StartedSubscription {
         activeAccountGuard.assertActive(userId)
         requireEnabled()
         val method =
@@ -244,7 +252,10 @@ class TossBillingService(
         val amount = if (cycle == BillingCycle.MONTHLY) defaultAmount else cycle.amount
         val orderName = request.orderName.ifBlank { defaultOrderName }
         val now = LocalDateTime.now()
-        val existing = subscriptionRepository.findByUserIdAndPlanCode(userId, PLAN_MONTHLY)
+        val requestId = request.requestId ?: UUID.randomUUID().toString()
+        val existing = subscriptionRepository.findByUserIdAndPlanCodeForUpdate(userId, PLAN_MONTHLY)
+        existing?.let { billingStartPolicy.replay(it, requestId) }?.let { return it }
+        existing?.let { billingStartPolicy.assertCanStart(it, now) }
         val subscription =
             if (existing == null) {
                 TossBillingSubscription(
@@ -277,7 +288,9 @@ class TossBillingService(
                 }
                 existing
             }
-        return subscriptionRepository.saveAndFlush(subscription).id
+        val saved = subscriptionRepository.saveAndFlush(subscription)
+        val chargeId = if (request.chargeImmediately) billingStartPolicy.openStartCharge(saved, requestId) else null
+        return StartedSubscription(saved.id, chargeId)
     }
 
     @Transactional(readOnly = true)
@@ -448,6 +461,8 @@ class TossBillingService(
     private fun parseDateTime(raw: String?): LocalDateTime? = IdolGlowDateTimes.parseDateTime(raw)
 
     companion object {
+        private val log = LoggerFactory.getLogger(TossBillingService::class.java)
+
         const val PLAN_MONTHLY = "MONTHLY"
     }
 }

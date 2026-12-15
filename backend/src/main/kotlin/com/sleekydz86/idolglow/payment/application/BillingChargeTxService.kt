@@ -50,9 +50,13 @@ class BillingChargeTxService(
             subscription.nextBillingAt
                 ?: throw IllegalStateException("nextBillingAt 이 비어 있습니다. subscriptionId=$subscriptionId")
         val orderId = BillingChargeExecutor.periodOrderId(subscription.id, dueAt)
-        val existing = chargeRepository.findByOrderId(orderId)
+        val existing =
+            chargeRepository.findByOrderId(orderId)
+                ?: chargeRepository
+                    .findAllBySubscriptionIdOrderByIdDesc(subscription.id)
+                    .firstOrNull { it.status == TossBillingChargeStatus.PENDING }
         return when {
-            existing == null -> newPeriodCharge(subscription, orderId)
+            existing == null -> openCharge(subscription, orderId)
             existing.status == TossBillingChargeStatus.DONE ->
                 PreparedBillingCharge(charge = existing, alreadyDone = true)
             else -> {
@@ -65,7 +69,7 @@ class BillingChargeTxService(
         }
     }
 
-    private fun newPeriodCharge(
+    fun openCharge(
         subscription: TossBillingSubscription,
         orderId: String,
     ): PreparedBillingCharge {

@@ -32,6 +32,11 @@ class BillingChargeExecutor(
         return complete(finalizeCharge(prepared.charge.id, now, null))
     }
 
+    fun chargePrepared(
+        chargeId: Long,
+        now: LocalDateTime = LocalDateTime.now(),
+    ): TossBillingCharge = complete(finalizeCharge(chargeId, now, null))
+
     fun chargeOneOff(
         userId: Long,
         methodId: Long,
@@ -178,17 +183,10 @@ class BillingChargeExecutor(
             return result.charge
         }
         val message = result.failureMessage
-        if (message != null) {
-            notifyChargeFailed(result.charge.userId, message)
-            throw IllegalStateException(message)
+        if (message == null) {
+            return result.charge
         }
-        return result.charge
-    }
-
-    private fun notifyChargeFailed(
-        userId: Long,
-        message: String,
-    ) {
+        val userId = result.charge.userId
         runCatching {
             notificationCommandService.create(
                 userId = userId,
@@ -200,6 +198,7 @@ class BillingChargeExecutor(
         }.onFailure { error ->
             log.warn("빌링 실패 알림 발송 실패 userId={}", userId, error)
         }
+        throw IllegalStateException(message)
     }
 
     companion object {

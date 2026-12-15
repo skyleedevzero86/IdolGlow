@@ -32,6 +32,7 @@ import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder
 class TossBillingSubscriptionAmountTest {
     private val methodRepository = mockk<TossBillingMethodJpaRepository>()
     private val subscriptionRepository = mockk<TossBillingSubscriptionJpaRepository>()
+    private val billingStartPolicy = mockk<BillingStartPolicy>(relaxed = true)
     private lateinit var service: TossBillingService
 
     @BeforeEach
@@ -45,6 +46,7 @@ class TossBillingSubscriptionAmountTest {
                 isDefault = true,
             )
         every { methodRepository.findByUserIdAndActiveTrueAndIsDefaultTrue(USER_ID) } returns method
+        every { billingStartPolicy.replay(any(), any()) } returns null
         service =
             TossBillingService(
                 tossPaymentProperties =
@@ -62,6 +64,7 @@ class TossBillingSubscriptionAmountTest {
                 dueClaimRepository = mockk<TossBillingDueClaimRepository>(relaxed = true),
                 billingChargeExecutor = mockk<BillingChargeExecutor>(relaxed = true),
                 billingKeyDeletionService = mockk(relaxed = true),
+                billingStartPolicy = billingStartPolicy,
                 activeAccountGuard = mockk(relaxed = true),
                 self = mockk<TossBillingService>(relaxed = true),
                 frontendBaseUrl = "http://localhost:3000",
@@ -74,7 +77,7 @@ class TossBillingSubscriptionAmountTest {
     @Test
     fun subscriptionAmountIgnoresClientValue() {
         // given
-        every { subscriptionRepository.findByUserIdAndPlanCode(USER_ID, "MONTHLY") } returns null
+        every { subscriptionRepository.findByUserIdAndPlanCodeForUpdate(USER_ID, "MONTHLY") } returns null
         val saved = slot<TossBillingSubscription>()
         every { subscriptionRepository.saveAndFlush(capture(saved)) } answers { saved.captured }
 
@@ -104,7 +107,7 @@ class TossBillingSubscriptionAmountTest {
                 orderName = BillingDefaults.DEFAULT_ORDER_NAME,
                 amount = 100L,
             )
-        every { subscriptionRepository.findByUserIdAndPlanCode(USER_ID, "MONTHLY") } returns existing
+        every { subscriptionRepository.findByUserIdAndPlanCodeForUpdate(USER_ID, "MONTHLY") } returns existing
         every { subscriptionRepository.saveAndFlush(existing) } returns existing
 
         // when

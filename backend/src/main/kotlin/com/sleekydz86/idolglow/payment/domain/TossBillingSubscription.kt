@@ -12,11 +12,17 @@ import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
+import jakarta.persistence.UniqueConstraint
 import java.time.LocalDate
 import java.time.LocalDateTime
 
 @Entity
-@Table(name = "toss_billing_subscriptions")
+@Table(
+    name = "toss_billing_subscriptions",
+    uniqueConstraints = [
+        UniqueConstraint(name = "uk_toss_billing_subscriptions_user_plan", columnNames = ["user_id", "plan_code"]),
+    ],
+)
 class TossBillingSubscription(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
