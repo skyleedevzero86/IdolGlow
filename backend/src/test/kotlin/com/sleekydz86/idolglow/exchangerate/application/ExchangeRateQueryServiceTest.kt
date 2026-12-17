@@ -1,10 +1,13 @@
 package com.sleekydz86.idolglow.exchangerate.application
 
 import com.sleekydz86.idolglow.exchangerate.application.port.out.ExchangeRateQueryPort
+import com.sleekydz86.idolglow.exchangerate.domain.DailyExchangeRates
 import com.sleekydz86.idolglow.exchangerate.domain.ExchangeRateQuote
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
@@ -72,6 +75,37 @@ class ExchangeRateQueryServiceTest {
 
         // then
         assertEquals(expected, result)
+    }
+
+    @DisplayName("기준일과 함께 가장 가까운 영업일 환율을 돌려준다")
+    @Test
+    fun returnsBaseDateOfFoundRates() {
+        // given
+        val monday = LocalDate.of(2026, 4, 27)
+        val friday = LocalDate.of(2026, 4, 24)
+        val expected = listOf(rateQuote(curUnit = "USD", dealBasR = "1480.6"))
+        every { exchangeRateQueryPort.fetchDailyRates(monday) } returns emptyList()
+        every { exchangeRateQueryPort.fetchDailyRates(friday) } returns expected
+
+        // when
+        val result = service.getLatestDailyRates(monday)
+
+        // then
+        assertEquals(DailyExchangeRates(friday, expected), result)
+    }
+
+    @DisplayName("일주일 넘게 거슬러 올라가도 없으면 빈 값을 돌려준다")
+    @Test
+    fun returnsNullWhenNothingFound() {
+        // given
+        every { exchangeRateQueryPort.fetchDailyRates(any()) } returns emptyList()
+
+        // when
+        val result = service.getLatestDailyRates(LocalDate.of(2026, 4, 27))
+
+        // then
+        assertNull(result)
+        verify(exactly = 8) { exchangeRateQueryPort.fetchDailyRates(any()) }
     }
 
     private fun rateQuote(

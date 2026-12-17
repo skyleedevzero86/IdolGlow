@@ -93,6 +93,7 @@ type Query {
     eventContent(globalId: ID!): EventContent
     adminCommentReports(page: Int = 0, size: Int = 20): AdminCommentReportPage!
     wishCategories: [WishCategory!]!
+    displayExchangeRates: DisplayExchangeRates!
     adminWishCategories: [WishCategory!]!
     productQnas(productId: ID!, page: Int): ProductQnaPage!
     adminPendingProductQnas(page: Int, keyword: String): AdminProductQnaPage!
@@ -1468,6 +1469,16 @@ type ProductImage {
     sortOrder: Int!
     originalFilename: String!
     fileSize: String!
+}
+
+type DisplayExchangeRates {
+    baseDate: String
+    rates: [DisplayExchangeRate!]!
+}
+
+type DisplayExchangeRate {
+    currency: String!
+    krwPerUnit: Float!
 }
 
 type WishCategory {

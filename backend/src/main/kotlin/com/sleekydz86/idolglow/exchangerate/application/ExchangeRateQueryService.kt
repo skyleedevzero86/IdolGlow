@@ -1,34 +1,31 @@
 package com.sleekydz86.idolglow.exchangerate.application
 
 import com.sleekydz86.idolglow.exchangerate.application.port.out.ExchangeRateQueryPort
+import com.sleekydz86.idolglow.exchangerate.domain.DailyExchangeRates
 import com.sleekydz86.idolglow.exchangerate.domain.ExchangeRateQuote
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
 import java.time.ZoneId
 
-@Transactional(readOnly = true)
 @Service
 class ExchangeRateQueryService(
     private val exchangeRateQueryPort: ExchangeRateQueryPort,
 ) {
-    fun getDailyRates(searchDate: LocalDate?): List<ExchangeRateQuote> {
-        val baseDate = searchDate ?: LocalDate.now(KOREA_ZONE_ID)
-        val sameDay = exchangeRateQueryPort.fetchDailyRates(baseDate)
-        if (sameDay.isNotEmpty()) {
-            return sameDay
-        }
+    fun getDailyRates(searchDate: LocalDate?): List<ExchangeRateQuote> =
+        getLatestDailyRates(searchDate)?.quotes ?: emptyList()
 
-        var candidate = baseDate
-        repeat(MAX_PREVIOUS_BUSINESS_DAY_RETRIES) {
-            candidate = previousBusinessDay(candidate)
-            val fallback = exchangeRateQueryPort.fetchDailyRates(candidate)
-            if (fallback.isNotEmpty()) {
-                return fallback
+    fun getLatestDailyRates(searchDate: LocalDate? = null): DailyExchangeRates? {
+        var candidate = searchDate ?: LocalDate.now(KOREA_ZONE_ID)
+        repeat(MAX_PREVIOUS_BUSINESS_DAY_RETRIES + 1) { attempt ->
+            if (attempt > 0) {
+                candidate = previousBusinessDay(candidate)
+            }
+            val quotes = exchangeRateQueryPort.fetchDailyRates(candidate)
+            if (quotes.isNotEmpty()) {
+                return DailyExchangeRates(candidate, quotes)
             }
         }
-
-        return emptyList()
+        return null
     }
 
     private fun previousBusinessDay(date: LocalDate): LocalDate {

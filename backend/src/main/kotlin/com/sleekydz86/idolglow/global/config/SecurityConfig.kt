@@ -205,9 +205,12 @@ class SecurityConfig(
 
         private val WISH_CATEGORY_PUBLIC_GET = arrayOf("/wish-categories")
 
+        private val DISPLAY_EXCHANGE_RATE_PUBLIC_GET = arrayOf("/api/exchange-rates/display")
+
         private val PUBLIC_GET =
             COMMUNITY_PUBLIC_GET + EVENT_INFO_PUBLIC_GET + IDOLGLOW_PUBLIC_GET + GLOW_FEED_PUBLIC_GET +
-                MONITORING_PUBLIC_GET + LUCKY_DRAW_PUBLIC_GET + WISH_CATEGORY_PUBLIC_GET
+                MONITORING_PUBLIC_GET + LUCKY_DRAW_PUBLIC_GET + WISH_CATEGORY_PUBLIC_GET +
+                DISPLAY_EXCHANGE_RATE_PUBLIC_GET
 
         private val ADMIN_ONLY =
             arrayOf(
