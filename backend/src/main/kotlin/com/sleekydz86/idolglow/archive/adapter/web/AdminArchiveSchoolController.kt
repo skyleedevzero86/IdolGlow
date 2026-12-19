@@ -69,7 +69,7 @@ class AdminArchiveSchoolController(
     fun changeStatus(
         @PathVariable schoolId: Long,
         @RequestBody request: ArchiveContentStatusRequest,
-    ): ResponseEntity<ArchiveSchoolResponse> = 
+    ): ResponseEntity<ArchiveSchoolResponse> =
         ResponseEntity.ok(archiveContentStatusService.changeSchoolStatus(schoolId, request.status))
 
     @Operation(summary = "아카이브 학교 삭제")

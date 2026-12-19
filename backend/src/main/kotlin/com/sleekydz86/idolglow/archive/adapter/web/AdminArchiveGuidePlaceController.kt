@@ -63,7 +63,7 @@ class AdminArchiveGuidePlaceController(
     fun changeStatus(
         @PathVariable placeId: Long,
         @RequestBody request: ArchiveContentStatusRequest,
-    ): ResponseEntity<ArchiveGuidePlaceResponse> = 
+    ): ResponseEntity<ArchiveGuidePlaceResponse> =
         ResponseEntity.ok(archiveContentStatusService.changePlaceStatus(placeId, request.status))
 
     @Operation(

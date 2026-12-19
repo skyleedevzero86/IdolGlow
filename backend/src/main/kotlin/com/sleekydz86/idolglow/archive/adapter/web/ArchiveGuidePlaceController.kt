@@ -25,6 +25,6 @@ class ArchiveGuidePlaceController(
     @GetMapping
     fun findPlaces(
         @RequestParam(required = false) kind: String?,
-    ): ResponseEntity<List<ArchiveGuidePlaceResponse>> = 
+    ): ResponseEntity<List<ArchiveGuidePlaceResponse>> =
         ResponseEntity.ok(archiveGuidePlaceService.findPlaces(kind, publishedOnly = true))
 }
