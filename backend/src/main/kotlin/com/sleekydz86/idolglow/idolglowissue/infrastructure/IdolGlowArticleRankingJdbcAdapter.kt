@@ -56,6 +56,7 @@ class IdolGlowArticleRankingJdbcAdapter(
         listOfNotNull(
             PUBLISHED,
             filter.group?.let { "a.archive_group = :archiveGroup" },
+            filter.group?.let { COURSE_READY },
             filter.subMenu?.let { "a.archive_sub_menu = :archiveSubMenu" },
         ).joinToString(" AND ", prefix = "WHERE ")
 
@@ -71,6 +72,9 @@ class IdolGlowArticleRankingJdbcAdapter(
         private const val COUNT_SQL =
             "SELECT COUNT(*) FROM idolglow_articles a JOIN idolglow_issues i ON i.id = a.issue_id"
         private const val PUBLISHED = "i.issue_date <= :today"
+        private const val COURSE_READY =
+            "(a.archive_sub_menu IS NULL OR a.archive_sub_menu <> 'GLOW_RECOMMENDED_COURSE' " +
+                "OR EXISTS (SELECT 1 FROM archive_course_details cd WHERE cd.article_id = a.id))"
         private const val PAGE_SQL =
             "SELECT * FROM (SELECT a.id, a.slug, a.title, a.summary, a.card_image_url, a.category, a.created_at, " +
                 "a.archive_group, a.archive_sub_menu, a.archive_members_only, " +

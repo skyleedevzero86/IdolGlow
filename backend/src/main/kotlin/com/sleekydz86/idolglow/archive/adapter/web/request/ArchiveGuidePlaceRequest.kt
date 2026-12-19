@@ -33,6 +33,11 @@ data class ArchiveGuidePlaceRequest(
     val tags: List<String>?,
     @field:Schema(description = "보이는 순서. 0 이상 100,000 이하, 작은 수가 먼저")
     val displayOrder: BigDecimal?,
+    @field:Schema(
+        description = "등록할 때의 공개 상태. DRAFT, PUBLISHED, HIDDEN. 비우면 PUBLISHED. 수정할 때는 무시하고 상태 변경 API 를 씀",
+        example = "DRAFT",
+    )
+    val status: String? = null,
 ) {
     fun toInput(): ArchiveGuidePlaceInput =
         ArchiveGuidePlaceInput(
@@ -49,5 +54,6 @@ data class ArchiveGuidePlaceRequest(
             imageUrls = imageUrls,
             tags = tags,
             displayOrder = ArchiveGuidePlaceRules.wholeInt(displayOrder, ArchiveGuidePlaceRules.ORDER_MAX),
+            status = status,
         )
 }

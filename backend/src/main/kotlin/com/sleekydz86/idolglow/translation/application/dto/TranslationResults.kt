@@ -54,3 +54,22 @@ data class GlossaryTermResult(
     val targetTerm: String?,
     val mode: String,
 )
+
+data class TranslationSummaryPageResult(
+    val items: List<TranslationSummaryResult>,
+    val page: Int,
+    val size: Int,
+    val totalElements: Long,
+    val totalPages: Int,
+    val hasNext: Boolean,
+)
+
+data class GlossaryPageResult(
+    val items: List<GlossaryTermResult>,
+    val page: Int,
+    val size: Int,
+    val totalElements: Long,
+    val totalPages: Int,
+    val hasNext: Boolean,
+)
+

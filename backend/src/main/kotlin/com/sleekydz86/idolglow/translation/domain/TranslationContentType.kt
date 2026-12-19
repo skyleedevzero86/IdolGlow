@@ -10,6 +10,8 @@ enum class TranslationContentType(
     EVENT(true, listOf("title", "introduction", "body")),
     PRODUCT(true, listOf("name", "description", "precautions")),
     ARTICLE(true, listOf("title", "kicker", "summary")),
+    GUIDE_PLACE(true, listOf("name")),
+    ARCHIVE_COURSE(true, ArchiveCourseFields.ALL),
     GLOW_COMMUNITY_POST(false, listOf("title", "content")),
     CONTENT_COMMENT(false, listOf("content")),
     ;
@@ -28,6 +30,32 @@ enum class TranslationContentType(
                 ?: throw IllegalArgumentException("번역할 수 없는 콘텐츠 유형입니다: ${normalized.take(ECHO_LIMIT)}")
         }
     }
+}
+
+object ArchiveCourseFields {
+    const val TIME: String = "time"
+    const val PLACE: String = "place"
+    const val SUPPLIES: String = "supplies"
+    const val INTRO: String = "intro"
+    private const val WEEK_LIMIT = 24
+    private const val LIST_LIMIT = 20
+
+    fun week(order: Int): String = "week.$order"
+
+    fun caution(order: Int): String = "caution.$order"
+
+    fun tip(order: Int): String = "tip.$order"
+
+    fun question(order: Int): String = "faq.$order.q"
+
+    fun answer(order: Int): String = "faq.$order.a"
+
+    val ALL: List<String> =
+        listOf(TIME, PLACE, SUPPLIES, INTRO) +
+            (1..WEEK_LIMIT).map(::week) +
+            (1..LIST_LIMIT).map(::caution) +
+            (1..LIST_LIMIT).map(::tip) +
+            (1..LIST_LIMIT).flatMap { listOf(question(it), answer(it)) }
 }
 
 enum class TranslationStatus {

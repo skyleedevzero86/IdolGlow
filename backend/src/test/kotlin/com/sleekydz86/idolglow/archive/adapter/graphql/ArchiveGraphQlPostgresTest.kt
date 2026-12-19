@@ -228,6 +228,7 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         // when
         val classified = graphql(CLASSIFY, classify, ADMIN)
         val found = graphql(CLASSIFICATION, slugs, ADMIN)
+        graphql(PUT_COURSE, slugs + mapOf("input" to courseInput()), ADMIN)
         val listed = listedSlugs()
         val removed = graphql(REMOVE_CLASSIFICATION, slugs, ADMIN)
         val listedAfter = listedSlugs()
@@ -243,19 +244,22 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(true, foundAfter.at("/data/adminArchiveClassification/group").isNull)
     }
 
-    @DisplayName("관리자가 넣은 강좌 상세는 로그인하지 않아도 읽히고 지우면 ARCHIVE_COURSE_NOT_FOUND 다")
+    @DisplayName("관리자가 넣은 강좌 상세는 로그인하지 않아도 읽히고 목록에 오르며 지우면 ARCHIVE_COURSE_NOT_FOUND 이고 목록에서 빠진다")
     @Test
     fun courseIsReadableUntilRemoved() {
         // given
         val slugs = articleVariables()
         classifyAsCourse()
+        val listedWithoutCourse = listedSlugs()
 
         // when
         val put = graphql(PUT_COURSE, slugs + mapOf("input" to courseInput()), ADMIN)
         val publicRead = graphql(COURSE, slugs, ANONYMOUS)
         val adminRead = graphql(ADMIN_COURSE, slugs, ADMIN)
+        val listedWithCourse = listedSlugs()
         val removed = graphql(REMOVE_COURSE, slugs, ADMIN)
         val readAfter = graphql(COURSE, slugs, ANONYMOUS)
+        val listedAfterRemove = listedSlugs()
 
         // then
         assertEquals(60_000, put.at("/data/putArchiveCourse/fee").asInt())
@@ -266,6 +270,9 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals(true, removed.at("/data/removeArchiveCourse").asBoolean())
         assertEquals("ARCHIVE_COURSE_NOT_FOUND", readAfter.at("/errors/0/extensions/errorCode").asString())
         assertEquals(0, count("select count(*) from archive_course_details where article_id = ${article.id}"))
+        assertEquals(emptyList<String>(), listedWithoutCourse)
+        assertEquals(listOf(article.articleSlug), listedWithCourse)
+        assertEquals(emptyList<String>(), listedAfterRemove)
     }
 
     @DisplayName("추천 강좌가 아닌 글에 강좌 상세를 넣으면 ARCHIVE_COURSE_NOT_ALLOWED 이고 저장하지 않는다")

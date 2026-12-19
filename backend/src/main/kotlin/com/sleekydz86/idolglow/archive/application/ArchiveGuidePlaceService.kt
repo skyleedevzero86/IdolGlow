@@ -2,6 +2,7 @@ package com.sleekydz86.idolglow.archive.application
 
 import com.sleekydz86.idolglow.archive.application.dto.ArchiveGuidePlaceResponse
 import com.sleekydz86.idolglow.archive.domain.ArchiveChangeType
+import com.sleekydz86.idolglow.archive.domain.ArchiveContentStatus
 import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlace
 import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlaceDraft
 import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlaceInput
@@ -42,8 +43,9 @@ class ArchiveGuidePlaceService(
         if (archiveGuidePlaceRepository.existsByKindAndCode(draft.kind, draft.code)) {
             throw CustomException(ArchiveExceptionType.GUIDE_PLACE_DUPLICATE)
         }
-        val saved = saveNew(draft)
-        record(saved, ArchiveChangeType.CREATED)
+        val status = input.status?.let(ArchiveContentStatus::parse) ?: ArchiveContentStatus.PUBLISHED
+        val saved = saveNew(draft, status)
+        if (saved.published) record(saved, ArchiveChangeType.CREATED)
         audit("ARCHIVE_GUIDE_PLACE_CREATE", saved)
         return ArchiveGuidePlaceResponse.from(saved)
     }
@@ -72,9 +74,12 @@ class ArchiveGuidePlaceService(
         audit("ARCHIVE_GUIDE_PLACE_DELETE", place)
     }
 
-    private fun saveNew(draft: ArchiveGuidePlaceDraft): ArchiveGuidePlace =
+    private fun saveNew(
+        draft: ArchiveGuidePlaceDraft,
+        status: ArchiveContentStatus,
+    ): ArchiveGuidePlace =
         try {
-            archiveGuidePlaceRepository.save(ArchiveGuidePlace.create(draft))
+            archiveGuidePlaceRepository.save(ArchiveGuidePlace.create(draft, status))
         } catch (e: DataIntegrityViolationException) {
             if (!e.mostSpecificCause.message.orEmpty().contains(UNIQUE_KIND_CODE)) throw e
             throw CustomException(ArchiveExceptionType.GUIDE_PLACE_DUPLICATE).apply { initCause(e) }

@@ -2,6 +2,8 @@ package com.sleekydz86.idolglow.translation.infrastructure
 
 import com.sleekydz86.idolglow.translation.application.port.out.ContentTranslationPort
 import com.sleekydz86.idolglow.translation.application.port.out.TranslationCount
+import com.sleekydz86.idolglow.translation.application.port.out.GlossaryQuery
+import com.sleekydz86.idolglow.translation.application.port.out.GlossarySlice
 import com.sleekydz86.idolglow.translation.application.port.out.TranslationGlossaryPort
 import com.sleekydz86.idolglow.translation.application.port.out.TranslationReportPort
 import com.sleekydz86.idolglow.translation.domain.ContentTranslation
@@ -9,12 +11,31 @@ import com.sleekydz86.idolglow.translation.domain.TranslationContentType
 import com.sleekydz86.idolglow.translation.domain.TranslationGlossaryTerm
 import com.sleekydz86.idolglow.translation.domain.TranslationReport
 import com.sleekydz86.idolglow.translation.domain.TranslationStatus
+import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Sort
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
 import java.time.LocalDateTime
 
-interface TranslationGlossaryTermJpaRepository : JpaRepository<TranslationGlossaryTerm, Long>
+interface TranslationGlossaryTermJpaRepository : JpaRepository<TranslationGlossaryTerm, Long> {
+    @Query(
+        "select t from TranslationGlossaryTerm t where " +
+            "(lower(t.sourceTerm) like :pattern escape '!' " +
+            "or lower(coalesce(t.targetTerm, '')) like :pattern escape '!') " +
+            "and (:locale = '' or t.locale = :locale) " +
+            "and (:mode = '' or cast(t.mode as string) = :mode)",
+    )
+    fun search(
+        @Param("pattern") pattern: String,
+        @Param("locale") locale: String,
+        @Param("mode") mode: String,
+        pageable: Pageable,
+    ): Page<TranslationGlossaryTerm>
+}
 
 interface TranslationReportJpaRepository : JpaRepository<TranslationReport, Long> {
     fun existsByTranslationIdAndUserId(
@@ -85,6 +106,28 @@ class TranslationGlossaryAdapter(
     private val repository: TranslationGlossaryTermJpaRepository,
 ) : TranslationGlossaryPort {
     override fun findAll(): List<TranslationGlossaryTerm> = repository.findAll()
+
+    override fun search(
+        query: GlossaryQuery,
+        page: Int,
+        size: Int,
+    ): GlossarySlice {
+        val direction = if (query.sort.ascending) Sort.Direction.ASC else Sort.Direction.DESC
+        val sort = Sort.by(direction, query.sort.property).and(Sort.by(Sort.Direction.ASC, "id"))
+        val result =
+            repository.search(
+                likePattern(query.keyword),
+                query.locale,
+                query.mode,
+                PageRequest.of(page, size, sort),
+            )
+        return GlossarySlice(result.content, result.totalElements)
+    }
+
+    private fun likePattern(keyword: String): String {
+        val escaped = keyword.trim().lowercase().replace("!", "!!").replace("%", "!%").replace("_", "!_")
+        return "%$escaped%"
+    }
 
     override fun save(term: TranslationGlossaryTerm): TranslationGlossaryTerm = repository.saveAndFlush(term)
 

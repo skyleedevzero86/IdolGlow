@@ -6,6 +6,8 @@ import com.sleekydz86.idolglow.translation.application.dto.TranslationTarget
 import com.sleekydz86.idolglow.translation.application.port.out.ContentTranslationPort
 import com.sleekydz86.idolglow.translation.application.port.out.TranslationSourcePort
 import com.sleekydz86.idolglow.translation.domain.ContentTranslation
+import com.sleekydz86.idolglow.translation.domain.SourceContent
+import com.sleekydz86.idolglow.translation.domain.TranslationContentType
 import com.sleekydz86.idolglow.translation.domain.TranslationLocales
 import com.sleekydz86.idolglow.translation.domain.TranslationOrigin
 import com.sleekydz86.idolglow.translation.domain.TranslationStatus
@@ -38,7 +40,8 @@ class TranslationQueryService(
                 .groupBy { it.type }
                 .flatMap { (type, items) -> contentTranslationPort.findByTargets(type, items.map { it.key }) }
                 .groupBy { TranslationTarget(it.contentType, it.contentKey) }
-        val hidden = hiddenTargets(distinct.filter { it in rows })
+        val live = liveSources(distinct.filter { it in rows })
+        val hidden = live.filterValues { it?.publicVisible != true }.keys
         var enqueueBudget = props.lazyEnqueueLimit
         return distinct.map { target ->
             val targetRows = rows[target].orEmpty()
@@ -46,6 +49,7 @@ class TranslationQueryService(
                 order.firstNotNullOfOrNull { locale -> targetRows.firstOrNull { it.locale == locale && it.servable } }
             when {
                 target in hidden -> original(target, requestedLocale)
+                served != null && isStale(target, served, live[target]) -> pending(target, requestedLocale)
                 served != null -> translated(target, requestedLocale, served)
                 targetRows.any { it.status == TranslationStatus.PENDING } -> pending(target, requestedLocale)
                 targetRows.all { it.retiredForSource } && enqueueBudget > 0 -> {
@@ -57,11 +61,17 @@ class TranslationQueryService(
         }
     }
 
-    private fun hiddenTargets(targets: List<TranslationTarget>): Set<TranslationTarget> =
+    private fun liveSources(targets: List<TranslationTarget>): Map<TranslationTarget, SourceContent?> =
         targets
-            .filterNot { it.type.official }
-            .filter { sourcePort.load(it.type, it.key)?.publicVisible != true }
-            .toSet()
+            .filter { !it.type.official || it.type in LIVE_CHECKED_TYPES }
+            .associateWith { sourcePort.load(it.type, it.key) }
+
+    private fun isStale(
+        target: TranslationTarget,
+        served: ContentTranslation,
+        source: SourceContent?,
+    ): Boolean =
+        target.type in LIVE_CHECKED_TYPES && source != null && served.sourceHash != source.hash()
 
     private fun enqueueFromView(target: TranslationTarget): Boolean {
         val source =
@@ -127,5 +137,7 @@ class TranslationQueryService(
 
     companion object {
         private val FIELDS_TYPE = object : TypeReference<Map<String, String>>() {}
+        private val LIVE_CHECKED_TYPES =
+            setOf(TranslationContentType.GUIDE_PLACE, TranslationContentType.ARCHIVE_COURSE)
     }
 }

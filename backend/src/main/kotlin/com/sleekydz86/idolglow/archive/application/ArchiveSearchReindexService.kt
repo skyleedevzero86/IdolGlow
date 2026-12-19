@@ -24,7 +24,8 @@ class ArchiveSearchReindexService(
         val outcomes =
             try {
                 indexEvery(archiveSearchSourceReader::articlesAfter) +
-                    indexEvery(archiveSearchSourceReader::schoolsAfter)
+                    indexEvery(archiveSearchSourceReader::schoolsAfter) +
+                    indexEvery(archiveSearchSourceReader::placesAfter)
             } catch (e: IllegalStateException) {
                 log.warn("아카이브 검색 색인 다시 만들기 실패.", e)
                 throw CustomException(ArchiveExceptionType.SEARCH_FAILED)

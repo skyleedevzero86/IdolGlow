@@ -1,5 +1,9 @@
 package com.sleekydz86.idolglow.translation.application
 
+import com.sleekydz86.idolglow.archive.domain.ArchiveContentStatus
+import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlace
+import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlaceInput
+import com.sleekydz86.idolglow.archive.infrastructure.ArchiveGuidePlaceJpaRepository
 import com.sleekydz86.idolglow.glowcommunity.domain.GlowCommunityPost
 import com.sleekydz86.idolglow.glowcommunity.domain.GlowCommunityTag
 import com.sleekydz86.idolglow.glowcommunity.infrastructure.GlowCommunityPostJpaRepository
@@ -28,6 +32,7 @@ import com.sleekydz86.idolglow.user.user.infrastructure.UserJpaRepository
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -36,6 +41,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
+import java.math.BigDecimal
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -78,6 +84,9 @@ class TranslationPipelinePostgresTest : PostgresIntegrationTest() {
     private lateinit var productRepository: ProductJpaRepository
 
     @Autowired
+    private lateinit var placeRepository: ArchiveGuidePlaceJpaRepository
+
+    @Autowired
     private lateinit var postRepository: GlowCommunityPostJpaRepository
 
     @Autowired
@@ -91,6 +100,7 @@ class TranslationPipelinePostgresTest : PostgresIntegrationTest() {
         reportRepository.deleteAllInBatch()
         translationRepository.deleteAllInBatch()
         glossaryRepository.deleteAllInBatch()
+        placeRepository.deleteAllInBatch()
         engine.available = true
         engine.translator = null
         engine.answers.clear()
@@ -210,6 +220,67 @@ class TranslationPipelinePostgresTest : PostgresIntegrationTest() {
             setOf(TranslationStatus.SKIPPED),
             rows(TranslationContentType.GLOW_COMMUNITY_POST, post.id.toString()).map { it.status }.toSet(),
         )
+    }
+
+
+    @Test
+    @DisplayName("안내 장소 이름을 고치면 승인된 예전 번역은 바로 안 보이고 다시 번역해 검수를 거친다")
+    fun renamedPlaceStopsServingApprovedTranslationAndNeedsReapproval() {
+        // given
+        val place = place("pipeEdit", ArchiveContentStatus.PUBLISHED)
+        val key = place.id.toString()
+        engine.answerAll(PLACE_TRANSLATIONS)
+        scanService.scan()
+        translateEnglish(key)
+        authenticate(user(UserRole.ADMIN))
+        adminService.approve(row(TranslationContentType.GUIDE_PLACE, key, "en").id)
+        val approved = lookup("en", TranslationContentType.GUIDE_PLACE, key)
+
+        // when
+        placeRepository.saveAndFlush(place.also { it.name = "한강 전망 식당" })
+        val beforeScan = lookup("en", TranslationContentType.GUIDE_PLACE, key)
+        scanService.scan()
+        val afterScan = row(TranslationContentType.GUIDE_PLACE, key, "en")
+        translateEnglish(key)
+        val retranslated = row(TranslationContentType.GUIDE_PLACE, key, "en")
+        val shownAfterRetranslate = lookup("en", TranslationContentType.GUIDE_PLACE, key)
+
+        // then
+        assertEquals(LookupStatus.TRANSLATED, approved.status)
+        assertEquals("Jamsil View Restaurant", approved.fields["name"])
+        assertTrue(beforeScan.fields.isEmpty())
+        assertEquals(TranslationStatus.PENDING, afterScan.status)
+        assertNull(afterScan.fieldsJson)
+        assertNull(afterScan.reviewedBy)
+        assertEquals(TranslationStatus.REVIEW, retranslated.status)
+        assertTrue(shownAfterRetranslate.fields.isEmpty())
+    }
+
+    @Test
+    @DisplayName("숨기거나 지운 안내 장소는 승인된 번역이 있어도 조회에서 내주지 않는다")
+    fun hiddenOrDeletedPlaceIsNotServed() {
+        // given
+        val place = place("pipeHide", ArchiveContentStatus.PUBLISHED)
+        val key = place.id.toString()
+        engine.answerAll(PLACE_TRANSLATIONS)
+        scanService.scan()
+        translateEnglish(key)
+        authenticate(user(UserRole.ADMIN))
+        adminService.approve(row(TranslationContentType.GUIDE_PLACE, key, "en").id)
+
+        // when
+        place.changeStatus(ArchiveContentStatus.HIDDEN)
+        placeRepository.saveAndFlush(place)
+        val hidden = lookup("en", TranslationContentType.GUIDE_PLACE, key)
+        placeRepository.delete(place)
+        placeRepository.flush()
+        val deleted = lookup("en", TranslationContentType.GUIDE_PLACE, key)
+
+        // then
+        assertEquals(LookupStatus.ORIGINAL, hidden.status)
+        assertTrue(hidden.fields.isEmpty())
+        assertEquals(LookupStatus.ORIGINAL, deleted.status)
+        assertTrue(deleted.fields.isEmpty())
     }
 
     @Test
@@ -401,6 +472,36 @@ class TranslationPipelinePostgresTest : PostgresIntegrationTest() {
     private fun product(): Product =
         productRepository.saveAndFlush(Product(name = "서울 야경 투어", description = "남산타워 2시간 코스, 가격 55,000원"))
 
+    private fun translateEnglish(key: String) {
+        repeat(WORKER_ROUNDS) {
+            if (row(TranslationContentType.GUIDE_PLACE, key, "en").status != TranslationStatus.PENDING) return
+            worker().runOnce()
+        }
+    }
+
+    private fun place(
+        code: String,
+        status: ArchiveContentStatus,
+    ): ArchiveGuidePlace {
+        val draft =
+            ArchiveGuidePlaceInput(
+                kind = "FOOD",
+                code = code,
+                parentCode = null,
+                category = "spicy",
+                name = "잠실 전망 식당",
+                price = 1000L,
+                rating = BigDecimal.ZERO,
+                reviewCount = 0,
+                latitude = null,
+                longitude = null,
+                imageUrls = emptyList(),
+                tags = emptyList(),
+                displayOrder = 1,
+            ).toDraft()
+        return placeRepository.saveAndFlush(ArchiveGuidePlace.create(draft, status))
+    }
+
     private fun post(
         title: String,
         content: String,
@@ -439,6 +540,7 @@ class TranslationPipelinePostgresTest : PostgresIntegrationTest() {
         )
 
     companion object {
+        private const val WORKER_ROUNDS = 20
         private const val NIGHT_VIEW_TITLE = "Seoul night view picks"
         private val ORIGINAL_POST_TRANSLATIONS =
             mapOf(
@@ -453,6 +555,12 @@ class TranslationPipelinePostgresTest : PostgresIntegrationTest() {
                 "zh" to mapOf("title" to "首尔夜景推荐", "content" to "骆山公园城墙路更好"),
             )
         private const val ENGLISH_DESCRIPTION = "Namsan Tower 2-hour course, price 55,000 KRW"
+        private val PLACE_TRANSLATIONS =
+            mapOf(
+                "en" to mapOf("name" to "Jamsil View Restaurant"),
+                "ja" to mapOf("name" to "蚕室展望レストラン"),
+                "zh" to mapOf("name" to "蚕室观景餐厅"),
+            )
         private val PRODUCT_TRANSLATIONS =
             mapOf(
                 "en" to mapOf("name" to "Seoul Night Tour", "description" to ENGLISH_DESCRIPTION),

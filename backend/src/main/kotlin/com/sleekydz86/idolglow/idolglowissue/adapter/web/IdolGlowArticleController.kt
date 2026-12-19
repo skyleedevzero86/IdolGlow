@@ -26,7 +26,8 @@ class IdolGlowArticleController(
         description =
             "로그인 없이 볼 수 있습니다. sort 는 latest(발행일 최신), popular(좋아요 수 + 본 회원 수), " +
                 "likes(좋아요 수) 입니다. archiveGroup 을 주면 그 아카이브 묶음의 글만, " +
-                "archiveSubMenu 까지 주면 그 하위 메뉴의 글만 줍니다.",
+                "archiveSubMenu 까지 주면 그 하위 메뉴의 글만 줍니다. " +
+                "아카이브 묶음으로 거르면 강좌 상세가 없는 추천 강좌 글은 넣지 않습니다.",
     )
     @GetMapping
     fun findArticles(

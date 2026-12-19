@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delet
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.request.RequestPostProcessor
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -192,6 +193,73 @@ class ArchiveContentStatusApiPostgresTest : PostgresIntegrationTest() {
         assertEquals(2L, lastEventVersion("GUIDE_PLACE", keptId))
     }
 
+    @DisplayName("초안·숨김으로 등록한 장소는 공개 목록에 없고 공개 이벤트를 남기지 않으며 공개로 바꾸면 UPDATED 를 남긴다")
+    @Test
+    fun nonPublishedCreateStaysPrivate() {
+        // given
+        val draftId = createPlace("draftPlace", "DRAFT")
+        val hiddenId = createPlace("hiddenOnCreate", "HIDDEN")
+
+        // when
+        val publicList = mockMvc.perform(get(PLACE_PUBLIC).param("kind", "FOOD"))
+        changeStatus(PLACE_ADMIN, draftId, "PUBLISHED", asAdmin).andExpect(status().isOk)
+
+        // then
+        publicList.andExpect(jsonPath("$.length()").value(0))
+        assertEquals("HIDDEN", placeStatus(hiddenId))
+        assertEquals(emptyList<String>(), events("GUIDE_PLACE", hiddenId))
+        assertEquals(listOf("UPDATED"), events("GUIDE_PLACE", draftId))
+        assertEquals(2L, lastEventVersion("GUIDE_PLACE", draftId))
+    }
+
+    @DisplayName("등록 상태를 비우면 공개로 저장하고 CREATED 를 남기며 목록 밖 값은 400 이고 저장하지 않는다")
+    @Test
+    fun createStatusDefaultAndValidation() {
+        // given
+        val defaultId = createPlace("defaultStatus", null)
+
+        // when
+        val lower = createPlaceResult("lowerStatus", "draft")
+        val turkish = createPlaceResult("turkishStatus", "HİDDEN")
+
+        // then
+        assertEquals("PUBLISHED", placeStatus(defaultId))
+        assertEquals(listOf("CREATED"), events("GUIDE_PLACE", defaultId))
+        listOf(lower, turkish).forEach {
+            it
+                .andExpect(status().isBadRequest)
+                .andExpect(jsonPath("$.errorCode").value("ARCHIVE_CONTENT_STATUS_INVALID"))
+        }
+        assertEquals(1, jdbcTemplate.queryForObject("select count(*) from archive_guide_places", Int::class.java))
+    }
+
+    @DisplayName("GraphQL 등록도 상태를 받고 관리자만 할 수 있으며 수정 요청의 상태 값은 무시한다")
+    @Test
+    fun graphqlCreateStatusAndUpdateIgnoresStatus() {
+        // given
+        val input = graphqlInput("graphDraft", "DRAFT")
+        val mutation = "mutation { createArchiveGuidePlace(input: $input) { id contentStatus } }"
+        val keptId = createPlace("keepStatus", null)
+
+        // when
+        val member = graphql(mutation, asMember)
+        val admin = graphql(mutation, asAdmin)
+        val update =
+            mockMvc.perform(
+                put("$PLACE_ADMIN/$keptId")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(placeBody("keepStatus", "HIDDEN"))
+                    .with(asAdmin),
+            )
+
+        // then
+        assertTrue(hasErrors(member), member.toString())
+        assertEquals("DRAFT", admin.path("data").path("createArchiveGuidePlace").path("contentStatus").asString())
+        update.andExpect(status().isOk)
+        assertEquals("PUBLISHED", placeStatus(keptId))
+        assertEquals(2, jdbcTemplate.queryForObject("select count(*) from archive_guide_places", Int::class.java))
+    }
+
     @DisplayName("이관 대조는 비로그인 401, 일반 회원 403 이고 관리자는 판정과 묶음 해시를 받는다")
     @Test
     fun reconciliationNeedsOperatorRole() {
@@ -249,26 +317,47 @@ class ArchiveContentStatusApiPostgresTest : PostgresIntegrationTest() {
         return createdBy(SCHOOL_ADMIN, body)
     }
 
-    private fun createPlace(code: String): Long {
-        val body =
-            objectMapper.writeValueAsString(
-                mapOf(
-                    "kind" to "FOOD",
-                    "code" to code,
-                    "category" to "korean",
-                    "name" to "한옥 밥상 $code",
-                    "price" to 18_000,
-                    "rating" to 4.8,
-                    "reviewCount" to 120,
-                    "latitude" to 37.5796,
-                    "longitude" to 126.977,
-                    "imageUrls" to listOf("https://example.com/food.jpg"),
-                    "tags" to listOf("jongno"),
-                    "displayOrder" to 1,
-                ),
-            )
-        return createdBy(PLACE_ADMIN, body)
-    }
+    private fun createPlace(
+        code: String,
+        status: String? = null,
+    ): Long = idOf(createPlaceResult(code, status))
+
+    private fun createPlaceResult(
+        code: String,
+        status: String?,
+    ): ResultActions =
+        mockMvc.perform(
+            post(PLACE_ADMIN).contentType(MediaType.APPLICATION_JSON).content(placeBody(code, status)).with(asAdmin),
+        )
+
+    private fun placeBody(
+        code: String,
+        status: String?,
+    ): String =
+        objectMapper.writeValueAsString(
+            buildMap {
+                put("kind", "FOOD")
+                put("code", code)
+                put("category", "korean")
+                put("name", "한옥 밥상 $code")
+                put("price", 18_000)
+                put("rating", 4.8)
+                put("reviewCount", 120)
+                put("latitude", 37.5796)
+                put("longitude", 126.977)
+                put("imageUrls", listOf("https://example.com/food.jpg"))
+                put("tags", listOf("jongno"))
+                put("displayOrder", 1)
+                status?.let { put("status", it) }
+            },
+        )
+
+    private fun graphqlInput(
+        code: String,
+        status: String,
+    ): String =
+        "{ kind: \"FOOD\", code: \"$code\", name: \"한옥 밥상\", price: 18000, rating: 4.8, reviewCount: 1, " +
+            "imageUrls: [], tags: [], displayOrder: 1, status: \"$status\" }"
 
     private fun createdBy(
         path: String,

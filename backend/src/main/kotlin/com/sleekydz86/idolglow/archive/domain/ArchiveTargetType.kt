@@ -8,7 +8,7 @@ enum class ArchiveTargetType(
 ) {
     ARTICLE(true),
     SCHOOL(true),
-    GUIDE_PLACE(false),
+    GUIDE_PLACE(true),
     ;
 
     companion object {

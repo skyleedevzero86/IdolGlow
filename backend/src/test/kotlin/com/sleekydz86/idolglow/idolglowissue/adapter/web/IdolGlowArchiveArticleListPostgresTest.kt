@@ -105,6 +105,7 @@ class IdolGlowArchiveArticleListPostgresTest : PostgresIntegrationTest() {
         val scheduled = fixture.article(today.plusMonths(1), "${fixture.token} 예약 글")
         classify(academy, """{"group":"glow","subMenu":"academy"}""")
         classify(course, """{"group":"glow","subMenu":"glowRecommendedCourse"}""")
+        putCourse(course)
         classify(scheduled, """{"group":"glow","subMenu":"academy"}""")
 
         // when
@@ -118,6 +119,34 @@ class IdolGlowArchiveArticleListPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.totalElements").value(before + 2))
             .andExpect(jsonPath("$.hasNext").value(true))
         assertEquals(beforeAcademy + 1, total(list("glow", "academy")))
+    }
+
+    @DisplayName("강좌 상세가 없는 추천 강좌 글은 묶음·하위 메뉴 목록에서 빠지고 상세를 넣으면 오르며 전체 목록에는 계속 남는다")
+    @Test
+    fun courseWithoutDetailIsLeftOutOfArchiveLists() {
+        // given
+        val course = fixture.article(today, "${fixture.token} 상세 없는 강좌 글 😀 日本語 中文")
+        val mine = listOf(course.key)
+        classify(course, """{"group":"glow","subMenu":"glowRecommendedCourse"}""")
+
+        // when
+        val groupWithout = keys(list("glow", null), mine)
+        val subMenuWithout = keys(list("glow", "glowRecommendedCourse"), mine)
+        val everythingWithout = keys(list(null, null), mine)
+        putCourse(course)
+        val groupWith = keys(list("glow", null), mine)
+        val subMenuWith = keys(list("glow", "glowRecommendedCourse"), mine)
+        mockMvc.perform(delete("${archivePath(course)}/course").with(asAdmin)).andExpect(status().isNoContent)
+        val subMenuAfterRemove = keys(list("glow", "glowRecommendedCourse"), mine)
+
+        // then
+        assertEquals(emptyList<String>(), groupWithout)
+        assertEquals(emptyList<String>(), subMenuWithout)
+        assertEquals(mine, everythingWithout)
+        assertEquals(mine, groupWith)
+        assertEquals(mine, subMenuWith)
+        assertEquals(emptyList<String>(), subMenuAfterRemove)
+        assertEquals(1, articleCount(course))
     }
 
     @DisplayName("인기순·공감순도 묶음과 하위 메뉴로 거른 글만 정렬하고 다른 묶음의 글은 공감이 많아도 넣지 않는다")
@@ -185,6 +214,23 @@ class IdolGlowArchiveArticleListPostgresTest : PostgresIntegrationTest() {
             .andExpect(status().isOk)
     }
 
+    private fun putCourse(article: GlowFeedFixture.FeedArticle) {
+        mockMvc
+            .perform(
+                put("${archivePath(article)}/course")
+                    .with(asAdmin)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(COURSE_BODY),
+            ).andExpect(status().isOk)
+    }
+
+    private fun articleCount(article: GlowFeedFixture.FeedArticle): Int =
+        jdbcTemplate.queryForObject(
+            "select count(*) from idolglow_articles where id = ?",
+            Int::class.java,
+            article.id,
+        )!!
+
     private fun archivePath(article: GlowFeedFixture.FeedArticle): String =
         "/admin/issues/${article.issueSlug}/articles/${article.articleSlug}/archive"
 
@@ -222,5 +268,11 @@ class IdolGlowArchiveArticleListPostgresTest : PostgresIntegrationTest() {
         val path = "$.items[?(@.likeTargetKey == '$key')]"
         return listOf("archiveGroup", "archiveSubMenu", "archiveMembersOnly")
             .map { JsonPath.read<List<Any?>>(body, "$path.$it").single() }
+    }
+
+    companion object {
+        private const val COURSE_BODY =
+            """{"fee":60000,"capacity":"12명","classTime":"매주 토요일","place":"서울","supplies":"운동화",""" +
+                """"intro":"소개","weeks":["1주차"],"cautions":[],"tips":[],"faqs":[]}"""
     }
 }

@@ -3,6 +3,7 @@ package com.sleekydz86.idolglow.archive.application
 import com.sleekydz86.idolglow.archive.application.dto.ArchiveSearchItem
 import com.sleekydz86.idolglow.archive.application.dto.ArchiveSearchResponse
 import com.sleekydz86.idolglow.archive.application.port.out.ArchiveSearchIndexPort
+import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlaceRepository
 import com.sleekydz86.idolglow.archive.domain.ArchiveSchoolRepository
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchHit
 import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
@@ -21,6 +22,7 @@ class ArchiveSearchQueryService(
     private val archiveSearchIndexPort: ArchiveSearchIndexPort,
     private val idolglowArticleRepository: IdolGlowArticleRepository,
     private val archiveSchoolRepository: ArchiveSchoolRepository,
+    private val archiveGuidePlaceRepository: ArchiveGuidePlaceRepository,
     private val properties: ArchiveSearchProperties,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
@@ -80,12 +82,16 @@ class ArchiveSearchQueryService(
                 .findArchivedLinksByIdIn(idsOf(hits, ArchiveTargetType.ARTICLE))
                 .associateBy { it.articleId }
         val schoolIds = archiveSchoolRepository.findPublishedIds(idsOf(hits, ArchiveTargetType.SCHOOL))
+        val places =
+            archiveGuidePlaceRepository
+                .findPublishedByIdIn(idsOf(hits, ArchiveTargetType.GUIDE_PLACE))
+                .associateBy { it.id }
         return hits.mapNotNull { hit ->
             when (hit.targetType) {
                 ArchiveTargetType.ARTICLE ->
                     links[hit.targetId]?.let { ArchiveSearchItem.article(hit, it, it.isPublishedOn(today)) }
                 ArchiveTargetType.SCHOOL -> hit.takeIf { it.targetId in schoolIds }?.let(ArchiveSearchItem::school)
-                ArchiveTargetType.GUIDE_PLACE -> null
+                ArchiveTargetType.GUIDE_PLACE -> places[hit.targetId]?.let { ArchiveSearchItem.place(hit, it) }
             }
         }
     }

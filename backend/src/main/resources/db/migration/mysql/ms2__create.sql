@@ -1442,7 +1442,7 @@ CREATE TABLE IF NOT EXISTS content_likes (
 -- 콘텐츠 한 건의 언어별 번역. 콘텐츠·언어 조합당 한 행.
 CREATE TABLE IF NOT EXISTS content_translation (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    content_type VARCHAR(40) NOT NULL COMMENT '콘텐츠 유형. NOTICE, EVENT, PRODUCT, ARTICLE, GLOW_COMMUNITY_POST, CONTENT_COMMENT',
+    content_type VARCHAR(40) NOT NULL COMMENT '콘텐츠 유형. NOTICE, EVENT, PRODUCT, ARTICLE, GUIDE_PLACE, ARCHIVE_COURSE, GLOW_COMMUNITY_POST, CONTENT_COMMENT',
     content_key VARCHAR(120) NOT NULL COMMENT '콘텐츠 키. 공지·이벤트는 문서 UUID, 트렌드 기사는 호슬러그/기사슬러그, 그 밖은 ID',
     locale VARCHAR(8) NOT NULL COMMENT '번역 언어. en, ja, zh',
     source_hash VARCHAR(64) NOT NULL COMMENT '번역할 때 쓴 원문 해시. 원문이 바뀌면 다시 번역',

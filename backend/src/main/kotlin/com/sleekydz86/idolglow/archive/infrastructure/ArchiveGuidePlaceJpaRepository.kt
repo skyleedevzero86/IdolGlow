@@ -30,6 +30,11 @@ interface ArchiveGuidePlaceJpaRepository : JpaRepository<ArchiveGuidePlace, Long
         status: ArchiveContentStatus,
     ): List<ArchiveGuidePlace>
 
+    fun findByIdInAndStatus(
+        ids: Collection<Long>,
+        status: ArchiveContentStatus,
+    ): List<ArchiveGuidePlace>
+
     fun findByKindAndCode(
         kind: ArchiveGuidePlaceKind,
         code: String,

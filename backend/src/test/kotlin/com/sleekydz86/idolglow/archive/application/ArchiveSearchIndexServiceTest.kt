@@ -39,18 +39,25 @@ class ArchiveSearchIndexServiceTest {
         assertEquals("SCHOOL-7", indexed.captured.documentId)
     }
 
-    @DisplayName("안내 장소 변경은 검색 색인에 넣지 않고 처리한 것으로 넘긴다")
+    @DisplayName("안내 장소 변경은 장소 문서로 색인하고 숨김으로 생긴 삭제는 삭제 표시로 색인한다")
     @Test
-    fun ignoresGuidePlaceChange() {
+    fun indexesGuidePlaceChange() {
         // given
-        val placeChange = message("CREATED", SNAPSHOT, version = 1).copy(targetType = "GUIDE_PLACE")
+        every { port.index(capture(indexed), false) } returns ArchiveSearchIndexOutcome.INDEXED
+        val created = message("CREATED", SNAPSHOT, version = 1).copy(targetType = "GUIDE_PLACE")
+        val deleted = message("DELETED", null, version = 2).copy(targetType = "GUIDE_PLACE")
 
         // when
-        val result = service.handle(placeChange)
+        val createdResult = service.handle(created)
+        val createdDocument = indexed.captured
+        val deletedResult = service.handle(deleted)
 
         // then
-        assertEquals(EventMetaApplyResult.IGNORED, result)
-        verify(exactly = 0) { port.index(any(), any()) }
+        assertEquals(EventMetaApplyResult.APPLIED, createdResult)
+        assertEquals("GUIDE_PLACE-7", createdDocument.documentId)
+        assertEquals(EventMetaApplyResult.APPLIED, deletedResult)
+        assertEquals(true, indexed.captured.deleted)
+        assertEquals(null, indexed.captured.snapshot)
     }
 
     @DisplayName("삭제 변경은 내용이 없는 삭제 표시 문서로 색인한다")

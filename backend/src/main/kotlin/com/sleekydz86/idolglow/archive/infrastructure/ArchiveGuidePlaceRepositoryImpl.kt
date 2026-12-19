@@ -31,6 +31,13 @@ class ArchiveGuidePlaceRepositoryImpl(
             ArchiveContentStatus.PUBLISHED,
         )
 
+    override fun findPublishedByIdIn(ids: Collection<Long>): List<ArchiveGuidePlace> =
+        if (ids.isEmpty()) {
+            emptyList()
+        } else {
+            archiveGuidePlaceJpaRepository.findByIdInAndStatus(ids, ArchiveContentStatus.PUBLISHED)
+        }
+
     override fun findByKindAndCode(
         kind: ArchiveGuidePlaceKind,
         code: String,

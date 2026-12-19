@@ -1,6 +1,11 @@
 package com.sleekydz86.idolglow.archive.application
 
 import com.sleekydz86.idolglow.archive.application.port.out.ArchiveSearchIndexPort
+import com.sleekydz86.idolglow.archive.domain.ArchiveChangeSnapshot
+import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlace
+import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlaceInput
+import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlaceRepository
+import com.sleekydz86.idolglow.archive.domain.ArchiveSearchHit
 import com.sleekydz86.idolglow.archive.domain.ArchiveSchoolRepository
 import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
@@ -18,6 +23,8 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
+import org.springframework.test.util.ReflectionTestUtils
+import java.math.BigDecimal
 
 @DisplayName("아카이브 검색 조회의 검색어와 건수 규칙")
 class ArchiveSearchQueryServiceTest {
@@ -27,13 +34,17 @@ class ArchiveSearchQueryServiceTest {
 
     private val schools = mockk<ArchiveSchoolRepository>()
 
-    private val service = ArchiveSearchQueryService(port, articles, schools, ArchiveSearchProperties(enabled = true))
+    private val places = mockk<ArchiveGuidePlaceRepository>()
+
+    private val service =
+        ArchiveSearchQueryService(port, articles, schools, places, ArchiveSearchProperties(enabled = true))
 
     @BeforeEach
     fun setUp() {
         every { port.search(any(), any()) } returns emptyList()
         every { articles.findArchivedLinksByIdIn(any()) } returns emptyList()
         every { schools.findPublishedIds(any()) } returns emptySet()
+        every { places.findPublishedByIdIn(any()) } returns emptyList()
     }
 
     @DisplayName("한 글자 검색어는 받는다")
@@ -165,11 +176,36 @@ class ArchiveSearchQueryServiceTest {
         assertEquals(ArchiveExceptionType.SEARCH_FAILED, thrown.getExceptionType())
     }
 
+    @DisplayName("장소 검색 결과는 공개된 장소만 DB 의 현재 이름과 고유 이름으로 내보낸다")
+    @Test
+    fun returnsOnlyPublishedPlacesWithCurrentValues() {
+        // given
+        val snapshot = ArchiveChangeSnapshot(title = "예전 이름", group = "guide", subMenu = "FOOD")
+        val shown = place("kimchiTable", "김치찜 정식")
+        val hidden = place("hiddenOne", "숨은 식당")
+        val hits =
+            listOf(
+                ArchiveSearchHit(ArchiveTargetType.GUIDE_PLACE, shown.id, snapshot),
+                ArchiveSearchHit(ArchiveTargetType.GUIDE_PLACE, hidden.id, snapshot),
+            )
+        every { port.search(any(), any(), any(), any()) } returns hits
+        every { places.findPublishedByIdIn(listOf(shown.id, hidden.id)) } returns listOf(shown)
+
+        // when
+        val response = service.searchForVisitors("김치", null)
+
+        // then
+        assertEquals(listOf(shown.id), response.items.map { it.targetId })
+        assertEquals("김치찜 정식", response.items.single().title)
+        assertEquals("kimchiTable", response.items.single().placeCode)
+        assertEquals("FOOD", response.items.single().subMenu)
+    }
+
     @DisplayName("검색 설정이 꺼져 있으면 검색어를 보기 전에 ARCHIVE_SEARCH_DISABLED 이다")
     @Test
     fun reportsDisabled() {
         // given
-        val disabled = ArchiveSearchQueryService(port, articles, schools, ArchiveSearchProperties())
+        val disabled = ArchiveSearchQueryService(port, articles, schools, places, ArchiveSearchProperties())
 
         // when
         val thrown = assertThrows<CustomException> { disabled.searchForVisitors("", null) }
@@ -178,6 +214,31 @@ class ArchiveSearchQueryServiceTest {
         assertEquals(ArchiveExceptionType.SEARCH_DISABLED, thrown.getExceptionType())
         verify(exactly = 0) { port.search(any(), any()) }
     }
+
+    private fun place(
+        code: String,
+        name: String,
+    ): ArchiveGuidePlace {
+        val draft =
+            ArchiveGuidePlaceInput(
+                kind = "FOOD",
+                code = code,
+                parentCode = null,
+                category = "spicy",
+                name = name,
+                price = 1000L,
+                rating = BigDecimal.ZERO,
+                reviewCount = 0,
+                latitude = null,
+                longitude = null,
+                imageUrls = emptyList(),
+                tags = emptyList(),
+                displayOrder = 1,
+            ).toDraft()
+        return ArchiveGuidePlace.create(draft).also { ReflectionTestUtils.setField(it, "id", nextId++) }
+    }
+
+    private var nextId = 100L
 
     companion object {
         private const val DEFAULT_SIZE = 20

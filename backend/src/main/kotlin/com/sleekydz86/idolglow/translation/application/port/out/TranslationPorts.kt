@@ -72,8 +72,42 @@ data class TranslationCount(
     val count: Long,
 )
 
+data class GlossaryQuery(
+    val keyword: String,
+    val locale: String,
+    val mode: String,
+    val sort: GlossarySort,
+)
+
+enum class GlossarySort(
+    val property: String,
+    val ascending: Boolean,
+) {
+    NEWEST("id", false),
+    OLDEST("id", true),
+    TERM("sourceTerm", true),
+    LOCALE("locale", true),
+    ;
+
+    companion object {
+        fun parse(raw: String?): GlossarySort =
+            entries.firstOrNull { it.name.equals(raw?.trim(), ignoreCase = true) } ?: NEWEST
+    }
+}
+
+data class GlossarySlice(
+    val terms: List<TranslationGlossaryTerm>,
+    val total: Long,
+)
+
 interface TranslationGlossaryPort {
     fun findAll(): List<TranslationGlossaryTerm>
+
+    fun search(
+        query: GlossaryQuery,
+        page: Int,
+        size: Int,
+    ): GlossarySlice
 
     fun save(term: TranslationGlossaryTerm): TranslationGlossaryTerm
 

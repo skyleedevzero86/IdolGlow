@@ -19,6 +19,7 @@ data class ArchiveGuidePlaceInput(
     val imageUrls: List<String>?,
     val tags: List<String>?,
     val displayOrder: Int?,
+    val status: String? = null,
 ) {
     fun toDraft(): ArchiveGuidePlaceDraft =
         ArchiveGuidePlaceDraft(

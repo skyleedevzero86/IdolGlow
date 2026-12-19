@@ -93,7 +93,10 @@ class ArchiveGuidePlace(
     companion object {
         private const val SNAPSHOT_GROUP = "guide"
 
-        fun create(draft: ArchiveGuidePlaceDraft): ArchiveGuidePlace =
+        fun create(
+            draft: ArchiveGuidePlaceDraft,
+            status: ArchiveContentStatus = ArchiveContentStatus.PUBLISHED,
+        ): ArchiveGuidePlace =
             ArchiveGuidePlace(
                 kind = draft.kind,
                 code = draft.code,
@@ -108,6 +111,7 @@ class ArchiveGuidePlace(
                 imageUrls = draft.imageUrls,
                 tags = draft.tags,
                 displayOrder = draft.figures.displayOrder,
+                status = status,
             )
     }
 }

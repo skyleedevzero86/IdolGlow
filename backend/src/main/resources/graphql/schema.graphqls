@@ -112,6 +112,8 @@ type Query {
     ): ArchiveArticlePage!
     archiveCourse(issueSlug: String!, articleSlug: String!): ArchiveCourse!
     adminArchiveCourse(issueSlug: String!, articleSlug: String!): ArchiveCourse!
+    adminTranslationSummaryPage(type: String, locale: String, status: String, sort: String, page: Int = 0, size: Int = 20): TranslationSummaryPage!
+    adminTranslationGlossaryPage(q: String, locale: String, mode: String, sort: String, page: Int = 0, size: Int = 20): TranslationGlossaryPage!
     adminArchiveClassification(issueSlug: String!, articleSlug: String!): ArchiveClassification!
     adminArchiveDeadLetters(pendingOnly: Boolean = true): [ArchiveDeadLetter!]!
     archiveSearch(q: String, size: Int, group: String, subMenu: String, targetType: String): ArchiveSearchResult!
@@ -1591,6 +1593,7 @@ input ArchiveGuidePlaceInput {
     imageUrls: [String!]!
     tags: [String!]!
     displayOrder: Int!
+    status: String
 }
 
 type ArchiveSchoolPage {
@@ -1796,9 +1799,44 @@ type ArchiveSearchItem {
     issueSlug: String
     articleSlug: String
     published: Boolean!
+    placeCode: String
+    placeParentCode: String
 }
 
 type ArchiveSearchReindexResult {
     indexed: Int!
     stale: Int!
+}
+
+type TranslationSummaryRow {
+    type: String!
+    locale: String!
+    status: String!
+    count: Int!
+}
+
+type TranslationSummaryPage {
+    items: [TranslationSummaryRow!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+    hasNext: Boolean!
+}
+
+type TranslationGlossaryTerm {
+    id: ID!
+    sourceTerm: String!
+    locale: String!
+    targetTerm: String
+    mode: String!
+}
+
+type TranslationGlossaryPage {
+    items: [TranslationGlossaryTerm!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+    hasNext: Boolean!
 }

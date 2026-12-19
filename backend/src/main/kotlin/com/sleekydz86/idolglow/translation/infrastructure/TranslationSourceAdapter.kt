@@ -22,6 +22,7 @@ class TranslationSourceAdapter(
     private val jdbcTemplate: NamedParameterJdbcTemplate,
     private val documentRepository: MbrdEditorDocumentRepository,
     private val objectMapper: ObjectMapper,
+    private val courseSource: ArchiveCourseTranslationSource,
 ) : TranslationSourcePort {
     override fun load(
         type: TranslationContentType,
@@ -30,6 +31,7 @@ class TranslationSourceAdapter(
         when (type) {
             TranslationContentType.NOTICE, TranslationContentType.EVENT -> document(type, key)
             TranslationContentType.ARTICLE -> article(key)
+            TranslationContentType.ARCHIVE_COURSE -> courseSource.load(key, today())
             else -> {
                 val id = key.toLongOrNull() ?: return null
                 val params = MapSqlParameterSource("id", id).addValue("today", today())
@@ -63,8 +65,12 @@ class TranslationSourceAdapter(
                 val rows = jdbcTemplate.query(DOCUMENT_PAGE_SQL, params) { rs, _ -> documentRow(type, rs) }
                 SourcePage(rows.filterNotNull(), rows.size)
             }
-            TranslationContentType.PRODUCT, TranslationContentType.ARTICLE -> {
+            TranslationContentType.PRODUCT, TranslationContentType.ARTICLE, TranslationContentType.GUIDE_PLACE -> {
                 val rows = jdbcTemplate.query(pageSql(type), params) { rs, _ -> map(type, rs) }
+                SourcePage(rows, rows.size)
+            }
+            TranslationContentType.ARCHIVE_COURSE -> {
+                val rows = courseSource.page(params)
                 SourcePage(rows, rows.size)
             }
             else -> SourcePage(emptyList(), 0)
@@ -141,6 +147,13 @@ class TranslationSourceAdapter(
                     issueDate != null && !issueDate.isAfter(today()),
                 )
             }
+            TranslationContentType.GUIDE_PLACE ->
+                SourceContent.of(
+                    type,
+                    key,
+                    mapOf("name" to rs.getString("name")),
+                    rs.getString("status") == PUBLISHED_STATUS,
+                )
             TranslationContentType.GLOW_COMMUNITY_POST ->
                 SourceContent.of(
                     type,
@@ -157,6 +170,8 @@ class TranslationSourceAdapter(
                 )
             TranslationContentType.NOTICE, TranslationContentType.EVENT ->
                 throw IllegalStateException("문서 원문은 문서 저장소에서 읽어야 합니다. type=$type")
+            TranslationContentType.ARCHIVE_COURSE ->
+                throw IllegalStateException("강좌 원문은 강좌 원문 읽기에서 읽어야 합니다. type=$type")
         }
     }
 
@@ -164,6 +179,7 @@ class TranslationSourceAdapter(
         when (type) {
             TranslationContentType.PRODUCT -> "SELECT id, name, description, precautions FROM products WHERE id = :id"
             TranslationContentType.ARTICLE -> ARTICLE_SELECT + ARTICLE_BY_SLUG
+            TranslationContentType.GUIDE_PLACE -> "SELECT id, name, status FROM archive_guide_places WHERE id = :id"
             TranslationContentType.GLOW_COMMUNITY_POST ->
                 "SELECT c.id, c.title, c.content_markdown, c.blinded, c.deleted_at, $AUTHOR_STATUS " +
                     "FROM glow_community_posts c WHERE c.id = :id"
@@ -172,6 +188,8 @@ class TranslationSourceAdapter(
                     "FROM content_comments c WHERE c.id = :id"
             TranslationContentType.NOTICE, TranslationContentType.EVENT ->
                 throw IllegalStateException("문서 원문은 문서 저장소에서 읽어야 합니다. type=$type")
+            TranslationContentType.ARCHIVE_COURSE ->
+                throw IllegalStateException("강좌 원문은 강좌 원문 읽기에서 읽어야 합니다. type=$type")
         }
 
     private fun pageSql(type: TranslationContentType): String =
@@ -180,6 +198,9 @@ class TranslationSourceAdapter(
                 "SELECT id, name, description, precautions FROM products ORDER BY id LIMIT :limit OFFSET :offset"
             TranslationContentType.ARTICLE ->
                 ARTICLE_SELECT + " WHERE i.issue_date <= :today ORDER BY a.id LIMIT :limit OFFSET :offset"
+            TranslationContentType.GUIDE_PLACE ->
+                "SELECT id, name, status FROM archive_guide_places " +
+                    "WHERE status = '$PUBLISHED_STATUS' ORDER BY id LIMIT :limit OFFSET :offset"
             else -> throw IllegalStateException("미리 번역하지 않는 콘텐츠입니다. type=$type")
         }
 
@@ -198,6 +219,7 @@ class TranslationSourceAdapter(
 
     companion object {
         private const val NOTICE_MARKER = "notice-board"
+        private const val PUBLISHED_STATUS = "PUBLISHED"
         private const val AUTHOR_STATUS =
             "(SELECT u.account_status FROM users u WHERE u.id = c.user_id) AS author_status"
         private val TAGS_TYPE = object : TypeReference<List<String>>() {}

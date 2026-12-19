@@ -16,6 +16,8 @@ interface ArchiveGuidePlaceRepository {
 
     fun findPublishedByKind(kind: ArchiveGuidePlaceKind): List<ArchiveGuidePlace>
 
+    fun findPublishedByIdIn(ids: Collection<Long>): List<ArchiveGuidePlace>
+
     fun findByKindAndCode(
         kind: ArchiveGuidePlaceKind,
         code: String,

@@ -1,6 +1,9 @@
 package com.sleekydz86.idolglow.translation.application
 
+import com.sleekydz86.idolglow.translation.application.dto.GlossaryPageResult
 import com.sleekydz86.idolglow.translation.application.dto.GlossaryTermResult
+import com.sleekydz86.idolglow.translation.application.port.out.GlossaryQuery
+import com.sleekydz86.idolglow.translation.application.port.out.GlossarySort
 import com.sleekydz86.idolglow.translation.application.port.out.TranslationGlossaryPort
 import com.sleekydz86.idolglow.translation.domain.GlossaryMode
 import com.sleekydz86.idolglow.translation.domain.TranslationGlossaryTerm
@@ -13,6 +16,36 @@ class TranslationGlossaryService(
 ) {
     @Transactional(readOnly = true)
     fun list(): List<GlossaryTermResult> = glossaryPort.findAll().map(::toResult)
+
+    @Transactional(readOnly = true)
+    fun page(
+        keyword: String?,
+        locale: String?,
+        mode: String?,
+        sort: String?,
+        page: Int,
+        size: Int,
+    ): GlossaryPageResult {
+        val safePage = page.coerceAtLeast(0)
+        val safeSize = size.coerceIn(1, MAX_PAGE_SIZE)
+        val query =
+            GlossaryQuery(
+                keyword = keyword.orEmpty().take(KEYWORD_MAX),
+                locale = locale.orEmpty().trim().lowercase(),
+                mode = mode.orEmpty().trim().uppercase(),
+                sort = GlossarySort.parse(sort),
+            )
+        val slice = glossaryPort.search(query, safePage, safeSize)
+        val totalPages = ((slice.total + safeSize - 1) / safeSize).toInt()
+        return GlossaryPageResult(
+            items = slice.terms.map(::toResult),
+            page = safePage,
+            size = safeSize,
+            totalElements = slice.total,
+            totalPages = totalPages,
+            hasNext = safePage + 1 < totalPages,
+        )
+    }
 
     @Transactional
     fun add(
@@ -41,4 +74,9 @@ class TranslationGlossaryService(
 
     private fun toResult(term: TranslationGlossaryTerm): GlossaryTermResult =
         GlossaryTermResult(term.id, term.sourceTerm, term.locale, term.targetTerm, term.mode.name)
+
+    companion object {
+        private const val MAX_PAGE_SIZE = 100
+        private const val KEYWORD_MAX = 100
+    }
 }

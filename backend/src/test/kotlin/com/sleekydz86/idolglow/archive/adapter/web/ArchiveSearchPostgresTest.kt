@@ -6,13 +6,17 @@ import com.sleekydz86.idolglow.archive.application.ArchiveSchoolAdminService
 import com.sleekydz86.idolglow.archive.application.ArchiveSearchIndexService
 import com.sleekydz86.idolglow.archive.application.FailedArchiveChange
 import com.sleekydz86.idolglow.archive.application.port.out.ArchiveSearchIndexPort
+import com.sleekydz86.idolglow.archive.domain.ArchiveContentStatus
 import com.sleekydz86.idolglow.archive.domain.ArchiveChangeMessage
 import com.sleekydz86.idolglow.archive.domain.ArchiveChangeSnapshot
+import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlace
+import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlaceInput
 import com.sleekydz86.idolglow.archive.domain.ArchiveSchoolFixtures
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchDocument
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchHit
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchIndexOutcome
 import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
+import com.sleekydz86.idolglow.archive.infrastructure.ArchiveGuidePlaceJpaRepository
 import com.sleekydz86.idolglow.global.support.IdolGlowDateTimes
 import com.sleekydz86.idolglow.glowfeed.GlowFeedFixture
 import com.sleekydz86.idolglow.idolglowissue.application.IdolGlowArchiveClassificationService
@@ -48,6 +52,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.context.WebApplicationContext
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
 
@@ -65,6 +70,8 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
     @Autowired private lateinit var archiveDeadLetterService: ArchiveDeadLetterService
 
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
+
+    @Autowired private lateinit var placeRepository: ArchiveGuidePlaceJpaRepository
 
     @Autowired private lateinit var objectMapper: ObjectMapper
 
@@ -179,6 +186,28 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         assertEquals(today.issueSlug to today.articleSlug, first.text("issueSlug") to first.text("articleSlug"))
         assertEquals("SCHOOL" to schoolId, second.path("targetType").asString() to second.path("targetId").asLong())
         assertEquals(true, second.path("issueSlug").isNull && second.path("articleSlug").isNull)
+    }
+
+    @DisplayName("색인에 남았어도 숨겼거나 없는 안내 장소는 나오지 않고 공개 장소는 현재 이름과 고유 이름을 담는다")
+    @Test
+    fun placeHitsFollowDatabaseState() {
+        // given
+        val shown = savePlace("searchShown", "검색 공개 식당", ArchiveContentStatus.PUBLISHED)
+        val hidden = savePlace("searchHidden", "검색 숨김 식당", ArchiveContentStatus.HIDDEN)
+        engineFinds(placeHit(shown.id), placeHit(hidden.id), placeHit(MISSING_ID))
+
+        // when
+        val visitor = rest(get(VISITOR).param("q", "식당"), Actor.ANONYMOUS).second
+        val graphql = graphql(GRAPHQL_PLACES, Actor.ANONYMOUS)
+        placeRepository.deleteAllById(listOf(shown.id, hidden.id))
+
+        // then
+        val item = visitor.at("/items/0")
+        assertEquals(1, visitor.path("items").size())
+        assertEquals("GUIDE_PLACE-${shown.id}:true", found(visitor).single())
+        assertEquals("searchShown" to "검색 공개 식당", item.text("placeCode") to item.text("title"))
+        assertEquals("FOOD", item.text("subMenu"))
+        assertEquals("searchShown", graphql.at("/data/archiveSearch/items/0/placeCode").asString())
     }
 
     @DisplayName("글 주소를 고친 뒤에는 색인을 건드리지 않아도 결과가 새 주소를 담는다")
@@ -515,6 +544,32 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         membersOnly: Boolean = false,
     ): ArchiveSearchHit = ArchiveSearchHit(ArchiveTargetType.ARTICLE, id, SNAPSHOT.copy(membersOnly = membersOnly))
 
+    private fun placeHit(id: Long): ArchiveSearchHit = ArchiveSearchHit(ArchiveTargetType.GUIDE_PLACE, id, SNAPSHOT)
+
+    private fun savePlace(
+        code: String,
+        name: String,
+        status: ArchiveContentStatus,
+    ): ArchiveGuidePlace {
+        val draft =
+            ArchiveGuidePlaceInput(
+                kind = "FOOD",
+                code = code,
+                parentCode = null,
+                category = "spicy",
+                name = name,
+                price = 1000L,
+                rating = BigDecimal.ZERO,
+                reviewCount = 0,
+                latitude = null,
+                longitude = null,
+                imageUrls = emptyList(),
+                tags = emptyList(),
+                displayOrder = 1,
+            ).toDraft()
+        return placeRepository.saveAndFlush(ArchiveGuidePlace.create(draft, status))
+    }
+
     private fun school(id: Long): ArchiveSearchHit = ArchiveSearchHit(ArchiveTargetType.SCHOOL, id, SNAPSHOT)
 
     private fun found(body: JsonNode): List<String> =
@@ -585,6 +640,8 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
                 "issueSlug",
                 "articleSlug",
                 "published",
+                "placeCode",
+                "placeParentCode",
             )
         private const val VISITOR = "/api/idolglow/archive/search"
         private const val ADMIN = "/admin/archive/search"
@@ -596,6 +653,7 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
         private const val CONFLICT = 409
         private const val GRAPHQL_VISITOR = "query { archiveSearch(q: \"글\") { items { targetId articleSlug } } }"
         private const val GRAPHQL_ADMIN = "query { adminArchiveSearch(q: \"글\") { items { targetId published } } }"
+        private const val GRAPHQL_PLACES = "query { archiveSearch(q: \"식당\") { items { targetType placeCode title } } }"
         private const val GRAPHQL_REINDEX = "mutation { reindexArchiveSearch { indexed stale } }"
         private const val QUERY_INVALID = "ARCHIVE_SEARCH_QUERY_INVALID"
         private const val CLASSIFICATION_INVALID = "ARCHIVE_CLASSIFICATION_INVALID"

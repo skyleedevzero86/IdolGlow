@@ -21,6 +21,8 @@ data class TranslationProperties(
             TranslationContentType.EVENT,
             TranslationContentType.PRODUCT,
             TranslationContentType.ARTICLE,
+            TranslationContentType.GUIDE_PLACE,
+            TranslationContentType.ARCHIVE_COURSE,
         ),
 ) {
     companion object {
