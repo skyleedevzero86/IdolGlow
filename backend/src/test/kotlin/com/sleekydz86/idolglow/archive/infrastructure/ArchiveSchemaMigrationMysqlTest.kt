@@ -109,6 +109,7 @@ class ArchiveSchemaMigrationMysqlTest : MysqlIntegrationTest() {
                 "archive_dead_letter",
                 "archive_course_details",
                 "archive_guide_places",
+                "archive_import_ref",
             )
     }
 }

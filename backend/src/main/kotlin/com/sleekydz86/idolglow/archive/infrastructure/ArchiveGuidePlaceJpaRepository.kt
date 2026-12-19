@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.archive.infrastructure
 
+import com.sleekydz86.idolglow.archive.domain.ArchiveContentStatus
 import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlace
 import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlaceKind
 import jakarta.persistence.LockModeType
@@ -23,6 +24,16 @@ interface ArchiveGuidePlaceJpaRepository : JpaRepository<ArchiveGuidePlace, Long
     ): ArchiveGuidePlace?
 
     fun findByKindOrderByDisplayOrderAscIdAsc(kind: ArchiveGuidePlaceKind): List<ArchiveGuidePlace>
+
+    fun findByKindAndStatusOrderByDisplayOrderAscIdAsc(
+        kind: ArchiveGuidePlaceKind,
+        status: ArchiveContentStatus,
+    ): List<ArchiveGuidePlace>
+
+    fun findByKindAndCode(
+        kind: ArchiveGuidePlaceKind,
+        code: String,
+    ): ArchiveGuidePlace?
 
     fun existsByKindAndCode(
         kind: ArchiveGuidePlaceKind,

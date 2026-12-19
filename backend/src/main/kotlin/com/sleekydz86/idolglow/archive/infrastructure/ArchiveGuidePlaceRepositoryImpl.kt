@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.archive.infrastructure
 
+import com.sleekydz86.idolglow.archive.domain.ArchiveContentStatus
 import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlace
 import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlaceKind
 import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlaceRepository
@@ -23,6 +24,17 @@ class ArchiveGuidePlaceRepositoryImpl(
 
     override fun findByKind(kind: ArchiveGuidePlaceKind): List<ArchiveGuidePlace> =
         archiveGuidePlaceJpaRepository.findByKindOrderByDisplayOrderAscIdAsc(kind)
+
+    override fun findPublishedByKind(kind: ArchiveGuidePlaceKind): List<ArchiveGuidePlace> =
+        archiveGuidePlaceJpaRepository.findByKindAndStatusOrderByDisplayOrderAscIdAsc(
+            kind,
+            ArchiveContentStatus.PUBLISHED,
+        )
+
+    override fun findByKindAndCode(
+        kind: ArchiveGuidePlaceKind,
+        code: String,
+    ): ArchiveGuidePlace? = archiveGuidePlaceJpaRepository.findByKindAndCode(kind, code)
 
     override fun existsByKindAndCode(
         kind: ArchiveGuidePlaceKind,

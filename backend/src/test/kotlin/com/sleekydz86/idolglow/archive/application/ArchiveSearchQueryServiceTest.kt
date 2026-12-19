@@ -33,7 +33,7 @@ class ArchiveSearchQueryServiceTest {
     fun setUp() {
         every { port.search(any(), any()) } returns emptyList()
         every { articles.findArchivedLinksByIdIn(any()) } returns emptyList()
-        every { schools.findExistingIds(any()) } returns emptySet()
+        every { schools.findPublishedIds(any()) } returns emptySet()
     }
 
     @DisplayName("한 글자 검색어는 받는다")

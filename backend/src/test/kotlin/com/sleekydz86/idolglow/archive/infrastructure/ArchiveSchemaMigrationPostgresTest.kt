@@ -162,7 +162,13 @@ class ArchiveSchemaMigrationPostgresTest : PostgresIntegrationTest() {
     companion object {
         private const val UNIQUE = "unique:"
         private val CHECKED_TABLES =
-            listOf("archive_schools", "archive_school_terms", "archive_course_details", "archive_guide_places")
+            listOf(
+                "archive_schools",
+                "archive_school_terms",
+                "archive_course_details",
+                "archive_guide_places",
+                "archive_import_ref",
+            )
         private val CHECK_CASES: Map<String, Boolean> =
             listOf("tuition", "application_fee").flatMap { moneyCases("archive_schools", it) }.toMap() +
                 moneyCases("archive_course_details", "fee") +
@@ -188,7 +194,14 @@ class ArchiveSchemaMigrationPostgresTest : PostgresIntegrationTest() {
                     "archive_guide_places latitude,longitude=37.5,null" to false,
                     "archive_guide_places latitude,longitude=null,127" to false,
                     "archive_guide_places latitude,longitude=null,null" to true,
-                )
+                    "archive_import_ref target_type='SCHOOL'" to true,
+                    "archive_import_ref target_type='GUIDE_PLACE'" to true,
+                    "archive_import_ref target_type='ARTICLE'" to false,
+                ) + statusCases("archive_schools") + statusCases("archive_guide_places")
+
+        private fun statusCases(table: String): Map<String, Boolean> =
+            listOf("DRAFT", "PUBLISHED", "HIDDEN").associate { "$table status='$it'" to true } +
+                mapOf("$table status='published'" to false, "$table status='ARCHIVED'" to false)
 
         private fun moneyCases(
             table: String,
@@ -215,6 +228,7 @@ class ArchiveSchemaMigrationPostgresTest : PostgresIntegrationTest() {
                 "archive_dead_letter",
                 "archive_course_details",
                 "archive_guide_places",
+                "archive_import_ref",
             )
     }
 }

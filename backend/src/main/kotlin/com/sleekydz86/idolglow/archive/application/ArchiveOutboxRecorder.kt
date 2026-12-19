@@ -41,6 +41,13 @@ class ArchiveOutboxRecorder(
         snapshot: ArchiveChangeSnapshot?,
     ): ArchiveOutbox = save(ArchiveTargetType.SCHOOL, schoolId, changeType, version, snapshot)
 
+    fun recordGuidePlace(
+        placeId: Long,
+        changeType: ArchiveChangeType,
+        version: Long,
+        snapshot: ArchiveChangeSnapshot?,
+    ): ArchiveOutbox = save(ArchiveTargetType.GUIDE_PLACE, placeId, changeType, version, snapshot)
+
     private fun recordArticle(
         event: IdolGlowArticleChangedEvent,
         changeType: ArchiveChangeType,

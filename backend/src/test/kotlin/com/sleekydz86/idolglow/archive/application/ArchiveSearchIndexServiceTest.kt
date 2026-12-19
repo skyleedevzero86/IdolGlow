@@ -39,6 +39,20 @@ class ArchiveSearchIndexServiceTest {
         assertEquals("SCHOOL-7", indexed.captured.documentId)
     }
 
+    @DisplayName("안내 장소 변경은 검색 색인에 넣지 않고 처리한 것으로 넘긴다")
+    @Test
+    fun ignoresGuidePlaceChange() {
+        // given
+        val placeChange = message("CREATED", SNAPSHOT, version = 1).copy(targetType = "GUIDE_PLACE")
+
+        // when
+        val result = service.handle(placeChange)
+
+        // then
+        assertEquals(EventMetaApplyResult.IGNORED, result)
+        verify(exactly = 0) { port.index(any(), any()) }
+    }
+
     @DisplayName("삭제 변경은 내용이 없는 삭제 표시 문서로 색인한다")
     @Test
     fun indexesDeletionMark() {

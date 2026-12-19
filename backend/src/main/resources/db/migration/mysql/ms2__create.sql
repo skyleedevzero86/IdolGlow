@@ -2205,3 +2205,22 @@ CREATE TABLE IF NOT EXISTS archive_guide_places (
     CONSTRAINT chk_archive_guide_places_position CHECK ((latitude IS NULL) = (longitude IS NULL)),
     INDEX idx_archive_guide_places_kind_order (kind, display_order, id)
 ) COMMENT='아카이브 K-Guide 안내 장소. 가게, 지하철 주변 장소, 지역, 동네. 관리자만 등록하고 고침';
+
+-- =============================================================================
+-- archive_import_ref: 아카이브 이관 원본 키와 DB 행의 매핑
+-- 규칙은 postgres ps2 와 같다
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS archive_import_ref (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    source_system VARCHAR(40) NOT NULL COMMENT '원본 시스템 이름. 예 LEGACY_SCREEN_V1 화면 파일',
+    source_key VARCHAR(120) NOT NULL COMMENT '원본 시스템 안의 키. 원본 시스템과 함께 하나뿐',
+    target_type VARCHAR(20) NOT NULL COMMENT '대상 종류. SCHOOL, GUIDE_PLACE',
+    target_id BIGINT NOT NULL COMMENT '대상 표의 행 아이디',
+    source_hash VARCHAR(64) NOT NULL COMMENT '이관할 때 원본 행의 SHA-256 16진수 64자',
+    created_by_import BOOLEAN NOT NULL COMMENT '이관이 새로 만든 행이면 참. 되돌리기는 이 행만 지움',
+    imported_version BIGINT NOT NULL COMMENT '이관 때 대상 행의 version. 되돌리기 때 다르면 관리자가 고친 것으로 보고 멈춤',
+    imported_at DATETIME(6) NOT NULL COMMENT '매핑을 적은 시각',
+    CONSTRAINT uk_archive_import_ref_source_key UNIQUE (source_system, source_key),
+    CONSTRAINT uk_archive_import_ref_target UNIQUE (source_system, target_type, target_id),
+    CONSTRAINT chk_archive_import_ref_target_type CHECK (target_type IN ('SCHOOL', 'GUIDE_PLACE'))
+) COMMENT='아카이브 이관 원본 키와 DB 행의 매핑. 대상 행과 같은 트랜잭션에서만 적음';

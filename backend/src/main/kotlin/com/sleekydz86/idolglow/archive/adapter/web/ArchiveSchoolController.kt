@@ -23,11 +23,13 @@ class ArchiveSchoolController(
     fun findSchools(
         @RequestParam(defaultValue = "1") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
-    ): ResponseEntity<ArchiveSchoolPageResponse> = ResponseEntity.ok(archiveSchoolAdminService.findSchools(page, size))
+    ): ResponseEntity<ArchiveSchoolPageResponse> = 
+        ResponseEntity.ok(archiveSchoolAdminService.findSchools(page, size, publishedOnly = true))
 
     @Operation(summary = "아카이브 학교 단건 조회", description = "없는 학교는 404 ARCHIVE_SCHOOL_NOT_FOUND 입니다.")
     @GetMapping("/{schoolId}")
     fun findSchool(
         @PathVariable schoolId: Long,
-    ): ResponseEntity<ArchiveSchoolResponse> = ResponseEntity.ok(archiveSchoolAdminService.findSchool(schoolId))
+    ): ResponseEntity<ArchiveSchoolResponse> = 
+        ResponseEntity.ok(archiveSchoolAdminService.findSchool(schoolId, publishedOnly = true))
 }

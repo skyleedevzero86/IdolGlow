@@ -53,6 +53,8 @@ data class ArchiveSchoolResponse(
     val cautions: String,
     @field:Schema(description = "내용이 바뀔 때마다 1씩 커지는 수")
     val version: Long,
+    @field:Schema(description = "공개 상태. DRAFT, PUBLISHED, HIDDEN. 회원 화면에는 PUBLISHED 만 나옴")
+    val contentStatus: String,
 ) {
     companion object {
         fun from(
@@ -81,6 +83,7 @@ data class ArchiveSchoolResponse(
                 strengths = school.strengths,
                 cautions = school.cautions,
                 version = school.version,
+                contentStatus = school.status.name,
             )
     }
 }

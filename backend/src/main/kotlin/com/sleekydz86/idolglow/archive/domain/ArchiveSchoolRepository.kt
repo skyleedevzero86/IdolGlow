@@ -14,9 +14,16 @@ interface ArchiveSchoolRepository {
 
     fun count(): Long
 
-    fun findExistingIds(ids: Collection<Long>): Set<Long>
+    fun findPublishedPage(
+        page: Int,
+        size: Int,
+    ): List<ArchiveSchool>
 
-    fun findAfter(
+    fun countPublished(): Long
+
+    fun findPublishedIds(ids: Collection<Long>): Set<Long>
+
+    fun findPublishedAfter(
         afterId: Long,
         limit: Int,
     ): List<ArchiveSchool>

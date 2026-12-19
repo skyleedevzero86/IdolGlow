@@ -24,6 +24,8 @@ data class ArchiveGuidePlaceResponse(
     val tags: List<String>,
     val displayOrder: Int,
     val version: Long,
+    @field:Schema(description = "공개 상태. DRAFT, PUBLISHED, HIDDEN. 회원 화면에는 PUBLISHED 만 나옴")
+    val contentStatus: String,
 ) {
     companion object {
         fun from(place: ArchiveGuidePlace): ArchiveGuidePlaceResponse =
@@ -43,6 +45,7 @@ data class ArchiveGuidePlaceResponse(
                 tags = place.tags,
                 displayOrder = place.displayOrder,
                 version = place.version,
+                contentStatus = place.status.name,
             )
     }
 }

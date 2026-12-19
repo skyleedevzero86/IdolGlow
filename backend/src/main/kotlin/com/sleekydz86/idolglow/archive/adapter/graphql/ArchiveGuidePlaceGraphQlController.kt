@@ -16,7 +16,7 @@ class ArchiveGuidePlaceGraphQlController(
     @QueryMapping
     fun archiveGuidePlaces(
         @Argument kind: String,
-    ): List<ArchiveGuidePlaceResponse> = archiveGuidePlaceService.findPlaces(kind)
+    ): List<ArchiveGuidePlaceResponse> = archiveGuidePlaceService.findPlaces(kind, publishedOnly = true)
 
     @PreAuthorize("hasRole('ADMIN')")
     @MutationMapping

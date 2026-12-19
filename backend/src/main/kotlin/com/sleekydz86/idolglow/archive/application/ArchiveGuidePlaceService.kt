@@ -1,6 +1,7 @@
 package com.sleekydz86.idolglow.archive.application
 
 import com.sleekydz86.idolglow.archive.application.dto.ArchiveGuidePlaceResponse
+import com.sleekydz86.idolglow.archive.domain.ArchiveChangeType
 import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlace
 import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlaceDraft
 import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlaceInput
@@ -18,11 +19,21 @@ import org.springframework.transaction.annotation.Transactional
 class ArchiveGuidePlaceService(
     private val archiveGuidePlaceRepository: ArchiveGuidePlaceRepository,
     private val adminAuditService: AdminAuditService,
+    private val archiveOutboxRecorder: ArchiveOutboxRecorder,
 ) {
-    fun findPlaces(kind: String?): List<ArchiveGuidePlaceResponse> =
-        archiveGuidePlaceRepository
-            .findByKind(ArchiveGuidePlaceKind.parse(kind))
-            .map(ArchiveGuidePlaceResponse::from)
+    fun findPlaces(
+        kind: String?,
+        publishedOnly: Boolean = false,
+    ): List<ArchiveGuidePlaceResponse> {
+        val parsed = ArchiveGuidePlaceKind.parse(kind)
+        val places =
+            if (publishedOnly) {
+                archiveGuidePlaceRepository.findPublishedByKind(parsed)
+            } else {
+                archiveGuidePlaceRepository.findByKind(parsed)
+            }
+        return places.map(ArchiveGuidePlaceResponse::from)
+    }
 
     @Transactional
     fun createPlace(input: ArchiveGuidePlaceInput): ArchiveGuidePlaceResponse {
@@ -32,6 +43,7 @@ class ArchiveGuidePlaceService(
             throw CustomException(ArchiveExceptionType.GUIDE_PLACE_DUPLICATE)
         }
         val saved = saveNew(draft)
+        record(saved, ArchiveChangeType.CREATED)
         audit("ARCHIVE_GUIDE_PLACE_CREATE", saved)
         return ArchiveGuidePlaceResponse.from(saved)
     }
@@ -45,6 +57,7 @@ class ArchiveGuidePlaceService(
         val place = getPlaceForUpdate(placeId)
         checkParent(draft)
         place.update(draft)
+        if (place.published) record(place, ArchiveChangeType.UPDATED)
         audit("ARCHIVE_GUIDE_PLACE_UPDATE", place)
         return ArchiveGuidePlaceResponse.from(place)
     }
@@ -53,7 +66,9 @@ class ArchiveGuidePlaceService(
     fun deletePlace(placeId: Long) {
         val place = getPlaceForUpdate(placeId)
         if (hasSpots(place)) throw CustomException(ArchiveExceptionType.GUIDE_PLACE_IN_USE)
+        place.version += 1
         archiveGuidePlaceRepository.delete(place)
+        record(place, ArchiveChangeType.DELETED)
         audit("ARCHIVE_GUIDE_PLACE_DELETE", place)
     }
 
@@ -64,6 +79,14 @@ class ArchiveGuidePlaceService(
             if (!e.mostSpecificCause.message.orEmpty().contains(UNIQUE_KIND_CODE)) throw e
             throw CustomException(ArchiveExceptionType.GUIDE_PLACE_DUPLICATE).apply { initCause(e) }
         }
+
+    private fun record(
+        place: ArchiveGuidePlace,
+        changeType: ArchiveChangeType,
+    ) {
+        val snapshot = place.changeSnapshot().takeIf { changeType != ArchiveChangeType.DELETED }
+        archiveOutboxRecorder.recordGuidePlace(place.id, changeType, place.version, snapshot)
+    }
 
     private fun checkParent(draft: ArchiveGuidePlaceDraft) {
         val parentCode = draft.parentCode ?: return
@@ -87,7 +110,7 @@ class ArchiveGuidePlaceService(
             actionCode = actionCode,
             targetType = "ARCHIVE_GUIDE_PLACE",
             targetId = place.id,
-            detail = "kind=${place.kind} code=${place.code} version=${place.version}",
+            detail = "kind=${place.kind} code=${place.code} version=${place.version} status=${place.status}",
         )
     }
 

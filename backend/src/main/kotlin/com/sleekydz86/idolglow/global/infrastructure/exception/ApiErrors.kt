@@ -31,7 +31,7 @@ object ApiErrors {
 
     fun from(exception: Throwable): ApiError? =
         when (exception) {
-            is CustomException -> fromCustom(exception.getExceptionType())
+            is CustomException -> fromCustom(exception.getExceptionType(), exception.detail)
             is IllegalArgumentException -> badRequest("BAD_REQUEST", exception.message ?: "잘못된 요청입니다.")
             is IllegalStateException -> conflict(exception.message ?: "요청을 처리할 수 없습니다.")
             is ResponseStatusException -> fromResponseStatus(exception)
@@ -40,12 +40,15 @@ object ApiErrors {
             else -> null
         }
 
-    private fun fromCustom(type: CustomExceptionType): ApiError =
+    private fun fromCustom(
+        type: CustomExceptionType,
+        detail: String?,
+    ): ApiError =
         ApiError(
             status = type.httpStatusCode,
             name = type::class.simpleName ?: type.errorCode,
             errorCode = type.errorCode,
-            message = type.message,
+            message = listOfNotNull(type.message, detail).joinToString(" "),
         )
 
     private fun badRequest(

@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.archive.infrastructure
 
+import com.sleekydz86.idolglow.archive.domain.ArchiveContentStatus
 import com.sleekydz86.idolglow.archive.domain.ArchiveSchool
 import com.sleekydz86.idolglow.archive.domain.ArchiveSchoolRepository
 import org.springframework.data.domain.PageRequest
@@ -27,13 +28,29 @@ class ArchiveSchoolRepositoryImpl(
 
     override fun count(): Long = archiveSchoolJpaRepository.count()
 
-    override fun findExistingIds(ids: Collection<Long>): Set<Long> =
-        if (ids.isEmpty()) emptySet() else archiveSchoolJpaRepository.findExistingIds(ids).toSet()
+    override fun findPublishedPage(
+        page: Int,
+        size: Int,
+    ): List<ArchiveSchool> =
+        archiveSchoolJpaRepository.findByStatus(
+            ArchiveContentStatus.PUBLISHED,
+            PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")),
+        )
 
-    override fun findAfter(
+    override fun countPublished(): Long = archiveSchoolJpaRepository.countByStatus(ArchiveContentStatus.PUBLISHED)
+
+    override fun findPublishedIds(ids: Collection<Long>): Set<Long> =
+        if (ids.isEmpty()) {
+            emptySet()
+        } else {
+            archiveSchoolJpaRepository.findIdsByStatus(ids, ArchiveContentStatus.PUBLISHED).toSet()
+        }
+
+    override fun findPublishedAfter(
         afterId: Long,
         limit: Int,
-    ): List<ArchiveSchool> = archiveSchoolJpaRepository.findAfter(afterId, PageRequest.of(0, limit))
+    ): List<ArchiveSchool> =
+        archiveSchoolJpaRepository.findAfterByStatus(afterId, ArchiveContentStatus.PUBLISHED, PageRequest.of(0, limit))
 
     override fun delete(school: ArchiveSchool) {
         archiveSchoolJpaRepository.delete(school)

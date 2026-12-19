@@ -17,12 +17,12 @@ class ArchiveSchoolGraphQlController(
     fun archiveSchools(
         @Argument page: Int,
         @Argument size: Int,
-    ): ArchiveSchoolPageResponse = archiveSchoolAdminService.findSchools(page, size)
+    ): ArchiveSchoolPageResponse = archiveSchoolAdminService.findSchools(page, size, publishedOnly = true)
 
     @QueryMapping
     fun archiveSchool(
         @Argument id: Long,
-    ): ArchiveSchoolResponse = archiveSchoolAdminService.findSchool(id)
+    ): ArchiveSchoolResponse = archiveSchoolAdminService.findSchool(id, publishedOnly = true)
 
     @PreAuthorize("hasRole('ADMIN')")
     @MutationMapping

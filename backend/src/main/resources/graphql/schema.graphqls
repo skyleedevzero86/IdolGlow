@@ -102,6 +102,7 @@ type Query {
     archiveSchools(page: Int = 1, size: Int = 20): ArchiveSchoolPage!
     archiveSchool(id: ID!): ArchiveSchool!
     archiveGuidePlaces(kind: String!): [ArchiveGuidePlace!]!
+    archiveImportReconciliation: ArchiveImportReconciliation!
     archiveArticles(
         sort: String = "latest"
         page: Int = 0
@@ -188,6 +189,8 @@ type Mutation {
     createArchiveGuidePlace(input: ArchiveGuidePlaceInput!): ArchiveGuidePlace!
     updateArchiveGuidePlace(id: ID!, input: ArchiveGuidePlaceInput!): ArchiveGuidePlace!
     deleteArchiveGuidePlace(id: ID!): Boolean!
+    changeArchiveSchoolStatus(id: ID!, status: String!): ArchiveSchool!
+    changeArchiveGuidePlaceStatus(id: ID!, status: String!): ArchiveGuidePlace!
     classifyArchiveArticle(
         issueSlug: String!
         articleSlug: String!
@@ -1571,6 +1574,7 @@ type ArchiveGuidePlace {
     tags: [String!]!
     displayOrder: Int!
     version: Int!
+    contentStatus: String!
 }
 
 input ArchiveGuidePlaceInput {
@@ -1618,6 +1622,30 @@ type ArchiveSchool {
     strengths: String!
     cautions: String!
     version: Int!
+    contentStatus: String!
+}
+
+type ArchiveImportReconciliation {
+    source: String!
+    bundleHash: String!
+    counts: [ArchiveImportVerdictCount!]!
+    rows: [ArchiveImportRow!]!
+}
+
+type ArchiveImportVerdictCount {
+    targetType: String!
+    verdict: String!
+    count: Int!
+}
+
+type ArchiveImportRow {
+    sourceKey: String!
+    targetType: String!
+    verdict: String!
+    targetId: ID
+    title: String!
+    reason: String
+    mapped: Boolean!
 }
 
 type ArchiveSchoolTerm {

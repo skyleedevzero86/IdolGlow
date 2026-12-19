@@ -1737,3 +1737,19 @@ ALTER TABLE toss_billing_charges ADD COLUMN IF NOT EXISTS refund_review_at TIMES
 -- 구독 첫 결제 대기
 -- 구독 시작과 정지 해제 뒤 첫 결제가 끝날 때까지 상태가 ACTIVE 여도 혜택을 주지 않는다
 ALTER TABLE toss_billing_subscriptions ADD COLUMN IF NOT EXISTS awaiting_first_charge BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- 아카이브 학교와 안내 장소의 공개 상태
+-- 회원 화면과 검색은 PUBLISHED 만 보이고 이미 있는 행은 PUBLISHED 로 시작한다
+ALTER TABLE archive_schools ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'PUBLISHED';
+
+ALTER TABLE archive_schools DROP CONSTRAINT IF EXISTS chk_archive_schools_status;
+
+ALTER TABLE archive_schools ADD CONSTRAINT chk_archive_schools_status
+    CHECK (status IN ('DRAFT', 'PUBLISHED', 'HIDDEN'));
+
+ALTER TABLE archive_guide_places ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'PUBLISHED';
+
+ALTER TABLE archive_guide_places DROP CONSTRAINT IF EXISTS chk_archive_guide_places_status;
+
+ALTER TABLE archive_guide_places ADD CONSTRAINT chk_archive_guide_places_status
+    CHECK (status IN ('DRAFT', 'PUBLISHED', 'HIDDEN'));

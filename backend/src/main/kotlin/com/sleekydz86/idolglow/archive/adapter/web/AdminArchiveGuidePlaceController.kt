@@ -1,6 +1,8 @@
 package com.sleekydz86.idolglow.archive.adapter.web
 
+import com.sleekydz86.idolglow.archive.adapter.web.request.ArchiveContentStatusRequest
 import com.sleekydz86.idolglow.archive.adapter.web.request.ArchiveGuidePlaceRequest
+import com.sleekydz86.idolglow.archive.application.ArchiveContentStatusService
 import com.sleekydz86.idolglow.archive.application.ArchiveGuidePlaceService
 import com.sleekydz86.idolglow.archive.application.dto.ArchiveGuidePlaceResponse
 import io.swagger.v3.oas.annotations.Operation
@@ -9,6 +11,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
@@ -24,6 +27,7 @@ import java.net.URI
 @RequestMapping("/admin/archive/guide-places")
 class AdminArchiveGuidePlaceController(
     private val archiveGuidePlaceService: ArchiveGuidePlaceService,
+    private val archiveContentStatusService: ArchiveContentStatusService,
 ) {
     @Operation(summary = "아카이브 안내 장소 목록 조회")
     @GetMapping
@@ -50,6 +54,17 @@ class AdminArchiveGuidePlaceController(
         @RequestBody request: ArchiveGuidePlaceRequest,
     ): ResponseEntity<ArchiveGuidePlaceResponse> =
         ResponseEntity.ok(archiveGuidePlaceService.updatePlace(placeId, request.toInput()))
+
+    @Operation(
+        summary = "아카이브 안내 장소 공개 상태 변경",
+        description = "status 는 DRAFT, PUBLISHED, HIDDEN 중 하나입니다. 다른 값은 400 ARCHIVE_CONTENT_STATUS_INVALID 입니다.",
+    )
+    @PatchMapping("/{placeId}/status")
+    fun changeStatus(
+        @PathVariable placeId: Long,
+        @RequestBody request: ArchiveContentStatusRequest,
+    ): ResponseEntity<ArchiveGuidePlaceResponse> = 
+        ResponseEntity.ok(archiveContentStatusService.changePlaceStatus(placeId, request.status))
 
     @Operation(
         summary = "아카이브 안내 장소 삭제",

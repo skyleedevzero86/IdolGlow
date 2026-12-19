@@ -53,7 +53,23 @@ class ArchiveGuidePlace(
     var displayOrder: Int,
     @Column(nullable = false)
     var version: Long = 1,
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    var status: ArchiveContentStatus = ArchiveContentStatus.PUBLISHED,
 ) : BaseEntity() {
+    fun changeStatus(next: ArchiveContentStatus): Boolean {
+        if (status == next) return false
+        status = next
+        version += 1
+        return true
+    }
+
+    val published: Boolean
+        get() = status == ArchiveContentStatus.PUBLISHED
+
+    fun changeSnapshot(): ArchiveChangeSnapshot =
+        ArchiveChangeSnapshot(title = name, tags = tags, group = SNAPSHOT_GROUP, subMenu = kind.name)
+
     fun update(draft: ArchiveGuidePlaceDraft) {
         ArchiveGuidePlaceRules.check(draft.kind == kind && draft.code == code)
         parentCode = draft.parentCode
@@ -75,6 +91,8 @@ class ArchiveGuidePlace(
     }
 
     companion object {
+        private const val SNAPSHOT_GROUP = "guide"
+
         fun create(draft: ArchiveGuidePlaceDraft): ArchiveGuidePlace =
             ArchiveGuidePlace(
                 kind = draft.kind,

@@ -4,6 +4,7 @@ import com.sleekydz86.idolglow.archive.application.port.out.ArchiveSearchIndexPo
 import com.sleekydz86.idolglow.archive.domain.ArchiveChangeMessage
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchDocument
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchIndexOutcome
+import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
 import com.sleekydz86.idolglow.eventinfo.domain.EventMetaApplyResult
 import org.springframework.stereotype.Service
 
@@ -16,6 +17,9 @@ class ArchiveSearchIndexService(
     override val callsExternalSystem: Boolean = true
 
     override fun handle(message: ArchiveChangeMessage): EventMetaApplyResult {
+        if (ArchiveTargetType.entries.none { it.name == message.targetType && it.searchable }) {
+            return EventMetaApplyResult.IGNORED
+        }
         val document = ArchiveSearchDocument.of(message)
         return when (archiveSearchIndexPort.index(document, overwriteSameVersion = false)) {
             ArchiveSearchIndexOutcome.INDEXED -> EventMetaApplyResult.APPLIED

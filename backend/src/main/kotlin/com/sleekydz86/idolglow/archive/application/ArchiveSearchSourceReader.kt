@@ -26,7 +26,7 @@ class ArchiveSearchSourceReader(
         afterId: Long,
         limit: Int,
     ): List<ArchiveSearchDocument> =
-        archiveSchoolRepository.findAfter(afterId, limit).map {
+        archiveSchoolRepository.findPublishedAfter(afterId, limit).map {
             ArchiveSearchDocument(ArchiveTargetType.SCHOOL, it.id, it.version, false, it.changeSnapshot())
         }
 }

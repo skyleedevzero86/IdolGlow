@@ -61,6 +61,36 @@ enum class ArchiveExceptionType(
         BAD_REQUEST_STATUS,
     ),
     SEARCH_DISABLED("ARCHIVE_SEARCH_DISABLED", "아카이브 검색이 꺼져 있습니다.", UNAVAILABLE_STATUS),
+    CONTENT_STATUS_INVALID(
+        "ARCHIVE_CONTENT_STATUS_INVALID",
+        "상태는 DRAFT, PUBLISHED, HIDDEN 중 하나여야 합니다.",
+        BAD_REQUEST_STATUS,
+    ),
+    IMPORT_BUNDLE_INVALID(
+        "ARCHIVE_IMPORT_BUNDLE_INVALID",
+        "이관 원본 묶음이 올바르지 않습니다. 같은 원본 키가 두 번 있거나 읽을 수 없습니다.",
+        CONFLICT_STATUS,
+    ),
+    IMPORT_REQUEST_INVALID(
+        "ARCHIVE_IMPORT_REQUEST_INVALID",
+        "이관 요청의 원본 이름이나 묶음 해시가 지금 이관 원본 묶음과 맞지 않습니다.",
+        BAD_REQUEST_STATUS,
+    ),
+    IMPORT_BUNDLE_CHANGED(
+        "ARCHIVE_IMPORT_BUNDLE_CHANGED",
+        "요청한 뒤 이관 원본 묶음이 바뀌었습니다. 대조를 다시 보고 새로 요청해 주세요.",
+        CONFLICT_STATUS,
+    ),
+    IMPORT_ROW_FAILED(
+        "ARCHIVE_IMPORT_ROW_FAILED",
+        "이관 중 한 행을 넣지 못해 이번 실행의 변경을 모두 취소했습니다.",
+        CONFLICT_STATUS,
+    ),
+    IMPORT_REVERT_CONFLICT(
+        "ARCHIVE_IMPORT_REVERT_CONFLICT",
+        "이관 뒤 관리자가 고친 학교가 있어 되돌리기를 멈췄습니다.",
+        CONFLICT_STATUS,
+    ),
     SEARCH_FAILED(
         "ARCHIVE_SEARCH_FAILED",
         "아카이브 검색 엔진에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.",

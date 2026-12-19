@@ -65,18 +65,33 @@ class ArchiveSchool(
     var cautions: String,
     @Column(nullable = false)
     var version: Long = 1,
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    var status: ArchiveContentStatus = ArchiveContentStatus.PUBLISHED,
     @OrderBy("startsAt ASC, id ASC")
     @OneToMany(mappedBy = "school", cascade = [CascadeType.ALL], orphanRemoval = true, fetch = FetchType.LAZY)
     val terms: MutableList<ArchiveSchoolTerm> = mutableListOf(),
 ) : BaseEntity() {
     fun update(draft: ArchiveSchoolDraft): Boolean {
-        if (toDraft() == draft.copy(terms = draft.terms.sortedWith(TERM_ORDER))) return false
+        if (sameAs(draft)) return false
         applyBasics(draft)
         applyDetails(draft)
         replaceTerms(draft.terms)
         version += 1
         return true
     }
+
+    fun sameAs(draft: ArchiveSchoolDraft): Boolean = toDraft() == draft.copy(terms = draft.terms.sortedWith(TERM_ORDER))
+
+    fun changeStatus(next: ArchiveContentStatus): Boolean {
+        if (status == next) return false
+        status = next
+        version += 1
+        return true
+    }
+
+    val published: Boolean
+        get() = status == ArchiveContentStatus.PUBLISHED
 
     fun retire(): Long {
         version += 1

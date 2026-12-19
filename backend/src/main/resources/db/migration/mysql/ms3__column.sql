@@ -2823,3 +2823,13 @@ ALTER TABLE toss_billing_charges
 -- 구독 시작과 정지 해제 뒤 첫 결제가 끝날 때까지 상태가 ACTIVE 여도 혜택을 주지 않는다
 ALTER TABLE toss_billing_subscriptions
     ADD COLUMN awaiting_first_charge BOOLEAN NOT NULL DEFAULT FALSE COMMENT '구독 시작·정지 해제 뒤 첫 결제를 기다리는 중이면 참. 참이면 혜택 없음. 결제 완료 때 거짓으로 바꿈';
+
+-- 아카이브 학교와 안내 장소의 공개 상태
+-- 회원 화면과 검색은 PUBLISHED 만 보이고 이미 있는 행은 PUBLISHED 로 시작한다
+ALTER TABLE archive_schools
+    ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'PUBLISHED' COMMENT '공개 상태. DRAFT 초안, PUBLISHED 공개, HIDDEN 숨김. 회원 화면과 검색은 PUBLISHED 만',
+    ADD CONSTRAINT chk_archive_schools_status CHECK (status IN ('DRAFT', 'PUBLISHED', 'HIDDEN'));
+
+ALTER TABLE archive_guide_places
+    ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'PUBLISHED' COMMENT '공개 상태. DRAFT 초안, PUBLISHED 공개, HIDDEN 숨김. 회원 화면은 PUBLISHED 만',
+    ADD CONSTRAINT chk_archive_guide_places_status CHECK (status IN ('DRAFT', 'PUBLISHED', 'HIDDEN'));

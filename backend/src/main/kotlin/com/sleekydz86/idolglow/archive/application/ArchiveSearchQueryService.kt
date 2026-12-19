@@ -79,12 +79,13 @@ class ArchiveSearchQueryService(
             idolglowArticleRepository
                 .findArchivedLinksByIdIn(idsOf(hits, ArchiveTargetType.ARTICLE))
                 .associateBy { it.articleId }
-        val schoolIds = archiveSchoolRepository.findExistingIds(idsOf(hits, ArchiveTargetType.SCHOOL))
+        val schoolIds = archiveSchoolRepository.findPublishedIds(idsOf(hits, ArchiveTargetType.SCHOOL))
         return hits.mapNotNull { hit ->
             when (hit.targetType) {
                 ArchiveTargetType.ARTICLE ->
                     links[hit.targetId]?.let { ArchiveSearchItem.article(hit, it, it.isPublishedOn(today)) }
                 ArchiveTargetType.SCHOOL -> hit.takeIf { it.targetId in schoolIds }?.let(ArchiveSearchItem::school)
+                ArchiveTargetType.GUIDE_PLACE -> null
             }
         }
     }

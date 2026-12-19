@@ -14,6 +14,13 @@ interface ArchiveGuidePlaceRepository {
 
     fun findByKind(kind: ArchiveGuidePlaceKind): List<ArchiveGuidePlace>
 
+    fun findPublishedByKind(kind: ArchiveGuidePlaceKind): List<ArchiveGuidePlace>
+
+    fun findByKindAndCode(
+        kind: ArchiveGuidePlaceKind,
+        code: String,
+    ): ArchiveGuidePlace?
+
     fun existsByKindAndCode(
         kind: ArchiveGuidePlaceKind,
         code: String,

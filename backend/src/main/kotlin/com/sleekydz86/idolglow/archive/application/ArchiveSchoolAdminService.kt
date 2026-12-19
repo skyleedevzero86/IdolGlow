@@ -24,20 +24,35 @@ class ArchiveSchoolAdminService(
     fun findSchools(
         page: Int,
         size: Int,
+        publishedOnly: Boolean = false,
     ): ArchiveSchoolPageResponse {
         val safePage = page.coerceAtLeast(FIRST_PAGE)
         val safeSize = size.coerceIn(1, MAX_SIZE)
         val today = today()
-        val items = archiveSchoolRepository.findPage(safePage - FIRST_PAGE, safeSize)
+        val offset = safePage - FIRST_PAGE
+        val items =
+            if (publishedOnly) {
+                archiveSchoolRepository.findPublishedPage(offset, safeSize)
+            } else {
+                archiveSchoolRepository.findPage(offset, safeSize)
+            }
+        val total = if (publishedOnly) archiveSchoolRepository.countPublished() else archiveSchoolRepository.count()
         return ArchiveSchoolPageResponse(
             items = items.map { ArchiveSchoolResponse.from(it, today) },
-            totalCount = archiveSchoolRepository.count(),
+            totalCount = total,
             page = safePage,
             size = safeSize,
         )
     }
 
-    fun findSchool(schoolId: Long): ArchiveSchoolResponse = ArchiveSchoolResponse.from(getSchool(schoolId), today())
+    fun findSchool(
+        schoolId: Long,
+        publishedOnly: Boolean = false,
+    ): ArchiveSchoolResponse {
+        val school = getSchool(schoolId)
+        if (publishedOnly && !school.published) throw CustomException(ArchiveExceptionType.SCHOOL_NOT_FOUND)
+        return ArchiveSchoolResponse.from(school, today())
+    }
 
     @Transactional
     fun createSchool(input: ArchiveSchoolInput): ArchiveSchoolResponse {
@@ -55,7 +70,7 @@ class ArchiveSchoolAdminService(
         val draft = input.toDraft()
         val school = getSchoolForUpdate(schoolId)
         if (!school.update(draft)) return ArchiveSchoolResponse.from(school, today())
-        record(school, ArchiveChangeType.UPDATED)
+        if (school.published) record(school, ArchiveChangeType.UPDATED)
         audit("ARCHIVE_SCHOOL_UPDATE", school)
         return ArchiveSchoolResponse.from(school, today())
     }
@@ -92,7 +107,7 @@ class ArchiveSchoolAdminService(
             actionCode = actionCode,
             targetType = "ARCHIVE_SCHOOL",
             targetId = school.id,
-            detail = "version=${school.version}",
+            detail = "version=${school.version} status=${school.status}",
         )
     }
 

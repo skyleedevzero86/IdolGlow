@@ -2233,3 +2233,16 @@ COMMENT ON COLUMN toss_billing_charges.refund_review_reason IS '자동 환불을
 COMMENT ON COLUMN toss_billing_charges.refund_review_at IS '정산 검토로 넘긴 첫 시각';
 
 COMMENT ON COLUMN toss_billing_subscriptions.awaiting_first_charge IS '구독 시작·정지 해제 뒤 첫 결제를 기다리는 중이면 참. 참이면 혜택 없음. 결제 완료 때 거짓으로 바꿈';
+
+COMMENT ON COLUMN archive_schools.status IS '공개 상태. DRAFT 초안, PUBLISHED 공개, HIDDEN 숨김. 회원 화면과 검색은 PUBLISHED 만';
+COMMENT ON COLUMN archive_guide_places.status IS '공개 상태. DRAFT 초안, PUBLISHED 공개, HIDDEN 숨김. 회원 화면은 PUBLISHED 만';
+
+COMMENT ON TABLE archive_import_ref IS '아카이브 이관 원본 키와 DB 행의 매핑. 대상 행과 같은 트랜잭션에서만 적음';
+COMMENT ON COLUMN archive_import_ref.source_system IS '원본 시스템 이름. 예 LEGACY_SCREEN_V1 화면 파일';
+COMMENT ON COLUMN archive_import_ref.source_key IS '원본 시스템 안의 키. 원본 시스템과 함께 하나뿐';
+COMMENT ON COLUMN archive_import_ref.target_type IS '대상 종류. SCHOOL, GUIDE_PLACE';
+COMMENT ON COLUMN archive_import_ref.target_id IS '대상 표의 행 아이디';
+COMMENT ON COLUMN archive_import_ref.source_hash IS '이관할 때 원본 행의 SHA-256 16진수 64자';
+COMMENT ON COLUMN archive_import_ref.created_by_import IS '이관이 새로 만든 행이면 참. 되돌리기는 이 행만 지움';
+COMMENT ON COLUMN archive_import_ref.imported_version IS '이관 때 대상 행의 version. 되돌리기 때 다르면 관리자가 고친 것으로 보고 멈춤';
+COMMENT ON COLUMN archive_import_ref.imported_at IS '매핑을 적은 시각';
