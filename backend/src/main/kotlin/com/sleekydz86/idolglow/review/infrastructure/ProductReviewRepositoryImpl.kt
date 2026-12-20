@@ -27,5 +27,7 @@ class ProductReviewRepositoryImpl(
     override fun existsByReservationId(reservationId: Long): Boolean =
         productReviewJpaRepository.existsByReservationId(reservationId)
 
+    override fun existsByProductId(productId: Long): Boolean = productReviewJpaRepository.existsByProductId(productId)
+
     override fun delete(review: ProductReview) = productReviewJpaRepository.delete(review)
 }

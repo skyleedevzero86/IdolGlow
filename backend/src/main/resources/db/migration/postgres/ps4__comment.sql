@@ -1693,7 +1693,7 @@ COMMENT ON COLUMN content_likes.updated_at IS '수정 시각';
 
 COMMENT ON TABLE content_translation IS '콘텐츠 언어별 번역. 검사와 검수를 거친 것만 화면에 보인다';
 
-COMMENT ON COLUMN content_translation.content_type IS '콘텐츠 유형. NOTICE, EVENT, PRODUCT, ARTICLE, GUIDE_PLACE, ARCHIVE_COURSE, GLOW_COMMUNITY_POST, CONTENT_COMMENT';
+COMMENT ON COLUMN content_translation.content_type IS '콘텐츠 유형. NOTICE, EVENT, PRODUCT, ARTICLE, GUIDE_PLACE, ARCHIVE_COURSE, GLOW_COMMUNITY_POST, CONTENT_COMMENT, PRODUCT_REVIEW, COUPON';
 
 COMMENT ON COLUMN content_translation.content_key IS '콘텐츠 키. 공지·이벤트는 문서 UUID, 트렌드 기사는 호슬러그/기사슬러그, 그 밖은 ID';
 
@@ -2218,8 +2218,8 @@ COMMENT ON COLUMN archive_guide_places.parent_code IS '속한 지역의 고유 �
 COMMENT ON COLUMN archive_guide_places.category IS '분류. 40자 이하';
 COMMENT ON COLUMN archive_guide_places.name IS '이름. 앞뒤 공백을 뺀 1~120자, 코드 포인트 기준';
 COMMENT ON COLUMN archive_guide_places.price IS '값. 0 이상 20억 이하, 원';
-COMMENT ON COLUMN archive_guide_places.rating IS '평점. 0.0 이상 5.0 이하, 소수 첫째 자리까지';
-COMMENT ON COLUMN archive_guide_places.review_count IS '후기 수. 0 이상';
+COMMENT ON COLUMN archive_guide_places.rating IS '옛 관리자 입력 평점. 12-20 부터 입력받지 않고 화면에 쓰지 않음, 기존 값 보존. 새 장소는 0.0';
+COMMENT ON COLUMN archive_guide_places.review_count IS '옛 관리자 입력 후기 수. 12-20 부터 입력받지 않고 화면에 쓰지 않음, 기존 값 보존. 새 장소는 0';
 COMMENT ON COLUMN archive_guide_places.latitude IS '위도. 경도와 함께 있거나 함께 없음';
 COMMENT ON COLUMN archive_guide_places.longitude IS '경도';
 COMMENT ON COLUMN archive_guide_places.image_urls IS '이미지 주소 목록. JSON 배열, 10개 이하';
@@ -2246,3 +2246,57 @@ COMMENT ON COLUMN archive_import_ref.source_hash IS '이관할 때 원본 행의
 COMMENT ON COLUMN archive_import_ref.created_by_import IS '이관이 새로 만든 행이면 참. 되돌리기는 이 행만 지움';
 COMMENT ON COLUMN archive_import_ref.imported_version IS '이관 때 대상 행의 version. 되돌리기 때 다르면 관리자가 고친 것으로 보고 멈춤';
 COMMENT ON COLUMN archive_import_ref.imported_at IS '매핑을 적은 시각';
+
+-- 안내 장소와 상품 연결
+COMMENT ON TABLE archive_place_products IS '안내 장소와 상품 연결. 장소 화면 평점·후기·할인·예약 수의 출처. 장소 하나에 5개까지, 지금은 FOOD 만';
+COMMENT ON COLUMN archive_place_products.place_id IS '안내 장소 아이디. 장소를 지우면 함께 지움';
+COMMENT ON COLUMN archive_place_products.product_id IS '연결한 상품 아이디. 상품을 지우면 함께 지움';
+COMMENT ON COLUMN archive_place_products.display_order IS '장소 안 연결 순서. 0~4';
+COMMENT ON COLUMN archive_place_products.created_at IS '연결한 시각';
+
+-- 안내 장소 날짜·화면 언어별 열람 수
+COMMENT ON TABLE archive_place_daily_views IS '안내 장소 날짜·화면 언어별 열람 수. 개인 식별 값 없음, 기록 시작 전 기간은 행이 없음';
+COMMENT ON COLUMN archive_place_daily_views.view_date IS '열람 날짜. 서버 날짜 기준';
+COMMENT ON COLUMN archive_place_daily_views.place_id IS '안내 장소 아이디';
+COMMENT ON COLUMN archive_place_daily_views.locale IS '화면 언어. ko, en, ja, zh';
+COMMENT ON COLUMN archive_place_daily_views.view_count IS '그날 그 언어 열람 수. 같은 브라우저는 하루 한 번';
+
+-- 쿠폰
+COMMENT ON TABLE coupons IS '쿠폰 정의. 한 장이라도 발급되면 할인 조건은 바꾸지 않음';
+COMMENT ON COLUMN coupons.name IS '쿠폰 이름. 1~60 코드 포인트';
+COMMENT ON COLUMN coupons.guide_text IS '안내 문구. 0~500 코드 포인트';
+COMMENT ON COLUMN coupons.discount_type IS '할인 방식. FIXED_AMOUNT 정액, PERCENT 정률';
+COMMENT ON COLUMN coupons.discount_value IS '정액은 원, 정률은 퍼센트';
+COMMENT ON COLUMN coupons.max_discount_amount IS '정률 최대 할인액. 원';
+COMMENT ON COLUMN coupons.min_order_amount IS '최소 주문 금액. 원';
+COMMENT ON COLUMN coupons.product_scope IS '적용 상품 범위. ALL 전체, SELECTED 지정';
+COMMENT ON COLUMN coupons.issue_mode IS '발급 방식. CLAIM 회원 받기, ADMIN 관리자 지정';
+COMMENT ON COLUMN coupons.issue_starts_at IS '발급 시작 시각';
+COMMENT ON COLUMN coupons.issue_ends_at IS '발급 끝 시각. 이 시각은 포함하지 않음';
+COMMENT ON COLUMN coupons.valid_until IS '고정 사용 기한';
+COMMENT ON COLUMN coupons.valid_days IS '발급 뒤 사용 가능 일수. 1~365';
+COMMENT ON COLUMN coupons.per_user_limit IS '회원당 발급 수. 1~10';
+COMMENT ON COLUMN coupons.total_limit IS '총 발급 수. 1~1000000';
+COMMENT ON COLUMN coupons.issued_count IS '지금까지 발급 수. 정의 행을 잠근 채로만 늘림';
+COMMENT ON COLUMN coupons.status IS '상태. DRAFT, ACTIVE, PAUSED, ENDED';
+COMMENT ON TABLE coupon_products IS '쿠폰 지정 상품. 상품을 지우려면 먼저 쿠폰에서 빼야 함';
+COMMENT ON TABLE user_coupons IS '회원이 받은 쿠폰. 예약 한 건에 쿠폰은 하나';
+COMMENT ON COLUMN user_coupons.issue_seq IS '같은 쿠폰의 회원별 회차. 1~10';
+COMMENT ON COLUMN user_coupons.status IS '상태. AVAILABLE, RESERVED, USED, EXPIRED, REVOKED';
+COMMENT ON COLUMN user_coupons.expires_at IS '발급 때 계산한 사용 기한';
+COMMENT ON COLUMN user_coupons.reservation_id IS '사용 예약 또는 사용한 예약 아이디';
+COMMENT ON COLUMN user_coupons.payment_id IS '묶인 결제 아이디';
+COMMENT ON COLUMN user_coupons.used_at IS '결제 승인으로 사용 완료된 시각';
+COMMENT ON COLUMN user_coupons.version IS '낙관적 잠금 판';
+COMMENT ON TABLE coupon_histories IS '발급 쿠폰 상태 이력. 같은 사건은 한 번만 기록';
+COMMENT ON COLUMN coupon_histories.event_type IS '사건. ISSUED, RESERVED, USED, RELEASED, RESTORED, EXPIRED, REVOKED, RECONCILED';
+COMMENT ON COLUMN coupon_histories.reservation_id IS '관련 예약 아이디. 없으면 0';
+COMMENT ON COLUMN coupon_histories.payment_id IS '관련 결제 아이디. 없으면 0';
+COMMENT ON COLUMN coupon_histories.refund_id IS '관련 환불 아이디. 없으면 0';
+COMMENT ON COLUMN coupon_histories.actor IS '처리 주체. ADMIN:번호, USER:번호, SYSTEM';
+COMMENT ON COLUMN reservations.list_price IS '할인 전 금액. 상품 정가 곱하기 수량. 쿠폰 도입 전 예약은 비움';
+COMMENT ON COLUMN reservations.event_discount IS '이벤트 할인액. 쿠폰 도입 전 예약은 비움';
+COMMENT ON COLUMN reservations.order_amount IS '쿠폰 적용 전 주문 금액. 이벤트·회원 할인과 수량 반영';
+COMMENT ON COLUMN reservations.coupon_discount IS '쿠폰 할인액. 원 단위';
+COMMENT ON COLUMN reservations.user_coupon_id IS '사용 예약한 발급 쿠폰 아이디';
+COMMENT ON COLUMN reservations.coupon_snapshot_json IS '예약 때 적용한 쿠폰 조건 사본. 정의가 바뀌어도 그대로';

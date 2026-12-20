@@ -44,7 +44,7 @@ class ArchiveGuidePlaceMysqlTest : MysqlIntegrationTest() {
 
         // then
         assertEquals(name, loaded.name)
-        assertEquals(BigDecimal("4.8"), loaded.rating)
+        assertEquals(BigDecimal("0.0"), loaded.rating)
         assertEquals(BigDecimal("37.579600"), loaded.latitude)
         assertEquals(BigDecimal("126.977000"), loaded.longitude)
         assertEquals(listOf("https://example.com/food.jpg"), loaded.imageUrls)
@@ -92,7 +92,7 @@ class ArchiveGuidePlaceMysqlTest : MysqlIntegrationTest() {
         }
 
         // then
-        assertEquals("4.8", stored("rating", id))
+        assertEquals("0.0", stored("rating", id))
     }
 
     @DisplayName("대소문자만 다른 고유 이름은 서로 다른 안내 장소로 저장된다")
@@ -144,8 +144,6 @@ class ArchiveGuidePlaceMysqlTest : MysqlIntegrationTest() {
             category = "korean",
             name = name,
             price = 18_000,
-            rating = BigDecimal("4.8"),
-            reviewCount = 120,
             latitude = BigDecimal("37.5796"),
             longitude = BigDecimal("126.977"),
             imageUrls = listOf("https://example.com/food.jpg"),

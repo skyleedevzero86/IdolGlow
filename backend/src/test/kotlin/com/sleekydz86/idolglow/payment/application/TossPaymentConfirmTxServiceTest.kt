@@ -40,6 +40,7 @@ class TossPaymentConfirmTxServiceTest {
                 reservationPaymentService = reservationPaymentService,
                 tossPaymentProperties = TossPaymentProperties(enabled = true),
                 paymentLogCommandService = paymentLogCommandService,
+                couponPaymentHook = mockk(relaxed = true),
             )
     }
 

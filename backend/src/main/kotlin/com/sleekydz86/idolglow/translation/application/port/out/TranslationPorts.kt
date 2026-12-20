@@ -135,6 +135,7 @@ data class EngineRequest(
     val locale: String,
     val fields: Map<String, String>,
     val glossary: List<TranslationGlossaryTerm>,
+    val privateInput: Boolean = false,
 )
 
 data class EngineResponse(
@@ -146,4 +147,5 @@ data class JudgeRequest(
     val locale: String,
     val source: Map<String, String>,
     val translated: Map<String, String>,
+    val privateInput: Boolean = false,
 )

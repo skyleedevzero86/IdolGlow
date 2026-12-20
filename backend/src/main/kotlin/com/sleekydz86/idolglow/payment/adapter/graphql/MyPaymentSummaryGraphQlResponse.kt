@@ -28,6 +28,8 @@ data class MyPaymentSummaryGraphQlResponse(
     val orderId: String,
     val gatewayMethod: String?,
     val cardCompany: String?,
+    val orderAmount: String,
+    val couponDiscount: String,
 ) {
     companion object {
         fun from(response: MyPagePaymentSummaryResponse): MyPaymentSummaryGraphQlResponse =
@@ -54,6 +56,8 @@ data class MyPaymentSummaryGraphQlResponse(
                 orderId = response.orderId,
                 gatewayMethod = response.gatewayMethod,
                 cardCompany = response.cardCompany,
+                orderAmount = response.orderAmount.asGraphQlNumber(),
+                couponDiscount = response.couponDiscount.asGraphQlNumber(),
             )
     }
 }

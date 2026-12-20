@@ -84,6 +84,9 @@ class ProductRepositoryImpl(
 
     override fun findById(productId: Long): Product? = productCommandRepository.findById(productId)
 
+    override fun findAllByIds(productIds: Collection<Long>): List<Product> =
+        if (productIds.isEmpty()) emptyList() else productJpaRepository.findAllById(productIds)
+
     override fun existsById(productId: Long): Boolean = productCommandRepository.existsById(productId)
 
     override fun getReferenceById(productId: Long): Product = productCommandRepository.getReferenceById(productId)

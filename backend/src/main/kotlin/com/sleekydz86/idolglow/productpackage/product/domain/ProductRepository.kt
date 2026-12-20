@@ -20,6 +20,8 @@ interface ProductRepository {
 
     fun findById(productId: Long): Product?
 
+    fun findAllByIds(productIds: Collection<Long>): List<Product>
+
     fun lockById(productId: Long): Product?
 
     fun existsById(productId: Long): Boolean

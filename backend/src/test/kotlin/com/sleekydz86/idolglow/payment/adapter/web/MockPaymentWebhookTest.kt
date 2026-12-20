@@ -185,6 +185,7 @@ class MockPaymentWebhookTest {
                 paymentNotificationMailService = mockk<PaymentNotificationMailService>(relaxed = true),
                 paymentRefundService = mockk<PaymentRefundService>(relaxed = true),
                 reservationPaymentLock = mockk(relaxed = true),
+                couponPaymentHook = mockk(relaxed = true),
             )
         return service to reservationRepository
     }

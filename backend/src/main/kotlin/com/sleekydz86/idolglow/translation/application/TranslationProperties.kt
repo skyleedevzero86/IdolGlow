@@ -23,6 +23,7 @@ data class TranslationProperties(
             TranslationContentType.ARTICLE,
             TranslationContentType.GUIDE_PLACE,
             TranslationContentType.ARCHIVE_COURSE,
+            TranslationContentType.COUPON,
         ),
 ) {
     companion object {

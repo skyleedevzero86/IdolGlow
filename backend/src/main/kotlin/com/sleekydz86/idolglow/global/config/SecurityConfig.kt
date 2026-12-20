@@ -178,6 +178,9 @@ class SecurityConfig(
                 "/api/idolglow/archive/schools",
                 "/api/idolglow/archive/schools/*",
                 "/api/idolglow/archive/guide-places",
+                "/api/idolglow/archive/guide-places/stats",
+                "/api/idolglow/archive/guide-places/reviews",
+                "/api/idolglow/archive/guide-places/ranking",
                 "/api/idolglow/archive/search",
             )
 
@@ -238,6 +241,7 @@ class SecurityConfig(
                 "/search-keywords",
                 "/api/translations/lookup",
                 "/visits",
+                "/api/idolglow/archive/guide-places/*/views",
                 "/auth/account/find-id",
             )
 

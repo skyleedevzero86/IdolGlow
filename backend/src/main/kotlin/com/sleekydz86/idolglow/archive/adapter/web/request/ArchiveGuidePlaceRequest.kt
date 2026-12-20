@@ -5,7 +5,7 @@ import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlaceRules
 import io.swagger.v3.oas.annotations.media.Schema
 import java.math.BigDecimal
 
-@Schema(description = "아카이브 안내 장소 등록/수정 요청")
+@Schema(description = "아카이브 안내 장소 등록/수정 요청. 평점·후기 수는 받지 않고 연결 상품의 실제 후기로 계산함")
 data class ArchiveGuidePlaceRequest(
     @field:Schema(description = "종류. FOOD, METRO, AREA_REGION, AREA_SPOT, ACADEMY. 수정할 때는 바꿀 수 없음", example = "FOOD")
     val kind: String?,
@@ -19,10 +19,6 @@ data class ArchiveGuidePlaceRequest(
     val name: String?,
     @field:Schema(description = "값. 0 이상 2,000,000,000 이하의 정수, 원")
     val price: BigDecimal?,
-    @field:Schema(description = "평점. 0.0 이상 5.0 이하, 소수 첫째 자리까지", example = "4.8")
-    val rating: BigDecimal?,
-    @field:Schema(description = "후기 수. 0 이상 2,000,000,000 이하")
-    val reviewCount: BigDecimal?,
     @field:Schema(description = "위도. -90 이상 90 이하, 소수 여섯째 자리까지. 경도와 함께 넣거나 함께 비움")
     val latitude: BigDecimal?,
     @field:Schema(description = "경도. -180 이상 180 이하, 소수 여섯째 자리까지")
@@ -47,8 +43,6 @@ data class ArchiveGuidePlaceRequest(
             category = category,
             name = name,
             price = ArchiveGuidePlaceRules.whole(price, ArchiveGuidePlaceRules.MONEY_MAX),
-            rating = rating,
-            reviewCount = ArchiveGuidePlaceRules.wholeInt(reviewCount, ArchiveGuidePlaceRules.COUNT_MAX),
             latitude = latitude,
             longitude = longitude,
             imageUrls = imageUrls,

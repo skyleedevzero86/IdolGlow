@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.productpackage.reservation.application
 
+import com.sleekydz86.idolglow.coupon.application.CouponUsageService
 import com.sleekydz86.idolglow.global.config.TossPaymentProperties
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.billing.QuickBookExceptionType
@@ -8,8 +9,8 @@ import com.sleekydz86.idolglow.global.infrastructure.exception.reservation.Reser
 import com.sleekydz86.idolglow.notification.application.NotificationCommandService
 import com.sleekydz86.idolglow.notification.domain.NotificationRepository
 import com.sleekydz86.idolglow.notification.domain.NotificationType
+import com.sleekydz86.idolglow.payment.application.CouponPaymentHook
 import com.sleekydz86.idolglow.payment.application.GlowPassBenefitPolicy
-import com.sleekydz86.idolglow.payment.application.MembershipQuery
 import com.sleekydz86.idolglow.payment.application.PaymentRefundService
 import com.sleekydz86.idolglow.payment.application.PaymentViewPolicyService
 import com.sleekydz86.idolglow.payment.application.ReservationPaymentLock
@@ -19,10 +20,8 @@ import com.sleekydz86.idolglow.payment.domain.PaymentRepository
 import com.sleekydz86.idolglow.payment.domain.PaymentStatus
 import com.sleekydz86.idolglow.payment.domain.RefundRequestedBy
 import com.sleekydz86.idolglow.payment.infrastructure.PaymentRefundJpaRepository
-import com.sleekydz86.idolglow.productpackage.product.application.ProductEventCalendar
 import com.sleekydz86.idolglow.productpackage.product.domain.Product
 import com.sleekydz86.idolglow.productpackage.product.domain.assertOnSale
-import com.sleekydz86.idolglow.productpackage.product.domain.reservationStartPrice
 import com.sleekydz86.idolglow.productpackage.product.infrastructure.ProductCommandRepository
 import com.sleekydz86.idolglow.productpackage.reservation.application.dto.CreateReservationCommand
 import com.sleekydz86.idolglow.productpackage.reservation.application.dto.ReservationCreatedResponse
@@ -41,7 +40,6 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -60,12 +58,13 @@ class ReservationCommandService(
     private val reservationSlotWaitlistService: ReservationSlotWaitlistService,
     private val paymentRefundService: PaymentRefundService,
     private val tossPaymentProperties: TossPaymentProperties,
-    private val membershipQuery: MembershipQuery,
     private val glowPassBenefitPolicy: GlowPassBenefitPolicy,
     private val paymentViewPolicyService: PaymentViewPolicyService,
-    private val productEventCalendar: ProductEventCalendar,
     private val occupancyRepository: ReservationOccupancyRepository,
     private val activeAccountGuard: ActiveAccountGuard,
+    private val couponUsageService: CouponUsageService,
+    private val reservationPricingService: ReservationPricingService,
+    private val couponPaymentHook: CouponPaymentHook,
     @Value("\${reservation.pending-timeout-seconds:900}")
     private val pendingTimeoutSeconds: Long,
 ) {
@@ -87,16 +86,17 @@ class ReservationCommandService(
         val product = findProductByProductId(command.productId)
         product.assertOnSale(now)
         requireQuantityAllowed(product, command)
-        val pricing = resolveMembershipPricing(product, command, now)
+        val basePricing = reservationPricingService.membershipPricing(product, command, now)
         releaseOtherOwnHolds(command.userId, product.id, reservationSlot.id, now)
         requireWithinMemberLimit(product, reservationSlot, command, now)
+        val pricing = reservationPricingService.applyCoupon(product, command, basePricing, now)
         return newReservation(reservationSlot, command, pricing, now.plusSeconds(pendingTimeoutSeconds), now)
     }
 
     private fun newReservation(
         reservationSlot: ReservationSlot,
         command: CreateReservationCommand,
-        pricing: MembershipPricing,
+        pricing: ReservationPricing,
         expiresAt: LocalDateTime,
         now: LocalDateTime,
     ): ReservationCreatedResponse {
@@ -107,10 +107,16 @@ class ReservationCommandService(
                 visitDate = reservationSlot.reservationDate,
                 visitStartTime = reservationSlot.startTime,
                 visitEndTime = reservationSlot.endTime,
-                totalPrice = pricing.expectedTotal,
-                membershipDiscount = pricing.discount,
+                totalPrice = pricing.payAmount,
+                membershipDiscount = pricing.membershipDiscount,
                 bookingChannel = command.bookingChannel,
                 quantity = command.quantity,
+                listPrice = pricing.listPrice,
+                eventDiscount = pricing.eventDiscount,
+                orderAmount = pricing.orderAmount,
+                couponDiscount = pricing.couponDiscount,
+                userCouponId = pricing.quote?.userCouponId,
+                couponSnapshotJson = pricing.quote?.snapshotJson,
             ).request(expiresAt)
 
         val occupied = occupiedOf(reservationSlot, now)
@@ -130,7 +136,7 @@ class ReservationCommandService(
                     Payment.createMock(savedReservation, paymentRef)
                 },
             )
-
+        pricing.quote?.let { couponUsageService.bind(it, savedReservation.id, payment.id, command.userId, now) }
         return ReservationCreatedResponse.from(savedReservation, payment)
     }
 
@@ -166,13 +172,14 @@ class ReservationCommandService(
         val product = findProductByProductId(command.productId)
         product.assertOnSale(now)
         requireQuantityAllowed(product, command)
-        val pricing = resolveMembershipPricing(product, command, now)
-        if (pricing.expectedTotal.compareTo(held.totalPrice) == 0 && held.quantity == command.quantity) {
+        val basePricing = reservationPricingService.membershipPricing(product, command, now)
+        if (sameHold(held, command, basePricing)) {
             return ReservationCreatedResponse.from(held, payment).copy(resumed = true)
         }
         val expiresAt = held.expiresAt ?: now.plusSeconds(pendingTimeoutSeconds)
         expireReplacedHold(held, payment, now)
         requireWithinMemberLimit(product, reservationSlot, command, now)
+        val pricing = reservationPricingService.applyCoupon(product, command, basePricing, now)
         return newReservation(reservationSlot, command, pricing, expiresAt, now)
             .copy(resumed = true, previousTotalPrice = held.totalPrice)
     }
@@ -204,6 +211,7 @@ class ReservationCommandService(
         if (payment?.status == PaymentStatus.PENDING) {
             payment.markExpired(now)
         }
+        payment?.let(couponPaymentHook::sync)
         reservation.cancel(ReservationCancelReason.PAYMENT_EXPIRED, now)
         removeScheduleIfExists(reservation)
     }
@@ -338,6 +346,7 @@ class ReservationCommandService(
         if (payment?.status == PaymentStatus.PENDING) {
             payment.markCanceled(cancelReason)
         }
+        payment?.let(couponPaymentHook::sync)
         cancelReservationInternal(
             reservation = reservation,
             reason = reservationCancelReason,
@@ -418,6 +427,7 @@ class ReservationCommandService(
         if (payment?.status == PaymentStatus.PENDING) {
             payment.markExpired(now)
         }
+        payment?.let(couponPaymentHook::sync)
         cancelReservationInternal(
             reservation = reservation,
             reason = ReservationCancelReason.PAYMENT_EXPIRED,
@@ -605,30 +615,15 @@ class ReservationCommandService(
         }
     }
 
-    private fun resolveMembershipPricing(
-        product: Product,
+    private fun sameHold(
+        held: Reservation,
         command: CreateReservationCommand,
-        at: LocalDateTime,
-    ): MembershipPricing {
-        val startPrice = product.reservationStartPrice(productEventCalendar.today())
-        val member = membershipQuery.isActive(command.userId, at)
-        val unitPrice = priceFor(startPrice, member)
-        val quantity = BigDecimal.valueOf(command.quantity.toLong())
-        val expectedTotal = unitPrice.multiply(quantity).setScale(2)
-        if (expectedTotal.compareTo(command.totalPrice) != 0) {
-            throw IllegalArgumentException(
-                "상품 ${product.id}의 총금액이 일치하지 않습니다. requested=${command.totalPrice} " +
-                    "expected=$expectedTotal member=$member quantity=${command.quantity}",
-            )
-        }
-        val discount =
-            startPrice
-                .subtract(unitPrice)
-                .max(BigDecimal.ZERO)
-                .multiply(quantity)
-                .setScale(2)
-        return MembershipPricing(expectedTotal = expectedTotal, discount = discount)
-    }
+        pricing: ReservationPricing,
+    ): Boolean =
+        held.quantity == command.quantity &&
+            held.userCouponId == command.userCouponId &&
+            held.orderAmountOrTotal().compareTo(pricing.orderAmount) == 0 &&
+            held.totalPrice.compareTo(command.totalPrice) == 0
 
     fun expectedTotalPrice(
         productId: Long,
@@ -640,34 +635,11 @@ class ReservationCommandService(
         productId: Long,
         userId: Long,
         at: LocalDateTime = LocalDateTime.now(),
-    ): ExpectedSlotPrice {
-        val startPrice = findProductByProductId(productId).reservationStartPrice(productEventCalendar.today())
-        val member = membershipQuery.isActive(userId, at)
-        return ExpectedSlotPrice(
-            totalPrice = priceFor(startPrice, member),
-            memberPrice = priceFor(startPrice, true),
-            membershipApplied = member,
-        )
-    }
+    ): ExpectedSlotPrice = reservationPricingService.expectedSlotPrice(findProductByProductId(productId), userId, at)
 
-    private fun priceFor(
-        startPrice: BigDecimal,
-        member: Boolean,
-    ): BigDecimal =
-        if (member) {
-            startPrice.multiply(MEMBER_PRICE_RATE).setScale(0, RoundingMode.HALF_UP).setScale(2)
-        } else {
-            startPrice
-        }
-
-    private data class MembershipPricing(
-        val expectedTotal: BigDecimal,
-        val discount: BigDecimal,
-    )
 
     companion object {
         private val PAYMENT_REFERENCE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
-        private val MEMBER_PRICE_RATE = BigDecimal("0.9")
 
         internal fun paymentReferenceOf(
             useTossProvider: Boolean,

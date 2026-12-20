@@ -2,9 +2,14 @@ package com.sleekydz86.idolglow.archive.adapter.web
 
 import com.sleekydz86.idolglow.archive.adapter.web.request.ArchiveContentStatusRequest
 import com.sleekydz86.idolglow.archive.adapter.web.request.ArchiveGuidePlaceRequest
+import com.sleekydz86.idolglow.archive.adapter.web.request.ArchivePlaceProductsRequest
 import com.sleekydz86.idolglow.archive.application.ArchiveContentStatusService
 import com.sleekydz86.idolglow.archive.application.ArchiveGuidePlaceService
+import com.sleekydz86.idolglow.archive.application.ArchivePlaceProductService
+import com.sleekydz86.idolglow.archive.application.ArchivePlaceStatsService
 import com.sleekydz86.idolglow.archive.application.dto.ArchiveGuidePlaceResponse
+import com.sleekydz86.idolglow.archive.application.dto.ArchivePlaceProductResponse
+import com.sleekydz86.idolglow.archive.application.dto.ArchivePlaceStatResponse
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.ResponseEntity
@@ -28,6 +33,8 @@ import java.net.URI
 class AdminArchiveGuidePlaceController(
     private val archiveGuidePlaceService: ArchiveGuidePlaceService,
     private val archiveContentStatusService: ArchiveContentStatusService,
+    private val archivePlaceProductService: ArchivePlaceProductService,
+    private val archivePlaceStatsService: ArchivePlaceStatsService,
 ) {
     @Operation(summary = "아카이브 안내 장소 목록 조회")
     @GetMapping
@@ -77,4 +84,37 @@ class AdminArchiveGuidePlaceController(
         archiveGuidePlaceService.deletePlace(placeId)
         return ResponseEntity.noContent().build()
     }
+
+    @Operation(
+        summary = "안내 장소 실제 기록 집계 읽기",
+        description =
+            "연결 상품의 공개 후기로 계산한 평점·후기 수와 확정 예약 수를 읽기 전용으로 줍니다. " +
+                "비공개 장소도 볼 수 있고, 연결이나 후기가 없으면 rating 은 비고 reviewCount 는 0 입니다. " +
+                "없는 장소는 404 ARCHIVE_GUIDE_PLACE_NOT_FOUND 입니다.",
+    )
+    @GetMapping("/{placeId}/stats")
+    fun findStat(
+        @PathVariable placeId: Long,
+    ): ResponseEntity<ArchivePlaceStatResponse> = ResponseEntity.ok(archivePlaceStatsService.placeStat(placeId))
+
+    @Operation(summary = "안내 장소 연결 상품 조회")
+    @GetMapping("/{placeId}/products")
+    fun findProducts(
+        @PathVariable placeId: Long,
+    ): ResponseEntity<List<ArchivePlaceProductResponse>> =
+        ResponseEntity.ok(archivePlaceProductService.findLinks(placeId))
+
+    @Operation(
+        summary = "안내 장소 연결 상품 바꾸기",
+        description =
+            "넣은 목록으로 통째로 바꿉니다. 0~5개, 겹치면 400 ARCHIVE_GUIDE_PLACE_INVALID, " +
+                "FOOD 가 아닌 장소는 400 ARCHIVE_PLACE_LINK_KIND_NOT_ALLOWED, 없는 " +
+                "상품은 404 ARCHIVE_PLACE_PRODUCT_NOT_FOUND 입니다.",
+    )
+    @PutMapping("/{placeId}/products")
+    fun replaceProducts(
+        @PathVariable placeId: Long,
+        @RequestBody request: ArchivePlaceProductsRequest,
+    ): ResponseEntity<List<ArchivePlaceProductResponse>> =
+        ResponseEntity.ok(archivePlaceProductService.replaceLinks(placeId, request.productIds))
 }

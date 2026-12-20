@@ -14,7 +14,12 @@ enum class TranslationContentType(
     ARCHIVE_COURSE(true, ArchiveCourseFields.ALL),
     GLOW_COMMUNITY_POST(false, listOf("title", "content")),
     CONTENT_COMMENT(false, listOf("content")),
+    PRODUCT_REVIEW(false, listOf("content")),
+    COUPON(true, listOf("name", "guideText")),
     ;
+
+    val privateInput: Boolean
+        get() = this == PRODUCT_REVIEW
 
     companion object {
         private const val ECHO_LIMIT = 40

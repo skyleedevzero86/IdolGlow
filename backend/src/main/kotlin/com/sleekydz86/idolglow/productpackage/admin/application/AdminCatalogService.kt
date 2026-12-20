@@ -1,5 +1,7 @@
 package com.sleekydz86.idolglow.productpackage.admin.application
 
+import com.sleekydz86.idolglow.review.domain.ProductReviewRepository
+import com.sleekydz86.idolglow.coupon.infrastructure.CouponJpaRepository
 import com.sleekydz86.idolglow.image.application.ImageEventPublisher
 import com.sleekydz86.idolglow.image.domain.vo.ImageAggregateType
 import com.sleekydz86.idolglow.productpackage.admin.application.dto.AdminReservationSlotResponse
@@ -38,6 +40,8 @@ class AdminCatalogService(
     private val productSlotRangeService: ProductSlotRangeService,
     private val productCapacityService: ProductCapacityService,
     private val surveyAutoPickCandidateJpaRepository: SurveyAutoPickCandidateJpaRepository,
+    private val productReviewRepository: ProductReviewRepository,
+    private val couponJpaRepository: CouponJpaRepository,
 ) {
     fun findSlots(productId: Long): List<AdminReservationSlotResponse> =
         reservationSlotRepository
@@ -163,6 +167,12 @@ class AdminCatalogService(
     fun deleteProduct(productId: Long) {
         require(!reservationRepository.existsByProductId(productId)) {
             "예약 이력이 있는 상품은 삭제할 수 없습니다."
+        }
+        require(!productReviewRepository.existsByProductId(productId)) {
+            "후기가 있는 상품은 삭제할 수 없습니다. 판매를 끝내거나 숨겨 주세요."
+        }
+        require(!couponJpaRepository.existsTargetProduct(productId)) {
+            "쿠폰 적용 상품으로 지정된 상품은 삭제할 수 없습니다. 쿠폰에서 먼저 빼 주세요."
         }
         productCommandService.deleteProduct(productId)
     }

@@ -27,6 +27,12 @@ enum class ArchiveExceptionType(
         "동네가 남아 있는 지역은 지울 수 없습니다.",
         CONFLICT_STATUS,
     ),
+    PLACE_LINK_KIND_NOT_ALLOWED(
+        "ARCHIVE_PLACE_LINK_KIND_NOT_ALLOWED",
+        "이 종류의 안내 장소에는 상품을 연결할 수 없습니다.",
+        BAD_REQUEST_STATUS,
+    ),
+    PLACE_PRODUCT_NOT_FOUND("ARCHIVE_PLACE_PRODUCT_NOT_FOUND", "연결할 상품을 찾을 수 없습니다.", NOT_FOUND_STATUS),
     COURSE_INVALID("ARCHIVE_COURSE_INVALID", "강좌 정보가 올바르지 않습니다.", BAD_REQUEST_STATUS),
     COURSE_NOT_ALLOWED(
         "ARCHIVE_COURSE_NOT_ALLOWED",

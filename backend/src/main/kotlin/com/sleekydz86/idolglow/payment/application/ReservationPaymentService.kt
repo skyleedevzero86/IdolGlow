@@ -33,6 +33,7 @@ class ReservationPaymentService(
     private val paymentNotificationMailService: PaymentNotificationMailService,
     private val paymentRefundService: PaymentRefundService,
     private val reservationPaymentLock: ReservationPaymentLock,
+    private val couponPaymentHook: CouponPaymentHook,
     private val adminNotificationPublisher: AdminNotificationPublisher = AdminNotificationPublisher.NONE,
 ) {
     fun requireMockPayment(paymentReference: String) {
@@ -97,6 +98,7 @@ class ReservationPaymentService(
             if (payment.status == PaymentStatus.PENDING || payment.status == PaymentStatus.CONFIRMING) {
                 payment.markExpired(now)
             } else {
+                couponPaymentHook.sync(payment)
                 paymentRefundService.refundAfterExpiredReservation(payment, reservation)
             }
             reservationCommandService.expirePendingReservation(reservation.id, now)
@@ -106,6 +108,7 @@ class ReservationPaymentService(
         if (payment.status == PaymentStatus.PENDING || payment.status == PaymentStatus.CONFIRMING) {
             payment.markSucceeded(now)
         }
+        couponPaymentHook.sync(payment)
 
         if (reservation.status != ReservationStatus.BOOKED) {
             reservationCommandService.confirmReservation(reservation.id)
@@ -140,6 +143,7 @@ class ReservationPaymentService(
         if (payment.status == PaymentStatus.PENDING || payment.status == PaymentStatus.CONFIRMING) {
             payment.markFailed(reason)
         }
+        couponPaymentHook.sync(payment)
 
         if (reservation.status != ReservationStatus.CANCELED) {
             reservation.cancel(ReservationCancelReason.PAYMENT_FAILED)
@@ -181,6 +185,7 @@ class ReservationPaymentService(
         if (payment.status == PaymentStatus.PENDING || payment.status == PaymentStatus.CONFIRMING) {
             payment.markCanceled(reason)
         }
+        couponPaymentHook.sync(payment)
 
         if (reservation.status != ReservationStatus.CANCELED) {
             reservation.cancel(ReservationCancelReason.PAYMENT_FAILED)
@@ -206,6 +211,7 @@ class ReservationPaymentService(
         if (payment.status != PaymentStatus.SUCCEEDED) {
             throw IllegalStateException("취소된 예약은 확정할 수 없습니다.")
         }
+        couponPaymentHook.sync(payment)
         paymentRefundService.refundAfterExpiredReservation(payment, reservation)
         return payment
     }

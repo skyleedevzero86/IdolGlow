@@ -44,7 +44,12 @@ class TranslationWorkerService(
         val protectedFields = prepared.fields.mapValues { (_, value) -> TranslationProtector.protect(value) }
         val response =
             engine.translate(
-                EngineRequest(prepared.locale, protectedFields.mapValues { it.value.text }, prepared.glossary),
+                EngineRequest(
+                    prepared.locale,
+                    protectedFields.mapValues { it.value.text },
+                    prepared.glossary,
+                    prepared.type.privateInput,
+                ),
             )
         val raw =
             response?.fields
@@ -67,7 +72,7 @@ class TranslationWorkerService(
                 }
         val judgeScore =
             if (guard.hard.isEmpty() && props.judgeEnabled) {
-                engine.judge(JudgeRequest(prepared.locale, prepared.fields, restored))
+                engine.judge(JudgeRequest(prepared.locale, prepared.fields, restored, prepared.type.privateInput))
             } else {
                 null
             }

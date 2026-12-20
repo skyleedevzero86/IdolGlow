@@ -12,6 +12,7 @@ import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
+import org.hibernate.annotations.ColumnDefault
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -57,6 +58,19 @@ class Reservation(
     val bookingChannel: ReservationBookingChannel = ReservationBookingChannel.NORMAL,
     @Column(name = "quantity", nullable = false)
     val quantity: Int = 1,
+    @Column(name = "list_price", precision = 15, scale = 2)
+    val listPrice: BigDecimal? = null,
+    @Column(name = "event_discount", precision = 15, scale = 2)
+    val eventDiscount: BigDecimal? = null,
+    @Column(name = "order_amount", precision = 15, scale = 2)
+    val orderAmount: BigDecimal? = null,
+    @ColumnDefault("0")
+    @Column(name = "coupon_discount", nullable = false, precision = 15, scale = 2)
+    val couponDiscount: BigDecimal = BigDecimal.ZERO,
+    @Column(name = "user_coupon_id")
+    val userCouponId: Long? = null,
+    @Column(name = "coupon_snapshot_json", columnDefinition = "TEXT")
+    val couponSnapshotJson: String? = null,
 ) : BaseEntity() {
     init {
         alignWithSlot(reservationSlot)
@@ -108,6 +122,8 @@ class Reservation(
     }
 
     fun isPending(): Boolean = status == ReservationStatus.PENDING
+
+    fun orderAmountOrTotal(): BigDecimal = orderAmount ?: totalPrice.add(couponDiscount)
 
     fun isExpired(now: LocalDateTime = LocalDateTime.now()): Boolean =
         status == ReservationStatus.PENDING && expiresAt?.let { !it.isAfter(now) } == true

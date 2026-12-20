@@ -54,4 +54,6 @@ interface ProductReviewJpaRepository :
     fun findAllByUserId(userId: Long): List<ProductReview>
 
     fun existsByReservationId(reservationId: Long): Boolean
+
+    fun existsByProductId(productId: Long): Boolean
 }

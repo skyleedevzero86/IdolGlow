@@ -1442,7 +1442,7 @@ CREATE TABLE IF NOT EXISTS content_likes (
 -- 콘텐츠 한 건의 언어별 번역. 콘텐츠·언어 조합당 한 행.
 CREATE TABLE IF NOT EXISTS content_translation (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    content_type VARCHAR(40) NOT NULL COMMENT '콘텐츠 유형. NOTICE, EVENT, PRODUCT, ARTICLE, GUIDE_PLACE, ARCHIVE_COURSE, GLOW_COMMUNITY_POST, CONTENT_COMMENT',
+    content_type VARCHAR(40) NOT NULL COMMENT '콘텐츠 유형. NOTICE, EVENT, PRODUCT, ARTICLE, GUIDE_PLACE, ARCHIVE_COURSE, GLOW_COMMUNITY_POST, CONTENT_COMMENT, PRODUCT_REVIEW, COUPON',
     content_key VARCHAR(120) NOT NULL COMMENT '콘텐츠 키. 공지·이벤트는 문서 UUID, 트렌드 기사는 호슬러그/기사슬러그, 그 밖은 ID',
     locale VARCHAR(8) NOT NULL COMMENT '번역 언어. en, ja, zh',
     source_hash VARCHAR(64) NOT NULL COMMENT '번역할 때 쓴 원문 해시. 원문이 바뀌면 다시 번역',
@@ -2185,8 +2185,8 @@ CREATE TABLE IF NOT EXISTS archive_guide_places (
     category VARCHAR(40) NULL COMMENT '분류. 40자 이하',
     name VARCHAR(120) NOT NULL COMMENT '이름. 앞뒤 공백을 뺀 1~120자, 코드 포인트 기준',
     price BIGINT NOT NULL DEFAULT 0 COMMENT '값. 0 이상 20억 이하, 원',
-    rating DECIMAL(2, 1) NOT NULL DEFAULT 0 COMMENT '평점. 0.0 이상 5.0 이하, 소수 첫째 자리까지',
-    review_count INT NOT NULL DEFAULT 0 COMMENT '후기 수. 0 이상',
+    rating DECIMAL(2, 1) NOT NULL DEFAULT 0 COMMENT '옛 관리자 입력 평점. 12-20 부터 입력받지 않고 화면에 쓰지 않음, 기존 값 보존',
+    review_count INT NOT NULL DEFAULT 0 COMMENT '옛 관리자 입력 후기 수. 12-20 부터 입력받지 않고 화면에 쓰지 않음, 기존 값 보존',
     latitude DECIMAL(9, 6) NULL COMMENT '위도. 경도와 함께 있거나 함께 없음',
     longitude DECIMAL(9, 6) NULL COMMENT '경도',
     image_urls TEXT NOT NULL COMMENT '이미지 주소 목록. JSON 배열, 10개 이하',
@@ -2224,3 +2224,136 @@ CREATE TABLE IF NOT EXISTS archive_import_ref (
     CONSTRAINT uk_archive_import_ref_target UNIQUE (source_system, target_type, target_id),
     CONSTRAINT chk_archive_import_ref_target_type CHECK (target_type IN ('SCHOOL', 'GUIDE_PLACE'))
 ) COMMENT='아카이브 이관 원본 키와 DB 행의 매핑. 대상 행과 같은 트랜잭션에서만 적음';
+
+-- =============================================================================
+-- archive_place_products: 안내 장소와 상품 연결
+-- 규칙은 postgres ps2 와 같다
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS archive_place_products (
+    place_id BIGINT NOT NULL COMMENT '안내 장소 아이디',
+    product_id BIGINT NOT NULL COMMENT '연결한 상품 아이디',
+    display_order INT NOT NULL DEFAULT 0 COMMENT '장소 안 연결 순서. 0~4',
+    created_at DATETIME(6) NOT NULL COMMENT '연결한 시각',
+    CONSTRAINT pk_archive_place_products PRIMARY KEY (place_id, product_id),
+    CONSTRAINT fk_archive_place_products_place FOREIGN KEY (place_id) REFERENCES archive_guide_places (id) ON DELETE CASCADE,
+    CONSTRAINT fk_archive_place_products_product FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE,
+    CONSTRAINT chk_archive_place_products_order CHECK (display_order BETWEEN 0 AND 4),
+    INDEX idx_archive_place_products_product (product_id)
+) COMMENT='안내 장소와 상품 연결. 장소 화면 평점·후기·할인·예약 수의 출처. 장소 하나에 5개까지, 지금은 FOOD 만';
+
+-- =============================================================================
+-- archive_place_daily_views: 안내 장소 날짜·화면 언어별 열람 수
+-- 규칙은 postgres ps2 와 같다
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS archive_place_daily_views (
+    view_date DATE NOT NULL COMMENT '열람 날짜. 서버 날짜 기준',
+    place_id BIGINT NOT NULL COMMENT '안내 장소 아이디',
+    locale VARCHAR(5) NOT NULL COMMENT '화면 언어. ko, en, ja, zh',
+    view_count INT NOT NULL DEFAULT 0 COMMENT '그날 그 언어 열람 수. 같은 브라우저는 하루 한 번',
+    CONSTRAINT pk_archive_place_daily_views PRIMARY KEY (view_date, place_id, locale),
+    CONSTRAINT fk_archive_place_daily_views_place FOREIGN KEY (place_id) REFERENCES archive_guide_places (id) ON DELETE CASCADE,
+    CONSTRAINT chk_archive_place_daily_views_locale CHECK (locale IN ('ko', 'en', 'ja', 'zh')),
+    CONSTRAINT chk_archive_place_daily_views_count CHECK (view_count >= 0),
+    INDEX idx_archive_place_daily_views_locale_date (locale, view_date)
+) COMMENT='안내 장소 날짜·화면 언어별 열람 수. 개인 식별 값 없음, 기록 시작 전 기간은 행이 없음';
+
+-- =============================================================================
+-- coupons: 쿠폰 정의
+-- 규칙은 postgres ps2 와 같다
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS coupons (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(60) NOT NULL COMMENT '쿠폰 이름. 1~60 코드 포인트',
+    guide_text VARCHAR(500) NOT NULL DEFAULT '' COMMENT '안내 문구. 0~500 코드 포인트',
+    discount_type VARCHAR(20) NOT NULL COMMENT '할인 방식. FIXED_AMOUNT 정액, PERCENT 정률',
+    discount_value BIGINT NOT NULL COMMENT '정액은 원, 정률은 퍼센트',
+    max_discount_amount BIGINT NULL COMMENT '정률 최대 할인액. 원',
+    min_order_amount BIGINT NULL COMMENT '최소 주문 금액. 원',
+    product_scope VARCHAR(20) NOT NULL COMMENT '적용 상품 범위. ALL 전체, SELECTED 지정',
+    issue_mode VARCHAR(20) NOT NULL COMMENT '발급 방식. CLAIM 회원 받기, ADMIN 관리자 지정',
+    issue_starts_at DATETIME(6) NOT NULL COMMENT '발급 시작 시각',
+    issue_ends_at DATETIME(6) NOT NULL COMMENT '발급 끝 시각. 이 시각은 포함하지 않음',
+    valid_until DATETIME(6) NULL COMMENT '고정 사용 기한',
+    valid_days INT NULL COMMENT '발급 뒤 사용 가능 일수. 1~365',
+    per_user_limit INT NOT NULL COMMENT '회원당 발급 수. 1~10',
+    total_limit INT NULL COMMENT '총 발급 수. 1~1000000',
+    issued_count INT NOT NULL DEFAULT 0 COMMENT '지금까지 발급 수. 정의 행을 잠근 채로만 늘림',
+    status VARCHAR(20) NOT NULL DEFAULT 'DRAFT' COMMENT '상태. DRAFT, ACTIVE, PAUSED, ENDED',
+    created_at DATETIME(6) NOT NULL COMMENT '만든 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '고친 시각',
+    CONSTRAINT chk_coupons_discount_type CHECK (discount_type IN ('FIXED_AMOUNT', 'PERCENT')),
+    CONSTRAINT chk_coupons_discount_value CHECK (
+        (discount_type = 'FIXED_AMOUNT' AND discount_value BETWEEN 1 AND 1000000)
+        OR (discount_type = 'PERCENT' AND discount_value BETWEEN 1 AND 90)
+    ),
+    CONSTRAINT chk_coupons_max_discount CHECK (max_discount_amount IS NULL OR max_discount_amount BETWEEN 1 AND 10000000),
+    CONSTRAINT chk_coupons_min_order CHECK (min_order_amount IS NULL OR min_order_amount BETWEEN 1 AND 10000000),
+    CONSTRAINT chk_coupons_product_scope CHECK (product_scope IN ('ALL', 'SELECTED')),
+    CONSTRAINT chk_coupons_issue_mode CHECK (issue_mode IN ('CLAIM', 'ADMIN')),
+    CONSTRAINT chk_coupons_issue_period CHECK (issue_ends_at > issue_starts_at),
+    CONSTRAINT chk_coupons_validity CHECK (
+        (valid_until IS NOT NULL AND valid_days IS NULL)
+        OR (valid_until IS NULL AND valid_days BETWEEN 1 AND 365)
+    ),
+    CONSTRAINT chk_coupons_per_user_limit CHECK (per_user_limit BETWEEN 1 AND 10),
+    CONSTRAINT chk_coupons_total_limit CHECK (total_limit IS NULL OR total_limit BETWEEN 1 AND 1000000),
+    CONSTRAINT chk_coupons_issued_count CHECK (issued_count >= 0 AND (total_limit IS NULL OR issued_count <= total_limit)),
+    CONSTRAINT chk_coupons_status CHECK (status IN ('DRAFT', 'ACTIVE', 'PAUSED', 'ENDED')),
+    INDEX idx_coupons_status_issue_period (status, issue_starts_at, issue_ends_at)
+) COMMENT='쿠폰 정의. 한 장이라도 발급되면 할인 조건은 바꾸지 않음';
+
+CREATE TABLE IF NOT EXISTS coupon_products (
+    coupon_id BIGINT NOT NULL COMMENT '쿠폰 정의 아이디',
+    product_id BIGINT NOT NULL COMMENT '적용 상품 아이디',
+    CONSTRAINT pk_coupon_products PRIMARY KEY (coupon_id, product_id),
+    CONSTRAINT fk_coupon_products_coupon FOREIGN KEY (coupon_id) REFERENCES coupons (id) ON DELETE CASCADE,
+    CONSTRAINT fk_coupon_products_product FOREIGN KEY (product_id) REFERENCES products (id),
+    INDEX idx_coupon_products_product (product_id)
+) COMMENT='쿠폰 지정 상품. 상품을 지우려면 먼저 쿠폰에서 빼야 함';
+
+CREATE TABLE IF NOT EXISTS user_coupons (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    coupon_id BIGINT NOT NULL COMMENT '쿠폰 정의 아이디',
+    user_id BIGINT NOT NULL COMMENT '받은 회원 아이디',
+    issue_seq INT NOT NULL COMMENT '같은 쿠폰의 회원별 회차. 1~10',
+    status VARCHAR(20) NOT NULL DEFAULT 'AVAILABLE' COMMENT '상태. AVAILABLE, RESERVED, USED, EXPIRED, REVOKED',
+    expires_at DATETIME(6) NOT NULL COMMENT '발급 때 계산한 사용 기한',
+    reservation_id BIGINT NULL COMMENT '사용 예약 또는 사용한 예약 아이디',
+    payment_id BIGINT NULL COMMENT '묶인 결제 아이디',
+    used_at DATETIME(6) NULL COMMENT '결제 승인으로 사용 완료된 시각',
+    version BIGINT NOT NULL DEFAULT 0 COMMENT '낙관적 잠금 판',
+    created_at DATETIME(6) NOT NULL COMMENT '발급 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '고친 시각',
+    CONSTRAINT uk_user_coupons_issue_seq UNIQUE (coupon_id, user_id, issue_seq),
+    CONSTRAINT uk_user_coupons_reservation UNIQUE (reservation_id),
+    CONSTRAINT fk_user_coupons_coupon FOREIGN KEY (coupon_id) REFERENCES coupons (id),
+    CONSTRAINT fk_user_coupons_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_user_coupons_reservation FOREIGN KEY (reservation_id) REFERENCES reservations (id),
+    CONSTRAINT chk_user_coupons_issue_seq CHECK (issue_seq BETWEEN 1 AND 10),
+    CONSTRAINT chk_user_coupons_status CHECK (status IN ('AVAILABLE', 'RESERVED', 'USED', 'EXPIRED', 'REVOKED')),
+    CONSTRAINT chk_user_coupons_binding CHECK (
+        (status IN ('RESERVED', 'USED') AND reservation_id IS NOT NULL AND payment_id IS NOT NULL)
+        OR (status NOT IN ('RESERVED', 'USED') AND reservation_id IS NULL AND payment_id IS NULL)
+    ),
+    INDEX idx_user_coupons_user (user_id, id),
+    INDEX idx_user_coupons_status_expires (status, expires_at)
+) COMMENT='회원이 받은 쿠폰. 예약 한 건에 쿠폰은 하나';
+
+CREATE TABLE IF NOT EXISTS coupon_histories (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_coupon_id BIGINT NOT NULL COMMENT '발급 쿠폰 아이디',
+    event_type VARCHAR(20) NOT NULL COMMENT '사건. ISSUED, RESERVED, USED, RELEASED, RESTORED, EXPIRED, REVOKED, RECONCILED',
+    from_status VARCHAR(20) NULL COMMENT '바뀌기 전 상태. 발급은 없음',
+    to_status VARCHAR(20) NOT NULL COMMENT '바뀐 뒤 상태',
+    reservation_id BIGINT NOT NULL DEFAULT 0 COMMENT '관련 예약 아이디. 없으면 0',
+    payment_id BIGINT NOT NULL DEFAULT 0 COMMENT '관련 결제 아이디. 없으면 0',
+    refund_id BIGINT NOT NULL DEFAULT 0 COMMENT '관련 환불 아이디. 없으면 0',
+    actor VARCHAR(40) NOT NULL COMMENT '처리 주체. ADMIN:번호, USER:번호, SYSTEM',
+    reason VARCHAR(200) NULL COMMENT '사유',
+    created_at DATETIME(6) NOT NULL COMMENT '기록 시각',
+    CONSTRAINT uk_coupon_histories_event UNIQUE (user_coupon_id, event_type, payment_id, refund_id),
+    CONSTRAINT fk_coupon_histories_user_coupon FOREIGN KEY (user_coupon_id) REFERENCES user_coupons (id),
+    CONSTRAINT chk_coupon_histories_event CHECK (
+        event_type IN ('ISSUED', 'RESERVED', 'USED', 'RELEASED', 'RESTORED', 'EXPIRED', 'REVOKED', 'RECONCILED')
+    )
+) COMMENT='발급 쿠폰 상태 이력. 같은 사건은 한 번만 기록';

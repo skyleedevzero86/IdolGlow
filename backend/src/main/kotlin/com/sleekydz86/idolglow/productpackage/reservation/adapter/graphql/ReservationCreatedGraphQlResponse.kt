@@ -12,6 +12,9 @@ data class ReservationCreatedGraphQlResponse(
     val payment: PaymentGraphQlResponse,
     val resumed: Boolean,
     val previousTotalPrice: String?,
+    val orderAmount: String?,
+    val couponDiscount: String,
+    val userCouponId: String?,
 ) {
     companion object {
         fun from(response: ReservationCreatedResponse): ReservationCreatedGraphQlResponse =
@@ -22,6 +25,9 @@ data class ReservationCreatedGraphQlResponse(
                 payment = PaymentGraphQlResponse.from(response),
                 resumed = response.resumed,
                 previousTotalPrice = response.previousTotalPrice?.stripTrailingZeros()?.toPlainString(),
+                orderAmount = response.orderAmount?.stripTrailingZeros()?.toPlainString(),
+                couponDiscount = response.couponDiscount.stripTrailingZeros().toPlainString(),
+                userCouponId = response.userCouponId?.asGraphQlId(),
             )
     }
 }

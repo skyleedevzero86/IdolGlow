@@ -102,6 +102,11 @@ class TossConfirmReviewPostgresTest : PostgresIntegrationTest() {
     @Test
     fun expirationSchedulerSkipsConfirmingReservation() {
         // given
+        jdbcTemplate.execute(
+            "create table if not exists shedlock (name varchar(64) primary key, lock_until timestamp not null, " +
+                "locked_at timestamp not null, locked_by varchar(255) not null)",
+        )
+        jdbcTemplate.update("delete from shedlock where name = 'reservationExpiration'")
         val user = fixture.persistUser()
         val created = fixture.createReservation(user.id, fixture.persistOpenSlot())
         val entered = CountDownLatch(1)

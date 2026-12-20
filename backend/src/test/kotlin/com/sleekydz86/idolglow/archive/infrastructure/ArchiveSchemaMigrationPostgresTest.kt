@@ -102,6 +102,51 @@ class ArchiveSchemaMigrationPostgresTest : PostgresIntegrationTest() {
         assertEquals(expected, actual)
     }
 
+    @DisplayName("ps 마이그레이션의 장소-상품 연결은 장소나 상품을 지우면 함께 지워진다")
+    @Test
+    fun migratedLinksCascadeOnDelete() {
+        // given
+        val statements =
+            listOf(
+                "insert into products (id, name, description, created_at, " +
+                "updated_at) values (1, 'a', 'a', now(), now())",
+                "insert into products (id, name, description, created_at, " +
+                "updated_at) values (2, 'b', 'b', now(), now())",
+                "insert into archive_guide_places (id, kind, code, name, image_urls, tags, created_at, updated_at) " +
+                    "values (10, 'FOOD', 'cascade', 'c', '[]', '[]', now(), now())",
+                "insert into archive_place_products (place_id, product_id, " +
+                "display_order, created_at) values (10, 1, 0, now())",
+                "insert into archive_place_products (place_id, product_id, " +
+                "display_order, created_at) values (10, 2, 1, now())",
+            )
+
+        // when
+        val remaining =
+            PostgreSQLContainer("postgres:17-alpine").use { container ->
+                container.start()
+                Flyway
+                    .configure()
+                    .dataSource(container.jdbcUrl, container.username, container.password)
+                    .locations("classpath:db/migration/postgres")
+                    .sqlMigrationPrefix("ps")
+                    .load()
+                    .migrate()
+                val migrated =
+                    JdbcTemplate(DriverManagerDataSource(container.jdbcUrl, container.username, container.password))
+                statements.forEach(migrated::execute)
+                migrated.execute("delete from products where id = 1")
+                val afterProduct = linkCount(migrated)
+                migrated.execute("delete from archive_guide_places where id = 10")
+                listOf(afterProduct, linkCount(migrated))
+            }
+
+        // then
+        assertEquals(listOf(1, 0), remaining)
+    }
+
+    private fun linkCount(source: JdbcTemplate): Int =
+        source.queryForObject("select count(*) from archive_place_products", Int::class.java)!!
+
     private fun copyWithChecksOnly(
         source: JdbcTemplate,
         table: String,
@@ -168,6 +213,8 @@ class ArchiveSchemaMigrationPostgresTest : PostgresIntegrationTest() {
                 "archive_course_details",
                 "archive_guide_places",
                 "archive_import_ref",
+                "archive_place_products",
+                "archive_place_daily_views",
             )
         private val CHECK_CASES: Map<String, Boolean> =
             listOf("tuition", "application_fee").flatMap { moneyCases("archive_schools", it) }.toMap() +
@@ -197,6 +244,16 @@ class ArchiveSchemaMigrationPostgresTest : PostgresIntegrationTest() {
                     "archive_import_ref target_type='SCHOOL'" to true,
                     "archive_import_ref target_type='GUIDE_PLACE'" to true,
                     "archive_import_ref target_type='ARTICLE'" to false,
+                    "archive_place_products display_order=0" to true,
+                    "archive_place_products display_order=4" to true,
+                    "archive_place_products display_order=5" to false,
+                    "archive_place_products display_order=-1" to false,
+                    "archive_place_daily_views locale='ko'" to true,
+                    "archive_place_daily_views locale='zh'" to true,
+                    "archive_place_daily_views locale='fr'" to false,
+                    "archive_place_daily_views locale='EN'" to false,
+                    "archive_place_daily_views view_count=0" to true,
+                    "archive_place_daily_views view_count=-1" to false,
                 ) + statusCases("archive_schools") + statusCases("archive_guide_places")
 
         private fun statusCases(table: String): Map<String, Boolean> =
@@ -229,6 +286,8 @@ class ArchiveSchemaMigrationPostgresTest : PostgresIntegrationTest() {
                 "archive_course_details",
                 "archive_guide_places",
                 "archive_import_ref",
+                "archive_place_products",
+                "archive_place_daily_views",
             )
     }
 }

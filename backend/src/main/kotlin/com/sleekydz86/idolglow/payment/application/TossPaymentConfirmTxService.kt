@@ -22,6 +22,7 @@ class TossPaymentConfirmTxService(
     private val reservationPaymentService: ReservationPaymentService,
     private val tossPaymentProperties: TossPaymentProperties,
     private val paymentLogCommandService: PaymentLogCommandService,
+    private val couponPaymentHook: CouponPaymentHook,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -174,6 +175,7 @@ class TossPaymentConfirmTxService(
             )
             payment.markFailed(reason)
             payment.rawResponseJson = response.rawBody
+            couponPaymentHook.sync(payment)
         } else if (payment.status == PaymentStatus.PENDING) {
             payment.markConfirming()
         }
@@ -189,6 +191,7 @@ class TossPaymentConfirmTxService(
             code = response.json?.path("code")?.asText(),
         )
         payment.rawResponseJson = response.rawBody
+        couponPaymentHook.sync(payment)
         return payment
     }
 
@@ -199,6 +202,7 @@ class TossPaymentConfirmTxService(
             return null
         }
         payment.markExpired(now)
+        couponPaymentHook.sync(payment)
         return payment
     }
 }

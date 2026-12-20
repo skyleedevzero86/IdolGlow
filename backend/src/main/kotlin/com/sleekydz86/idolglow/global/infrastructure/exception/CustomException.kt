@@ -6,7 +6,10 @@ open class CustomException(
     cause: Throwable? = null,
 ) : RuntimeException(
         listOfNotNull("[${customExceptionType.errorCode}]: ${customExceptionType.message}", detail).joinToString(" "),
-        cause,
     ) {
+    init {
+        if (cause != null) initCause(cause)
+    }
+
     fun getExceptionType(): CustomExceptionType = customExceptionType
 }

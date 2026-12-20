@@ -2496,3 +2496,177 @@ CREATE TABLE IF NOT EXISTS archive_import_ref (
     CONSTRAINT uk_archive_import_ref_target UNIQUE (source_system, target_type, target_id),
     CONSTRAINT chk_archive_import_ref_target_type CHECK (target_type IN ('SCHOOL', 'GUIDE_PLACE'))
 );
+
+-- =============================================================================
+-- archive_place_products: 안내 장소와 상품 연결
+-- -----
+-- 목적
+-- - 장소 화면의 평점, 후기, 할인, 예약 수를 연결 상품의 실제 기록에서 계산한다
+-- 대상
+-- - 포스트그레스 / archive_place_products
+-- 주의
+-- - 장소 하나에 상품 5개까지, 지금은 FOOD 장소만 연결한다. 허용 종류는 코드가 정한다
+-- - 장소나 상품을 지우면 연결도 함께 지운다
+-- 연관
+-- - ArchivePlaceProductService, ArchivePlaceStatsJdbcAdapter
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS archive_place_products (
+    place_id BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    display_order INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP(6) NOT NULL,
+    CONSTRAINT pk_archive_place_products PRIMARY KEY (place_id, product_id),
+    CONSTRAINT fk_archive_place_products_place FOREIGN KEY (place_id) REFERENCES archive_guide_places (id) ON DELETE CASCADE,
+    CONSTRAINT fk_archive_place_products_product FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE,
+    CONSTRAINT chk_archive_place_products_order CHECK (display_order BETWEEN 0 AND 4)
+);
+
+-- 상품 쪽에서 연결 장소 찾기
+CREATE INDEX IF NOT EXISTS idx_archive_place_products_product ON archive_place_products (product_id);
+
+-- =============================================================================
+-- archive_place_daily_views: 안내 장소 날짜·화면 언어별 열람 수
+-- -----
+-- 목적
+-- - 화면 언어 기준 인기 순위를 실제 열람 기록으로만 만든다
+-- 대상
+-- - 포스트그레스 / archive_place_daily_views
+-- 주의
+-- - 회원 번호, 요청 주소 같은 개인 식별 값을 넣지 않는다
+-- - 기록 시작 전 기간은 행이 없고 0 으로 채우지 않는다
+-- 연관
+-- - ArchivePlaceViewService, ArchivePlaceRankingJdbcAdapter
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS archive_place_daily_views (
+    view_date DATE NOT NULL,
+    place_id BIGINT NOT NULL,
+    locale VARCHAR(5) NOT NULL,
+    view_count INT NOT NULL DEFAULT 0,
+    CONSTRAINT pk_archive_place_daily_views PRIMARY KEY (view_date, place_id, locale),
+    CONSTRAINT fk_archive_place_daily_views_place FOREIGN KEY (place_id) REFERENCES archive_guide_places (id) ON DELETE CASCADE,
+    CONSTRAINT chk_archive_place_daily_views_locale CHECK (locale IN ('ko', 'en', 'ja', 'zh')),
+    CONSTRAINT chk_archive_place_daily_views_count CHECK (view_count >= 0)
+);
+
+-- 언어별 최근 기간 순위 계산
+CREATE INDEX IF NOT EXISTS idx_archive_place_daily_views_locale_date ON archive_place_daily_views (locale, view_date);
+
+-- =============================================================================
+-- coupons: 쿠폰 정의
+-- -----
+-- 목적
+-- - 예약 결제 금액을 깎는 쿠폰의 할인 조건과 발급 조건을 둔다
+-- 대상
+-- - 포스트그레스 / coupons, coupon_products, user_coupons, coupon_histories
+-- 주의
+-- - 발급 수는 이 행을 잠근 채로만 늘린다
+-- - 한 장이라도 발급되면 할인 조건은 바꾸지 않는다
+-- 연관
+-- - CouponIssueService, CouponAdminService
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS coupons (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(60) NOT NULL,
+    guide_text VARCHAR(500) NOT NULL DEFAULT '',
+    discount_type VARCHAR(20) NOT NULL,
+    discount_value BIGINT NOT NULL,
+    max_discount_amount BIGINT,
+    min_order_amount BIGINT,
+    product_scope VARCHAR(20) NOT NULL,
+    issue_mode VARCHAR(20) NOT NULL,
+    issue_starts_at TIMESTAMP(6) NOT NULL,
+    issue_ends_at TIMESTAMP(6) NOT NULL,
+    valid_until TIMESTAMP(6),
+    valid_days INT,
+    per_user_limit INT NOT NULL,
+    total_limit INT,
+    issued_count INT NOT NULL DEFAULT 0,
+    status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
+    created_at TIMESTAMP(6) NOT NULL,
+    updated_at TIMESTAMP(6) NOT NULL,
+    CONSTRAINT chk_coupons_discount_type CHECK (discount_type IN ('FIXED_AMOUNT', 'PERCENT')),
+    CONSTRAINT chk_coupons_discount_value CHECK (
+        (discount_type = 'FIXED_AMOUNT' AND discount_value BETWEEN 1 AND 1000000)
+        OR (discount_type = 'PERCENT' AND discount_value BETWEEN 1 AND 90)
+    ),
+    CONSTRAINT chk_coupons_max_discount CHECK (max_discount_amount IS NULL OR max_discount_amount BETWEEN 1 AND 10000000),
+    CONSTRAINT chk_coupons_min_order CHECK (min_order_amount IS NULL OR min_order_amount BETWEEN 1 AND 10000000),
+    CONSTRAINT chk_coupons_product_scope CHECK (product_scope IN ('ALL', 'SELECTED')),
+    CONSTRAINT chk_coupons_issue_mode CHECK (issue_mode IN ('CLAIM', 'ADMIN')),
+    CONSTRAINT chk_coupons_issue_period CHECK (issue_ends_at > issue_starts_at),
+    CONSTRAINT chk_coupons_validity CHECK (
+        (valid_until IS NOT NULL AND valid_days IS NULL)
+        OR (valid_until IS NULL AND valid_days BETWEEN 1 AND 365)
+    ),
+    CONSTRAINT chk_coupons_per_user_limit CHECK (per_user_limit BETWEEN 1 AND 10),
+    CONSTRAINT chk_coupons_total_limit CHECK (total_limit IS NULL OR total_limit BETWEEN 1 AND 1000000),
+    CONSTRAINT chk_coupons_issued_count CHECK (issued_count >= 0 AND (total_limit IS NULL OR issued_count <= total_limit)),
+    CONSTRAINT chk_coupons_status CHECK (status IN ('DRAFT', 'ACTIVE', 'PAUSED', 'ENDED'))
+);
+
+-- 받을 수 있는 쿠폰 찾기
+CREATE INDEX IF NOT EXISTS idx_coupons_status_issue_period ON coupons (status, issue_starts_at, issue_ends_at);
+
+-- 쿠폰 지정 상품. 상품을 지우려면 먼저 쿠폰에서 빼야 한다
+CREATE TABLE IF NOT EXISTS coupon_products (
+    coupon_id BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    CONSTRAINT pk_coupon_products PRIMARY KEY (coupon_id, product_id),
+    CONSTRAINT fk_coupon_products_coupon FOREIGN KEY (coupon_id) REFERENCES coupons (id) ON DELETE CASCADE,
+    CONSTRAINT fk_coupon_products_product FOREIGN KEY (product_id) REFERENCES products (id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_coupon_products_product ON coupon_products (product_id);
+
+-- 회원이 받은 쿠폰. 같은 쿠폰의 회원별 회차는 하나뿐이다
+CREATE TABLE IF NOT EXISTS user_coupons (
+    id BIGSERIAL PRIMARY KEY,
+    coupon_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    issue_seq INT NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'AVAILABLE',
+    expires_at TIMESTAMP(6) NOT NULL,
+    reservation_id BIGINT,
+    payment_id BIGINT,
+    used_at TIMESTAMP(6),
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP(6) NOT NULL,
+    updated_at TIMESTAMP(6) NOT NULL,
+    CONSTRAINT uk_user_coupons_issue_seq UNIQUE (coupon_id, user_id, issue_seq),
+    CONSTRAINT fk_user_coupons_coupon FOREIGN KEY (coupon_id) REFERENCES coupons (id),
+    CONSTRAINT fk_user_coupons_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_user_coupons_reservation FOREIGN KEY (reservation_id) REFERENCES reservations (id),
+    CONSTRAINT chk_user_coupons_issue_seq CHECK (issue_seq BETWEEN 1 AND 10),
+    CONSTRAINT chk_user_coupons_status CHECK (status IN ('AVAILABLE', 'RESERVED', 'USED', 'EXPIRED', 'REVOKED')),
+    CONSTRAINT chk_user_coupons_binding CHECK (
+        (status IN ('RESERVED', 'USED') AND reservation_id IS NOT NULL AND payment_id IS NOT NULL)
+        OR (status NOT IN ('RESERVED', 'USED') AND reservation_id IS NULL AND payment_id IS NULL)
+    )
+);
+
+-- 내 쿠폰 목록
+CREATE INDEX IF NOT EXISTS idx_user_coupons_user ON user_coupons (user_id, id);
+-- 예약 한 건에 묶인 쿠폰은 하나뿐이다
+CREATE UNIQUE INDEX IF NOT EXISTS uk_user_coupons_reservation ON user_coupons (reservation_id);
+-- 만료 정기 작업
+CREATE INDEX IF NOT EXISTS idx_user_coupons_status_expires ON user_coupons (status, expires_at);
+
+-- 발급 쿠폰 상태 이력. 같은 사건이 두 번 기록되지 않게 막는다
+CREATE TABLE IF NOT EXISTS coupon_histories (
+    id BIGSERIAL PRIMARY KEY,
+    user_coupon_id BIGINT NOT NULL,
+    event_type VARCHAR(20) NOT NULL,
+    from_status VARCHAR(20),
+    to_status VARCHAR(20) NOT NULL,
+    reservation_id BIGINT NOT NULL DEFAULT 0,
+    payment_id BIGINT NOT NULL DEFAULT 0,
+    refund_id BIGINT NOT NULL DEFAULT 0,
+    actor VARCHAR(40) NOT NULL,
+    reason VARCHAR(200),
+    created_at TIMESTAMP(6) NOT NULL,
+    CONSTRAINT uk_coupon_histories_event UNIQUE (user_coupon_id, event_type, payment_id, refund_id),
+    CONSTRAINT fk_coupon_histories_user_coupon FOREIGN KEY (user_coupon_id) REFERENCES user_coupons (id),
+    CONSTRAINT chk_coupon_histories_event CHECK (
+        event_type IN ('ISSUED', 'RESERVED', 'USED', 'RELEASED', 'RESTORED', 'EXPIRED', 'REVOKED', 'RECONCILED')
+    )
+);

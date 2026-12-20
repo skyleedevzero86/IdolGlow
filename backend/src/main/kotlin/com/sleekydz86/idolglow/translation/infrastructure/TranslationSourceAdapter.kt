@@ -65,7 +65,11 @@ class TranslationSourceAdapter(
                 val rows = jdbcTemplate.query(DOCUMENT_PAGE_SQL, params) { rs, _ -> documentRow(type, rs) }
                 SourcePage(rows.filterNotNull(), rows.size)
             }
-            TranslationContentType.PRODUCT, TranslationContentType.ARTICLE, TranslationContentType.GUIDE_PLACE -> {
+            TranslationContentType.PRODUCT,
+            TranslationContentType.ARTICLE,
+            TranslationContentType.GUIDE_PLACE,
+            TranslationContentType.COUPON,
+            -> {
                 val rows = jdbcTemplate.query(pageSql(type), params) { rs, _ -> map(type, rs) }
                 SourcePage(rows, rows.size)
             }
@@ -154,20 +158,17 @@ class TranslationSourceAdapter(
                     mapOf("name" to rs.getString("name")),
                     rs.getString("status") == PUBLISHED_STATUS,
                 )
-            TranslationContentType.GLOW_COMMUNITY_POST ->
+            TranslationContentType.COUPON ->
                 SourceContent.of(
                     type,
                     key,
-                    mapOf("title" to rs.getString("title"), "content" to rs.getString("content_markdown")),
-                    rs.openToPublic(),
+                    mapOf("name" to rs.getString("name"), "guideText" to rs.getString("guide_text")),
+                    rs.getString("status") != DRAFT_STATUS,
                 )
-            TranslationContentType.CONTENT_COMMENT ->
-                SourceContent.of(
-                    type,
-                    key,
-                    mapOf("content" to rs.getString("content_markdown")),
-                    rs.openToPublic(),
-                )
+            TranslationContentType.GLOW_COMMUNITY_POST,
+            TranslationContentType.CONTENT_COMMENT,
+            TranslationContentType.PRODUCT_REVIEW,
+            -> memberContent(type, key, rs)
             TranslationContentType.NOTICE, TranslationContentType.EVENT ->
                 throw IllegalStateException("문서 원문은 문서 저장소에서 읽어야 합니다. type=$type")
             TranslationContentType.ARCHIVE_COURSE ->
@@ -180,12 +181,15 @@ class TranslationSourceAdapter(
             TranslationContentType.PRODUCT -> "SELECT id, name, description, precautions FROM products WHERE id = :id"
             TranslationContentType.ARTICLE -> ARTICLE_SELECT + ARTICLE_BY_SLUG
             TranslationContentType.GUIDE_PLACE -> "SELECT id, name, status FROM archive_guide_places WHERE id = :id"
+            TranslationContentType.COUPON -> "SELECT id, name, guide_text, status FROM coupons WHERE id = :id"
             TranslationContentType.GLOW_COMMUNITY_POST ->
                 "SELECT c.id, c.title, c.content_markdown, c.blinded, c.deleted_at, $AUTHOR_STATUS " +
                     "FROM glow_community_posts c WHERE c.id = :id"
             TranslationContentType.CONTENT_COMMENT ->
                 "SELECT c.id, c.content_markdown, c.blinded, c.deleted_at, $AUTHOR_STATUS " +
                     "FROM content_comments c WHERE c.id = :id"
+            TranslationContentType.PRODUCT_REVIEW ->
+                "SELECT c.id, c.content, c.hidden_at, $AUTHOR_STATUS FROM product_reviews c WHERE c.id = :id"
             TranslationContentType.NOTICE, TranslationContentType.EVENT ->
                 throw IllegalStateException("문서 원문은 문서 저장소에서 읽어야 합니다. type=$type")
             TranslationContentType.ARCHIVE_COURSE ->
@@ -201,6 +205,9 @@ class TranslationSourceAdapter(
             TranslationContentType.GUIDE_PLACE ->
                 "SELECT id, name, status FROM archive_guide_places " +
                     "WHERE status = '$PUBLISHED_STATUS' ORDER BY id LIMIT :limit OFFSET :offset"
+            TranslationContentType.COUPON ->
+                "SELECT id, name, guide_text, status FROM coupons " +
+                    "WHERE status <> '$DRAFT_STATUS' ORDER BY id LIMIT :limit OFFSET :offset"
             else -> throw IllegalStateException("미리 번역하지 않는 콘텐츠입니다. type=$type")
         }
 
@@ -220,6 +227,7 @@ class TranslationSourceAdapter(
     companion object {
         private const val NOTICE_MARKER = "notice-board"
         private const val PUBLISHED_STATUS = "PUBLISHED"
+        private const val DRAFT_STATUS = "DRAFT"
         private const val AUTHOR_STATUS =
             "(SELECT u.account_status FROM users u WHERE u.id = c.user_id) AS author_status"
         private val TAGS_TYPE = object : TypeReference<List<String>>() {}
@@ -240,3 +248,26 @@ private fun ResultSet.openToPublic(): Boolean =
     !getBoolean("blinded") &&
         getTimestamp("deleted_at") == null &&
         getString("author_status") != WITHDRAWN_STATUS
+
+private fun memberContent(
+    type: TranslationContentType,
+    key: String,
+    rs: ResultSet,
+): SourceContent =
+    when (type) {
+        TranslationContentType.GLOW_COMMUNITY_POST ->
+            SourceContent.of(
+                type,
+                key,
+                mapOf("title" to rs.getString("title"), "content" to rs.getString("content_markdown")),
+                rs.openToPublic(),
+            )
+        TranslationContentType.PRODUCT_REVIEW ->
+            SourceContent.of(
+                type,
+                key,
+                mapOf("content" to rs.getString("content")),
+                rs.getTimestamp("hidden_at") == null && rs.getString("author_status") != WITHDRAWN_STATUS,
+            )
+        else -> SourceContent.of(type, key, mapOf("content" to rs.getString("content_markdown")), rs.openToPublic())
+    }

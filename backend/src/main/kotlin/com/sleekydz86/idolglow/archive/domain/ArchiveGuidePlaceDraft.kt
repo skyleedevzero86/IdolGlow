@@ -12,8 +12,6 @@ data class ArchiveGuidePlaceInput(
     val category: String?,
     val name: String?,
     val price: Long?,
-    val rating: BigDecimal?,
-    val reviewCount: Int?,
     val latitude: BigDecimal?,
     val longitude: BigDecimal?,
     val imageUrls: List<String>?,
@@ -31,8 +29,6 @@ data class ArchiveGuidePlaceInput(
             figures =
                 ArchiveGuidePlaceFigures(
                     price = ArchiveGuidePlaceRules.required(price),
-                    rating = ArchiveGuidePlaceRules.required(rating),
-                    reviewCount = ArchiveGuidePlaceRules.required(reviewCount),
                     displayOrder = ArchiveGuidePlaceRules.required(displayOrder),
                 ),
             position = ArchiveGuidePlacePosition(latitude, longitude),
@@ -43,19 +39,12 @@ data class ArchiveGuidePlaceInput(
 
 data class ArchiveGuidePlaceFigures(
     val price: Long,
-    val rating: BigDecimal,
-    val reviewCount: Int,
     val displayOrder: Int,
 ) {
     init {
         ArchiveGuidePlaceRules.check(price in ArchiveGuidePlaceRules.MONEY_RANGE)
-        ArchiveGuidePlaceRules.check(rating in ArchiveGuidePlaceRules.RATING_RANGE)
-        ArchiveGuidePlaceRules.check(rating.stripTrailingZeros().scale() <= ArchiveGuidePlaceRules.RATING_SCALE)
-        ArchiveGuidePlaceRules.check(reviewCount in ArchiveGuidePlaceRules.COUNT_RANGE)
         ArchiveGuidePlaceRules.check(displayOrder in ArchiveGuidePlaceRules.ORDER_RANGE)
     }
-
-    fun storedRating(): BigDecimal = rating.setScale(ArchiveGuidePlaceRules.RATING_SCALE, RoundingMode.UNNECESSARY)
 }
 
 data class ArchiveGuidePlacePosition(
@@ -104,16 +93,12 @@ object ArchiveGuidePlaceRules {
     const val IMAGE_MAX = 10
     const val IMAGE_URL_MAX = 500
     const val TAG_MAX = 20
-    const val RATING_SCALE = 1
     private const val COORDINATE_SCALE = 6
     const val MONEY_MAX = 2_000_000_000L
-    const val COUNT_MAX = 2_000_000_000
     const val ORDER_MAX = 100_000
     val CODE_PATTERN = Regex("[A-Za-z][A-Za-z0-9]{0,59}")
     val MONEY_RANGE: LongRange = 0L..MONEY_MAX
-    val COUNT_RANGE: IntRange = 0..COUNT_MAX
     val ORDER_RANGE: IntRange = 0..ORDER_MAX
-    val RATING_RANGE: ClosedRange<BigDecimal> = BigDecimal.ZERO..BigDecimal("5.0")
     val LATITUDE_RANGE: ClosedRange<BigDecimal> = BigDecimal("-90")..BigDecimal("90")
     val LONGITUDE_RANGE: ClosedRange<BigDecimal> = BigDecimal("-180")..BigDecimal("180")
 

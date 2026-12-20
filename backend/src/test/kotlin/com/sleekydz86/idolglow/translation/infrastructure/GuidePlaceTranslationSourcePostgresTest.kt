@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import java.math.BigDecimal
 
 @DisplayName("안내 장소 번역 원문 PostgreSQL")
 class GuidePlaceTranslationSourcePostgresTest : PostgresIntegrationTest() {
@@ -36,8 +35,6 @@ class GuidePlaceTranslationSourcePostgresTest : PostgresIntegrationTest() {
                 category = "spicy",
                 name = name,
                 price = 1000L,
-                rating = BigDecimal.ZERO,
-                reviewCount = 0,
                 latitude = null,
                 longitude = null,
                 imageUrls = emptyList(),

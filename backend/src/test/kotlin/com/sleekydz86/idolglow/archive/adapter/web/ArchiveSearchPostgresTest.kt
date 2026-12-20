@@ -52,7 +52,6 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.context.WebApplicationContext
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
-import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
 
@@ -559,8 +558,6 @@ class ArchiveSearchPostgresTest : PostgresIntegrationTest() {
                 category = "spicy",
                 name = name,
                 price = 1000L,
-                rating = BigDecimal.ZERO,
-                reviewCount = 0,
                 latitude = null,
                 longitude = null,
                 imageUrls = emptyList(),

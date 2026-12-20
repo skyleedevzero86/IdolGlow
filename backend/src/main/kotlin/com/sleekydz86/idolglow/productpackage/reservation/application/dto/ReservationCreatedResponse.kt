@@ -22,6 +22,12 @@ data class ReservationCreatedResponse(
     val resumed: Boolean = false,
     @field:Schema(description = "이어받는 사이 금액이 바뀌었으면 처음 금액, 아니면 null", example = "30000.00")
     val previousTotalPrice: BigDecimal? = null,
+    @field:Schema(description = "쿠폰 적용 전 주문 금액", example = "30000.00")
+    val orderAmount: BigDecimal? = null,
+    @field:Schema(description = "쿠폰 할인액", example = "3000.00")
+    val couponDiscount: BigDecimal = BigDecimal.ZERO,
+    @field:Schema(description = "사용 예약한 발급 쿠폰 번호", example = "12")
+    val userCouponId: Long? = null,
 ) {
     companion object {
         fun from(
@@ -33,6 +39,9 @@ data class ReservationCreatedResponse(
                 status = reservation.status,
                 expiresAt = reservation.expiresAt,
                 payment = PaymentResponse.from(payment),
+                orderAmount = reservation.orderAmount,
+                couponDiscount = reservation.couponDiscount,
+                userCouponId = reservation.userCouponId,
             )
     }
 }

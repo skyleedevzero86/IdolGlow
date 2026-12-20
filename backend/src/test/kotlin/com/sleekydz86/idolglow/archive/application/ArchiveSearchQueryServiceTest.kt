@@ -24,7 +24,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.test.util.ReflectionTestUtils
-import java.math.BigDecimal
 
 @DisplayName("아카이브 검색 조회의 검색어와 건수 규칙")
 class ArchiveSearchQueryServiceTest {
@@ -227,8 +226,6 @@ class ArchiveSearchQueryServiceTest {
                 category = "spicy",
                 name = name,
                 price = 1000L,
-                rating = BigDecimal.ZERO,
-                reviewCount = 0,
                 latitude = null,
                 longitude = null,
                 imageUrls = emptyList(),

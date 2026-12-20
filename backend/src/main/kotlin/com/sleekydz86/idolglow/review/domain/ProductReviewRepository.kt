@@ -18,5 +18,7 @@ interface ProductReviewRepository {
 
     fun existsByReservationId(reservationId: Long): Boolean
 
+    fun existsByProductId(productId: Long): Boolean
+
     fun delete(review: ProductReview)
 }

@@ -138,6 +138,10 @@ class TranslationQueryService(
     companion object {
         private val FIELDS_TYPE = object : TypeReference<Map<String, String>>() {}
         private val LIVE_CHECKED_TYPES =
-            setOf(TranslationContentType.GUIDE_PLACE, TranslationContentType.ARCHIVE_COURSE)
+            setOf(
+                TranslationContentType.GUIDE_PLACE,
+                TranslationContentType.ARCHIVE_COURSE,
+                TranslationContentType.COUPON,
+            )
     }
 }

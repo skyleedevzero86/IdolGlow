@@ -80,7 +80,8 @@ class ArchiveGuidePlaceApiPostgresTest : PostgresIntegrationTest() {
             .andExpect(jsonPath("$.code").value("hanokTable"))
             .andExpect(jsonPath("$.name").value("한옥 밥상"))
             .andExpect(jsonPath("$.price").value(18_000))
-            .andExpect(jsonPath("$.rating").value(4.8))
+            .andExpect(jsonPath("$.rating").doesNotExist())
+            .andExpect(jsonPath("$.reviewCount").doesNotExist())
             .andExpect(jsonPath("$.latitude").value(37.5796))
             .andExpect(jsonPath("$.imageUrls[0]").value("https://example.com/food.jpg"))
             .andExpect(jsonPath("$.tags[0]").value("jongno"))
@@ -122,9 +123,6 @@ class ArchiveGuidePlaceApiPostgresTest : PostgresIntegrationTest() {
             "이름이 공백뿐|name|\"   \"",
             "값이 음수|price|-1",
             "값이 20억 초과|price|2000000001",
-            "평점이 5.0 초과|rating|5.1",
-            "평점이 소수 둘째 자리|rating|4.55",
-            "후기 수가 음수|reviewCount|-1",
             "위도가 90 초과|latitude|90.000001",
             "경도가 180 초과|longitude|180.000001",
             "위도만 있고 경도가 없음|longitude|null",
@@ -263,7 +261,7 @@ class ArchiveGuidePlaceApiPostgresTest : PostgresIntegrationTest() {
     fun graphQlMutationIsAdminOnly() {
         // given
         val mutation =
-            "mutation(\$input: ArchiveGuidePlaceInput!) { createArchiveGuidePlace(input: \$input) { code rating version } }"
+            "mutation(\$input: ArchiveGuidePlaceInput!) { createArchiveGuidePlace(input: \$input) { code version } }"
         val variables = mapOf("input" to objectMapper.readValue(body(), Map::class.java))
 
         // when
@@ -423,8 +421,6 @@ class ArchiveGuidePlaceApiPostgresTest : PostgresIntegrationTest() {
             "category" to quoted("korean"),
             "name" to quoted(name),
             "price" to price,
-            "rating" to "4.8",
-            "reviewCount" to "120",
             "latitude" to "37.5796",
             "longitude" to "126.977",
             "imageUrls" to "[\"https://example.com/food.jpg\"]",

@@ -111,6 +111,24 @@ class LlmGatewayTest {
         assertEquals("문의 <email>", openai.prompts.single())
     }
 
+    @DisplayName("개인 글 요청은 외부 사용이 켜져 있어도 로컬만 부르고 로컬에도 가린 프롬프트를 보낸다")
+    @Test
+    fun privateInputUsesLocalOnlyWithMaskedPrompt() {
+        // given
+        val local = FakeProvider("local", false) { null }
+        val openai = FakeProvider("openai", true) { "answer" }
+        val props = LlmGatewayProperties(externalEnabled = true, chains = mapOf("subway" to listOf("local", "openai")))
+
+        // when
+        val result = gateway(listOf(local, openai), props).complete(request.copy(privateInput = true))
+
+        // then
+        assertNull(result)
+        assertTrue(openai.prompts.isEmpty())
+        assertEquals(1, local.prompts.size)
+        assertTrue("user@example.com" !in local.prompts.single())
+    }
+
     @DisplayName("서킷이 열리면 그 공급자를 부르지 않고 다음으로 넘어간다")
     @Test
     fun skipsProviderWhenCircuitIsOpen() {

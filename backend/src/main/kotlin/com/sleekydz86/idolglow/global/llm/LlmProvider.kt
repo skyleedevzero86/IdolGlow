@@ -8,6 +8,7 @@ data class LlmRequest(
     val maxOutputTokens: Int = 1024,
     val temperature: Double = 0.2,
     val promptVersion: String? = null,
+    val privateInput: Boolean = false,
 )
 
 data class LlmResult(

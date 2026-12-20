@@ -33,6 +33,7 @@ class LlmGateway(
 
     fun complete(request: LlmRequest): LlmResult? =
         usableProviders(request.feature)
+            .filter { !request.privateInput || !it.external }
             .firstNotNullOfOrNull { provider ->
                 call(provider, request)?.also { if (provider.external) externalCalls.incrementAndGet() }
             }
@@ -48,7 +49,8 @@ class LlmGateway(
         provider: LlmProvider,
         request: LlmRequest,
     ): LlmResult? {
-        val safeRequest = if (provider.external) request.copy(userPrompt = masker.mask(request.userPrompt)) else request
+        val masked = provider.external || request.privateInput
+        val safeRequest = if (masked) request.copy(userPrompt = masker.mask(request.userPrompt)) else request
         val breaker = circuitBreakers.circuitBreaker("llm-${provider.name}")
         val sample = Timer.start(meters)
         val startedAt = clock.instant()

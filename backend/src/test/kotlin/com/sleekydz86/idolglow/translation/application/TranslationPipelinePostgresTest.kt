@@ -41,7 +41,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
-import java.math.BigDecimal
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -491,8 +490,6 @@ class TranslationPipelinePostgresTest : PostgresIntegrationTest() {
                 category = "spicy",
                 name = "잠실 전망 식당",
                 price = 1000L,
-                rating = BigDecimal.ZERO,
-                reviewCount = 0,
                 latitude = null,
                 longitude = null,
                 imageUrls = emptyList(),

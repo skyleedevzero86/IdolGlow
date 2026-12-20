@@ -56,6 +56,7 @@ class ReservationPaymentServiceTest {
                         reservationRepository = reservationRepository,
                         paymentRepository = paymentRepository,
                     ),
+                couponPaymentHook = mockk(relaxed = true),
             )
     }
 

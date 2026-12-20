@@ -31,6 +31,8 @@ data class MyPagePaymentSummaryResponse(
     val orderId: String,
     val gatewayMethod: String?,
     val cardCompany: String?,
+    val orderAmount: BigDecimal,
+    val couponDiscount: BigDecimal,
 ) {
     companion object {
         fun from(
@@ -62,6 +64,8 @@ data class MyPagePaymentSummaryResponse(
                 orderId = payment.orderId,
                 gatewayMethod = payment.gatewayMethod,
                 cardCompany = payment.cardCompany,
+                orderAmount = payment.reservation.orderAmountOrTotal(),
+                couponDiscount = payment.reservation.couponDiscount,
             )
     }
 }

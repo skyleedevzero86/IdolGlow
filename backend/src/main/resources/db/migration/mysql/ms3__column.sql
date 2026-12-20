@@ -2833,3 +2833,21 @@ ALTER TABLE archive_schools
 ALTER TABLE archive_guide_places
     ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'PUBLISHED' COMMENT '공개 상태. DRAFT 초안, PUBLISHED 공개, HIDDEN 숨김. 회원 화면은 PUBLISHED 만',
     ADD CONSTRAINT chk_archive_guide_places_status CHECK (status IN ('DRAFT', 'PUBLISHED', 'HIDDEN'));
+
+-- 예약 금액 스냅샷과 쿠폰
+-- 결제 금액 total_price 는 주문 금액 order_amount 에서 쿠폰 할인액을 뺀 값이다
+-- 이미 있는 예약은 주문 금액을 결제 금액으로 채우고 할인 전 금액과 이벤트 할인은 알 수 없어 비워 둔다
+ALTER TABLE reservations
+    ADD COLUMN list_price DECIMAL(15, 2) NULL COMMENT '할인 전 금액. 상품 정가 곱하기 수량. 쿠폰 도입 전 예약은 비움',
+    ADD COLUMN event_discount DECIMAL(15, 2) NULL COMMENT '이벤트 할인액. 쿠폰 도입 전 예약은 비움',
+    ADD COLUMN order_amount DECIMAL(15, 2) NULL COMMENT '쿠폰 적용 전 주문 금액. 이벤트·회원 할인과 수량 반영',
+    ADD COLUMN coupon_discount DECIMAL(15, 2) NOT NULL DEFAULT 0 COMMENT '쿠폰 할인액. 원 단위',
+    ADD COLUMN user_coupon_id BIGINT NULL COMMENT '사용 예약한 발급 쿠폰 아이디',
+    ADD COLUMN coupon_snapshot_json TEXT NULL COMMENT '예약 때 적용한 쿠폰 조건 사본. 정의가 바뀌어도 그대로';
+
+UPDATE reservations SET order_amount = total_price + coupon_discount WHERE order_amount IS NULL;
+
+ALTER TABLE reservations
+    ADD CONSTRAINT chk_reservations_coupon_amount
+        CHECK (coupon_discount >= 0 AND (order_amount IS NULL OR order_amount = total_price + coupon_discount)),
+    ADD CONSTRAINT fk_reservations_user_coupon FOREIGN KEY (user_coupon_id) REFERENCES user_coupons (id);

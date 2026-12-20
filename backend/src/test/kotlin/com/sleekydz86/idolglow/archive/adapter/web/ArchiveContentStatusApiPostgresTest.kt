@@ -341,8 +341,6 @@ class ArchiveContentStatusApiPostgresTest : PostgresIntegrationTest() {
                 put("category", "korean")
                 put("name", "한옥 밥상 $code")
                 put("price", 18_000)
-                put("rating", 4.8)
-                put("reviewCount", 120)
                 put("latitude", 37.5796)
                 put("longitude", 126.977)
                 put("imageUrls", listOf("https://example.com/food.jpg"))
@@ -356,7 +354,7 @@ class ArchiveContentStatusApiPostgresTest : PostgresIntegrationTest() {
         code: String,
         status: String,
     ): String =
-        "{ kind: \"FOOD\", code: \"$code\", name: \"한옥 밥상\", price: 18000, rating: 4.8, reviewCount: 1, " +
+        "{ kind: \"FOOD\", code: \"$code\", name: \"한옥 밥상\", price: 18000, " +
             "imageUrls: [], tags: [], displayOrder: 1, status: \"$status\" }"
 
     private fun createdBy(

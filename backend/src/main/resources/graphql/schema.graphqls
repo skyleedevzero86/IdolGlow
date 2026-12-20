@@ -102,6 +102,11 @@ type Query {
     archiveSchools(page: Int = 1, size: Int = 20): ArchiveSchoolPage!
     archiveSchool(id: ID!): ArchiveSchool!
     archiveGuidePlaces(kind: String!): [ArchiveGuidePlace!]!
+    archiveGuidePlaceStats(kind: String!): ArchivePlaceStats!
+    archiveGuidePlaceReviews(kind: String!, size: Int): [ArchivePlaceReview!]!
+    archiveGuidePlaceProducts(id: ID!): [ArchivePlaceProduct!]!
+    archiveGuidePlaceStat(id: ID!): ArchivePlaceStat!
+    archiveGuidePlaceRanking(kind: String!, locale: String!): ArchivePlaceRanking!
     archiveImportReconciliation: ArchiveImportReconciliation!
     archiveArticles(
         sort: String = "latest"
@@ -118,6 +123,13 @@ type Query {
     adminArchiveDeadLetters(pendingOnly: Boolean = true): [ArchiveDeadLetter!]!
     archiveSearch(q: String, size: Int, group: String, subMenu: String, targetType: String): ArchiveSearchResult!
     adminArchiveSearch(q: String, size: Int, group: String, subMenu: String, targetType: String): ArchiveSearchResult!
+    adminCoupons(status: String, keyword: String, page: Int = 0, size: Int = 20): CouponPage!
+    adminCouponUsage(couponId: ID!): CouponUsage!
+    adminUserCoupons(couponId: ID!, page: Int = 0, size: Int = 20): UserCouponPage!
+    myCoupons(page: Int = 0, size: Int = 20): UserCouponPage!
+    claimableCoupons: [ClaimableCoupon!]!
+    reservationCouponPreview(productId: ID!, quantity: Int = 1): CouponPreview!
+    adminCouponAnomalies: CouponAnomalies!
 }
 
 type EventContent {
@@ -191,6 +203,8 @@ type Mutation {
     createArchiveGuidePlace(input: ArchiveGuidePlaceInput!): ArchiveGuidePlace!
     updateArchiveGuidePlace(id: ID!, input: ArchiveGuidePlaceInput!): ArchiveGuidePlace!
     deleteArchiveGuidePlace(id: ID!): Boolean!
+    replaceArchiveGuidePlaceProducts(id: ID!, productIds: [ID!]!): [ArchivePlaceProduct!]!
+    recordArchiveGuidePlaceView(placeId: ID!, locale: String!): Boolean!
     changeArchiveSchoolStatus(id: ID!, status: String!): ArchiveSchool!
     changeArchiveGuidePlaceStatus(id: ID!, status: String!): ArchiveGuidePlace!
     classifyArchiveArticle(
@@ -203,6 +217,13 @@ type Mutation {
     removeArchiveCourse(issueSlug: String!, articleSlug: String!): Boolean!
     reprocessArchiveDeadLetter(id: ID!): ArchiveDeadLetterReprocessed!
     reindexArchiveSearch: ArchiveSearchReindexResult!
+    createCoupon(input: CouponInput!): Coupon!
+    updateCoupon(couponId: ID!, input: CouponInput!): Coupon!
+    changeCouponStatus(couponId: ID!, status: String!): Coupon!
+    issueCoupon(couponId: ID!, userIds: [ID!]!): CouponBulkIssueResult!
+    revokeUserCoupon(userCouponId: ID!, reason: String): UserCoupon!
+    claimCoupon(couponId: ID!): UserCoupon!
+    reconcileCoupons: CouponReconcileResult!
 }
 
 type ProductSlice {
@@ -406,6 +427,9 @@ type ReservationCreatedPayload {
     payment: Payment!
     resumed: Boolean!
     previousTotalPrice: String
+    orderAmount: String
+    couponDiscount: String!
+    userCouponId: ID
 }
 
 type Payment {
@@ -794,6 +818,8 @@ type MyPaymentSummary {
     orderId: String!
     gatewayMethod: String
     cardCompany: String
+    orderAmount: String!
+    couponDiscount: String!
 }
 
 enum ReservationStatus {
@@ -956,6 +982,7 @@ input CreateReservationInput {
     reservationSlotId: ID!
     totalPrice: String!
     quantity: Int
+    userCouponId: ID
 }
 
 input CreateProductReviewInput {
@@ -1568,8 +1595,6 @@ type ArchiveGuidePlace {
     category: String
     name: String!
     price: Int!
-    rating: Float!
-    reviewCount: Int!
     latitude: Float
     longitude: Float
     imageUrls: [String!]!
@@ -1579,6 +1604,50 @@ type ArchiveGuidePlace {
     contentStatus: String!
 }
 
+type ArchivePlaceProduct {
+    productId: ID!
+    name: String!
+    saleStatus: String!
+}
+
+type ArchivePlaceStat {
+    placeId: ID!
+    code: String!
+    rating: Float
+    reviewCount: Int!
+    bookedCount: Int
+    discountPercent: Int
+}
+
+type ArchivePlaceStats {
+    rating: Float
+    reviewCount: Int!
+    places: [ArchivePlaceStat!]!
+}
+
+type ArchivePlaceRankingItem {
+    placeId: ID!
+    code: String!
+    views: Int!
+}
+
+type ArchivePlaceRanking {
+    locale: String!
+    status: String!
+    recordingSince: String
+    totalViews: Int!
+    places: [ArchivePlaceRankingItem!]!
+}
+
+type ArchivePlaceReview {
+    reviewId: ID!
+    placeCode: String!
+    rating: Int!
+    content: String!
+    writtenAt: String!
+    verifiedPurchase: Boolean!
+}
+
 input ArchiveGuidePlaceInput {
     kind: String!
     code: String!
@@ -1586,8 +1655,6 @@ input ArchiveGuidePlaceInput {
     category: String
     name: String!
     price: Int!
-    rating: Float!
-    reviewCount: Int!
     latitude: Float
     longitude: Float
     imageUrls: [String!]!
@@ -1839,4 +1906,138 @@ type TranslationGlossaryPage {
     totalElements: Int!
     totalPages: Int!
     hasNext: Boolean!
+}
+
+type Coupon {
+    id: ID!
+    name: String!
+    guideText: String!
+    discountType: String!
+    discountValue: Int!
+    maxDiscountAmount: Int
+    minOrderAmount: Int
+    productScope: String!
+    productIds: [ID!]!
+    issueMode: String!
+    issueStartsAt: String!
+    issueEndsAt: String!
+    validUntil: String
+    validDays: Int
+    perUserLimit: Int!
+    totalLimit: Int
+    issuedCount: Int!
+    status: String!
+}
+
+type CouponPage {
+    items: [Coupon!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+}
+
+type CouponStatusCount {
+    status: String!
+    count: Int!
+}
+
+type CouponUsage {
+    coupon: Coupon!
+    counts: [CouponStatusCount!]!
+}
+
+type UserCoupon {
+    id: ID!
+    couponId: ID!
+    userId: ID!
+    status: String!
+    expiresAt: String!
+    reservationId: ID
+    usedAt: String
+    issuedAt: String
+    coupon: Coupon!
+}
+
+type UserCouponPage {
+    items: [UserCoupon!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+}
+
+type ClaimableCoupon {
+    coupon: Coupon!
+    claimedCount: Int!
+    soldOut: Boolean!
+}
+
+type CouponIssueSkip {
+    userId: ID!
+    reason: String!
+}
+
+type CouponBulkIssueResult {
+    couponId: ID!
+    requested: Int!
+    issued: Int!
+    skipped: [CouponIssueSkip!]!
+}
+
+input CouponInput {
+    name: String!
+    guideText: String
+    discountType: String!
+    discountValue: Int!
+    maxDiscountAmount: Int
+    minOrderAmount: Int
+    productScope: String!
+    productIds: [ID!]
+    issueMode: String!
+    issueStartsAt: String!
+    issueEndsAt: String!
+    validUntil: String
+    validDays: Int
+    perUserLimit: Int!
+    totalLimit: Int
+}
+
+type CouponPreviewItem {
+    userCouponId: ID!
+    coupon: Coupon!
+    expiresAt: String!
+    usable: Boolean!
+    reason: String
+    discount: Int!
+    payAmount: Int!
+}
+
+type CouponPreview {
+    orderAmount: Int!
+    items: [CouponPreviewItem!]!
+}
+
+type CouponPaymentRow {
+    userCouponId: ID!
+    couponId: ID!
+    userId: ID!
+    couponStatus: String!
+    reservationId: ID
+    paymentId: ID
+    paymentStatus: String
+    updatedAt: String
+}
+
+type CouponAnomalies {
+    mismatched: [CouponPaymentRow!]!
+    staleReserved: [CouponPaymentRow!]!
+    unreconciled: [CouponPaymentRow!]!
+}
+
+type CouponReconcileResult {
+    reconciled: Int!
+    expired: Int!
+    mismatched: Int!
+    staleReserved: Int!
 }

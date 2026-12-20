@@ -30,6 +30,7 @@ class PaymentRefundTxService(
     private val tossPaymentProperties: TossPaymentProperties,
     private val objectMapper: ObjectMapper,
     private val reservationPaymentLock: ReservationPaymentLock,
+    private val couponPaymentHook: CouponPaymentHook,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -167,6 +168,7 @@ class PaymentRefundTxService(
         if (payment.provider == PaymentProvider.MOCK) {
             payment.markFullRefund()
             refund.status = PaymentRefundStatus.SUCCEEDED
+            couponPaymentHook.refunded(payment, refund.id)
             refund.rawResponseJson = objectMapper.createObjectNode().put("mock", true).toString()
             paymentLogCommandService.append(
                 payment = payment,
@@ -217,6 +219,7 @@ class PaymentRefundTxService(
         refund.rawResponseJson = response.rawBody
         refund.externalTransactionKey = TossPaymentResponseMapper.cancelTransactionKey(response.json!!)
         payment.markFullRefund()
+        couponPaymentHook.refunded(payment, refund.id)
         paymentNotificationMailService.sendCanceled(payment)
     }
 

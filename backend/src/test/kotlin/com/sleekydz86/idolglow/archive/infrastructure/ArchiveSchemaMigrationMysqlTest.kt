@@ -110,6 +110,8 @@ class ArchiveSchemaMigrationMysqlTest : MysqlIntegrationTest() {
                 "archive_course_details",
                 "archive_guide_places",
                 "archive_import_ref",
+                "archive_place_products",
+                "archive_place_daily_views",
             )
     }
 }

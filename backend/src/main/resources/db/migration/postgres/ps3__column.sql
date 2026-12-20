@@ -1753,3 +1753,30 @@ ALTER TABLE archive_guide_places DROP CONSTRAINT IF EXISTS chk_archive_guide_pla
 
 ALTER TABLE archive_guide_places ADD CONSTRAINT chk_archive_guide_places_status
     CHECK (status IN ('DRAFT', 'PUBLISHED', 'HIDDEN'));
+
+-- 예약 금액 스냅샷과 쿠폰
+-- 결제 금액 total_price 는 주문 금액 order_amount 에서 쿠폰 할인액을 뺀 값이다
+-- 이미 있는 예약은 주문 금액을 결제 금액으로 채우고 할인 전 금액과 이벤트 할인은 알 수 없어 비워 둔다
+ALTER TABLE reservations ADD COLUMN IF NOT EXISTS list_price NUMERIC(15, 2) NULL;
+
+ALTER TABLE reservations ADD COLUMN IF NOT EXISTS event_discount NUMERIC(15, 2) NULL;
+
+ALTER TABLE reservations ADD COLUMN IF NOT EXISTS order_amount NUMERIC(15, 2) NULL;
+
+ALTER TABLE reservations ADD COLUMN IF NOT EXISTS coupon_discount NUMERIC(15, 2) NOT NULL DEFAULT 0;
+
+ALTER TABLE reservations ADD COLUMN IF NOT EXISTS user_coupon_id BIGINT NULL;
+
+ALTER TABLE reservations ADD COLUMN IF NOT EXISTS coupon_snapshot_json TEXT NULL;
+
+UPDATE reservations SET order_amount = total_price + coupon_discount WHERE order_amount IS NULL;
+
+ALTER TABLE reservations DROP CONSTRAINT IF EXISTS chk_reservations_coupon_amount;
+
+ALTER TABLE reservations ADD CONSTRAINT chk_reservations_coupon_amount
+    CHECK (coupon_discount >= 0 AND (order_amount IS NULL OR order_amount = total_price + coupon_discount));
+
+ALTER TABLE reservations DROP CONSTRAINT IF EXISTS fk_reservations_user_coupon;
+
+ALTER TABLE reservations ADD CONSTRAINT fk_reservations_user_coupon
+    FOREIGN KEY (user_coupon_id) REFERENCES user_coupons (id);

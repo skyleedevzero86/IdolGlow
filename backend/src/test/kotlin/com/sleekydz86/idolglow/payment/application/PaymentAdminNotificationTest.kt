@@ -54,6 +54,7 @@ class PaymentAdminNotificationTest {
                 paymentRefundService = mockk(relaxed = true),
                 reservationPaymentLock =
                     ReservationPaymentLock(entityManager, reservationRepository, paymentRepository),
+                couponPaymentHook = mockk(relaxed = true),
                 adminNotificationPublisher = AdminNotificationPublisher { published += it },
             )
 

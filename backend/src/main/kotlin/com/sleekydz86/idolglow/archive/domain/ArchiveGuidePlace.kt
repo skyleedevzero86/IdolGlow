@@ -36,9 +36,9 @@ class ArchiveGuidePlace(
     @Column(nullable = false)
     var price: Long,
     @Column(nullable = false, precision = 2, scale = 1)
-    var rating: BigDecimal,
+    val rating: BigDecimal,
     @Column(name = "review_count", nullable = false)
-    var reviewCount: Int,
+    val reviewCount: Int,
     @Column(precision = 9, scale = 6)
     var latitude: BigDecimal?,
     @Column(precision = 9, scale = 6)
@@ -85,13 +85,12 @@ class ArchiveGuidePlace(
 
     private fun applyFigures(figures: ArchiveGuidePlaceFigures) {
         price = figures.price
-        rating = figures.storedRating()
-        reviewCount = figures.reviewCount
         displayOrder = figures.displayOrder
     }
 
     companion object {
         private const val SNAPSHOT_GROUP = "guide"
+        private val UNUSED_RATING: BigDecimal = BigDecimal("0.0")
 
         fun create(
             draft: ArchiveGuidePlaceDraft,
@@ -104,8 +103,8 @@ class ArchiveGuidePlace(
                 category = draft.category,
                 name = draft.name,
                 price = draft.figures.price,
-                rating = draft.figures.storedRating(),
-                reviewCount = draft.figures.reviewCount,
+                rating = UNUSED_RATING,
+                reviewCount = 0,
                 latitude = draft.position.storedLatitude(),
                 longitude = draft.position.storedLongitude(),
                 imageUrls = draft.imageUrls,
