@@ -3,6 +3,7 @@ package com.sleekydz86.idolglow.archive.adapter.graphql
 import com.sleekydz86.idolglow.archive.application.ArchiveDeadLetterReprocessed
 import com.sleekydz86.idolglow.archive.application.ArchiveDeadLetterService
 import com.sleekydz86.idolglow.archive.application.ArchiveDeadLetterView
+import com.sleekydz86.idolglow.global.infrastructure.stream.StreamBacklog
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping
 import org.springframework.graphql.data.method.annotation.QueryMapping
@@ -18,6 +19,9 @@ class ArchiveDeadLetterGraphQlController(
     fun adminArchiveDeadLetters(
         @Argument pendingOnly: Boolean?,
     ): List<ArchiveDeadLetterView> = archiveDeadLetterService.list(pendingOnly ?: true)
+
+    @QueryMapping
+    fun adminArchiveStreamBacklog(): StreamBacklog = archiveDeadLetterService.backlog()
 
     @MutationMapping
     fun reprocessArchiveDeadLetter(

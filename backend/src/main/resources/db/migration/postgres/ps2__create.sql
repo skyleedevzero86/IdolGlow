@@ -2552,6 +2552,33 @@ CREATE TABLE IF NOT EXISTS archive_place_daily_views (
 CREATE INDEX IF NOT EXISTS idx_archive_place_daily_views_locale_date ON archive_place_daily_views (locale, view_date);
 
 -- =============================================================================
+-- archive_place_view_marks: 안내 장소 열람 하루 한 번 판정 표시
+-- -----
+-- 목적
+-- - 같은 방문자·장소·언어를 하루 한 번만 세도록 DB 유일 키로 판정한다
+-- - 서버를 다시 켜거나 서버가 여러 대여도 판정이 같다
+-- 대상
+-- - 포스트그레스 / archive_place_view_marks
+-- 주의
+-- - visitor_hash 는 날짜별 HMAC-SHA256 값이다. 쿠키 원문, 요청 주소 원문, 키를 넣지 않는다
+-- - 오늘과 어제 행만 쓰며 그보다 앞선 행은 매일 정리 작업이 지운다
+-- 연관
+-- - ArchivePlaceViewTxService, ArchivePlaceViewMarkCleanup, ArchivePlaceViewJdbcAdapter
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS archive_place_view_marks (
+    view_date DATE NOT NULL,
+    visitor_hash CHAR(64) NOT NULL,
+    place_id BIGINT NOT NULL,
+    locale VARCHAR(5) NOT NULL,
+    CONSTRAINT pk_archive_place_view_marks PRIMARY KEY (view_date, visitor_hash, place_id, locale),
+    CONSTRAINT fk_archive_place_view_marks_place FOREIGN KEY (place_id) REFERENCES archive_guide_places (id) ON DELETE CASCADE,
+    CONSTRAINT chk_archive_place_view_marks_locale CHECK (locale IN ('ko', 'en', 'ja', 'zh'))
+);
+
+-- 장소 삭제 때 표시를 찾는 데 쓴다
+CREATE INDEX IF NOT EXISTS idx_archive_place_view_marks_place ON archive_place_view_marks (place_id);
+
+-- =============================================================================
 -- coupons: 쿠폰 정의
 -- -----
 -- 목적

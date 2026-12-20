@@ -32,6 +32,7 @@ class ArchiveOutboxRelayFailureTest {
             archiveOutboxTxService,
             archiveMetaProjectionService,
             kafkaTemplate,
+            mockk(relaxed = true),
             ArchiveStreamProperties(),
         )
     private val logger = LoggerFactory.getLogger(ArchiveOutboxRelay::class.java) as Logger

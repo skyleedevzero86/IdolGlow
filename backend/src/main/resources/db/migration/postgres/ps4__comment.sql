@@ -2259,7 +2259,12 @@ COMMENT ON TABLE archive_place_daily_views IS '안내 장소 날짜·화면 언�
 COMMENT ON COLUMN archive_place_daily_views.view_date IS '열람 날짜. 서버 날짜 기준';
 COMMENT ON COLUMN archive_place_daily_views.place_id IS '안내 장소 아이디';
 COMMENT ON COLUMN archive_place_daily_views.locale IS '화면 언어. ko, en, ja, zh';
-COMMENT ON COLUMN archive_place_daily_views.view_count IS '그날 그 언어 열람 수. 같은 브라우저는 하루 한 번';
+COMMENT ON COLUMN archive_place_daily_views.view_count IS '그날 그 언어 열람 수. 같은 방문자는 하루 한 번';
+COMMENT ON TABLE archive_place_view_marks IS '안내 장소 열람 하루 한 번 판정 표시. 오늘과 어제 행만 남기고 매일 정리';
+COMMENT ON COLUMN archive_place_view_marks.view_date IS '열람 날짜. Asia/Seoul 기준';
+COMMENT ON COLUMN archive_place_view_marks.visitor_hash IS '날짜별 HMAC-SHA256 방문자 값. 쿠키·주소 원문 아님';
+COMMENT ON COLUMN archive_place_view_marks.place_id IS '안내 장소 아이디';
+COMMENT ON COLUMN archive_place_view_marks.locale IS '화면 언어. ko, en, ja, zh';
 
 -- 쿠폰
 COMMENT ON TABLE coupons IS '쿠폰 정의. 한 장이라도 발급되면 할인 조건은 바꾸지 않음';

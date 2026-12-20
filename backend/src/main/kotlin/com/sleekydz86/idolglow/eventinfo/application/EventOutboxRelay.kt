@@ -1,6 +1,8 @@
 package com.sleekydz86.idolglow.eventinfo.application
 
 import com.sleekydz86.idolglow.eventinfo.application.port.out.EventOutboxPort
+import com.sleekydz86.idolglow.global.infrastructure.stream.StreamKind
+import com.sleekydz86.idolglow.global.infrastructure.stream.StreamMetrics
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
@@ -16,9 +18,14 @@ class EventOutboxRelay(
     private val eventOutboxPort: EventOutboxPort,
     private val eventOutboxTxService: EventOutboxTxService,
     private val kafkaTemplate: KafkaTemplate<String, String>,
+    private val streamMetrics: StreamMetrics,
     private val properties: EventMetaStreamProperties,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
+
+    init {
+        streamMetrics.attachRelay(StreamKind.EVENT)
+    }
 
     @Scheduled(fixedDelayString = "\${app.event-meta.stream.relay-interval-ms:1000}")
     @SchedulerLock(name = "eventOutboxRelay", lockAtMostFor = "PT1M")
@@ -35,6 +42,7 @@ class EventOutboxRelay(
                         .send(properties.topic, row.aggregateId, row.payload)
                         .get(properties.sendTimeoutSeconds, TimeUnit.SECONDS)
                 }
+            streamMetrics.published(StreamKind.EVENT, delivered.isSuccess)
             if (delivered.isFailure) {
                 log.warn(
                     "공연 메타 이벤트 발행 실패, 다음 주기에 다시 보냅니다. outboxId={} globalId={} error={}",

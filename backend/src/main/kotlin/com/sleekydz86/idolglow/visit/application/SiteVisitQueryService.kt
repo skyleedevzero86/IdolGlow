@@ -31,6 +31,8 @@ class SiteVisitQueryService(
         return siteVisitPort.countUserVisitDays(userId, today.minusDays(USER_VISIT_DAYS - 1), today)
     }
 
+    fun isIssued(visitorId: String): Boolean = siteVisitPort.findVisitor(visitorId) != null
+
     companion object {
         const val TREND_DAYS: Long = 7L
         const val USER_VISIT_DAYS: Long = 90L

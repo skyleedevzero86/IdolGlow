@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.archive.adapter.graphql
 
+import com.sleekydz86.idolglow.global.support.ClientIp
 import com.sleekydz86.idolglow.visit.domain.VisitorId
 import org.springframework.graphql.server.WebGraphQlInterceptor
 import org.springframework.graphql.server.WebGraphQlRequest
@@ -13,21 +14,16 @@ class ArchiveVisitorGraphQlInterceptor : WebGraphQlInterceptor {
         request: WebGraphQlRequest,
         chain: WebGraphQlInterceptor.Chain,
     ): Mono<WebGraphQlResponse> {
-        val key = visitorKeyOf(request)
+        val cookie = VisitorId.normalizeOrNull(request.cookies.getFirst(VisitorId.COOKIE_NAME)?.value).orEmpty()
+        val address = request.remoteAddress?.address?.hostAddress ?: ClientIp.UNKNOWN
         request.configureExecutionInput { _, builder ->
-            builder.graphQLContext(mapOf(VISITOR_KEY to key)).build()
+            builder.graphQLContext(mapOf(VISITOR_COOKIE to cookie, VISITOR_ADDRESS to address)).build()
         }
         return chain.next(request)
     }
 
-    private fun visitorKeyOf(request: WebGraphQlRequest): String {
-        val cookie = VisitorId.normalizeOrNull(request.cookies.getFirst(VisitorId.COOKIE_NAME)?.value)
-        if (cookie != null) return "vid:$cookie"
-        return "ip:${request.remoteAddress?.address?.hostAddress ?: UNKNOWN}"
-    }
-
     companion object {
-        const val VISITOR_KEY = "archiveVisitorKey"
-        private const val UNKNOWN = "unknown"
+        const val VISITOR_COOKIE = "archiveVisitorCookie"
+        const val VISITOR_ADDRESS = "archiveVisitorAddress"
     }
 }

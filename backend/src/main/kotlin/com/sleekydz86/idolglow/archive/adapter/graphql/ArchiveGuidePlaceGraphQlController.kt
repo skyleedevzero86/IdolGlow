@@ -11,6 +11,7 @@ import com.sleekydz86.idolglow.archive.application.dto.ArchivePlaceProductRespon
 import com.sleekydz86.idolglow.archive.application.dto.ArchivePlaceReviewResponse
 import com.sleekydz86.idolglow.archive.application.dto.ArchivePlaceStatsResponse
 import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlaceInput
+import com.sleekydz86.idolglow.archive.domain.ArchivePlaceVisitor
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.MutationMapping
 import org.springframework.graphql.data.method.annotation.QueryMapping
@@ -85,9 +86,11 @@ class ArchiveGuidePlaceGraphQlController(
     fun recordArchiveGuidePlaceView(
         @Argument placeId: Long,
         @Argument locale: String,
-        @ContextValue(name = ArchiveVisitorGraphQlInterceptor.VISITOR_KEY) visitorKey: String,
+        @ContextValue(name = ArchiveVisitorGraphQlInterceptor.VISITOR_COOKIE) visitorCookie: String,
+        @ContextValue(name = ArchiveVisitorGraphQlInterceptor.VISITOR_ADDRESS) visitorAddress: String,
     ): Boolean {
-        archivePlaceViewService.record(placeId, locale, visitorKey)
+        val visitor = ArchivePlaceVisitor(visitorCookie.ifBlank { null }, visitorAddress)
+        archivePlaceViewService.record(placeId, locale, visitor)
         return true
     }
 }

@@ -6,6 +6,10 @@ import com.sleekydz86.idolglow.archive.domain.ArchiveDeadLetter
 import com.sleekydz86.idolglow.eventinfo.domain.EventMetaApplyResult
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.archive.ArchiveExceptionType
+import com.sleekydz86.idolglow.global.infrastructure.stream.StreamBacklog
+import com.sleekydz86.idolglow.global.infrastructure.stream.StreamBacklogReader
+import com.sleekydz86.idolglow.global.infrastructure.stream.StreamKind
+import com.sleekydz86.idolglow.global.infrastructure.stream.StreamMetrics
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DataAccessException
 import org.springframework.stereotype.Service
@@ -20,6 +24,8 @@ class ArchiveDeadLetterService(
     private val archiveDeadLetterPort: ArchiveDeadLetterPort,
     private val archiveDeadLetterTxService: ArchiveDeadLetterTxService,
     private val objectMapper: ObjectMapper,
+    private val streamMetrics: StreamMetrics,
+    private val streamBacklogReader: StreamBacklogReader,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -49,7 +55,22 @@ class ArchiveDeadLetterService(
     fun list(pendingOnly: Boolean): List<ArchiveDeadLetterView> =
         archiveDeadLetterPort.findRecent(pendingOnly).map(ArchiveDeadLetterView::from)
 
-    fun reprocess(id: Long): ArchiveDeadLetterReprocessed =
+    @Transactional(readOnly = true)
+    fun backlog(): StreamBacklog = streamBacklogReader.backlog(StreamKind.ARCHIVE)
+
+    fun reprocess(id: Long): ArchiveDeadLetterReprocessed {
+        val reprocessed =
+            runCatching { reprocessOnce(id) }
+                .onFailure { if (!isRejected(it)) streamMetrics.reprocessed(StreamKind.ARCHIVE, success = false) }
+                .getOrThrow()
+        streamMetrics.reprocessed(StreamKind.ARCHIVE, success = true)
+        return reprocessed
+    }
+
+    private fun isRejected(error: Throwable): Boolean =
+        error is CustomException && error.getExceptionType() in REJECTED_REQUESTS
+
+    private fun reprocessOnce(id: Long): ArchiveDeadLetterReprocessed =
         try {
             val external = archiveDeadLetterTxService.findPendingExternalChange(id)
             if (external == null) {
@@ -81,6 +102,12 @@ class ArchiveDeadLetterService(
 
     companion object {
         const val CONSUMER: String = "archive-dead-letter"
+        private val REJECTED_REQUESTS =
+            setOf(
+                ArchiveExceptionType.DEAD_LETTER_NOT_FOUND,
+                ArchiveExceptionType.DEAD_LETTER_ALREADY_REPROCESSED,
+                ArchiveExceptionType.DEAD_LETTER_UNKNOWN_CONSUMER,
+            )
     }
 }
 

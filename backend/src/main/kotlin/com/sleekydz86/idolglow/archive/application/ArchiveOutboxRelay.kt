@@ -1,6 +1,8 @@
 package com.sleekydz86.idolglow.archive.application
 
 import com.sleekydz86.idolglow.archive.application.port.out.ArchiveOutboxPort
+import com.sleekydz86.idolglow.global.infrastructure.stream.StreamKind
+import com.sleekydz86.idolglow.global.infrastructure.stream.StreamMetrics
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
@@ -17,9 +19,14 @@ class ArchiveOutboxRelay(
     private val archiveOutboxTxService: ArchiveOutboxTxService,
     private val archiveMetaProjectionService: ArchiveMetaProjectionService,
     private val kafkaTemplate: KafkaTemplate<String, String>,
+    private val streamMetrics: StreamMetrics,
     private val properties: ArchiveStreamProperties,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
+
+    init {
+        streamMetrics.attachRelay(StreamKind.ARCHIVE)
+    }
 
     @Scheduled(fixedDelayString = "\${app.archive.stream.relay-interval-ms:1000}")
     @SchedulerLock(name = "archiveOutboxRelay", lockAtMostFor = "PT2M")
@@ -36,6 +43,7 @@ class ArchiveOutboxRelay(
                         .send(properties.topic, row.messageKey(), row.payload)
                         .get(properties.sendTimeoutSeconds, TimeUnit.SECONDS)
                 }
+            streamMetrics.published(StreamKind.ARCHIVE, delivered.isSuccess)
             if (delivered.isFailure) {
                 log.warn(
                     "아카이브 변경을 보내지 못했습니다. 다음 주기에 다시 보냅니다. outboxId={} target={}",

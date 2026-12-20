@@ -25,6 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.UUID
 
 @DisplayName("공연 메타 이벤트 소비자 (Postgres)")
@@ -166,7 +167,7 @@ class EventMetaConsumerPostgresTest : PostgresIntegrationTest() {
             eventType = "UPDATED",
             globalId = globalId,
             metaVersion = version,
-            occurredAt = "2026-11-21T09:00:00+09:00",
+            occurredAt = OffsetDateTime.now().toString(),
             changedFields = changed,
             snapshot = metaSnapshot(title),
         )

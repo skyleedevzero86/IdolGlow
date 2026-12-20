@@ -2249,13 +2249,28 @@ CREATE TABLE IF NOT EXISTS archive_place_daily_views (
     view_date DATE NOT NULL COMMENT '열람 날짜. 서버 날짜 기준',
     place_id BIGINT NOT NULL COMMENT '안내 장소 아이디',
     locale VARCHAR(5) NOT NULL COMMENT '화면 언어. ko, en, ja, zh',
-    view_count INT NOT NULL DEFAULT 0 COMMENT '그날 그 언어 열람 수. 같은 브라우저는 하루 한 번',
+    view_count INT NOT NULL DEFAULT 0 COMMENT '그날 그 언어 열람 수. 같은 방문자는 하루 한 번',
     CONSTRAINT pk_archive_place_daily_views PRIMARY KEY (view_date, place_id, locale),
     CONSTRAINT fk_archive_place_daily_views_place FOREIGN KEY (place_id) REFERENCES archive_guide_places (id) ON DELETE CASCADE,
     CONSTRAINT chk_archive_place_daily_views_locale CHECK (locale IN ('ko', 'en', 'ja', 'zh')),
     CONSTRAINT chk_archive_place_daily_views_count CHECK (view_count >= 0),
     INDEX idx_archive_place_daily_views_locale_date (locale, view_date)
 ) COMMENT='안내 장소 날짜·화면 언어별 열람 수. 개인 식별 값 없음, 기록 시작 전 기간은 행이 없음';
+
+-- =============================================================================
+-- archive_place_view_marks: 안내 장소 열람 하루 한 번 판정 표시
+-- 규칙은 postgres ps2 와 같다
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS archive_place_view_marks (
+    view_date DATE NOT NULL COMMENT '열람 날짜. Asia/Seoul 기준',
+    visitor_hash CHAR(64) NOT NULL COMMENT '날짜별 HMAC-SHA256 방문자 값. 쿠키·주소 원문 아님',
+    place_id BIGINT NOT NULL COMMENT '안내 장소 아이디',
+    locale VARCHAR(5) NOT NULL COMMENT '화면 언어. ko, en, ja, zh',
+    CONSTRAINT pk_archive_place_view_marks PRIMARY KEY (view_date, visitor_hash, place_id, locale),
+    CONSTRAINT fk_archive_place_view_marks_place FOREIGN KEY (place_id) REFERENCES archive_guide_places (id) ON DELETE CASCADE,
+    CONSTRAINT chk_archive_place_view_marks_locale CHECK (locale IN ('ko', 'en', 'ja', 'zh')),
+    INDEX idx_archive_place_view_marks_place (place_id)
+) COMMENT='안내 장소 열람 하루 한 번 판정 표시. 오늘과 어제 행만 남기고 매일 정리';
 
 -- =============================================================================
 -- coupons: 쿠폰 정의

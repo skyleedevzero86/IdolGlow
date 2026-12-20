@@ -5,6 +5,7 @@ import com.sleekydz86.idolglow.archive.adapter.web.request.ArchivePlaceViewReque
 import com.sleekydz86.idolglow.archive.application.ArchivePlaceStatsService
 import com.sleekydz86.idolglow.archive.application.ArchivePlaceViewService
 import com.sleekydz86.idolglow.archive.application.dto.ArchivePlaceRankingResponse
+import com.sleekydz86.idolglow.archive.domain.ArchivePlaceVisitor
 import com.sleekydz86.idolglow.global.support.ClientIp
 import com.sleekydz86.idolglow.visit.domain.VisitorId
 import jakarta.servlet.http.HttpServletRequest
@@ -67,7 +68,9 @@ class ArchiveGuidePlaceController(
         summary = "안내 장소 열람 기록",
         description =
             "화면 언어별 하루 열람 수를 1 올립니다. 같은 방문자·장소·언어는 하루 한 번만 셉니다. " +
-                "회원 번호나 접속 주소는 저장하지 않습니다. locale 이 ko, en, ja, zh 가 아니면 400 ARCHIVE_GUIDE_PLACE_INVALID, " +
+                "방문자는 서버가 발급한 ig_vid 쿠키로, 없거나 발급되지 않은 값이면 접속 주소로 구분합니다. " +
+                "접속 주소마다 분당 요청 수를 제한하며 넘은 요청과 중복 요청도 204 이지만 세지 않습니다. " +
+                "회원 번호나 접속 주소 원문은 저장하지 않습니다. locale 이 ko, en, ja, zh 가 아니면 400 ARCHIVE_GUIDE_PLACE_INVALID, " +
                 "없거나 공개되지 않은 장소는 404 ARCHIVE_GUIDE_PLACE_NOT_FOUND 입니다.",
     )
     @PostMapping("/{placeId}/views")
@@ -77,9 +80,8 @@ class ArchiveGuidePlaceController(
         @CookieValue(name = VisitorId.COOKIE_NAME, required = false) rawVisitorId: String?,
         servletRequest: HttpServletRequest,
     ): ResponseEntity<Void> {
-        val visitorKey =
-            VisitorId.normalizeOrNull(rawVisitorId)?.let { "vid:$it" } ?: "ip:${ClientIp.of(servletRequest)}"
-        archivePlaceViewService.record(placeId, request.locale, visitorKey)
+        val visitor = ArchivePlaceVisitor(VisitorId.normalizeOrNull(rawVisitorId), ClientIp.of(servletRequest))
+        archivePlaceViewService.record(placeId, request.locale, visitor)
         return ResponseEntity.noContent().build()
     }
 

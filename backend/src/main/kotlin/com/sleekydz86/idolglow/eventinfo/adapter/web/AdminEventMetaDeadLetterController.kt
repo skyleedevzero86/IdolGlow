@@ -3,6 +3,7 @@ package com.sleekydz86.idolglow.eventinfo.adapter.web
 import com.sleekydz86.idolglow.eventinfo.application.EventMetaDeadLetterReprocessed
 import com.sleekydz86.idolglow.eventinfo.application.EventMetaDeadLetterService
 import com.sleekydz86.idolglow.eventinfo.application.EventMetaDeadLetterView
+import com.sleekydz86.idolglow.global.infrastructure.stream.StreamBacklog
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.ResponseEntity
@@ -26,6 +27,13 @@ class AdminEventMetaDeadLetterController(
     fun list(
         @RequestParam(defaultValue = "true") pendingOnly: Boolean,
     ): ResponseEntity<List<EventMetaDeadLetterView>> = ResponseEntity.ok(eventMetaDeadLetterService.list(pendingOnly))
+
+    @Operation(
+        summary = "적체 요약",
+        description = "중계 켜짐 여부, 미전송 수, 가장 오래된 미전송 시각, 다시 처리하지 않은 실패 수, 오래된 미전송 20건. 이벤트 내용은 넣지 않는다",
+    )
+    @GetMapping("/backlog")
+    fun backlog(): ResponseEntity<StreamBacklog> = ResponseEntity.ok(eventMetaDeadLetterService.backlog())
 
     @Operation(summary = "실패 메시지 다시 처리", description = "원래 소비자로 한 번 더 처리한다. 이미 반영된 이벤트면 DUPLICATE로 끝난다")
     @PostMapping("/{id}/reprocess")

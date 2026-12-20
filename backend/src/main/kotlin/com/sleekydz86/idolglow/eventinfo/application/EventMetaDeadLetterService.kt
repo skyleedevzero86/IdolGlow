@@ -6,6 +6,10 @@ import com.sleekydz86.idolglow.eventinfo.domain.EventMetaDeadLetter
 import com.sleekydz86.idolglow.eventinfo.domain.EventMetaMessage
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.eventinfo.EventMetaDeadLetterExceptionType
+import com.sleekydz86.idolglow.global.infrastructure.stream.StreamBacklog
+import com.sleekydz86.idolglow.global.infrastructure.stream.StreamBacklogReader
+import com.sleekydz86.idolglow.global.infrastructure.stream.StreamKind
+import com.sleekydz86.idolglow.global.infrastructure.stream.StreamMetrics
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DataAccessException
 import org.springframework.stereotype.Service
@@ -22,6 +26,8 @@ class EventMetaDeadLetterService(
     private val eventSearchIndexService: EventSearchIndexService,
     private val eventMetaDeadLetterTxService: EventMetaDeadLetterTxService,
     private val objectMapper: ObjectMapper,
+    private val streamMetrics: StreamMetrics,
+    private val streamBacklogReader: StreamBacklogReader,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -51,13 +57,22 @@ class EventMetaDeadLetterService(
     fun list(pendingOnly: Boolean): List<EventMetaDeadLetterView> =
         eventMetaDeadLetterPort.findRecent(pendingOnly).map(EventMetaDeadLetterView::from)
 
+    @Transactional(readOnly = true)
+    fun backlog(): StreamBacklog = streamBacklogReader.backlog(StreamKind.EVENT)
+
     fun reprocess(id: Long): EventMetaDeadLetterReprocessed {
         val deadLetter = pending(id)
         val handler =
             handlerFor(deadLetter.consumerName)
                 ?: throw CustomException(EventMetaDeadLetterExceptionType.UNKNOWN_CONSUMER)
-        val result = runHandler(deadLetter, handler)
-        return EventMetaDeadLetterReprocessed(eventMetaDeadLetterTxService.markReprocessed(id), result)
+        val reprocessed =
+            runCatching {
+                val result = runHandler(deadLetter, handler)
+                EventMetaDeadLetterReprocessed(eventMetaDeadLetterTxService.markReprocessed(id), result)
+            }.onFailure { streamMetrics.reprocessed(StreamKind.EVENT, success = false) }
+                .getOrThrow()
+        streamMetrics.reprocessed(StreamKind.EVENT, success = true)
+        return reprocessed
     }
 
     private fun pending(id: Long): EventMetaDeadLetter {

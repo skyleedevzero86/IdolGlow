@@ -1,5 +1,7 @@
 package com.sleekydz86.idolglow.archive.adapter.web
 
+import com.sleekydz86.idolglow.archive.application.ArchivePlaceViewProperties
+import com.sleekydz86.idolglow.archive.application.ArchivePlaceViewRateLimiter
 import com.sleekydz86.idolglow.support.PostgresIntegrationTest
 import jakarta.servlet.http.Cookie
 import org.junit.jupiter.api.AfterEach
@@ -24,9 +26,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
+import java.security.SecureRandom
 import java.time.LocalDate
+import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.Callable
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -38,8 +43,13 @@ class ArchivePlaceRankingPostgresTest : PostgresIntegrationTest() {
 
     @Autowired private lateinit var objectMapper: ObjectMapper
 
+    @Autowired private lateinit var viewProperties: ArchivePlaceViewProperties
+
+    @Autowired private lateinit var rateLimiter: ArchivePlaceViewRateLimiter
+
     private lateinit var mockMvc: MockMvc
     private lateinit var seed: ArchivePlaceSeed
+    private val issued = CopyOnWriteArrayList<String>()
 
     @BeforeEach
     fun setUp() {
@@ -50,11 +60,17 @@ class ArchivePlaceRankingPostgresTest : PostgresIntegrationTest() {
                 .build()
         seed = ArchivePlaceSeed(jdbcTemplate)
         clean()
+        viewProperties.hmacKey = TEST_KEY
+        rateLimiter.reset()
     }
 
     @AfterEach
     fun clean() {
+        viewProperties.hmacKey = ""
+        jdbcTemplate.update("delete from archive_place_view_marks")
         jdbcTemplate.update("delete from archive_place_daily_views")
+        issued.forEach { jdbcTemplate.update("delete from site_visitors where visitor_id = ?", it) }
+        issued.clear()
         seed.clean()
     }
 
@@ -185,6 +201,25 @@ class ArchivePlaceRankingPostgresTest : PostgresIntegrationTest() {
         zh.andExpect(jsonPath("$.status").value("COLLECTING")).andExpect(jsonPath("$.recordingSince").doesNotExist())
     }
 
+    @DisplayName("세지 않은 요청으로 생긴 0 행 장소는 순위와 기록 시작일에 넣지 않는다")
+    @Test
+    fun zeroRowsStayOutOfRanking() {
+        // given
+        val today = LocalDate.now()
+        insertViews(today, seed.place("counted"), "en", 30)
+        insertViews(today.minusDays(5), seed.place("zero"), "en", 0)
+
+        // when
+        val result = mockMvc.perform(get(RANKING_PATH).param("kind", "FOOD").param("locale", "en"))
+
+        // then
+        result
+            .andExpect(jsonPath("$.status").value("READY"))
+            .andExpect(jsonPath("$.places.length()").value(1))
+            .andExpect(jsonPath("$.places[0].code").value("counted"))
+            .andExpect(jsonPath("$.recordingSince").value(today.toString()))
+    }
+
     @DisplayName("순위는 상위 10곳까지만 준다")
     @Test
     fun rankingKeepsTopTen() {
@@ -226,17 +261,63 @@ class ArchivePlaceRankingPostgresTest : PostgresIntegrationTest() {
         assertTrue(recorded.path("errors").isMissingNode)
     }
 
+    @DisplayName("REST 와 GraphQL 은 같은 접속 주소를 쓰고 발급되지 않은 쿠키·쿠키 없음은 주소로 하루 1 이며 발급 쿠키와 다른 주소는 따로 센다")
+    @Test
+    fun restAndGraphQlShareVisitorRules() {
+        // given
+        val place = seed.place("channels")
+        val mutation = "mutation { recordArchiveGuidePlaceView(placeId: $place, locale: \"ja\") }"
+        val issuedVisitor = UUID.randomUUID().toString()
+        issue(issuedVisitor)
+
+        // when
+        mockMvc
+            .perform(
+                post("/api/idolglow/archive/guide-places/$place/views")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(mapOf("locale" to "ja")))
+                    .cookie(Cookie("ig_vid", UUID.randomUUID().toString())),
+            ).andExpect(status().isNoContent)
+        val forged = graphql(mutation)
+        val noCookie = graphql(mutation, visitor = null)
+        val afterSameAddress = stored(place, "ja")
+        val issuedResult = graphql(mutation, visitor = issuedVisitor)
+        val otherAddress = graphql(mutation, visitor = null, address = "203.0.113.9")
+
+        // then
+        assertEquals(1, afterSameAddress)
+        assertEquals(3, stored(place, "ja"))
+        listOf(forged, noCookie, issuedResult, otherAddress).forEach {
+            assertEquals(true, it.path("data").path("recordArchiveGuidePlaceView").asBoolean())
+            assertTrue(it.path("errors").isMissingNode)
+        }
+    }
+
     private fun view(
         place: Long,
         locale: String,
         visitor: String,
-    ): ResultActions =
-        mockMvc.perform(
+    ): ResultActions {
+        issue(visitor)
+        return mockMvc.perform(
             post("/api/idolglow/archive/guide-places/$place/views")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(mapOf("locale" to locale)))
                 .cookie(Cookie("ig_vid", visitor)),
         )
+    }
+
+    private fun issue(visitor: String) {
+        if (visitor in issued) return
+        jdbcTemplate.update(
+            "insert into site_visitors (visitor_id, first_visit_date, last_visit_date, created_at, updated_at) " +
+                "values (?, ?, ?, current_timestamp, current_timestamp)",
+            visitor,
+            LocalDate.now(),
+            LocalDate.now(),
+        )
+        issued += visitor
+    }
 
     private fun insertViews(
         date: LocalDate,
@@ -264,13 +345,18 @@ class ArchivePlaceRankingPostgresTest : PostgresIntegrationTest() {
             locale,
         )!!
 
-    private fun graphql(query: String): JsonNode {
+    private fun graphql(
+        query: String,
+        visitor: String? = UUID.randomUUID().toString(),
+        address: String = LOCAL_ADDRESS,
+    ): JsonNode {
         val content = objectMapper.writeValueAsString(mapOf("query" to query))
         val request =
             post("/graphql")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(content)
-                .cookie(Cookie("ig_vid", UUID.randomUUID().toString()))
+                .with { it.apply { remoteAddr = address } }
+        visitor?.let { request.cookie(Cookie("ig_vid", it)) }
         val result = mockMvc.perform(request).andReturn()
         val finished = if (result.request.isAsyncStarted) mockMvc.perform(asyncDispatch(result)).andReturn() else result
         return objectMapper.readTree(finished.response.contentAsString)
@@ -278,7 +364,10 @@ class ArchivePlaceRankingPostgresTest : PostgresIntegrationTest() {
 
     companion object {
         private const val RANKING_PATH = "/api/idolglow/archive/guide-places/ranking"
+        private const val LOCAL_ADDRESS = "127.0.0.1"
         private const val THREADS = 20
         private const val WAIT_SECONDS = 30L
+        private val TEST_KEY: String =
+            Base64.getEncoder().encodeToString(ByteArray(48).also { SecureRandom().nextBytes(it) })
     }
 }

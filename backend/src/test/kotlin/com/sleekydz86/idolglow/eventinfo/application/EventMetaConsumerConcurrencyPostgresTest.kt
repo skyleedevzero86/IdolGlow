@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -132,7 +133,7 @@ class EventMetaConsumerConcurrencyPostgresTest : PostgresIntegrationTest() {
             eventType = "UPDATED",
             globalId = globalId,
             metaVersion = 1,
-            occurredAt = "2026-11-23T09:00:00+09:00",
+            occurredAt = OffsetDateTime.now().toString(),
             changedFields = changed,
             snapshot =
                 EventMetaSnapshot(

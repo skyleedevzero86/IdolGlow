@@ -18,12 +18,32 @@ data class ArchivePlaceViewCount(
     val views: Long,
 )
 
+data class ArchivePlaceVisitor(
+    val issuedCookieCandidate: String?,
+    val address: String,
+)
+
 interface ArchivePlaceViewRepository {
-    fun increment(
+    fun ensureDailyRow(
         date: LocalDate,
         placeId: Long,
         locale: String,
     )
+
+    fun addOneView(
+        date: LocalDate,
+        placeId: Long,
+        locale: String,
+    ): Boolean
+
+    fun markFirstView(
+        date: LocalDate,
+        visitorHash: String,
+        placeId: Long,
+        locale: String,
+    ): Boolean
+
+    fun deleteMarksBefore(date: LocalDate): Int
 
     fun topPlaces(
         kind: ArchiveGuidePlaceKind,
