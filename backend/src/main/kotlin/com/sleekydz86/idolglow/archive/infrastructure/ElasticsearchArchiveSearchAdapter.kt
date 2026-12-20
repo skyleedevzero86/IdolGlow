@@ -2,10 +2,12 @@ package com.sleekydz86.idolglow.archive.infrastructure
 
 import com.sleekydz86.idolglow.archive.application.ArchiveSearchProperties
 import com.sleekydz86.idolglow.archive.application.port.out.ArchiveSearchIndexPort
+import com.sleekydz86.idolglow.archive.domain.ArchiveIndexedEntry
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchDocument
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchHit
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchIndexOutcome
 import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
+import com.sleekydz86.idolglow.global.infrastructure.search.SearchMetrics
 import com.sleekydz86.idolglow.idolglowissue.domain.ArchiveArticleFilter
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
@@ -22,10 +24,22 @@ class ElasticsearchArchiveSearchAdapter(
     private val webClient: WebClient,
     private val objectMapper: ObjectMapper,
     private val properties: ArchiveSearchProperties,
+    private val searchMetrics: SearchMetrics,
 ) : ArchiveSearchIndexPort {
     private val indexReady = AtomicBoolean(false)
 
     override fun index(
+        document: ArchiveSearchDocument,
+        overwriteSameVersion: Boolean,
+    ): ArchiveSearchIndexOutcome =
+        runCatching { store(document, overwriteSameVersion) }
+            .onSuccess { outcome ->
+                searchMetrics.indexed(METRIC_INDEX, if (outcome == ArchiveSearchIndexOutcome.STALE) STALE else INDEXED)
+            }
+            .onFailure { searchMetrics.indexed(METRIC_INDEX, SearchMetrics.RESULT_FAILURE) }
+            .getOrThrow()
+
+    private fun store(
         document: ArchiveSearchDocument,
         overwriteSameVersion: Boolean,
     ): ArchiveSearchIndexOutcome {
@@ -56,6 +70,23 @@ class ElasticsearchArchiveSearchAdapter(
         return (0 until hits.size()).map { ElasticsearchArchiveSearchBodies.hit(hits.get(it).path("_source")) }
     }
 
+    override fun scan(): List<ArchiveIndexedEntry> {
+        ensureIndex(recheck = true)
+        val entries = mutableListOf<ArchiveIndexedEntry>()
+        var after: List<Any>? = null
+        do {
+            val body = ElasticsearchArchiveSearchScan.page(after)
+            val response = send(HttpMethod.POST, "/${properties.index}/_search", body)
+            if (!response.ok) throw failure("검색 색인 훑기 실패", response)
+            val hits = objectMapper.readTree(response.body).path("hits").path("hits")
+            for (position in 0 until hits.size()) {
+                entries += ElasticsearchArchiveSearchScan.entry(hits.get(position).path("_source"))
+            }
+            after = entries.lastOrNull()?.let { listOf(it.targetType.name, it.targetId) }
+        } while (hits.size() > 0)
+        return entries
+    }
+
     fun refresh() {
         val response = send(HttpMethod.POST, "/${properties.index}/_refresh", null)
         if (!response.ok) throw failure("검색 색인 새로 고침 실패", response)
@@ -69,15 +100,24 @@ class ElasticsearchArchiveSearchAdapter(
     private fun ensureIndex(recheck: Boolean) {
         if (!recheck && indexReady.get()) return
         val exists = send(HttpMethod.HEAD, "/${properties.index}", null)
-        if (exists.status == NOT_FOUND) {
-            val definition = ElasticsearchArchiveSearchBodies.indexDefinition()
-            val created = send(HttpMethod.PUT, "/${properties.index}", definition)
-            val alreadyThere = created.body.contains("resource_already_exists_exception")
-            if (!created.ok && !alreadyThere) throw failure("검색 색인 만들기 실패", created)
-        } else if (!exists.ok) {
-            throw failure("검색 색인 확인 실패", exists)
+        when {
+            exists.status == NOT_FOUND -> createIndex()
+            !exists.ok -> throw failure("검색 색인 확인 실패", exists)
+            !indexReady.get() -> addTranslationFields()
         }
         indexReady.set(true)
+    }
+
+    private fun createIndex() {
+        val created = send(HttpMethod.PUT, "/${properties.index}", ElasticsearchArchiveSearchBodies.indexDefinition())
+        val alreadyThere = created.body.contains("resource_already_exists_exception")
+        if (!created.ok && !alreadyThere) throw failure("검색 색인 만들기 실패", created)
+    }
+
+    private fun addTranslationFields() {
+        val body = ElasticsearchArchiveSearchBodies.addedMappings()
+        val added = send(HttpMethod.PUT, "/${properties.index}/_mapping", body)
+        if (!added.ok) throw failure("검색 색인 다국어 필드 추가 실패", added)
     }
 
     private fun send(
@@ -120,6 +160,9 @@ class ElasticsearchArchiveSearchAdapter(
     }
 
     companion object {
+        private const val INDEXED: String = SearchMetrics.RESULT_INDEXED
+        private const val STALE: String = SearchMetrics.RESULT_STALE
+        private const val METRIC_INDEX: String = "archive"
         private const val CONFLICT: Int = 409
         private const val NOT_FOUND: Int = 404
         private val SUCCESS_RANGE: IntRange = 200..299

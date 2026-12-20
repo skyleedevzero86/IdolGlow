@@ -3,6 +3,8 @@ package com.sleekydz86.idolglow.eventinfo.infrastructure
 import com.sleekydz86.idolglow.eventinfo.application.EventSearchProperties
 import com.sleekydz86.idolglow.eventinfo.domain.EventSearchDocument
 import com.sleekydz86.idolglow.eventinfo.domain.EventSearchIndexOutcome
+import com.sleekydz86.idolglow.global.infrastructure.search.SearchMetrics
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
@@ -88,6 +90,7 @@ class ElasticsearchEventSearchAdapterContainerTest {
             WebClient.create(),
             ObjectMapper(),
             EventSearchProperties(enabled = true, baseUrl = baseUrl, index = "idolglow-test-${UUID.randomUUID()}"),
+            SearchMetrics(SimpleMeterRegistry()),
         )
 
     private fun document(

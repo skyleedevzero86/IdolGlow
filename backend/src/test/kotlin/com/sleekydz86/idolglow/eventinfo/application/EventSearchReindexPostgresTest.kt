@@ -13,7 +13,9 @@ import com.sleekydz86.idolglow.eventinfo.infrastructure.EventSourceRefJpaReposit
 import com.sleekydz86.idolglow.eventinfo.infrastructure.EventTranslationJpaRepository
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.eventinfo.EventSearchExceptionType
+import com.sleekydz86.idolglow.global.infrastructure.search.SearchMetrics
 import com.sleekydz86.idolglow.support.PostgresIntegrationTest
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -87,6 +89,7 @@ class EventSearchReindexPostgresTest : PostgresIntegrationTest() {
             eventTranslationPort,
             index,
             EventSearchProperties(enabled = enabled),
+            SearchMetrics(SimpleMeterRegistry()),
         )
 
     private fun savePerformance(

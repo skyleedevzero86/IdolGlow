@@ -90,3 +90,35 @@ data class ArchiveSearchReindexResponse(
     @field:Schema(description = "색인에 더 높은 버전이 있어 건너뛴 문서 수")
     val stale: Int,
 )
+
+@Schema(description = "아카이브 DB 와 검색 색인 대조 결과. 대상 ID 는 유형마다 최대 20개만 보인다")
+data class ArchiveSearchReconcileResponse(
+    @field:Schema(description = "DB 기준 색인돼야 하는 문서 수")
+    val expected: Int,
+    @field:Schema(description = "색인에서 삭제 표시가 없는 문서 수")
+    val indexedLive: Int,
+    @field:Schema(description = "DB 에는 공개인데 색인에 없거나 삭제 표시된 수")
+    val missing: Int,
+    @field:Schema(description = "색인 버전이 DB 버전과 다른 수")
+    val versionMismatch: Int,
+    @field:Schema(description = "버전은 같고 공개 번역이 다른 수")
+    val translationMismatch: Int,
+    @field:Schema(description = "색인에는 살아 있는데 DB 에서 공개가 아닌 수")
+    val orphan: Int,
+    @field:Schema(description = "유형별 대상 ID 예시")
+    val samples: Map<String, List<String>>,
+)
+
+@Schema(description = "아카이브 검색 색인 부분 복구 결과")
+data class ArchiveSearchRepairResponse(
+    val before: ArchiveSearchReconcileResponse,
+    val after: ArchiveSearchReconcileResponse,
+    @field:Schema(description = "DB 기준으로 다시 색인한 문서 수")
+    val reindexed: Int,
+    @field:Schema(description = "고아라 삭제 표시로 바꾼 문서 수")
+    val markedDeleted: Int,
+    @field:Schema(description = "색인 버전이 더 높아 고치지 못한 수")
+    val unresolved: Int,
+    @field:Schema(description = "걸린 시간(밀리초)")
+    val elapsedMs: Long,
+)

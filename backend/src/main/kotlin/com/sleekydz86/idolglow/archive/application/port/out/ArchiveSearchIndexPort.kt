@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.archive.application.port.out
 
+import com.sleekydz86.idolglow.archive.domain.ArchiveIndexedEntry
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchDocument
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchHit
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchIndexOutcome
@@ -18,4 +19,6 @@ interface ArchiveSearchIndexPort {
         filter: ArchiveArticleFilter = ArchiveArticleFilter.NONE,
         targetType: ArchiveTargetType? = null,
     ): List<ArchiveSearchHit>
+
+    fun scan(): List<ArchiveIndexedEntry>
 }

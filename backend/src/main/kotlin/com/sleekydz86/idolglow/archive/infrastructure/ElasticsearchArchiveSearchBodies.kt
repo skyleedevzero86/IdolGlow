@@ -3,6 +3,7 @@ package com.sleekydz86.idolglow.archive.infrastructure
 import com.sleekydz86.idolglow.archive.domain.ArchiveChangeSnapshot
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchDocument
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchHit
+import com.sleekydz86.idolglow.archive.domain.ArchiveSearchTranslation
 import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
 import com.sleekydz86.idolglow.idolglowissue.domain.ArchiveArticleFilter
 import tools.jackson.databind.JsonNode
@@ -12,7 +13,18 @@ object ElasticsearchArchiveSearchBodies {
     private const val NGRAM_MIN: Int = 2
     private const val NGRAM_MAX: Int = 3
     private val SEARCH_FIELDS: List<String> =
-        listOf("title^3", "title.ngram^2", "summary", "summary.ngram", "tags^2", "tags.ngram")
+        listOf(
+            "title^3",
+            "title.ngram^2",
+            "summary",
+            "summary.ngram",
+            "tags^2",
+            "tags.ngram",
+            "i18n.*.title^2",
+            "i18n.*.title.ngram",
+            "i18n.*.summary",
+            "i18n.*.summary.ngram",
+        )
 
     fun source(document: ArchiveSearchDocument): Map<String, Any?> =
         mapOf(
@@ -26,6 +38,25 @@ object ElasticsearchArchiveSearchBodies {
             "subMenu" to document.snapshot?.subMenu,
             "membersOnly" to (document.snapshot?.membersOnly ?: false),
             "version" to document.version,
+            "i18n" to
+                document.translations.mapValues { (_, text) ->
+                    mapOf("title" to text.title, "summary" to text.summary)
+                },
+            "translationHash" to document.translationHash,
+        )
+
+    fun addedMappings(): Map<String, Any> = mapOf("properties" to addedProperties())
+
+    private fun addedProperties(): Map<String, Any> =
+        mapOf(
+            "translationHash" to keyword(),
+            "i18n" to
+                mapOf(
+                    "properties" to
+                        ArchiveSearchTranslation.LOCALES.associateWith {
+                            mapOf("properties" to mapOf("title" to textWithNgram(), "summary" to textWithNgram()))
+                        },
+                ),
         )
 
     fun hit(source: JsonNode): ArchiveSearchHit =
@@ -80,6 +111,7 @@ object ElasticsearchArchiveSearchBodies {
     private fun mappings(): Map<String, Any> =
         mapOf(
             "properties" to
+                addedProperties() +
                 mapOf(
                     "targetType" to keyword(),
                     "targetId" to mapOf("type" to "long"),

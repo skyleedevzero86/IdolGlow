@@ -4,13 +4,17 @@ import com.sleekydz86.idolglow.archive.application.ArchiveSearchProperties
 import com.sleekydz86.idolglow.archive.domain.ArchiveChangeSnapshot
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchDocument
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchIndexOutcome
+import com.sleekydz86.idolglow.archive.domain.ArchiveSearchTranslation
 import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
+import com.sleekydz86.idolglow.global.infrastructure.search.SearchMetrics
 import com.sleekydz86.idolglow.idolglowissue.domain.ArchiveArticleFilter
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.springframework.http.MediaType
 import org.springframework.web.reactive.function.client.WebClient
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.containers.wait.strategy.Wait
@@ -30,6 +34,7 @@ class ElasticsearchArchiveSearchAdapterContainerTest {
             WebClient.create(),
             ObjectMapper(),
             ArchiveSearchProperties(enabled = true, baseUrl = baseUrl, index = indexName),
+            SearchMetrics(SimpleMeterRegistry()),
         )
 
     @DisplayName("제목과 요약과 태그의 글자로 찾는다")
@@ -235,6 +240,112 @@ class ElasticsearchArchiveSearchAdapterContainerTest {
         assertEquals(listOf("ARTICLE-3", "SCHOOL-2"), found)
     }
 
+    @DisplayName("공개 번역의 영어·일본어·중국어 제목으로 찾은 첫 결과가 그 장소이고 한국어 원문으로도 찾는다")
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(
+        "Seongsu,GUIDE_PLACE-11",
+        "聖水,GUIDE_PLACE-11",
+        "圣水,GUIDE_PLACE-11",
+        "성수,GUIDE_PLACE-11",
+        "グリル,GUIDE_PLACE-11",
+        "烤肉,GUIDE_PLACE-11",
+        "Jamsil,GUIDE_PLACE-13",
+    )
+    fun findsByVisibleTranslations(
+        query: String,
+        expected: String,
+    ) {
+        // given
+        index(translated(11, "성수 한우 구이", SEONGSU))
+        index(translated(13, "잠실 전망 식당", mapOf("en" to ArchiveSearchTranslation("Jamsil View Restaurant", null))))
+        adapter.refresh()
+
+        // when
+        val found = adapter.search(query, 10).map { "${it.targetType}-${it.targetId}" }
+
+        // then
+        assertEquals(expected, found.first())
+    }
+
+    @DisplayName("번역이 빠진 뒤 다시 색인하면 그 언어로는 찾지 못한다")
+    @Test
+    fun removedTranslationIsNotSearchable() {
+        // given
+        index(translated(11, "성수 한우 구이", SEONGSU))
+
+        // when
+        val outcome = adapter.index(translated(11, "성수 한우 구이", emptyMap()), overwriteSameVersion = true)
+        adapter.refresh()
+
+        // then
+        assertEquals(ArchiveSearchIndexOutcome.INDEXED, outcome)
+        assertEquals(emptyList<Long>(), adapter.search("Seongsu", 10).map { it.targetId })
+        assertEquals(listOf(11L), adapter.search("성수", 10).map { it.targetId })
+    }
+
+    @DisplayName("훑기는 삭제 표시까지 모든 문서의 버전과 번역 지문을 쪽 경계를 넘어 돌려준다")
+    @Test
+    fun scansEveryDocument() {
+        // given
+        (1L..SCAN_COUNT).forEach { index(article(it, "강좌 $it")) }
+        index(translated(11, "성수 한우 구이", SEONGSU))
+        adapter.index(deleted(1, 2), overwriteSameVersion = false)
+        adapter.refresh()
+
+        // when
+        val entries = adapter.scan().associateBy { "${it.targetType}-${it.targetId}" }
+
+        // then
+        assertEquals(SCAN_COUNT.toInt() + 1, entries.size)
+        assertEquals(true to 2L, entries.getValue("ARTICLE-1").let { it.deleted to it.version })
+        assertEquals(ArchiveSearchTranslation.hashOf(SEONGSU), entries.getValue("GUIDE_PLACE-11").translationHash)
+        assertEquals("", entries.getValue("ARTICLE-2").translationHash)
+    }
+
+    @DisplayName("다국어 항목이 없던 기존 색인에도 글자 조각 검색 항목을 더해 번역의 일부로 찾는다")
+    @Test
+    fun addsTranslationFieldsToExistingIndex() {
+        // given
+        createIndexWithoutTranslations()
+        val restarted =
+            ElasticsearchArchiveSearchAdapter(
+                WebClient.create(),
+                ObjectMapper(),
+                ArchiveSearchProperties(enabled = true, baseUrl = baseUrl, index = indexName),
+                SearchMetrics(SimpleMeterRegistry()),
+            )
+
+        // when
+        restarted.index(translated(11, "성수 한우 구이", SEONGSU), overwriteSameVersion = false)
+        restarted.refresh()
+
+        // then
+        assertEquals(listOf(11L), restarted.search("グリ", 10).map { it.targetId })
+    }
+
+    private fun createIndexWithoutTranslations() {
+        val definition = ElasticsearchArchiveSearchBodies.indexDefinition()
+        val mappings = definition.getValue("mappings") as Map<*, *>
+        val properties = (mappings["properties"] as Map<*, *>).filterKeys { it != "i18n" && it != "translationHash" }
+        val legacy = definition + ("mappings" to mapOf("properties" to properties))
+        WebClient
+            .create()
+            .put()
+            .uri("$baseUrl/$indexName")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(ObjectMapper().writeValueAsString(legacy))
+            .retrieve()
+            .toBodilessEntity()
+            .block()
+    }
+
+    private fun translated(
+        id: Long,
+        title: String,
+        translations: Map<String, ArchiveSearchTranslation>,
+    ): ArchiveSearchDocument =
+        ArchiveSearchDocument(ArchiveTargetType.GUIDE_PLACE, id, 1, false, SNAPSHOT.copy(title = title), translations)
+
     private fun deleteIndex() {
         WebClient
             .create()
@@ -290,6 +401,13 @@ class ElasticsearchArchiveSearchAdapterContainerTest {
 
     companion object {
         private const val PORT: Int = 9200
+        private const val SCAN_COUNT: Long = 520
+        private val SEONGSU =
+            mapOf(
+                "en" to ArchiveSearchTranslation("Seongsu Hanwoo Grill", null),
+                "ja" to ArchiveSearchTranslation("聖水 韓牛グリル", null),
+                "zh" to ArchiveSearchTranslation("圣水 韩牛烤肉", null),
+            )
         private val SNAPSHOT = ArchiveChangeSnapshot("", null, emptyList(), "travel", "mustEat", true)
         private val SOURCE_KEYS =
             setOf(
@@ -303,6 +421,8 @@ class ElasticsearchArchiveSearchAdapterContainerTest {
                 "subMenu",
                 "membersOnly",
                 "version",
+                "i18n",
+                "translationHash",
             )
 
         private val ELASTIC: GenericContainer<*> =

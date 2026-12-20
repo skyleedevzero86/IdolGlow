@@ -1,8 +1,11 @@
 package com.sleekydz86.idolglow.archive.adapter.web
 
 import com.sleekydz86.idolglow.archive.application.ArchiveSearchQueryService
+import com.sleekydz86.idolglow.archive.application.ArchiveSearchReconcileService
 import com.sleekydz86.idolglow.archive.application.ArchiveSearchReindexService
+import com.sleekydz86.idolglow.archive.application.dto.ArchiveSearchReconcileResponse
 import com.sleekydz86.idolglow.archive.application.dto.ArchiveSearchReindexResponse
+import com.sleekydz86.idolglow.archive.application.dto.ArchiveSearchRepairResponse
 import com.sleekydz86.idolglow.archive.application.dto.ArchiveSearchResponse
 import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
 import com.sleekydz86.idolglow.idolglowissue.domain.ArchiveArticleFilter
@@ -23,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController
 class AdminArchiveSearchController(
     private val archiveSearchQueryService: ArchiveSearchQueryService,
     private val archiveSearchReindexService: ArchiveSearchReindexService,
+    private val archiveSearchReconcileService: ArchiveSearchReconcileService,
 ) {
     @Operation(
         summary = "아카이브 글과 학교 검색",
@@ -48,4 +52,20 @@ class AdminArchiveSearchController(
     @PostMapping("/reindex")
     fun reindex(): ResponseEntity<ArchiveSearchReindexResponse> =
         ResponseEntity.ok(archiveSearchReindexService.reindexAll())
+
+    @Operation(
+        summary = "아카이브 DB 와 검색 색인 대조",
+        description = "DB 기준으로 누락·버전 불일치·번역 불일치·고아 문서 수를 셉니다. 대상 ID 는 유형마다 최대 20개만 보입니다.",
+    )
+    @GetMapping("/reconcile")
+    fun reconcile(): ResponseEntity<ArchiveSearchReconcileResponse> =
+        ResponseEntity.ok(archiveSearchReconcileService.reconcile())
+
+    @Operation(
+        summary = "아카이브 검색 색인 부분 복구",
+        description = "대조에서 차이가 난 문서만 DB 기준으로 다시 색인하고, 고아 문서는 삭제 표시로 바꿉니다. 지우지 않습니다.",
+    )
+    @PostMapping("/repair")
+    fun repair(): ResponseEntity<ArchiveSearchRepairResponse> =
+        ResponseEntity.ok(archiveSearchReconcileService.repair())
 }

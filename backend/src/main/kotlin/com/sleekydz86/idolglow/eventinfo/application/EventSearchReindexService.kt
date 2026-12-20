@@ -8,9 +8,12 @@ import com.sleekydz86.idolglow.eventinfo.domain.EventSearchDocument
 import com.sleekydz86.idolglow.eventinfo.domain.EventSearchIndexOutcome
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.eventinfo.EventSearchExceptionType
+import com.sleekydz86.idolglow.global.infrastructure.search.SearchMetrics
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDateTime
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
-import java.time.LocalDateTime
 
 @Service
 class EventSearchReindexService(
@@ -18,12 +21,14 @@ class EventSearchReindexService(
     private val eventTranslationPort: EventTranslationPort,
     private val eventSearchIndexPort: EventSearchIndexPort,
     private val properties: EventSearchProperties,
+    private val searchMetrics: SearchMetrics,
 ) {
     private val log = LoggerFactory.getLogger(EventSearchReindexService::class.java)
 
     fun reindexAll(): EventSearchReindexResult {
         if (!properties.enabled) throw CustomException(EventSearchExceptionType.DISABLED)
         val until = LocalDateTime.now()
+        val started = Instant.now()
         var cursor = START
         var lastGlobalId = ""
         var result = EventSearchReindexResult(0, 0)
@@ -34,6 +39,7 @@ class EventSearchReindexService(
             lastGlobalId = page.last().globalId
             page = eventMasterPort.findChangedAfter(cursor, lastGlobalId, until, PAGE_SIZE)
         }
+        searchMetrics.reindexed("event", "full", Duration.between(started, Instant.now()))
         log.info("공연 검색 색인 다시 만들기 완료. indexed={} stale={}", result.indexed, result.stale)
         return result
     }

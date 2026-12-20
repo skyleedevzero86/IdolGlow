@@ -5,6 +5,7 @@ import com.sleekydz86.idolglow.eventinfo.application.port.out.EventSearchIndexPo
 import com.sleekydz86.idolglow.eventinfo.domain.EventSearchDocument
 import com.sleekydz86.idolglow.eventinfo.domain.EventSearchHit
 import com.sleekydz86.idolglow.eventinfo.domain.EventSearchIndexOutcome
+import com.sleekydz86.idolglow.global.infrastructure.search.SearchMetrics
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
@@ -20,10 +21,22 @@ class ElasticsearchEventSearchAdapter(
     private val webClient: WebClient,
     private val objectMapper: ObjectMapper,
     private val properties: EventSearchProperties,
+    private val searchMetrics: SearchMetrics,
 ) : EventSearchIndexPort {
     private val indexReady = AtomicBoolean(false)
 
     override fun index(
+        document: EventSearchDocument,
+        overwriteSameVersion: Boolean,
+    ): EventSearchIndexOutcome =
+        runCatching { store(document, overwriteSameVersion) }
+            .onSuccess { outcome ->
+                searchMetrics.indexed(METRIC_INDEX, if (outcome == EventSearchIndexOutcome.STALE) STALE else INDEXED)
+            }
+            .onFailure { searchMetrics.indexed(METRIC_INDEX, SearchMetrics.RESULT_FAILURE) }
+            .getOrThrow()
+
+    private fun store(
         document: EventSearchDocument,
         overwriteSameVersion: Boolean,
     ): EventSearchIndexOutcome {
@@ -109,6 +122,9 @@ class ElasticsearchEventSearchAdapter(
     }
 
     companion object {
+        private const val INDEXED: String = SearchMetrics.RESULT_INDEXED
+        private const val STALE: String = SearchMetrics.RESULT_STALE
+        private const val METRIC_INDEX: String = "event"
         private const val CONFLICT: Int = 409
         private const val NOT_FOUND: Int = 404
         private val SUCCESS_RANGE: IntRange = 200..299

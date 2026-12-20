@@ -1,10 +1,12 @@
 package com.sleekydz86.idolglow.archive.application
 
 import com.sleekydz86.idolglow.archive.application.port.out.ArchiveSearchIndexPort
+import com.sleekydz86.idolglow.archive.application.port.out.ArchiveSearchTranslationPort
 import com.sleekydz86.idolglow.archive.domain.ArchiveChangeMessage
 import com.sleekydz86.idolglow.archive.domain.ArchiveChangeSnapshot
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchDocument
 import com.sleekydz86.idolglow.archive.domain.ArchiveSearchIndexOutcome
+import com.sleekydz86.idolglow.archive.domain.ArchiveSearchTranslation
 import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
 import com.sleekydz86.idolglow.eventinfo.domain.EventMetaApplyResult
 import io.mockk.every
@@ -20,7 +22,9 @@ import org.junit.jupiter.api.assertThrows
 class ArchiveSearchIndexServiceTest {
     private val port = mockk<ArchiveSearchIndexPort>()
 
-    private val service = ArchiveSearchIndexService(port)
+    private val translations = mockk<ArchiveSearchTranslationPort>(relaxed = true)
+
+    private val service = ArchiveSearchIndexService(port, translations)
 
     private val indexed = slot<ArchiveSearchDocument>()
 
@@ -58,6 +62,25 @@ class ArchiveSearchIndexServiceTest {
         assertEquals(EventMetaApplyResult.APPLIED, deletedResult)
         assertEquals(true, indexed.captured.deleted)
         assertEquals(null, indexed.captured.snapshot)
+    }
+
+    @DisplayName("장소 변경은 그 장소의 공개 번역을 함께 색인하고 삭제 표시에는 번역을 읽지 않는다")
+    @Test
+    fun attachesVisibleTranslations() {
+        // given
+        val japanese = mapOf("ja" to ArchiveSearchTranslation("聖水 韓牛グリル", null))
+        every { translations.visibleFor(ArchiveTargetType.GUIDE_PLACE, listOf(7L)) } returns mapOf(7L to japanese)
+        every { port.index(capture(indexed), false) } returns ArchiveSearchIndexOutcome.INDEXED
+
+        // when
+        service.handle(message("UPDATED", SNAPSHOT, version = 5).copy(targetType = "GUIDE_PLACE"))
+        val updated = indexed.captured
+        service.handle(message("DELETED", null, version = 6).copy(targetType = "GUIDE_PLACE"))
+
+        // then
+        assertEquals(japanese, updated.translations)
+        assertEquals(emptyMap<String, ArchiveSearchTranslation>(), indexed.captured.translations)
+        verify(exactly = 1) { translations.visibleFor(any(), any()) }
     }
 
     @DisplayName("삭제 변경은 내용이 없는 삭제 표시 문서로 색인한다")
