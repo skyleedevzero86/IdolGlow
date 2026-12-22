@@ -2372,3 +2372,85 @@ CREATE TABLE IF NOT EXISTS coupon_histories (
         event_type IN ('ISSUED', 'RESERVED', 'USED', 'RELEASED', 'RESTORED', 'EXPIRED', 'REVOKED', 'RECONCILED')
     )
 ) COMMENT='발급 쿠폰 상태 이력. 같은 사건은 한 번만 기록';
+-- =============================================================================
+-- 운영 장애 기록과 복구 실행
+-- -----
+-- 목적
+-- - Grafana 경보 하나를 장애 기록 하나로 남기고 근거, AI 분석, 복구 제안을 둔다
+-- - 승인된 복구는 실행 작업 행으로 보존하고 서버가 다시 켜져도 이어서 처리한다
+-- =============================================================================
+
+CREATE TABLE IF NOT EXISTS ops_incident (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    rule_uid VARCHAR(80) NOT NULL COMMENT 'Grafana 경보 규칙 UID',
+    fingerprint VARCHAR(64) NOT NULL COMMENT 'Grafana 경보 지문',
+    starts_at DATETIME(6) NOT NULL COMMENT '경보 시작 시각. 규칙 UID, 지문과 함께 같은 경보를 가른다',
+    alert_name VARCHAR(200) NOT NULL COMMENT '경보 이름',
+    status VARCHAR(20) NOT NULL COMMENT '상태. OPEN 사람 확인 필요, PROPOSED 복구 제안 승인 대기, EXECUTING 실행 중, RESOLVED 복구 확인 끝',
+    receive_count INT NOT NULL DEFAULT 1 COMMENT '같은 경보를 받은 횟수',
+    last_received_at DATETIME(6) NOT NULL COMMENT '마지막으로 받은 시각',
+    alert_resolved_at DATETIME(6) NULL COMMENT 'Grafana 가 경보 해제를 알린 시각. 장애 기록 종료와는 따로',
+    evidence_json TEXT NULL COMMENT '서버가 DB, 지표, 실제 확인으로 모은 수집 근거. 원본 내용과 회원 정보는 넣지 않는다',
+    evidence_collected_at DATETIME(6) NULL COMMENT '수집 근거를 모은 시각',
+    analysis_cause VARCHAR(1000) NULL COMMENT 'AI 분석. 수집 근거만 보고 쓴 원인 추정이며 사실이 아니다',
+    analysis_provider VARCHAR(40) NULL COMMENT 'AI 분석을 낸 LLM 공급자 이름',
+    analyzed_at DATETIME(6) NULL COMMENT '마지막 분석 시각',
+    no_proposal_reason VARCHAR(40) NULL COMMENT '복구 제안을 만들지 않은 사유 코드',
+    proposed_dead_letter_ids VARCHAR(200) NULL COMMENT '복구 제안 대상 실패 건 번호. 쉼표로 구분',
+    change_request_id BIGINT NULL COMMENT '마지막 복구 제안 운영 변경 요청 번호',
+    recovery_job_id BIGINT NULL COMMENT '마지막 복구 실행 작업 번호',
+    verify_result VARCHAR(20) NULL COMMENT '복구 확인 결과. VERIFIED, VERIFY_FAILED',
+    verified_at DATETIME(6) NULL COMMENT '복구 확인 시각',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성 시각',
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '마지막 수정 시각',
+    CONSTRAINT uk_ops_incident_alert UNIQUE (rule_uid, fingerprint, starts_at),
+    CONSTRAINT chk_ops_incident_status CHECK (status IN ('OPEN', 'PROPOSED', 'EXECUTING', 'RESOLVED')),
+    INDEX idx_ops_incident_status (status, id)
+) COMMENT='운영 장애 기록. Grafana 경보 하나에 한 행';
+
+CREATE TABLE IF NOT EXISTS ops_incident_event (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    incident_id BIGINT NOT NULL COMMENT '장애 기록 번호',
+    event_type VARCHAR(40) NOT NULL COMMENT '단계 종류. RECEIVED, EVIDENCE, PROPOSED, NO_PROPOSAL, REOPENED, EXECUTION_QUEUED, ITEM_RESULT, VERIFIED 등',
+    actor VARCHAR(40) NOT NULL COMMENT '행위자. 서버는 system:ops-ai',
+    detail VARCHAR(1000) NULL COMMENT '상세',
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '기록 시각',
+    CONSTRAINT fk_ops_incident_event_incident FOREIGN KEY (incident_id) REFERENCES ops_incident (id),
+    INDEX idx_ops_incident_event_incident (incident_id, id)
+) COMMENT='운영 장애 기록에서 서버가 스스로 한 단계';
+
+CREATE TABLE IF NOT EXISTS ops_recovery_job (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    change_request_id BIGINT NOT NULL COMMENT '운영 변경 요청 번호',
+    incident_id BIGINT NOT NULL COMMENT '장애 기록 번호',
+    applied_by_user_id BIGINT NOT NULL COMMENT '적용한 관리자 회원 번호. 실행은 이 관리자 이름으로 한다',
+    status VARCHAR(30) NOT NULL COMMENT '상태. PENDING, WAITING_DEPENDENCY 검색 엔진 대기, RUNNING, FINISHED',
+    owner VARCHAR(36) NULL COMMENT '지금 실행 중인 실행기 토큰. 모든 쓰기는 이 값과 임대 시각을 조건으로 한다',
+    lease_until DATETIME(6) NULL COMMENT '실행 임대 만료 시각. 지나면 다른 실행기가 이어서 한다',
+    attempts INT NOT NULL DEFAULT 0 COMMENT '건 처리를 한 바퀴 돈 횟수. 최대 3',
+    next_attempt_at DATETIME(6) NOT NULL COMMENT '다음 시도 시각',
+    dependency_wait_started_at DATETIME(6) NULL COMMENT '검색 엔진 대기를 시작한 시각',
+    outcome VARCHAR(20) NULL COMMENT '결과. SUCCEEDED, PARTIAL, FAILED',
+    failure_reason VARCHAR(60) NULL COMMENT '작업 전체 실패 사유 코드',
+    finished_at DATETIME(6) NULL COMMENT '끝난 시각',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성 시각',
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '마지막 수정 시각',
+    CONSTRAINT uk_ops_recovery_job_request UNIQUE (change_request_id),
+    CONSTRAINT fk_ops_recovery_job_incident FOREIGN KEY (incident_id) REFERENCES ops_incident (id),
+    CONSTRAINT chk_ops_recovery_job_status CHECK (status IN ('PENDING', 'WAITING_DEPENDENCY', 'RUNNING', 'FINISHED')),
+    INDEX idx_ops_recovery_job_status (status, next_attempt_at)
+) COMMENT='승인된 복구 실행 작업. 서버가 다시 켜져도 이어서 처리한다';
+
+CREATE TABLE IF NOT EXISTS ops_recovery_job_item (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    job_id BIGINT NOT NULL COMMENT '실행 작업 번호',
+    dead_letter_id BIGINT NOT NULL COMMENT '대상 실패 건 번호',
+    status VARCHAR(20) NOT NULL COMMENT '건 결과. PENDING, PROCESSED, SKIPPED 이미 처리됨, FAILED',
+    error_type VARCHAR(80) NULL COMMENT '실패 오류 종류',
+    retryable BOOLEAN NOT NULL DEFAULT TRUE COMMENT '실패했을 때 다음 시도에서 다시 할지',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성 시각',
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '마지막 수정 시각',
+    CONSTRAINT uk_ops_recovery_job_item UNIQUE (job_id, dead_letter_id),
+    CONSTRAINT fk_ops_recovery_job_item_job FOREIGN KEY (job_id) REFERENCES ops_recovery_job (id),
+    CONSTRAINT chk_ops_recovery_job_item_status CHECK (status IN ('PENDING', 'PROCESSED', 'SKIPPED', 'FAILED'))
+) COMMENT='복구 실행 작업의 대상 실패 건';

@@ -1,6 +1,7 @@
 package com.sleekydz86.idolglow.mbrd.infrastructure.storage
 
 import com.sleekydz86.idolglow.global.config.MinioStorageProperties
+import com.sleekydz86.idolglow.global.infrastructure.storage.StorageMetrics
 import com.sleekydz86.idolglow.mbrd.application.MbrdEditorImageContentPayload
 import com.sleekydz86.idolglow.mbrd.application.MbrdEditorImageUploadPayload
 import com.sleekydz86.idolglow.mbrd.domain.MbrdEditorAsset
@@ -8,9 +9,11 @@ import com.sleekydz86.idolglow.mbrd.domain.MbrdEditorAssetRepository
 import com.sleekydz86.idolglow.mbrd.infrastructure.config.MbrdEditorProperties
 import io.minio.BucketExistsArgs
 import io.minio.GetObjectArgs
+import io.minio.GetObjectResponse
 import io.minio.MakeBucketArgs
 import io.minio.MinioClient
 import io.minio.PutObjectArgs
+import io.minio.errors.ErrorResponseException
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean
 import org.springframework.stereotype.Service
@@ -29,6 +32,7 @@ class MbrdMinioEditorImageStorageService(
     private val mbrdEditorProperties: MbrdEditorProperties,
     private val assetRepository: MbrdEditorAssetRepository,
     private val clock: Clock,
+    private val storageMetrics: StorageMetrics,
 ) {
     private val minioClient: MinioClient
         get() = minioClientProvider.getObject()
@@ -39,16 +43,18 @@ class MbrdMinioEditorImageStorageService(
         val assetId = UUID.randomUUID()
         val objectKey = buildObjectKey(image.originalFilename)
         val contentType = image.contentType ?: "application/octet-stream"
-        image.inputStream.use { inputStream ->
-            minioClient.putObject(
-                PutObjectArgs
-                    .builder()
-                    .bucket(bucket())
-                    .`object`(objectKey)
-                    .stream(inputStream, image.size, -1)
-                    .contentType(contentType)
-                    .build(),
-            )
+        storageMetrics.recorded(StorageMetrics.UPLOAD) {
+            image.inputStream.use { inputStream ->
+                minioClient.putObject(
+                    PutObjectArgs
+                        .builder()
+                        .bucket(bucket())
+                        .`object`(objectKey)
+                        .stream(inputStream, image.size, -1)
+                        .contentType(contentType)
+                        .build(),
+                )
+            }
         }
         assetRepository.save(
             MbrdEditorAsset(
@@ -73,22 +79,30 @@ class MbrdMinioEditorImageStorageService(
     fun load(assetId: UUID): MbrdEditorImageContentPayload {
         val asset =
             assetRepository.findById(assetId)
-                ?: throw IllegalArgumentException("업로드한 이미지를 찾을 수 없습니다.")
-        val stream =
-            minioClient.getObject(
-                GetObjectArgs
-                    .builder()
-                    .bucket(asset.bucketName)
-                    .`object`(asset.objectKey)
-                    .build(),
-            )
+                ?: throw IllegalArgumentException(MISSING_IMAGE_MESSAGE)
         return MbrdEditorImageContentPayload(
-            stream = stream,
+            stream = download(asset),
             contentType = asset.contentType,
             originalFileName = asset.originalFileName,
             size = asset.fileSize,
         )
     }
+
+    private fun download(asset: MbrdEditorAsset): GetObjectResponse =
+        try {
+            storageMetrics.recorded(StorageMetrics.DOWNLOAD) {
+                minioClient.getObject(
+                    GetObjectArgs
+                        .builder()
+                        .bucket(asset.bucketName)
+                        .`object`(asset.objectKey)
+                        .build(),
+                )
+            }
+        } catch (ex: ErrorResponseException) {
+            if (ex.errorResponse().code() != MISSING_OBJECT_CODE) throw ex
+            throw IllegalArgumentException(MISSING_IMAGE_MESSAGE, ex)
+        }
 
     private fun bucket(): String = minioStorageProperties.bucket.ifBlank { "idolglow" }
 
@@ -129,6 +143,8 @@ class MbrdMinioEditorImageStorageService(
     }
 
     companion object {
+        private const val MISSING_IMAGE_MESSAGE = "업로드한 이미지를 찾을 수 없습니다."
+        private const val MISSING_OBJECT_CODE = "NoSuchKey"
         private val ALLOWED_IMAGE_TYPES =
             setOf(
                 "image/png",

@@ -3,6 +3,7 @@ package com.sleekydz86.idolglow.ops.application
 import com.sleekydz86.idolglow.global.adapter.resolver.AuthenticatedUserIdResolver
 import com.sleekydz86.idolglow.ops.application.port.OpsChangeHandler
 import com.sleekydz86.idolglow.ops.application.port.OpsChangeRequestPort
+import com.sleekydz86.idolglow.ops.domain.OpsActorKind
 import com.sleekydz86.idolglow.ops.domain.OpsChangeRequest
 import com.sleekydz86.idolglow.productpackage.admin.application.AdminAuditService
 import com.sleekydz86.idolglow.user.user.domain.vo.UserRole
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 
+@Suppress("TooManyFunctions")
 @Service
 class OpsChangeCommandService(
     private val opsChangeRequestPort: OpsChangeRequestPort,
@@ -40,6 +42,19 @@ class OpsChangeCommandService(
             )
         audit(ACTION_REQUEST, saved)
         return saved
+    }
+
+    @Transactional
+    fun requestBySystem(command: OpsChangeCommand): OpsChangeRequest {
+        require(command.kind == OpsActorKind.AGENT) { "서버 요청은 에이전트 요청만 만들 수 있습니다. type=${command.type}" }
+        val agentName = command.agentName?.trim().orEmpty()
+        require(agentName.isNotEmpty()) { "에이전트 이름은 비울 수 없습니다. type=${command.type}" }
+        val change = handler(command.type)
+        val target = change.canonicalTarget(command.target)
+        change.validate(target, command.payload)
+        return opsChangeRequestPort.save(
+            OpsChangeRequest.open(command.type, target, command.payload, agentName, OpsActorKind.AGENT),
+        )
     }
 
     @Transactional

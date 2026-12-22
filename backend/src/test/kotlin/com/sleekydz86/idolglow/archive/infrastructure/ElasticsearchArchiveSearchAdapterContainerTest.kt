@@ -302,6 +302,24 @@ class ElasticsearchArchiveSearchAdapterContainerTest {
         assertEquals("", entries.getValue("ARTICLE-2").translationHash)
     }
 
+    @DisplayName("훑기는 자동 새로 고침을 기다리지 않고 방금 고친 문서의 버전과 번역 지문을 돌려준다")
+    @Test
+    fun scanSeesWritesBeforeAutomaticRefresh() {
+        // given
+        index(article(1, "강좌"))
+        adapter.refresh()
+        disableAutomaticRefresh()
+        adapter.index(article(1, "강좌", version = 2), overwriteSameVersion = false)
+        index(translated(11, "성수 한우 구이", SEONGSU))
+
+        // when
+        val entries = adapter.scan().associateBy { "${it.targetType}-${it.targetId}" }
+
+        // then
+        assertEquals(2L, entries.getValue("ARTICLE-1").version)
+        assertEquals(ArchiveSearchTranslation.hashOf(SEONGSU), entries.getValue("GUIDE_PLACE-11").translationHash)
+    }
+
     @DisplayName("다국어 항목이 없던 기존 색인에도 글자 조각 검색 항목을 더해 번역의 일부로 찾는다")
     @Test
     fun addsTranslationFieldsToExistingIndex() {
@@ -345,6 +363,18 @@ class ElasticsearchArchiveSearchAdapterContainerTest {
         translations: Map<String, ArchiveSearchTranslation>,
     ): ArchiveSearchDocument =
         ArchiveSearchDocument(ArchiveTargetType.GUIDE_PLACE, id, 1, false, SNAPSHOT.copy(title = title), translations)
+
+    private fun disableAutomaticRefresh() {
+        WebClient
+            .create()
+            .put()
+            .uri("$baseUrl/$indexName/_settings")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue("""{"index":{"refresh_interval":"-1"}}""")
+            .retrieve()
+            .toBodilessEntity()
+            .block()
+    }
 
     private fun deleteIndex() {
         WebClient

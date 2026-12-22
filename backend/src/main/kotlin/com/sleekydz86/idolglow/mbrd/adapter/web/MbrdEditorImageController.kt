@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
 import org.springframework.web.server.ResponseStatusException
+import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.util.UUID
 
@@ -81,7 +82,13 @@ class MbrdEditorImageController(
     fun loadImage(
         @PathVariable assetId: UUID,
     ): ResponseEntity<InputStreamResource> {
-        val image = storage().load(assetId)
+        val image =
+            try {
+                storage().load(assetId)
+            } catch (ex: IOException) {
+                log.warn("에디터 이미지 조회 중 MinIO 연결 실패 assetId={}", assetId, ex)
+                throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "이미지 저장소에 연결할 수 없습니다.", ex)
+            }
         val disposition =
             ContentDisposition
                 .inline()

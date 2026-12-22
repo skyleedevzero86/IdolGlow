@@ -243,6 +243,7 @@ class SecurityConfig(
                 "/visits",
                 "/api/idolglow/archive/guide-places/*/views",
                 "/auth/account/find-id",
+                "/api/ops/alerts/grafana",
             )
 
         private val PERMIT_LIST =

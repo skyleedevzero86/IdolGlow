@@ -72,6 +72,7 @@ class ElasticsearchArchiveSearchAdapter(
 
     override fun scan(): List<ArchiveIndexedEntry> {
         ensureIndex(recheck = true)
+        refresh()
         val entries = mutableListOf<ArchiveIndexedEntry>()
         var after: List<Any>? = null
         do {

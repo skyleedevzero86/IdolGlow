@@ -106,6 +106,8 @@ type Query {
     archiveGuidePlaceReviews(kind: String!, size: Int): [ArchivePlaceReview!]!
     archiveGuidePlaceProducts(id: ID!): [ArchivePlaceProduct!]!
     archiveGuidePlaceStat(id: ID!): ArchivePlaceStat!
+    opsIncidents: [OpsIncidentSummary!]!
+    opsIncident(id: ID!): OpsIncidentDetail!
     archiveGuidePlaceRanking(kind: String!, locale: String!): ArchivePlaceRanking!
     archiveImportReconciliation: ArchiveImportReconciliation!
     archiveArticles(
@@ -126,6 +128,7 @@ type Query {
     archiveSearch(q: String, size: Int, group: String, subMenu: String, targetType: String): ArchiveSearchResult!
     adminArchiveSearch(q: String, size: Int, group: String, subMenu: String, targetType: String): ArchiveSearchResult!
     adminArchiveSearchReconcile: ArchiveSearchReconcileResult!
+    adminStorageReconcile: StorageReconcileResult!
     adminCoupons(status: String, keyword: String, page: Int = 0, size: Int = 20): CouponPage!
     adminCouponUsage(couponId: ID!): CouponUsage!
     adminUserCoupons(couponId: ID!, page: Int = 0, size: Int = 20): UserCouponPage!
@@ -1911,6 +1914,20 @@ type ArchiveSearchDriftSample {
     documentIds: [String!]!
 }
 
+type StorageReconcileResult {
+    bucket: String!
+    objectCount: Int!
+    referenceCount: Int!
+    missing: Int!
+    unreferenced: Int!
+    samples: [StorageDriftSample!]!
+}
+
+type StorageDriftSample {
+    kind: String!
+    keys: [String!]!
+}
+
 type ArchiveSearchRepairResult {
     before: ArchiveSearchReconcileResult!
     after: ArchiveSearchReconcileResult!
@@ -2085,4 +2102,55 @@ type CouponReconcileResult {
     expired: Int!
     mismatched: Int!
     staleReserved: Int!
+}
+
+type OpsIncidentSummary {
+    id: ID!
+    alertName: String!
+    ruleUid: String!
+    status: String!
+    startsAt: String!
+    receiveCount: Int!
+    alertResolvedAt: String
+    noProposalReason: String
+    changeRequestId: ID
+    changeRequestStatus: String
+    recoveryOutcome: String
+    verifyResult: String
+}
+
+type OpsIncidentItem {
+    deadLetterId: ID!
+    status: String!
+    errorType: String
+}
+
+type OpsIncidentEvent {
+    eventType: String!
+    actor: String!
+    detail: String
+    createdAt: String!
+}
+
+type OpsIncidentRecovery {
+    jobId: ID!
+    status: String!
+    attempts: Int!
+    outcome: String
+    failureReason: String
+    finishedAt: String
+    items: [OpsIncidentItem!]!
+}
+
+type OpsIncidentDetail {
+    summary: OpsIncidentSummary!
+    evidenceJson: String
+    evidenceCollectedAt: String
+    aiCause: String
+    aiProvider: String
+    analyzedAt: String
+    proposedDeadLetterIds: [ID!]!
+    recovery: OpsIncidentRecovery
+    verifiedAt: String
+    events: [OpsIncidentEvent!]!
 }

@@ -41,4 +41,30 @@ class AsyncConfig {
         executor.initialize()
         return executor
     }
+
+    @Bean(name = ["opsIncidentExecutor"])
+    fun opsIncidentExecutor(): Executor {
+        val executor = ThreadPoolTaskExecutor()
+        executor.corePoolSize = 1
+        executor.maxPoolSize = 2
+        executor.queueCapacity = 50
+        executor.setThreadNamePrefix("ops-incident-")
+        executor.initialize()
+        return executor
+    }
+
+    @Bean(name = ["opsLlmCallExecutor"])
+    fun opsLlmCallExecutor(): Executor {
+        val executor = ThreadPoolTaskExecutor()
+        executor.corePoolSize = 1
+        executor.maxPoolSize = 2
+        executor.queueCapacity = OPS_LLM_QUEUE_CAPACITY
+        executor.setThreadNamePrefix("ops-llm-")
+        executor.initialize()
+        return executor
+    }
+
+    companion object {
+        private const val OPS_LLM_QUEUE_CAPACITY = 10
+    }
 }

@@ -2,7 +2,9 @@ package com.sleekydz86.idolglow.image.infrastructure.storage
 
 import com.sleekydz86.idolglow.global.config.MinioBucketInitializer
 import com.sleekydz86.idolglow.global.config.MinioStorageProperties
+import com.sleekydz86.idolglow.global.infrastructure.storage.StorageMetrics
 import com.sleekydz86.idolglow.image.domain.domainservice.ImageStorageUnavailableException
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import io.minio.MinioClient
 import io.mockk.every
 import io.mockk.mockk
@@ -21,7 +23,8 @@ class MinioImageStorageTest {
         // given
         val provider = mockk<ObjectProvider<MinioClient>>()
         every { provider.getIfAvailable() } returns null
-        val storage = MinioImageStorage(provider, MinioStorageProperties(enabled = false, bucket = "b"))
+        val properties = MinioStorageProperties(enabled = false, bucket = "b")
+        val storage = MinioImageStorage(provider, properties, StorageMetrics(SimpleMeterRegistry()))
 
         // when
         val store =
@@ -41,7 +44,8 @@ class MinioImageStorageTest {
         // given
         val provider = mockk<ObjectProvider<MinioClient>>()
         every { provider.getIfAvailable() } returns null
-        val storage = MinioImageStorage(provider, MinioStorageProperties(enabled = true, bucket = "b"))
+        val properties = MinioStorageProperties(enabled = true, bucket = "b")
+        val storage = MinioImageStorage(provider, properties, StorageMetrics(SimpleMeterRegistry()))
 
         // when
         val error = assertThrows(ImageStorageUnavailableException::class.java) { storage.delete("catalog/x.png") }

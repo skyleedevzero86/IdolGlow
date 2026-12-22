@@ -4,6 +4,7 @@ import com.sleekydz86.idolglow.global.config.AppPublicUrlProperties
 import com.sleekydz86.idolglow.global.config.MinioStorageProperties
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.UserExceptionType
+import com.sleekydz86.idolglow.global.infrastructure.storage.StorageMetrics
 import io.minio.BucketExistsArgs
 import io.minio.MakeBucketArgs
 import io.minio.MinioClient
@@ -23,6 +24,7 @@ class UserProfileImageService(
     private val minioProps: MinioStorageProperties,
     private val publicUrlProps: AppPublicUrlProperties,
     private val minioClientProvider: ObjectProvider<MinioClient>,
+    private val storageMetrics: StorageMetrics,
     @Value("\${app.storage.local.base-path:}") private val localBasePath: String,
 ) {
     fun uploadAndGetPublicUrl(
@@ -66,16 +68,18 @@ class UserProfileImageService(
                     }
                 }
             try {
-                ByteArrayInputStream(bytes).use { stream ->
-                    client.putObject(
-                        PutObjectArgs
-                            .builder()
-                            .bucket(bucket)
-                            .`object`(key)
-                            .stream(stream, bytes.size.toLong(), -1)
-                            .contentType(objectContentType)
-                            .build(),
-                    )
+                storageMetrics.recorded(StorageMetrics.UPLOAD) {
+                    ByteArrayInputStream(bytes).use { stream ->
+                        client.putObject(
+                            PutObjectArgs
+                                .builder()
+                                .bucket(bucket)
+                                .`object`(key)
+                                .stream(stream, bytes.size.toLong(), -1)
+                                .contentType(objectContentType)
+                                .build(),
+                        )
+                    }
                 }
             } catch (e: Exception) {
                 if (e is CustomException) throw e
