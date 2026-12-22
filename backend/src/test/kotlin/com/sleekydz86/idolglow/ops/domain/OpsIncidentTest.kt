@@ -29,6 +29,39 @@ class OpsIncidentTest {
         assertNull(incident.noProposalReason)
     }
 
+    @DisplayName("열린 장애 기록에 수동 요청을 연결하면 PROPOSED 가 되고 요청 번호와 대상 실패 건이 남는다")
+    @Test
+    fun manualRequestMovesToProposed() {
+        // given
+        val incident = incident()
+
+        // when
+        incident.requestManually(12L, listOf(7L, 6L))
+
+        // then
+        assertEquals(OpsIncidentStatus.PROPOSED, incident.status)
+        assertEquals(12L, incident.changeRequestId)
+        assertEquals(listOf(7L, 6L), incident.proposedIds())
+    }
+
+    @DisplayName("승인 대기나 실행 중인 장애 기록에는 수동 요청을 다시 연결할 수 없다")
+    @Test
+    fun manualRequestRequiresOpen() {
+        // given
+        val proposed = incident().also { it.requestManually(12L, listOf(7L)) }
+        val running = executing()
+
+        // when
+        val again = runCatching { proposed.requestManually(13L, listOf(7L)) }
+        val whileRunning = runCatching { running.requestManually(13L, listOf(1L)) }
+
+        // then
+        assertTrue(again.exceptionOrNull() is IllegalStateException)
+        assertTrue(whileRunning.exceptionOrNull() is IllegalStateException)
+        assertEquals(12L, proposed.changeRequestId)
+        assertEquals(2L, running.changeRequestId)
+    }
+
     @DisplayName("제안 없음은 상태를 OPEN 그대로 두고 사유만 남긴다")
     @Test
     fun noProposalKeepsOpen() {

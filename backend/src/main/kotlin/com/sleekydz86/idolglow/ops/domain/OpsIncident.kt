@@ -143,6 +143,16 @@ class OpsIncident(
         noProposalReason = reason
     }
 
+    fun requestManually(
+        requestId: Long,
+        deadLetterIds: List<Long>,
+    ) {
+        requireStatus(OpsIncidentStatus.OPEN)
+        proposedDeadLetterIds = deadLetterIds.joinToString(",")
+        changeRequestId = requestId
+        status = OpsIncidentStatus.PROPOSED
+    }
+
     fun reopen() {
         check(status == OpsIncidentStatus.PROPOSED || status == OpsIncidentStatus.EXECUTING) {
             "다시 열 수 없는 장애 기록 상태입니다. status=$status incidentId=$id"

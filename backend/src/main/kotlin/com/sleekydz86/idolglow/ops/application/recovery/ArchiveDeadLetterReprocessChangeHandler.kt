@@ -40,7 +40,7 @@ class ArchiveDeadLetterReprocessChangeHandler(
         target: String,
         payload: String,
     ) {
-        val incident = incidentOf(target)
+        val incident = lockedIncidentOf(target)
         require(incident.status == OpsIncidentStatus.OPEN) { "열린 장애 기록에만 복구를 요청할 수 있습니다. incidentId=${incident.id}" }
         require(opsChangeRequestPort.findOpen(type, listOf(target)).isEmpty()) {
             "이 장애 기록에 끝나지 않은 복구 요청이 있습니다. incidentId=${incident.id}"
@@ -48,6 +48,21 @@ class ArchiveDeadLetterReprocessChangeHandler(
         rules.problemOf(incident.id, rules.idsOf(payload))?.let { reason ->
             throw IllegalArgumentException("복구 대상 실패 건이 올바르지 않습니다. reason=$reason incidentId=${incident.id}")
         }
+    }
+
+    override fun onRequested(
+        target: String,
+        payload: String,
+        requestId: Long,
+    ) {
+        val incident = lockedIncidentOf(target)
+        val ids = rules.idsOf(payload)
+        incident.requestManually(requestId, ids)
+        opsIncidentPort.save(incident)
+        val detail = "request=$requestId deadLetterIds=${ids.joinToString(",")}"
+        val userId = authenticatedUserIdResolver.resolveRequired()
+        val event = OpsIncidentEvent.user(incident.id, userId, "MANUAL_REQUESTED", detail, LocalDateTime.now())
+        opsIncidentPort.saveEvent(event)
     }
 
     override fun snapshot(target: String): String {
@@ -88,6 +103,12 @@ class ArchiveDeadLetterReprocessChangeHandler(
     private fun approvedRequestId(target: String): Long =
         opsIncidentPort.findRequestIdWithoutJob(type, target).singleOrNull()
             ?: throw IllegalStateException("적용할 복구 요청을 하나로 정할 수 없습니다. target=$target")
+
+    private fun lockedIncidentOf(target: String): OpsIncident {
+        val incidentId = rules.incidentIdOf(target)
+        return opsIncidentPort.findByIdForUpdate(incidentId)
+            ?: throw IllegalArgumentException("장애 기록을 찾을 수 없습니다. incidentId=$incidentId")
+    }
 
     private fun incidentOf(target: String): OpsIncident {
         val incidentId = rules.incidentIdOf(target)

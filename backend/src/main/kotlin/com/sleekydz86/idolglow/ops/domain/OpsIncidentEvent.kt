@@ -39,5 +39,13 @@ class OpsIncidentEvent(
             detail: String?,
             at: LocalDateTime,
         ): OpsIncidentEvent = OpsIncidentEvent(0L, incidentId, eventType, SYSTEM_ACTOR, detail?.take(DETAIL_MAX), at)
+
+        fun user(
+            incidentId: Long,
+            userId: Long,
+            eventType: String,
+            detail: String?,
+            at: LocalDateTime,
+        ): OpsIncidentEvent = OpsIncidentEvent(0L, incidentId, eventType, "user:$userId", detail?.take(DETAIL_MAX), at)
     }
 }

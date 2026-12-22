@@ -1780,3 +1780,22 @@ ALTER TABLE reservations DROP CONSTRAINT IF EXISTS fk_reservations_user_coupon;
 
 ALTER TABLE reservations ADD CONSTRAINT fk_reservations_user_coupon
     FOREIGN KEY (user_coupon_id) REFERENCES user_coupons (id);
+
+-- =============================================================================
+-- 장애 기록 수동 복구 요청 중복 막기
+-- -----
+-- 목적
+-- - 같은 장애 기록에 승인 대기 또는 실행 대기인 실패 건 다시 처리 요청이 두 건 생기지 않게 한다
+-- 대상
+-- - 포스트그레스 / ops_change_request
+-- 주의
+-- - 종류가 ARCHIVE_DEAD_LETTER_REPROCESS 이고 상태가 REQUESTED, APPROVED 인 행만 묶는다
+-- - 거절, 적용, 되돌림 요청과 다른 변경 종류는 막지 않는다
+-- 연관
+-- - ArchiveDeadLetterReprocessChangeHandler, OpsChangeCommandService
+-- =============================================================================
+
+-- 장애 기록 하나에 진행 중인 다시 처리 요청은 하나
+CREATE UNIQUE INDEX IF NOT EXISTS uk_ops_change_request_active_reprocess
+    ON ops_change_request (target)
+    WHERE type = 'ARCHIVE_DEAD_LETTER_REPROCESS' AND status IN ('REQUESTED', 'APPROVED');

@@ -40,6 +40,7 @@ class OpsChangeCommandService(
                     actor.userId,
                 ),
             )
+        change.onRequested(target, command.payload, saved.id)
         audit(ACTION_REQUEST, saved)
         return saved
     }

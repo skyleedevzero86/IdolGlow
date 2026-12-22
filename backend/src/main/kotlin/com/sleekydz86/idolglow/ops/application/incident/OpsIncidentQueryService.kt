@@ -1,7 +1,10 @@
 package com.sleekydz86.idolglow.ops.application.incident
 
+import com.sleekydz86.idolglow.ops.application.port.OpsChangeRequestPort
 import com.sleekydz86.idolglow.ops.application.port.OpsIncidentPort
 import com.sleekydz86.idolglow.ops.application.port.OpsRecoveryJobPort
+import com.sleekydz86.idolglow.ops.application.recovery.DeadLetterProposalRules
+import com.sleekydz86.idolglow.ops.domain.OpsChangeRequest
 import com.sleekydz86.idolglow.ops.domain.OpsIncident
 import com.sleekydz86.idolglow.ops.domain.OpsRecoveryJob
 import org.springframework.stereotype.Service
@@ -11,12 +14,15 @@ import org.springframework.transaction.annotation.Transactional
 class OpsIncidentQueryService(
     private val opsIncidentPort: OpsIncidentPort,
     private val opsRecoveryJobPort: OpsRecoveryJobPort,
+    private val opsChangeRequestPort: OpsChangeRequestPort,
+    private val rules: DeadLetterProposalRules,
 ) {
     @Transactional(readOnly = true)
     fun list(): List<OpsIncidentSummaryView> {
         val incidents = opsIncidentPort.findRecent()
         val requestStatuses = opsIncidentPort.requestStatuses(incidents.mapNotNull { it.changeRequestId })
-        return incidents.map { summaryOf(it, requestStatuses, jobOf(it)) }
+        val openRequests = openRequestsOf(incidents)
+        return incidents.map { summaryOf(it, requestStatuses, openRequests, jobOf(it)) }
     }
 
     @Transactional(readOnly = true)
@@ -26,7 +32,7 @@ class OpsIncidentQueryService(
         val job = jobOf(incident)
         val requestStatuses = opsIncidentPort.requestStatuses(listOfNotNull(incident.changeRequestId))
         return OpsIncidentDetailView(
-            summary = summaryOf(incident, requestStatuses, job),
+            summary = summaryOf(incident, requestStatuses, openRequestsOf(listOf(incident)), job),
             evidenceJson = incident.evidenceJson,
             evidenceCollectedAt = incident.evidenceCollectedAt,
             aiCause = incident.analysisCause,
@@ -40,6 +46,11 @@ class OpsIncidentQueryService(
                     OpsIncidentEventView(it.eventType, it.actor, it.detail, it.createdAt)
                 },
         )
+    }
+
+    private fun openRequestsOf(incidents: List<OpsIncident>): Map<String, OpsChangeRequest> {
+        val unlinkedTargets = incidents.filter { it.changeRequestId == null }.map { rules.targetOf(it.id) }
+        return opsChangeRequestPort.findOpen(DeadLetterProposalRules.TYPE, unlinkedTargets).associateBy { it.target }
     }
 
     private fun jobOf(incident: OpsIncident): OpsRecoveryJob? =
@@ -62,9 +73,11 @@ class OpsIncidentQueryService(
     private fun summaryOf(
         incident: OpsIncident,
         requestStatuses: Map<Long, String>,
+        openRequests: Map<String, OpsChangeRequest>,
         job: OpsRecoveryJob?,
-    ): OpsIncidentSummaryView =
-        OpsIncidentSummaryView(
+    ): OpsIncidentSummaryView {
+        val unlinked = openRequests[rules.targetOf(incident.id)].takeIf { incident.changeRequestId == null }
+        return OpsIncidentSummaryView(
             id = incident.id,
             alertName = incident.alertName,
             ruleUid = incident.ruleUid,
@@ -73,9 +86,10 @@ class OpsIncidentQueryService(
             receiveCount = incident.receiveCount,
             alertResolvedAt = incident.alertResolvedAt,
             noProposalReason = incident.noProposalReason?.name,
-            changeRequestId = incident.changeRequestId,
-            changeRequestStatus = incident.changeRequestId?.let(requestStatuses::get),
+            changeRequestId = incident.changeRequestId ?: unlinked?.id,
+            changeRequestStatus = incident.changeRequestId?.let(requestStatuses::get) ?: unlinked?.status?.name,
             recoveryOutcome = job?.outcome?.name,
             verifyResult = incident.verifyResult?.name,
         )
+    }
 }

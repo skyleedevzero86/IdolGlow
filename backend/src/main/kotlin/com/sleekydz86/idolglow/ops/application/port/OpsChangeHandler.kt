@@ -14,6 +14,12 @@ interface OpsChangeHandler {
         payload: String,
     )
 
+    fun onRequested(
+        target: String,
+        payload: String,
+        requestId: Long,
+    ) = Unit
+
     fun snapshot(target: String): String
 
     fun apply(
