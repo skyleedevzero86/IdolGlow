@@ -134,7 +134,9 @@ class TranslationHiddenSourceMysqlTest : MysqlIntegrationTest() {
 
         // then
         val row = translationRepository.findAll().single {
-            it.contentType == TranslationContentType.GLOW_COMMUNITY_POST && it.contentKey == post.id.toString() && it.locale == "en"
+            it.contentType == TranslationContentType.GLOW_COMMUNITY_POST &&
+                it.contentKey == post.id.toString() &&
+                it.locale == "en"
         }
         assertEquals(LookupStatus.ORIGINAL, whileWithdrawn.status)
         assertEquals(LookupStatus.PENDING, restored.status)
