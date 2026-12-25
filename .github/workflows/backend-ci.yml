@@ -38,11 +38,11 @@ jobs:
 
       - name: Quality gate (PR)
         if: github.event_name == 'pull_request'
-        run: ./gradlew test detekt runKtlintCheckOverMainSourceSet --build-cache --parallel --console=plain
+        run: ./gradlew test detekt runKtlintCheckOverMainSourceSet --build-cache --parallel --console=plain -PtestMaxHeap=4g --continue
 
       - name: Build and quality gate (main)
         if: github.event_name != 'pull_request'
-        run: ./gradlew bootJar test detekt runKtlintCheckOverMainSourceSet --build-cache --parallel --console=plain
+        run: ./gradlew bootJar test detekt runKtlintCheckOverMainSourceSet --build-cache --parallel --console=plain -PtestMaxHeap=4g --continue
 
       - name: Test result summary
         if: always()

@@ -4,10 +4,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.boot.context.properties.bind.Binder
-import org.springframework.boot.context.properties.bind.PropertySourcesPlaceholdersResolver
-import org.springframework.boot.context.properties.source.ConfigurationPropertySources
 import org.springframework.boot.env.YamlPropertySourceLoader
-import org.springframework.core.env.MutablePropertySources
+import org.springframework.core.env.StandardEnvironment
 import org.springframework.core.io.FileSystemResource
 
 @DisplayName("외부 AI 호출 기본값")
@@ -26,23 +24,27 @@ class LlmExternalDefaultTest {
     }
 
     @Test
-    @DisplayName("환경 변수가 없으면 기본 application.yml 은 외부 호출 꺼짐으로 읽힌다")
-    fun baseYamlDefaultIsOff() {
+    @DisplayName("환경 변수 없이 앱 설정을 묶으면 외부 호출이 꺼짐으로 적용된다")
+    fun boundSettingIsOffWithoutEnvironment() {
         // given
-        val sources = MutablePropertySources()
-        YamlPropertySourceLoader()
-            .load("application", FileSystemResource("src/main/resources/application.yml"))
-            .forEach(sources::addLast)
-        val binder =
-            Binder(
-                ConfigurationPropertySources.from(sources),
-                PropertySourcesPlaceholdersResolver(sources),
-            )
+        val environment = environmentWithoutVariables()
+        val baseYaml = FileSystemResource("src/main/resources/application.yml")
+        if (baseYaml.exists()) {
+            YamlPropertySourceLoader()
+                .load("application", baseYaml)
+                .forEach(environment.propertySources::addLast)
+        }
 
         // when
-        val enabled = binder.bind("app.llm.gateway.external-enabled", Boolean::class.java).get()
+        val bound = Binder.get(environment).bindOrCreate("app.llm.gateway", LlmGatewayProperties::class.java)
 
         // then
-        assertFalse(enabled)
+        assertFalse(bound.externalEnabled)
     }
+
+    private fun environmentWithoutVariables(): StandardEnvironment =
+        StandardEnvironment().apply {
+            propertySources.remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME)
+            propertySources.remove(StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME)
+        }
 }

@@ -7,6 +7,7 @@ import com.sleekydz86.idolglow.productpackage.reservation.domain.ReservationSlot
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
+import java.time.Clock
 import java.time.Duration
 import java.time.LocalDateTime
 
@@ -23,11 +24,12 @@ class GlowPassBenefitPolicy(
     private val freeCancelDaysNormal: Long,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
+    internal var clock: Clock = Clock.systemDefaultZone()
 
     fun assertEarlyBookingAllowed(
         userId: Long,
         slot: ReservationSlot,
-        now: LocalDateTime = LocalDateTime.now(),
+        now: LocalDateTime = LocalDateTime.now(clock),
     ) {
         val publicOpenAt = publicOpensAt(slot)
         if (!now.isBefore(publicOpenAt)) {
@@ -52,7 +54,7 @@ class GlowPassBenefitPolicy(
         userId: Long,
         reservation: Reservation,
         paidAt: LocalDateTime?,
-        now: LocalDateTime = LocalDateTime.now(),
+        now: LocalDateTime = LocalDateTime.now(clock),
     ): LocalDateTime {
         val visitAt = LocalDateTime.of(reservation.visitDate, reservation.visitStartTime)
         val member = membershipQuery.isActive(userId, now)
@@ -67,7 +69,7 @@ class GlowPassBenefitPolicy(
         userId: Long,
         reservation: Reservation,
         paidAt: LocalDateTime?,
-        now: LocalDateTime = LocalDateTime.now(),
+        now: LocalDateTime = LocalDateTime.now(clock),
     ) {
         val deadline = freeCancelDeadline(userId, reservation, paidAt, now)
         if (now.isAfter(deadline)) {

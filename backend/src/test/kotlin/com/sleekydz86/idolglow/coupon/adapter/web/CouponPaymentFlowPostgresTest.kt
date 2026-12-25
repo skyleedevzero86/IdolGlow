@@ -2,6 +2,7 @@ package com.sleekydz86.idolglow.coupon.adapter.web
 
 import com.ninjasquad.springmockk.MockkBean
 import com.sleekydz86.idolglow.coupon.application.CouponIssueService
+import com.sleekydz86.idolglow.payment.application.GlowPassBenefitPolicy
 import com.sleekydz86.idolglow.payment.application.PaymentRefundTxService
 import com.sleekydz86.idolglow.payment.application.ReservationPaymentService
 import com.sleekydz86.idolglow.payment.application.TossConfirmReconcileScheduler
@@ -24,7 +25,10 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import tools.jackson.databind.ObjectMapper
 import java.math.BigDecimal
+import java.time.Clock
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -49,6 +53,8 @@ class CouponPaymentFlowPostgresTest : PostgresIntegrationTest() {
 
     @Autowired private lateinit var paymentRefundTxService: PaymentRefundTxService
 
+    @Autowired private lateinit var glowPassBenefitPolicy: GlowPassBenefitPolicy
+
     @MockkBean private lateinit var tossPaymentsApiClient: TossPaymentsApiClient
 
     private val objectMapper = ObjectMapper()
@@ -62,6 +68,7 @@ class CouponPaymentFlowPostgresTest : PostgresIntegrationTest() {
 
     @AfterEach
     fun clean() {
+        glowPassBenefitPolicy.clock = Clock.systemDefaultZone()
         seed.clean()
     }
 
@@ -124,6 +131,7 @@ class CouponPaymentFlowPostgresTest : PostgresIntegrationTest() {
     fun refundRestoresOnce() {
         // given
         val (member, created, userCoupon) = paidWithCoupon()
+        fixCancelTimeBeforeDeadline(created.id)
         every { tossPaymentsApiClient.cancel(any(), any(), any(), any()) } returns timeout()
         reservationCancelFacade.cancelByUser(created.id, member)
         val refundId = refundIdOf(created)
@@ -144,6 +152,7 @@ class CouponPaymentFlowPostgresTest : PostgresIntegrationTest() {
     fun refundAfterDeadlineExpires() {
         // given
         val (member, created, userCoupon) = paidWithCoupon()
+        fixCancelTimeBeforeDeadline(created.id)
         jdbcTemplate.update("update user_coupons set expires_at = now() - interval '1 minute' where id = ?", userCoupon)
         every { tossPaymentsApiClient.cancel(any(), any(), any(), any()) } returns canceled(created)
 
@@ -259,6 +268,18 @@ class CouponPaymentFlowPostgresTest : PostgresIntegrationTest() {
         return reserved
     }
 
+    private fun fixCancelTimeBeforeDeadline(reservationId: Long) {
+        val visitDate =
+            jdbcTemplate.queryForObject(
+                "select visit_date from reservations where id = ?",
+                LocalDate::class.java,
+                reservationId,
+            )!!
+        val zone = ZoneId.systemDefault()
+        val cancelAt = visitDate.minusDays(CANCEL_DAYS_BEFORE_VISIT).atStartOfDay(zone).toInstant()
+        glowPassBenefitPolicy.clock = Clock.fixed(cancelAt, zone)
+    }
+
     private fun confirm(
         member: Long,
         created: ReservationCreatedResponse,
@@ -348,5 +369,6 @@ class CouponPaymentFlowPostgresTest : PostgresIntegrationTest() {
 
     companion object {
         private const val WAIT_SECONDS = 30L
+        private const val CANCEL_DAYS_BEFORE_VISIT = 5L
     }
 }
