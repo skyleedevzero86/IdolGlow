@@ -82,7 +82,7 @@ class SecurityConfig(
                 auth.requestMatchers(HttpMethod.GET, "/api/mbrd/**").permitAll()
                 auth.requestMatchers(HttpMethod.POST, "/api/mbrd/editor/documents/*/view").permitAll()
                 auth.requestMatchers("/api/mbrd/**").hasRole("ADMIN")
-                auth.requestMatchers("/ws-mbrd/**").permitAll()
+                auth.requestMatchers("/ws-mbrd/**").denyAll()
                 auth.requestMatchers(*SWAGGER_WHITE_LIST).permitAll()
                 auth.requestMatchers(HttpMethod.GET, UNSUBSCRIBE_PATH).permitAll()
                 auth.requestMatchers(HttpMethod.POST, UNSUBSCRIBE_PATH, ONE_CLICK_UNSUBSCRIBE_PATH).permitAll()
