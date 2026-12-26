@@ -156,6 +156,88 @@ class OpsIncidentTest {
         assertTrue(exactly)
     }
 
+    @DisplayName("결론이 없는 분석은 시작하고 2분이 되기 전에는 다시 시작할 수 없고 정확히 2분부터 다시 시작할 수 있다")
+    @Test
+    fun runningAnalysisHoldsTwoMinutes() {
+        // given
+        val incident = incident().also { it.recordEvidence("{}", now) }
+
+        // when
+        val before = incident.canAnalyze(now.plusMinutes(2).minusNanos(1_000))
+        val exactly = incident.canAnalyze(now.plusMinutes(2))
+
+        // then
+        assertFalse(before)
+        assertTrue(exactly)
+    }
+
+    @DisplayName("AI 실패 뒤 다시 시작한 분석도 2분 동안은 겹쳐 시작할 수 없다")
+    @Test
+    fun repeatedAnalysisHoldsTwoMinutes() {
+        // given
+        val incident = incident().also { it.recordEvidence("{}", now) }
+        incident.markNoProposal(OpsIncidentAnalysis(null, null, now), OpsNoProposalReason.LLM_TIMEOUT)
+        val restartedAt = now.plusMinutes(10)
+        incident.recordEvidence("{}", restartedAt)
+
+        // when
+        val before = incident.canAnalyze(restartedAt.plusMinutes(2).minusNanos(1_000))
+        val exactly = incident.canAnalyze(restartedAt.plusMinutes(2))
+
+        // then
+        assertFalse(before)
+        assertTrue(exactly)
+    }
+
+    @DisplayName("결론이 난 분석은 2분이 지나도 다시 시작할 수 없고 결론 뒤 10분을 기다린다")
+    @Test
+    fun concludedAnalysisWaitsTenMinutes() {
+        // given
+        val incident = incident().also { it.recordEvidence("{}", now) }
+        val concludedAt = now.plusSeconds(30)
+        incident.markNoProposal(OpsIncidentAnalysis(null, null, concludedAt), OpsNoProposalReason.LLM_UNAVAILABLE)
+
+        // when
+        val afterHold = incident.canAnalyze(now.plusMinutes(2))
+        val before = incident.canAnalyze(concludedAt.plusMinutes(10).minusNanos(1_000))
+        val exactly = incident.canAnalyze(concludedAt.plusMinutes(10))
+
+        // then
+        assertFalse(afterHold)
+        assertFalse(before)
+        assertTrue(exactly)
+    }
+
+    @DisplayName("분석 결과는 저장된 시작 시각과 같은 분석의 것만 받는다")
+    @Test
+    fun acceptsOnlyCurrentAnalysis() {
+        // given
+        val restartedAt = now.plusMinutes(2)
+        val incident = incident().also { it.recordEvidence("{}", now) }
+        incident.recordEvidence("{}", restartedAt)
+
+        // when
+        val first = incident.isAnalysisOf(now)
+        val current = incident.isAnalysisOf(restartedAt)
+
+        // then
+        assertFalse(first)
+        assertTrue(current)
+    }
+
+    @DisplayName("분석 중에 수동 요청이 먼저 연결되면 그 분석의 결과는 받지 않는다")
+    @Test
+    fun manualRequestStopsRunningAnalysis() {
+        // given
+        val incident = incident().also { it.recordEvidence("{}", now) }
+
+        // when
+        incident.requestManually(12L, listOf(7L))
+
+        // then
+        assertFalse(incident.isAnalysisOf(now))
+    }
+
     private fun incident(): OpsIncident =
         OpsIncident(
             ruleUid = "idolglow-dead-letter-pending",

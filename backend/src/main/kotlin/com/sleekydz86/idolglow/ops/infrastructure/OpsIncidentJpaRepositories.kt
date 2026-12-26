@@ -31,8 +31,8 @@ interface OpsIncidentJpaRepository : JpaRepository<OpsIncident, Long> {
     fun findTop50ByOrderByIdDesc(): List<OpsIncident>
 
     @Query(
-        "select incident.id from OpsIncident incident " +
-            "where incident.status = :status and incident.analyzedAt is null",
+        "select incident.id from OpsIncident incident where incident.status = :status " +
+            "and (incident.analyzedAt is null or incident.analyzedAt < incident.evidenceCollectedAt)",
     )
     fun findUnanalyzedIds(status: OpsIncidentStatus): List<Long>
 

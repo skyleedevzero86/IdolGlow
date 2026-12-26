@@ -23,6 +23,8 @@ sealed interface LlmAnswer {
     data class Failed(
         val reason: OpsNoProposalReason,
     ) : LlmAnswer
+
+    data object Interrupted : LlmAnswer
 }
 
 @Component
@@ -37,10 +39,9 @@ class OpsIncidentAnalyzer(
     @Suppress("SwallowedException")
     fun ask(evidence: IncidentEvidence): LlmAnswer {
         val request = requestOf(evidence)
-        val future = CompletableFuture.supplyAsync({ llmGateway.complete(request) }, executor)
+        val future = CompletableFuture.supplyAsync({ answerOf(request) }, executor)
         return try {
-            future.get(timeoutMillis, TimeUnit.MILLISECONDS)?.let { LlmAnswer.Text(it.text, it.provider) }
-                ?: LlmAnswer.Failed(OpsNoProposalReason.LLM_UNAVAILABLE)
+            future.get(timeoutMillis, TimeUnit.MILLISECONDS)
         } catch (e: TimeoutException) {
             future.cancel(true)
             log.warn("장애 분석 LLM 시간 초과 timeoutMillis={}", timeoutMillis)
@@ -51,7 +52,16 @@ class OpsIncidentAnalyzer(
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
             log.warn("장애 분석 LLM 호출이 중단됐습니다.", e)
-            LlmAnswer.Failed(OpsNoProposalReason.LLM_UNAVAILABLE)
+            LlmAnswer.Interrupted
+        }
+    }
+
+    private fun answerOf(request: LlmRequest): LlmAnswer {
+        val result = llmGateway.complete(request)
+        return when {
+            result != null -> LlmAnswer.Text(result.text, result.provider)
+            Thread.currentThread().isInterrupted -> LlmAnswer.Interrupted
+            else -> LlmAnswer.Failed(OpsNoProposalReason.LLM_UNAVAILABLE)
         }
     }
 

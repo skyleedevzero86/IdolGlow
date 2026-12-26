@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.ops.application.incident
 
+import com.sleekydz86.idolglow.ops.application.port.OpsRecoveryJobPort
 import com.sleekydz86.idolglow.ops.domain.OpsIncident
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DataAccessException
@@ -12,6 +13,7 @@ class OpsIncidentReceiveService(
     private val parser: GrafanaAlertParser,
     private val txService: OpsIncidentReceiveTxService,
     private val analysisLauncher: OpsIncidentAnalysisLauncher,
+    private val opsRecoveryJobPort: OpsRecoveryJobPort,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -38,7 +40,9 @@ class OpsIncidentReceiveService(
             createOrMerge(alert, now)?.let { analysisLauncher.launch(it.id) }
             return
         }
-        if (touched.analyzedAt != null && touched.canAnalyze(now)) analysisLauncher.launch(touched.id)
+        if (touched.analyzedAt != null && touched.canAnalyze(opsRecoveryJobPort.dbNow())) {
+            analysisLauncher.launch(touched.id)
+        }
     }
 
     private fun createOrMerge(

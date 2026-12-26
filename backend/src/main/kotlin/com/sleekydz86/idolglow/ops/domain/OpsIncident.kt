@@ -119,7 +119,11 @@ class OpsIncident(
 
     fun canAnalyze(now: LocalDateTime): Boolean =
         status == OpsIncidentStatus.OPEN &&
+            !isAnalyzing(now) &&
             analyzedAt.let { it == null || !it.isAfter(now.minusMinutes(REANALYZE_MINUTES)) }
+
+    fun isAnalysisOf(startedAt: LocalDateTime): Boolean =
+        status == OpsIncidentStatus.OPEN && evidenceCollectedAt == startedAt
 
     fun propose(
         analysis: OpsIncidentAnalysis,
@@ -186,6 +190,12 @@ class OpsIncident(
 
     fun proposedIds(): List<Long> = proposedDeadLetterIds.orEmpty().split(",").mapNotNull { it.trim().toLongOrNull() }
 
+    private fun isAnalyzing(now: LocalDateTime): Boolean {
+        val startedAt = evidenceCollectedAt ?: return false
+        val concluded = analyzedAt?.isBefore(startedAt) == false
+        return !concluded && startedAt.isAfter(now.minusMinutes(ANALYSIS_HOLD_MINUTES))
+    }
+
     private fun recordAnalysis(analysis: OpsIncidentAnalysis) {
         analysisCause = analysis.cause?.take(CAUSE_MAX)
         analysisProvider = analysis.provider
@@ -199,6 +209,7 @@ class OpsIncident(
     companion object {
         const val CAUSE_MAX: Int = 1000
         private const val REANALYZE_MINUTES: Long = 10
+        private const val ANALYSIS_HOLD_MINUTES: Long = 2
     }
 }
 

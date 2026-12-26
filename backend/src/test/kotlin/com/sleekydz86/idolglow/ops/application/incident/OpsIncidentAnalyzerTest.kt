@@ -79,6 +79,25 @@ class OpsIncidentAnalyzerTest {
         assertEquals(LlmAnswer.Failed(OpsNoProposalReason.LLM_TIMEOUT), answer)
     }
 
+    @DisplayName("답을 기다리던 스레드가 끊기면 AI 실패가 아니라 중단으로 돌려주고 끊김 표시를 남긴다")
+    @Test
+    fun interruptedWaitIsNotFailure() {
+        // given
+        every { gateway.complete(any()) } answers {
+            Thread.sleep(TIMEOUT_MILLIS * 10)
+            null
+        }
+
+        // when
+        Thread.currentThread().interrupt()
+        val answer = analyzer.ask(evidence(null))
+        val stillInterrupted = Thread.interrupted()
+
+        // then
+        assertEquals(LlmAnswer.Interrupted, answer)
+        assertTrue(stillInterrupted)
+    }
+
     @DisplayName("요청은 외부 공급자 금지 표시를 달고, 가린 근거만 담는다")
     @Test
     fun requestCarriesOnlyMaskedEvidence() {

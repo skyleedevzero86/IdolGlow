@@ -6,6 +6,7 @@ import com.sleekydz86.idolglow.ops.application.incident.OpsAlertWebhookAuthentic
 import com.sleekydz86.idolglow.ops.application.incident.OpsIncidentAnalysisLauncher
 import com.sleekydz86.idolglow.ops.application.incident.OpsIncidentReceiveService
 import com.sleekydz86.idolglow.ops.application.incident.OpsIncidentReceiveTxService
+import com.sleekydz86.idolglow.ops.application.port.OpsRecoveryJobPort
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.jupiter.api.DisplayName
@@ -22,6 +23,7 @@ import tools.jackson.databind.ObjectMapper
 class GrafanaAlertWebhookControllerTest {
     private val txService = mockk<OpsIncidentReceiveTxService>(relaxed = true)
     private val launcher = mockk<OpsIncidentAnalysisLauncher>(relaxed = true)
+    private val jobPort = mockk<OpsRecoveryJobPort>()
 
     @DisplayName("Authorization 이 없으면 401, 저장하지 않는다")
     @Test
@@ -119,7 +121,7 @@ class GrafanaAlertWebhookControllerTest {
     }
 
     private fun mockMvc(secret: String): MockMvc {
-        val receive = OpsIncidentReceiveService(GrafanaAlertParser(ObjectMapper()), txService, launcher)
+        val receive = OpsIncidentReceiveService(GrafanaAlertParser(ObjectMapper()), txService, launcher, jobPort)
         return MockMvcBuilders
             .standaloneSetup(GrafanaAlertWebhookController(OpsAlertWebhookAuthenticator(secret), receive))
             .setControllerAdvice(GlobalExceptionAdvice())
