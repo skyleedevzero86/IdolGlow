@@ -11,7 +11,6 @@ import io.jsonwebtoken.JwtException
 import io.jsonwebtoken.Jwts
 import io.jsonwebtoken.SignatureAlgorithm
 import jakarta.servlet.http.HttpServletRequest
-import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.Authentication
@@ -25,8 +24,6 @@ import java.util.UUID
 class JwtProvider(
     private val properties: PlatformAuthProperties,
 ) {
-    private val log = LoggerFactory.getLogger(JwtProvider::class.java)
-
     private val signingKey: Key by lazy { JwtSigningKeyFactory.create(properties.jwt.secret) }
     private val processEpoch: String = UUID.randomUUID().toString()
 
@@ -68,11 +65,6 @@ class JwtProvider(
                 .setExpiration(refreshTokenExpiresIn)
                 .signWith(signingKey, SignatureAlgorithm.HS512)
                 .compact()
-
-        if (properties.jwt.logToken) {
-            log.debug("액세스 토큰: {}", accessToken)
-            log.debug("리프레시 토큰: {}", refreshToken)
-        }
 
         return TokenResponse(
             grantType = BEARER_TYPE,
