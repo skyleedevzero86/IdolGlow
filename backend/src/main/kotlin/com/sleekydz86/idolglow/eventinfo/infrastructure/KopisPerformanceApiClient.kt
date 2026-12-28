@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets
 import javax.xml.parsers.DocumentBuilderFactory
 
 @Component
+@Suppress("TooManyFunctions")
 class KopisPerformanceApiClient(
     private val webClient: WebClient,
     private val kopisApiProperties: KopisApiProperties,
@@ -165,6 +166,16 @@ class KopisPerformanceApiClient(
     ): List<FestivalEvent> =
         batchRows("prffest", periodQuery(stDate, edDate, page, rows))
             .mapNotNull { it.toListEvent("KOPIS_PRFFEST") }
+
+    fun pastPerformanceXml(
+        stDate: String,
+        edDate: String,
+        page: Int,
+    ): String {
+        val key = kopisApiProperties.serviceKey.trim()
+        check(key.isNotEmpty()) { "KOPIS API 인증키가 비어 있습니다." }
+        return requestXml("pblprfr", periodQuery(stDate, edDate, page, MAX_LIST_ROWS) + ("service" to key))
+    }
 
     private fun batchRows(
         path: String,

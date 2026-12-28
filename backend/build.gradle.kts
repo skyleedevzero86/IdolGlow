@@ -179,6 +179,16 @@ tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
     }
 }
 
+tasks.register<JavaExec>("kopisPastCollect") {
+    group = "application"
+    description = "KOPIS 지난 공연 나눠 받기. -PkopisPast=prepare, start, resume, status. 기본은 status"
+    classpath = sourceSets.getByName("main").runtimeClasspath
+    mainClass.set("com.sleekydz86.idolglow.eventinfo.past.adapter.cli.KopisPastCollectMainKt")
+    maxHeapSize = "256m"
+    jvmArgs("--enable-native-access=ALL-UNNAMED", "-Duser.timezone=Asia/Seoul", "-Dstdout.encoding=UTF-8")
+    args(providers.gradleProperty("kopisPast").getOrElse("status"))
+}
+
 detekt {
     toolVersion = "2.0.0-alpha.1"
     buildUponDefaultConfig = true
