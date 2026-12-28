@@ -251,12 +251,14 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         val slugs = articleVariables()
         classifyAsCourse()
         val listedWithoutCourse = listedSlugs()
+        val everythingWithoutCourse = listedSlugs(emptyMap())
 
         // when
         val put = graphql(PUT_COURSE, slugs + mapOf("input" to courseInput()), ADMIN)
         val publicRead = graphql(COURSE, slugs, ANONYMOUS)
         val adminRead = graphql(ADMIN_COURSE, slugs, ADMIN)
         val listedWithCourse = listedSlugs()
+        val everythingWithCourse = listedSlugs(emptyMap())
         val removed = graphql(REMOVE_COURSE, slugs, ADMIN)
         val readAfter = graphql(COURSE, slugs, ANONYMOUS)
         val listedAfterRemove = listedSlugs()
@@ -271,7 +273,9 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         assertEquals("ARCHIVE_COURSE_NOT_FOUND", readAfter.at("/errors/0/extensions/errorCode").asString())
         assertEquals(0, count("select count(*) from archive_course_details where article_id = ${article.id}"))
         assertEquals(emptyList<String>(), listedWithoutCourse)
+        assertEquals(emptyList<String>(), everythingWithoutCourse)
         assertEquals(listOf(article.articleSlug), listedWithCourse)
+        assertEquals(listOf(article.articleSlug), everythingWithCourse)
         assertEquals(emptyList<String>(), listedAfterRemove)
     }
 
@@ -365,8 +369,9 @@ class ArchiveGraphQlPostgresTest : PostgresIntegrationTest() {
         graphql(CLASSIFY, articleVariables() + mapOf("input" to input), ADMIN)
     }
 
-    private fun listedSlugs(): List<String> {
-        val variables = mapOf("group" to "glow", "sub" to COURSE_SUB_MENU)
+    private fun listedSlugs(
+        variables: Map<String, Any> = mapOf("group" to "glow", "sub" to COURSE_SUB_MENU),
+    ): List<String> {
         val items = graphql(ARTICLES, variables, ANONYMOUS).at("/data/archiveArticles/items")
         return items.values().map { it.path("articleSlug").asString() }.filter { it == article.articleSlug }
     }

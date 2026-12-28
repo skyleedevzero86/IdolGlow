@@ -121,9 +121,9 @@ class IdolGlowArchiveArticleListPostgresTest : PostgresIntegrationTest() {
         assertEquals(beforeAcademy + 1, total(list("glow", "academy")))
     }
 
-    @DisplayName("강좌 상세가 없는 추천 강좌 글은 묶음·하위 메뉴 목록에서 빠지고 상세를 넣으면 오르며 전체 목록에는 계속 남는다")
+    @DisplayName("강좌 상세가 없는 추천 강좌 글은 묶음·하위 메뉴·전체 목록에서 모두 빠지고 상세를 넣으면 오르며 상세를 지우면 다시 빠진다")
     @Test
-    fun courseWithoutDetailIsLeftOutOfArchiveLists() {
+    fun courseWithoutDetailIsLeftOutOfEveryList() {
         // given
         val course = fixture.article(today, "${fixture.token} 상세 없는 강좌 글 😀 日本語 中文")
         val mine = listOf(course.key)
@@ -136,16 +136,20 @@ class IdolGlowArchiveArticleListPostgresTest : PostgresIntegrationTest() {
         putCourse(course)
         val groupWith = keys(list("glow", null), mine)
         val subMenuWith = keys(list("glow", "glowRecommendedCourse"), mine)
+        val everythingWith = keys(list(null, null), mine)
         mockMvc.perform(delete("${archivePath(course)}/course").with(asAdmin)).andExpect(status().isNoContent)
         val subMenuAfterRemove = keys(list("glow", "glowRecommendedCourse"), mine)
+        val everythingAfterRemove = keys(list(null, null), mine)
 
         // then
         assertEquals(emptyList<String>(), groupWithout)
         assertEquals(emptyList<String>(), subMenuWithout)
-        assertEquals(mine, everythingWithout)
+        assertEquals(emptyList<String>(), everythingWithout)
         assertEquals(mine, groupWith)
         assertEquals(mine, subMenuWith)
+        assertEquals(mine, everythingWith)
         assertEquals(emptyList<String>(), subMenuAfterRemove)
+        assertEquals(emptyList<String>(), everythingAfterRemove)
         assertEquals(1, articleCount(course))
     }
 

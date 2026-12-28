@@ -55,8 +55,8 @@ class IdolGlowArticleRankingJdbcAdapter(
     private fun whereOf(filter: ArchiveArticleFilter): String =
         listOfNotNull(
             PUBLISHED,
+            COURSE_READY,
             filter.group?.let { "a.archive_group = :archiveGroup" },
-            filter.group?.let { COURSE_READY },
             filter.subMenu?.let { "a.archive_sub_menu = :archiveSubMenu" },
         ).joinToString(" AND ", prefix = "WHERE ")
 

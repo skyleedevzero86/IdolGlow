@@ -77,6 +77,25 @@ class IdolGlowArticleRankingMysqlTest : MysqlIntegrationTest() {
         assertEquals(List(3) { before + 3 }, listOf(latest.second, popular.second, likes.second))
     }
 
+    @DisplayName("거르지 않은 전체 목록에서도 상세 없는 추천 강좌는 세지도 보이지도 않고 다른 아카이브 글은 남는다")
+    @Test
+    fun leavesOutUnreadyCourseFromWholeList() {
+        // given
+        val before = find(IdolGlowArticleSort.LATEST, ArchiveArticleFilter.NONE, emptyList()).second
+        val course = fixture.article(today, "${fixture.token} 상세 없는 강좌")
+        val food = fixture.article(today.minusDays(1), "${fixture.token} 맛집 글")
+        val plain = fixture.article(today.minusDays(2), "${fixture.token} 분류 없는 글")
+        classify(course, ArchiveSubMenu.GLOW_RECOMMENDED_COURSE)
+        classify(food, ArchiveSubMenu.MUST_EAT)
+        val mine = listOf(course, food, plain).map { it.key }
+
+        // when
+        val found = IdolGlowArticleSort.entries.map { find(it, ArchiveArticleFilter.NONE, mine) }
+
+        // then
+        assertEquals(List(3) { listOf(food.key, plain.key) to before + 2 }, found)
+    }
+
     private fun classify(
         article: GlowFeedFixture.FeedArticle,
         subMenu: ArchiveSubMenu,
