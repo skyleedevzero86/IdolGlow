@@ -107,13 +107,14 @@ class UserService(
     private fun buildLoginResponse(user: User): GetUserLoginInfoResponse {
         val rows = userOAuthRepository.findAllByUserId(user.id)
         if (rows.isEmpty()) {
-            return GetUserLoginInfoResponse.from(user, false, null, null)
+            return GetUserLoginInfoResponse.from(user, emptyList(), null, null)
         }
         val sorted = rows.sortedWith(compareByDescending { it.provider == AuthProvider.GOOGLE })
+        val providers = sorted.map { it.provider.name }.distinct()
         val primary = sorted.first()
         val oauthProfileName = primary.profileName?.trim()?.takeIf { it.isNotEmpty() }
         val pictureRow = sorted.firstOrNull { !it.profileImageUrl.isNullOrBlank() || !it.profileName.isNullOrBlank() }
         val profileImageFallback = pictureRow?.profileImageUrl?.trim()?.takeIf { it.isNotEmpty() }
-        return GetUserLoginInfoResponse.from(user, true, oauthProfileName, profileImageFallback)
+        return GetUserLoginInfoResponse.from(user, providers, oauthProfileName, profileImageFallback)
     }
 }

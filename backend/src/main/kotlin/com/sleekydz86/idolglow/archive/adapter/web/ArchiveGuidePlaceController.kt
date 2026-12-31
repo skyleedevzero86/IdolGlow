@@ -1,6 +1,6 @@
 package com.sleekydz86.idolglow.archive.adapter.web
 
-import com.sleekydz86.idolglow.archive.application.ArchiveGuidePlaceService
+import com.sleekydz86.idolglow.archive.application.ArchivePlaceQueryService
 import com.sleekydz86.idolglow.archive.adapter.web.request.ArchivePlaceViewRequest
 import com.sleekydz86.idolglow.archive.application.ArchivePlaceStatsService
 import com.sleekydz86.idolglow.archive.application.ArchivePlaceViewService
@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/api/idolglow/archive/guide-places")
 class ArchiveGuidePlaceController(
-    private val archiveGuidePlaceService: ArchiveGuidePlaceService,
+    private val archivePlaceQueryService: ArchivePlaceQueryService,
     private val archivePlaceStatsService: ArchivePlaceStatsService,
     private val archivePlaceViewService: ArchivePlaceViewService,
 ) {
@@ -42,7 +42,7 @@ class ArchiveGuidePlaceController(
     fun findPlaces(
         @RequestParam(required = false) kind: String?,
     ): ResponseEntity<List<ArchiveGuidePlaceResponse>> =
-        ResponseEntity.ok(archiveGuidePlaceService.findPlaces(kind, publishedOnly = true))
+        ResponseEntity.ok(archivePlaceQueryService.findPublished(kind))
 
     @Operation(
         summary = "안내 장소 실제 기록 집계",

@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.global.infrastructure.exception.auth
 
+import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomExceptionType
 
 enum class AuthExceptionType(
@@ -72,7 +73,37 @@ enum class AuthExceptionType(
         "네이버 이메일 제공에 동의해야 가입할 수 있습니다.",
         BAD_REQUEST_STATUS,
     ),
+
+    SOCIAL_LINK_REQUIRED(
+        "SOCIAL_LINK_REQUIRED",
+        "같은 이메일로 가입한 계정이 있습니다. 기존 방법으로 로그인한 뒤 내 정보에서 SNS 계정을 연결해 주세요.",
+        CONFLICT_STATUS,
+    ),
+
+    SOCIAL_ACCOUNT_ALREADY_LINKED(
+        "SOCIAL_ACCOUNT_ALREADY_LINKED",
+        "이미 다른 회원에 연결된 SNS 계정입니다.",
+        CONFLICT_STATUS,
+    ),
+
+    SOCIAL_PROVIDER_ALREADY_LINKED(
+        "SOCIAL_PROVIDER_ALREADY_LINKED",
+        "이 SNS 의 다른 계정이 이미 연결되어 있습니다.",
+        CONFLICT_STATUS,
+    ),
+
+    LOGIN_ATTEMPTS_EXCEEDED(
+        "LOGIN_ATTEMPTS_EXCEEDED",
+        "로그인을 여러 번 실패했습니다. 잠시 뒤 다시 시도해 주세요.",
+        TOO_MANY_REQUESTS_STATUS,
+    ),
 }
+
+class LoginAttemptsExceededException(
+    val retryAfterSeconds: Long,
+) : CustomException(AuthExceptionType.LOGIN_ATTEMPTS_EXCEEDED)
 
 private const val BAD_REQUEST_STATUS = 400
 private const val FORBIDDEN_STATUS = 403
+private const val CONFLICT_STATUS = 409
+private const val TOO_MANY_REQUESTS_STATUS = 429

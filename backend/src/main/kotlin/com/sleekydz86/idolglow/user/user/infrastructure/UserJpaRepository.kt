@@ -15,6 +15,11 @@ import java.time.LocalDateTime
 interface UserJpaRepository : JpaRepository<User, Long> {
     fun findByEmail(email: String): User?
 
+    @Query("SELECT u.accountStatus FROM User u WHERE u.id = :id")
+    fun findAccountStatusById(
+        @Param("id") id: Long,
+    ): UserAccountStatus?
+
     @Query("SELECT u FROM User u WHERE u.nickname.value = :nickname")
     fun findByNicknameValue(
         @Param("nickname") nickname: String,

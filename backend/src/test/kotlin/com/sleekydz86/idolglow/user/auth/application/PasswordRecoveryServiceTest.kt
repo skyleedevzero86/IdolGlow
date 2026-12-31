@@ -53,6 +53,7 @@ class PasswordRecoveryServiceTest {
                 outboundMailPort = outboundMailPort,
                 appMailProperties = appMailProperties,
                 authVerificationAuditService = authVerificationAuditService,
+                passwordLoginLimiter = PasswordLoginLimiter(),
             )
     }
 

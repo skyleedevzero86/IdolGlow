@@ -45,6 +45,8 @@ class ArchiveMetaProjection(
     var archiveSubMenu: String?,
     @Column(name = "members_only", nullable = false)
     var membersOnly: Boolean,
+    @Column(columnDefinition = "TEXT")
+    var content: String? = null,
 ) : BaseEntity() {
     fun isNewerThanOrSame(received: Long): Boolean = version >= received
 
@@ -61,6 +63,25 @@ class ArchiveMetaProjection(
         archiveSubMenu = snapshot.subMenu
         membersOnly = snapshot.membersOnly
     }
+
+    fun applyPlace(
+        place: ArchiveGuidePlace,
+        placeContent: String,
+    ) {
+        apply(place.version, place.changeSnapshot())
+        content = placeContent
+    }
+
+    fun holdsPlace(
+        place: ArchiveGuidePlace,
+        placeContent: String,
+    ): Boolean =
+        !deleted &&
+            version == place.version &&
+            title == place.name &&
+            tags == place.tags &&
+            archiveSubMenu == place.kind.name &&
+            content == placeContent
 
     fun markDeleted(received: Long) {
         version = received

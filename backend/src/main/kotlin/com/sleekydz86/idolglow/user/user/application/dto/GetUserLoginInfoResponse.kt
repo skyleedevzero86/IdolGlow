@@ -17,6 +17,8 @@ data class GetUserLoginInfoResponse(
     val picture: String?,
     @Schema(description = "OAuth 연동 여부 (user_oauths 존재)")
     val oauthLinked: Boolean,
+    @Schema(description = "연결된 SNS 제공자 이름 목록", example = "[\"GOOGLE\", \"KAKAO\"]")
+    val oauthProviders: List<String>,
     @Schema(description = "로컬 비밀번호(해시) 보유 여부 — 이메일 가입 등")
     val hasPassword: Boolean,
     @Schema(description = "회원 역할", example = "USER")
@@ -27,7 +29,7 @@ data class GetUserLoginInfoResponse(
     companion object {
         fun from(
             user: User,
-            oauthLinked: Boolean,
+            oauthProviders: List<String>,
             oauthProfileName: String?,
             profileImageFallback: String?,
         ): GetUserLoginInfoResponse =
@@ -37,7 +39,8 @@ data class GetUserLoginInfoResponse(
                 nickname = user.nickname.value,
                 name = oauthProfileName,
                 picture = user.profileImageUrl?.takeIf { it.isNotBlank() } ?: profileImageFallback,
-                oauthLinked = oauthLinked,
+                oauthLinked = oauthProviders.isNotEmpty(),
+                oauthProviders = oauthProviders,
                 hasPassword = !user.passwordHash.isNullOrBlank(),
                 role = user.role.name,
                 lastLoginAt = user.lastLoginAt,

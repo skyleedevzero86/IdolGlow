@@ -25,6 +25,7 @@ class PasswordRecoveryService(
     private val outboundMailPort: OutboundMailPort,
     private val appMailProperties: AppMailProperties,
     private val authVerificationAuditService: AuthVerificationAuditService,
+    private val passwordLoginLimiter: PasswordLoginLimiter,
 ) {
     private val log = LoggerFactory.getLogger(PasswordRecoveryService::class.java)
     private val random = SecureRandom()
@@ -106,14 +107,15 @@ class PasswordRecoveryService(
         password: String,
     ): PasswordLoginResult {
         val normalized = email.trim().lowercase()
-        val user =
-            userRepository.findByEmail(normalized)
-                ?: throw CustomException(AuthExceptionType.UNAUTHENTICATED)
+        val user = userRepository.findByEmail(normalized)
+        passwordLoginLimiter.acquire(user?.email ?: normalized)
+        if (user == null) throw CustomException(AuthExceptionType.UNAUTHENTICATED)
         val hash = user.passwordHash ?: throw CustomException(AuthExceptionType.UNAUTHENTICATED)
         if (!passwordEncoder.matches(password, hash)) {
             throw CustomException(AuthExceptionType.UNAUTHENTICATED)
         }
         user.assertLoginAllowed()
+        passwordLoginLimiter.reset(user.email)
 
         user.updateLastLoginTime()
         userRepository.save(user)

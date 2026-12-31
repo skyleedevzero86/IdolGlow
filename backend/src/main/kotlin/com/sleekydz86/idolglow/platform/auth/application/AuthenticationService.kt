@@ -1,6 +1,7 @@
 package com.sleekydz86.idolglow.platform.auth.application
 
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
+import com.sleekydz86.idolglow.platform.auth.application.dto.AuthenticatedUser
 import com.sleekydz86.idolglow.platform.auth.application.dto.LoginRequest
 import com.sleekydz86.idolglow.platform.auth.application.dto.RefreshTokenRequest
 import com.sleekydz86.idolglow.platform.auth.application.dto.UserRegistrationRequest
@@ -15,6 +16,7 @@ import com.sleekydz86.idolglow.platform.user.domain.exception.UserAlreadyExistsE
 import com.sleekydz86.idolglow.platform.user.domain.exception.UserNotFoundException
 import com.sleekydz86.idolglow.platform.user.infrastructure.password.PasswordPolicyValidator
 import com.sleekydz86.idolglow.platform.user.port.PlatformUserAccountPort
+import com.sleekydz86.idolglow.user.auth.application.PasswordLoginLimiter
 import com.sleekydz86.idolglow.user.user.domain.vo.Nickname
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
@@ -35,11 +37,15 @@ class AuthenticationService(
     private val userAccountPort: PlatformUserAccountPort,
     private val passwordEncoder: PasswordEncoder,
     private val passwordPolicyValidator: PasswordPolicyValidator,
+    private val passwordLoginLimiter: PasswordLoginLimiter,
 ) {
     private val log = LoggerFactory.getLogger(AuthenticationService::class.java)
 
     @Transactional
     fun login(request: LoginRequest): JwtToken {
+        val account =
+            userAccountPort.findByEmail(request.email).map { it.email }.orElse(request.email.trim().lowercase())
+        passwordLoginLimiter.acquire(account)
         try {
             val validationResult = passwordPolicyValidator.validate(request.password)
             if (!validationResult.valid) {
@@ -62,6 +68,7 @@ class AuthenticationService(
             val refreshToken = jwtTokenUtil.generateRefreshToken(request.email)
 
             updateLastLoginTime(request.email)
+            passwordLoginLimiter.reset(account)
 
             log.info("로그인 성공: {}", request.email)
 
@@ -120,12 +127,13 @@ class AuthenticationService(
     }
 
     @Transactional
-    fun register(request: UserRegistrationRequest): PlatformUser {
-        log.info("회원가입 시도: {}", request.email)
+    fun register(request: UserRegistrationRequest): AuthenticatedUser {
+        val email = request.email.trim().lowercase()
+        log.info("회원가입 시도: {}", email)
 
-        if (userAccountPort.existsByEmail(request.email)) {
-            log.warn("이미 등록된 이메일: {}", request.email)
-            throw UserAlreadyExistsException(request.email)
+        if (userAccountPort.existsByEmail(email)) {
+            log.warn("이미 등록된 이메일: {}", email)
+            throw UserAlreadyExistsException(email)
         }
 
         val validationResult = passwordPolicyValidator.validate(request.password)
@@ -141,13 +149,13 @@ class AuthenticationService(
                 val rawNick = request.nickname?.trim()?.takeIf { it.isNotBlank() } ?: request.username.trim()
                 Nickname.of(rawNick).value
             } catch (_: CustomException) {
-                Nickname.defaultFromEmail(request.email.trim()).value
+                Nickname.defaultFromEmail(email).value
             }
 
         val user =
             PlatformUser
                 .builder()
-                .email(request.email.trim().lowercase())
+                .email(email)
                 .password(requireNotNull(passwordEncoder.encode(request.password.trim())) { "비밀번호 인코딩에 실패했습니다." })
                 .username(request.username.trim())
                 .nickname(nicknameForDisplay)
@@ -157,8 +165,8 @@ class AuthenticationService(
                 .build()
 
         val saved = userAccountPort.save(user)
-        log.info("회원가입 완료: {} (id={})", request.email, saved.id)
-        return saved
+        log.info("회원가입 완료: {} (id={})", email, saved.id)
+        return AuthenticatedUser(email = saved.email, role = saved.role.name)
     }
 
     private fun updateLastLoginTime(email: String) {

@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.global.infrastructure.exception
 
+import com.sleekydz86.idolglow.global.infrastructure.exception.auth.LoginAttemptsExceededException
 import io.minio.errors.ErrorResponseException
 import jakarta.persistence.EntityNotFoundException
 import jakarta.servlet.http.HttpServletRequest
@@ -7,6 +8,7 @@ import jakarta.servlet.http.HttpServletResponse
 import org.apache.catalina.connector.ClientAbortException
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
@@ -96,7 +98,12 @@ class GlobalExceptionAdvice {
             type.message,
         )
 
-        return ApiErrors.responseOf(exception)
+        val response = ApiErrors.responseOf(exception)
+        if (exception !is LoginAttemptsExceededException) return response
+        return ResponseEntity
+            .status(response.statusCode)
+            .header(HttpHeaders.RETRY_AFTER, exception.retryAfterSeconds.toString())
+            .body(response.body)
     }
 
     @ExceptionHandler(IllegalArgumentException::class)

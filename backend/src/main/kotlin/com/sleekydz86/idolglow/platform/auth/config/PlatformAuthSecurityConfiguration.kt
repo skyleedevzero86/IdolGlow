@@ -48,11 +48,9 @@ class PlatformAuthSecurityConfiguration(
                 auth
                     .requestMatchers(
                         "/platform/auth/login",
-                        "/platform/auth/register",
                         "/platform/auth/refresh",
-                        "/platform/auth/recovery/initiate",
-                        "/platform/auth/recovery/reset",
                     ).permitAll()
+                auth.requestMatchers("/platform/auth/recovery/**", "/platform/auth/register/**").denyAll()
                 auth.anyRequest().authenticated()
             }.addFilterBefore(platformSecurityHeadersFilter, UsernamePasswordAuthenticationFilter::class.java)
             .addFilterBefore(platformJwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)

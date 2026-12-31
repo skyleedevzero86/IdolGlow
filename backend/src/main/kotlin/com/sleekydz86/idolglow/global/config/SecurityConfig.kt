@@ -7,6 +7,8 @@ import com.sleekydz86.idolglow.global.adapter.security.JwtProvider
 import com.sleekydz86.idolglow.user.auth.adapter.oauth.CustomOAuth2UserService
 import com.sleekydz86.idolglow.user.auth.adapter.oauth.OAuth2LoginFailureHandler
 import com.sleekydz86.idolglow.user.auth.adapter.oauth.OAuth2SuccessHandler
+import com.sleekydz86.idolglow.user.auth.adapter.oauth.SocialLinkAuthorizationRequestResolver
+import com.sleekydz86.idolglow.user.user.domain.UserAccountStatusReader
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -21,6 +23,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository
 import org.springframework.web.cors.CorsConfiguration
 import org.springframework.web.cors.CorsConfigurationSource
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource
@@ -30,7 +33,9 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 @EnableMethodSecurity
 class SecurityConfig(
     private val jwtProvider: JwtProvider,
+    private val accountStatusReader: UserAccountStatusReader,
     private val customOAuth2UserService: CustomOAuth2UserService,
+    private val socialLinkAuthorizationRequestResolver: SocialLinkAuthorizationRequestResolver,
     private val oAuth2SuccessHandler: OAuth2SuccessHandler,
     private val oAuth2LoginFailureHandler: OAuth2LoginFailureHandler,
     private val authenticationEntryPoint: JsonAuthenticationEntryPoint,
@@ -64,6 +69,8 @@ class SecurityConfig(
                 it.accessDeniedHandler(accessDeniedHandler)
             }.sessionManagement {
                 it.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+            }.securityContext {
+                it.securityContextRepository(RequestAttributeSecurityContextRepository())
             }.authorizeHttpRequests { auth ->
                 auth.requestMatchers("/", "/favicon.ico").permitAll()
                 auth.requestMatchers("/health", "/health/**").permitAll()
@@ -100,13 +107,14 @@ class SecurityConfig(
                     .anyRequest()
                     .authenticated()
             }.oauth2Login { oauth ->
+                oauth.authorizationEndpoint { it.authorizationRequestResolver(socialLinkAuthorizationRequestResolver) }
                 oauth.userInfoEndpoint { endpoint ->
                     endpoint.userService(customOAuth2UserService)
                 }
                 oauth.successHandler(oAuth2SuccessHandler)
                 oauth.failureHandler(oAuth2LoginFailureHandler)
             }.addFilterBefore(
-                JwtFilter(jwtProvider),
+                JwtFilter(jwtProvider, accountStatusReader),
                 UsernamePasswordAuthenticationFilter::class.java,
             )
 

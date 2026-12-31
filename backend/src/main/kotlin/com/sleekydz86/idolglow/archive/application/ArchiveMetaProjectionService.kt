@@ -16,6 +16,7 @@ import java.time.LocalDateTime
 class ArchiveMetaProjectionService(
     private val consumedEventGuard: ConsumedEventGuard,
     private val archiveMetaProjectionPort: ArchiveMetaProjectionPort,
+    private val archivePlaceProjectionWriter: ArchivePlaceProjectionWriter,
 ) : ArchiveChangeHandler {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -42,12 +43,24 @@ class ArchiveMetaProjectionService(
             logStale(current, message)
             return EventMetaApplyResult.STALE
         }
-        if (changeType == ArchiveChangeType.DELETED) {
+        if (targetType == ArchiveTargetType.GUIDE_PLACE) {
+            projectPlace(changeType, message)
+        } else if (changeType == ArchiveChangeType.DELETED) {
             delete(current, targetType, message)
         } else {
             upsert(current, targetType, message)
         }
         return EventMetaApplyResult.APPLIED
+    }
+
+    private fun projectPlace(
+        changeType: ArchiveChangeType,
+        message: ArchiveChangeMessage,
+    ) {
+        require(changeType == ArchiveChangeType.DELETED || message.snapshot != null) {
+            "아카이브 변경에 내용이 없습니다. eventId=${message.eventId}"
+        }
+        archivePlaceProjectionWriter.syncFromOriginal(message.targetId, message.version)
     }
 
     private fun delete(

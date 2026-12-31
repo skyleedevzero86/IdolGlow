@@ -7,12 +7,12 @@ import com.sleekydz86.idolglow.platform.auth.application.AccountRecoveryService
 import com.sleekydz86.idolglow.platform.auth.application.AuthenticationService
 import com.sleekydz86.idolglow.platform.auth.application.dto.AccountRecoveryRequest
 import com.sleekydz86.idolglow.platform.auth.application.dto.AccountRecoveryResponse
+import com.sleekydz86.idolglow.platform.auth.application.dto.AuthenticatedUser
 import com.sleekydz86.idolglow.platform.auth.application.dto.LoginRequest
 import com.sleekydz86.idolglow.platform.auth.application.dto.PasswordResetRequest
 import com.sleekydz86.idolglow.platform.auth.application.dto.RefreshTokenRequest
 import com.sleekydz86.idolglow.platform.auth.application.dto.UserRegistrationRequest
 import com.sleekydz86.idolglow.platform.auth.domain.JwtToken
-import com.sleekydz86.idolglow.platform.user.domain.PlatformUser
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.servlet.http.HttpServletRequest
@@ -51,7 +51,7 @@ class PlatformAuthController(
     @PostMapping("/register")
     fun register(
         @Valid @RequestBody request: UserRegistrationRequest,
-    ): ResponseEntity<ApiResponse<PlatformUser>> =
+    ): ResponseEntity<ApiResponse<AuthenticatedUser>> =
         ResponseEntity.ok(ApiResponse.success(authenticationService.register(request)))
 
     @Operation(summary = "계정 복구 시작", description = "이메일·사용자명 검증 후 복구 JWT 발급")

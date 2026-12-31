@@ -2,6 +2,7 @@ package com.sleekydz86.idolglow.global.adapter.graphql
 
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.auth.AuthExceptionType
+import graphql.GraphQLContext
 import graphql.GraphQLError
 import graphql.execution.ResultPath
 import graphql.language.Field
@@ -65,6 +66,7 @@ class ApiErrorGraphQlExceptionResolverTest {
 
     private fun resolve(exception: Throwable): List<GraphQLError> {
         val env = mockk<DataFetchingEnvironment>(relaxed = true)
+        every { env.graphQlContext } returns GraphQLContext.newContext().build()
         every { env.field } returns Field.newField("createReservation").build()
         every { env.executionStepInfo.path } returns ResultPath.rootPath().segment("createReservation")
         return resolver.resolveException(exception, env).block().orEmpty()

@@ -10,13 +10,15 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class GroundedHitReader(
     private val chunkRepository: RagChunkJpaRepository,
+    private val articleVisibility: GroundedArticleVisibility,
 ) : GroundedHitPort {
     @Transactional(readOnly = true)
     override fun read(fused: List<FusedRank>): List<GroundedSearchHit> {
         if (fused.isEmpty()) {
             return emptyList()
         }
-        val chunks = chunkRepository.findAllById(fused.map { it.chunkId }).associateBy { it.id }
+        val stored = chunkRepository.findAllById(fused.map { it.chunkId })
+        val chunks = articleVisibility.visibleOnly(stored).associateBy { it.id }
         return fused.mapNotNull { rank -> hit(chunks[rank.chunkId], rank) }
     }
 

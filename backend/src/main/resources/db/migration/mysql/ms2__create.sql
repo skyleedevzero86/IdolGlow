@@ -2132,10 +2132,22 @@ CREATE TABLE IF NOT EXISTS archive_meta_projection (
     archive_group VARCHAR(20) NOT NULL COMMENT '묶음. news, travel, glow, guide',
     archive_sub_menu VARCHAR(40) NULL COMMENT '하위 메뉴. 학교는 schoolList',
     members_only BOOLEAN NOT NULL DEFAULT FALSE COMMENT '회원 전용 여부',
+    content MEDIUMTEXT NULL COMMENT '안내 장소의 공개 응답 값. JSON. 글과 학교는 비어 있음',
     created_at DATETIME(6) NOT NULL COMMENT '행 생성 시각',
     updated_at DATETIME(6) NOT NULL COMMENT '행 수정 시각',
     CONSTRAINT uk_archive_meta_projection_target UNIQUE (target_type, target_id)
 ) COMMENT='아카이브 조회용 메타. Kafka 처리기가 최신 버전으로만 고침';
+
+-- 안내 장소 종류마다 공개 목록을 어느 표에서 읽는지 적는다. 행이 없으면 원본 표에서 읽는다
+CREATE TABLE IF NOT EXISTS archive_read_route (
+    kind VARCHAR(20) NOT NULL PRIMARY KEY COMMENT '종류. FOOD, METRO, AREA_REGION, AREA_SPOT, ACADEMY',
+    source VARCHAR(20) NOT NULL COMMENT '읽는 곳. ORIGINAL 원본 표, PROJECTION 조회용 표',
+    version BIGINT NOT NULL COMMENT '바뀐 횟수. 감사 기록의 전환과 복귀 건수와 같음',
+    created_at DATETIME(6) NOT NULL COMMENT '행 생성 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '마지막으로 바뀐 시각',
+    CONSTRAINT chk_archive_read_route_kind CHECK (kind IN ('FOOD', 'METRO', 'AREA_REGION', 'AREA_SPOT', 'ACADEMY')),
+    CONSTRAINT chk_archive_read_route_source CHECK (source IN ('ORIGINAL', 'PROJECTION'))
+) COMMENT='안내 장소 종류별 공개 목록 읽기 경로. 관리자가 전환하고 복귀함';
 
 CREATE TABLE IF NOT EXISTS archive_dead_letter (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '아카이브 실패 목록 PK',

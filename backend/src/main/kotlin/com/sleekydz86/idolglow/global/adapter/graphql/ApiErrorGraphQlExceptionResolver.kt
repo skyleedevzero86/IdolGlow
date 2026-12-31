@@ -1,7 +1,9 @@
 package com.sleekydz86.idolglow.global.adapter.graphql
 
+import com.sleekydz86.idolglow.global.adapter.security.BlockedAccountAuthentication
 import com.sleekydz86.idolglow.global.infrastructure.exception.ApiError
 import com.sleekydz86.idolglow.global.infrastructure.exception.ApiErrors
+import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import graphql.GraphQLError
 import graphql.GraphqlErrorBuilder
 import graphql.schema.DataFetchingEnvironment
@@ -11,20 +13,30 @@ import org.springframework.graphql.execution.ErrorType
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.core.AuthenticationException
+import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Component
 
 @Component
 class ApiErrorGraphQlExceptionResolver : DataFetcherExceptionResolverAdapter() {
     private val log = LoggerFactory.getLogger(this::class.java)
 
+    init {
+        isThreadLocalContextAware = true
+    }
+
     override fun resolveToSingleError(
         ex: Throwable,
         env: DataFetchingEnvironment,
     ): GraphQLError? {
-        if (ex is AccessDeniedException || ex is AuthenticationException) return null
+        if (ex is AccessDeniedException || ex is AuthenticationException) return blockedAccountError(env)
         val error = ApiErrors.from(ex) ?: unexpected(ex, env)
         log.warn("GraphQL 요청 오류 errorCode={} path={} | {}", error.errorCode, env.executionStepInfo.path, error.message)
         return toGraphQlError(error, env)
+    }
+
+    private fun blockedAccountError(env: DataFetchingEnvironment): GraphQLError? {
+        val blocked = SecurityContextHolder.getContext().authentication as? BlockedAccountAuthentication ?: return null
+        return ApiErrors.from(CustomException(blocked.reason))?.let { toGraphQlError(it, env) }
     }
 
     private fun unexpected(

@@ -2376,9 +2376,21 @@ CREATE TABLE IF NOT EXISTS archive_meta_projection (
     archive_group VARCHAR(20) NOT NULL,
     archive_sub_menu VARCHAR(40),
     members_only BOOLEAN NOT NULL DEFAULT FALSE,
+    content TEXT,
     created_at TIMESTAMP(6) NOT NULL,
     updated_at TIMESTAMP(6) NOT NULL,
     CONSTRAINT uk_archive_meta_projection_target UNIQUE (target_type, target_id)
+);
+
+-- 안내 장소 종류마다 공개 목록을 어느 표에서 읽는지 적는다. 행이 없으면 원본 표에서 읽는다
+CREATE TABLE IF NOT EXISTS archive_read_route (
+    kind VARCHAR(20) NOT NULL PRIMARY KEY,
+    source VARCHAR(20) NOT NULL,
+    version BIGINT NOT NULL,
+    created_at TIMESTAMP(6) NOT NULL,
+    updated_at TIMESTAMP(6) NOT NULL,
+    CONSTRAINT chk_archive_read_route_kind CHECK (kind IN ('FOOD', 'METRO', 'AREA_REGION', 'AREA_SPOT', 'ACADEMY')),
+    CONSTRAINT chk_archive_read_route_source CHECK (source IN ('ORIGINAL', 'PROJECTION'))
 );
 
 CREATE TABLE IF NOT EXISTS archive_dead_letter (

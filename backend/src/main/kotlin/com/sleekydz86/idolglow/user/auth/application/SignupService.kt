@@ -10,6 +10,7 @@ import com.sleekydz86.idolglow.user.user.domain.User
 import com.sleekydz86.idolglow.user.user.domain.UserRepository
 import com.sleekydz86.idolglow.user.user.domain.vo.Nickname
 import com.sleekydz86.idolglow.user.user.domain.vo.UserRole
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -88,7 +89,7 @@ class SignupService(
                 passwordHash = encoded,
                 role = UserRole.USER,
             )
-        val saved = userRepository.save(user)
+        val saved = saveNewUser(user)
 
         if (subscribeToUpdates) {
             subscriptionPublicUseCase.subscribe(
@@ -106,6 +107,22 @@ class SignupService(
     }
 
     fun loadByEmail(email: String): User? = userRepository.findByEmail(email)
+
+    private fun saveNewUser(user: User): User =
+        try {
+            userRepository.saveAndFlush(user)
+        } catch (e: DataIntegrityViolationException) {
+            throw CustomException(duplicateTypeOf(e), cause = e)
+        }
+
+    private fun duplicateTypeOf(e: DataIntegrityViolationException): UserExceptionType {
+        val message = e.mostSpecificCause.message.orEmpty()
+        return when {
+            message.contains(EMAIL_UNIQUE_INDEX) -> UserExceptionType.EMAIL_ALREADY_REGISTERED
+            message.contains(NICKNAME_UNIQUE_INDEX) -> UserExceptionType.NICKNAME_ALREADY_REGISTERED
+            else -> throw e
+        }
+    }
 
     private fun normalizeEmail(raw: String): String? {
         val t = raw.trim().lowercase()
@@ -126,6 +143,8 @@ class SignupService(
     }
 
     companion object {
+        private const val EMAIL_UNIQUE_INDEX = "uq_users_email"
+        private const val NICKNAME_UNIQUE_INDEX = "uq_users_nickname"
         private val EMAIL_REGEX = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
     }
 }

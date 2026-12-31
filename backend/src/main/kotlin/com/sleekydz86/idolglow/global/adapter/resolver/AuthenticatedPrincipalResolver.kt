@@ -2,6 +2,7 @@ package com.sleekydz86.idolglow.global.adapter.resolver
 
 import com.sleekydz86.idolglow.global.adapter.security.AuthChannel
 import com.sleekydz86.idolglow.global.adapter.security.AuthenticatedPrincipal
+import com.sleekydz86.idolglow.global.adapter.security.BlockedAccountAuthentication
 import com.sleekydz86.idolglow.global.infrastructure.exception.CustomException
 import com.sleekydz86.idolglow.global.infrastructure.exception.auth.AuthExceptionType
 import com.sleekydz86.idolglow.user.user.domain.UserRepository
@@ -54,8 +55,10 @@ class AuthenticatedPrincipalResolver(
         return null
     }
 
-    fun resolveRequired(): AuthenticatedPrincipal =
-        resolveOrNull() ?: throw CustomException(AuthExceptionType.UNAUTHENTICATED)
+    fun resolveRequired(): AuthenticatedPrincipal {
+        val blocked = SecurityContextHolder.getContext().authentication as? BlockedAccountAuthentication
+        return resolveOrNull() ?: throw CustomException(blocked?.reason ?: AuthExceptionType.UNAUTHENTICATED)
+    }
 
     fun requireUserId(): Long {
         val principal = resolveRequired()

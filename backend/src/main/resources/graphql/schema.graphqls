@@ -106,6 +106,9 @@ type Query {
     archiveGuidePlaceReviews(kind: String!, size: Int): [ArchivePlaceReview!]!
     archiveGuidePlaceProducts(id: ID!): [ArchivePlaceProduct!]!
     archiveGuidePlaceStat(id: ID!): ArchivePlaceStat!
+    adminArchiveReadRoutes: [ArchiveReadRoute!]!
+    adminArchiveReadSwitchHistory: [ArchiveReadSwitchHistory!]!
+    adminArchivePlaceReconciliation(kind: String!): ArchivePlaceReconciliation!
     opsIncidents: [OpsIncidentSummary!]!
     opsIncident(id: ID!): OpsIncidentDetail!
     archiveGuidePlaceRanking(kind: String!, locale: String!): ArchivePlaceRanking!
@@ -213,6 +216,8 @@ type Mutation {
     recordArchiveGuidePlaceView(placeId: ID!, locale: String!): Boolean!
     changeArchiveSchoolStatus(id: ID!, status: String!): ArchiveSchool!
     changeArchiveGuidePlaceStatus(id: ID!, status: String!): ArchiveGuidePlace!
+    backfillArchivePlaces(kind: String!): ArchivePlaceBackfill!
+    changeArchiveReadRoute(kind: String!, source: String!, reason: String!): ArchiveReadSwitch!
     classifyArchiveArticle(
         issueSlug: String!
         articleSlug: String!
@@ -550,6 +555,7 @@ type UserProfile {
     name: String
     picture: String
     oauthLinked: Boolean!
+    oauthProviders: [String!]!
     hasPassword: Boolean!
     role: String!
     lastLoginAt: String
@@ -1609,6 +1615,62 @@ type ArchiveGuidePlace {
     displayOrder: Int!
     version: Int!
     contentStatus: String!
+}
+
+type ArchiveReadRoute {
+    kind: String!
+    source: String!
+    version: Int!
+    changedAt: String
+}
+
+type ArchiveReadSwitchHistory {
+    auditId: ID!
+    adminUserId: ID!
+    actionCode: String!
+    kind: String!
+    from: String!
+    to: String!
+    version: Int!
+    reason: String!
+    changedAt: String!
+}
+
+type ArchivePlaceDifferenceCount {
+    reason: String!
+    count: Int!
+}
+
+type ArchivePlaceDifference {
+    placeId: ID!
+    reason: String!
+    fields: [String!]!
+    since: String
+}
+
+type ArchivePlaceReconciliation {
+    kind: String!
+    originals: Int!
+    published: Int!
+    same: Int!
+    different: Int!
+    counts: [ArchivePlaceDifferenceCount!]!
+    differences: [ArchivePlaceDifference!]!
+}
+
+type ArchivePlaceBackfill {
+    kind: String!
+    targets: Int!
+    changed: Int!
+    unchanged: Int!
+    failedPlaceIds: [ID!]!
+    elapsedMillis: Int!
+}
+
+type ArchiveReadSwitch {
+    route: ArchiveReadRoute!
+    changed: Boolean!
+    reconciliation: ArchivePlaceReconciliation
 }
 
 type ArchivePlaceProduct {

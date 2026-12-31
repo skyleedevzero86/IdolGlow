@@ -21,6 +21,7 @@ import org.springframework.stereotype.Component
 class OAuth2SuccessHandler(
     private val refreshTokenCookieSupporter: RefreshTokenCookieSupporter,
     private val loginFacade: LoginFacade,
+    private val socialLinkCompletion: SocialLinkCompletion,
     @Value("\${app.oauth2.redirect-uri}") private val redirectUri: String,
 ) : AuthenticationSuccessHandler {
     private val log = LoggerFactory.getLogger(javaClass)
@@ -43,6 +44,7 @@ class OAuth2SuccessHandler(
 
         val provider = AuthProvider.fromRegistrationId(oauthToken.authorizedClientRegistrationId)
         val attributes = oauthAttributes(principal)
+        if (socialLinkCompletion.completeIfRequested(request, response, provider, attributes)) return
 
         val result =
             runCatching { loginFacade.login(provider = provider, request = LoginRequest(attributes = attributes)) }
@@ -81,6 +83,7 @@ class OAuth2SuccessHandler(
             mapOf(
                 AuthExceptionType.KAKAO_EMAIL_REQUIRED to "kakao_email",
                 AuthExceptionType.NAVER_EMAIL_REQUIRED to "naver_email",
+                AuthExceptionType.SOCIAL_LINK_REQUIRED to "link_required",
                 AuthExceptionType.ACCOUNT_WITHDRAWN to "account_withdrawn",
                 AuthExceptionType.ACCOUNT_SUSPENDED to "account_suspended",
                 AuthExceptionType.ACCOUNT_REJECTED to "account_rejected",

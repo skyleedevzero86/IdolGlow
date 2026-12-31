@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.Query
 interface AdminAuditLogRepository : JpaRepository<AdminAuditLog, Long> {
     fun findTop200ByOrderByCreatedAtDesc(): List<AdminAuditLog>
 
+    fun findTop100ByTargetTypeOrderByIdDesc(targetType: String): List<AdminAuditLog>
+
     @Query(
         """
         select new com.sleekydz86.idolglow.productpackage.admin.application.dto.AdminAuditActionCount(

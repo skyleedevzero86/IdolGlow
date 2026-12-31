@@ -1,6 +1,7 @@
 package com.sleekydz86.idolglow.global.adapter.security
 
 import com.sleekydz86.idolglow.global.infrastructure.exception.ExceptionResponse
+import com.sleekydz86.idolglow.global.infrastructure.exception.auth.AuthExceptionType
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.MediaType
@@ -18,16 +19,14 @@ class JsonAuthenticationEntryPoint(
         response: HttpServletResponse,
         authException: AuthenticationException,
     ) {
-        response.status = HttpServletResponse.SC_UNAUTHORIZED
+        val blocked = authException.authenticationRequest as? BlockedAccountAuthentication
+        val reason = blocked?.reason ?: AuthExceptionType.UNAUTHENTICATED
+        response.status = reason.httpStatusCode
         response.contentType = MediaType.APPLICATION_JSON_VALUE
         response.characterEncoding = Charsets.UTF_8.name()
         response.writer.write(
             objectMapper.writeValueAsString(
-                ExceptionResponse(
-                    name = "UNAUTHENTICATED",
-                    errorCode = "UNAUTHENTICATED",
-                    message = "로그인이 필요합니다.",
-                ),
+                ExceptionResponse(name = reason.name, errorCode = reason.errorCode, message = reason.message),
             ),
         )
     }

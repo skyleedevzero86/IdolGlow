@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component
 
 @Component
 class OAuth2LoginFailureHandler(
+    private val socialLinkCompletion: SocialLinkCompletion,
     @Value("\${app.oauth2.redirect-uri}") private val redirectUri: String,
 ) : AuthenticationFailureHandler {
     override fun onAuthenticationFailure(
@@ -16,6 +17,7 @@ class OAuth2LoginFailureHandler(
         response: HttpServletResponse,
         exception: AuthenticationException,
     ) {
+        if (socialLinkCompletion.failIfRequested(request, response)) return
         val base = redirectUri.trim()
         val sep = if (base.contains("?")) "&" else "?"
         response.sendRedirect("$base${sep}oauth_error=1")

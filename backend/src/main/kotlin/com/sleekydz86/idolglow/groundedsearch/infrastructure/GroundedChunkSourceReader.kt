@@ -1,5 +1,6 @@
 package com.sleekydz86.idolglow.groundedsearch.infrastructure
 
+import com.sleekydz86.idolglow.global.support.IdolGlowDateTimes
 import com.sleekydz86.idolglow.groundedsearch.application.port.GroundedSourcePort
 import com.sleekydz86.idolglow.groundedsearch.domain.GroundedChunkDraft
 import com.sleekydz86.idolglow.groundedsearch.domain.GroundedChunkText
@@ -11,6 +12,7 @@ import com.sleekydz86.idolglow.productpackage.product.domain.Product
 import jakarta.persistence.EntityManager
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDate
 
 @Service
 class GroundedChunkSourceReader(
@@ -50,6 +52,7 @@ class GroundedChunkSourceReader(
                 GroundedLinkKey.article(issueSlug, article.slug),
                 GroundedChunkText.fromArticle(article),
             )
+        if (article.archiveMembersOnly) return listOfNotNull(articleDraft)
         val sections =
             article.sections.mapNotNull { section ->
                 draft(
@@ -82,6 +85,9 @@ class GroundedChunkSourceReader(
 
     private fun articles(): List<IdolGlowArticle> =
         entityManager
-            .createQuery("select distinct a from IdolGlowArticle a join fetch a.issue", IdolGlowArticle::class.java)
+            .createQuery(
+                "select distinct a from IdolGlowArticle a join fetch a.issue i where i.issueDate <= :today",
+                IdolGlowArticle::class.java,
+            ).setParameter("today", LocalDate.now(IdolGlowDateTimes.ZONE))
             .resultList
 }

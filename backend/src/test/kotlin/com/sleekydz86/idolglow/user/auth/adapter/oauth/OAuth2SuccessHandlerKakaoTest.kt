@@ -22,7 +22,8 @@ import org.springframework.security.oauth2.core.user.DefaultOAuth2User
 class OAuth2SuccessHandlerKakaoTest {
     private val cookies = mockk<RefreshTokenCookieSupporter>(relaxed = true)
     private val loginFacade = mockk<LoginFacade>()
-    private val handler = OAuth2SuccessHandler(cookies, loginFacade, "http://localhost:3000/auth/callback")
+    private val socialLink = mockk<SocialLinkCompletion>(relaxed = true)
+    private val handler = OAuth2SuccessHandler(cookies, loginFacade, socialLink, "http://localhost:3000/auth/callback")
     private val principal = DefaultOAuth2User(emptyList(), mapOf("id" to 77L), "id")
     private val token = OAuth2AuthenticationToken(principal, emptyList(), "kakao")
 
@@ -64,6 +65,7 @@ class OAuth2SuccessHandlerKakaoTest {
         "ACCOUNT_WITHDRAWN,account_withdrawn",
         "ACCOUNT_SUSPENDED,account_suspended",
         "ACCOUNT_REJECTED,account_rejected",
+        "SOCIAL_LINK_REQUIRED,link_required",
     )
     fun redirectsWithAccountError(
         type: AuthExceptionType,

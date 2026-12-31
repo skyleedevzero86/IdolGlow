@@ -40,7 +40,9 @@ class PlatformJwtAuthenticationFilter(
                     if ("ACCESS" == tokenType) {
                         val authentication = getAuthentication(t)
                         if (authentication != null && authentication.isAuthenticated) {
-                            SecurityContextHolder.getContext().authentication = authentication
+                            val context = SecurityContextHolder.createEmptyContext()
+                            context.authentication = authentication
+                            SecurityContextHolder.setContext(context)
                             log.debug("인증 설정 완료: {}", authentication.name)
                         } else {
                             log.warn("토큰으로 인증 객체를 만들지 못했습니다.")

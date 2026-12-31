@@ -163,6 +163,22 @@ class IdolGlowArticleBodyLockPostgresTest : PostgresIntegrationTest() {
         expectLocked(result)
     }
 
+    @DisplayName("이용권이 살아 있어도 정지된 회원의 토큰으로는 회원 전용 글의 본문을 받지 못한다")
+    @Test
+    fun suspendedMemberGetsLockedArticle() {
+        // given
+        classify(membersOnly = true)
+        val userId = persistMember(TossBillingSubscriptionStatus.ACTIVE)
+        val token = bearer(userId, UserRole.USER)
+        jdbcTemplate.update("update users set account_status = 'SUSPENDED' where id = ?", userId)
+
+        // when
+        val result = detail(token)
+
+        // then
+        expectLocked(result)
+    }
+
     @DisplayName("이용권이 살아 있는 회원은 회원 전용 글의 본문·갤러리·인용구를 받는다")
     @Test
     fun activeMemberGetsBody() {

@@ -1,6 +1,7 @@
 package com.sleekydz86.idolglow.platform.user.infrastructure
 
 import com.sleekydz86.idolglow.platform.user.domain.PlatformUser
+import com.sleekydz86.idolglow.platform.user.domain.exception.UserAlreadyExistsException
 import com.sleekydz86.idolglow.platform.user.port.PlatformUserAccountPort
 import com.sleekydz86.idolglow.user.user.domain.User
 import com.sleekydz86.idolglow.user.user.domain.UserRepository
@@ -17,21 +18,21 @@ class PlatformUserAccountAdapter(
     private val userRepository: UserRepository,
 ) : PlatformUserAccountPort {
     override fun save(platformUser: PlatformUser): PlatformUser {
-        val entity =
-            platformUser.id?.takeIf { it > 0 }?.let { userJpaRepository.findById(it).orElse(null) }
-                ?: userRepository.findByEmail(platformUser.email)
-                ?: User(
-                    email = platformUser.email,
-                    nickname =
-                        Nickname.of(
-                            platformUser.nickname.ifBlank { platformUser.username },
-                        ),
-                    profileImageUrl = null,
-                    passwordHash = "",
-                    role = com.sleekydz86.idolglow.user.user.domain.vo.UserRole.USER,
-                )
+        val existing = platformUser.id?.takeIf { it > 0 }?.let { userJpaRepository.findById(it).orElse(null) }
+        val entity = existing ?: newEntity(platformUser)
         platformUser.applyToEntity(entity)
         return userRepository.save(entity).toPlatformUser()
+    }
+
+    private fun newEntity(platformUser: PlatformUser): User {
+        if (userRepository.findByEmail(platformUser.email) != null) {
+            throw UserAlreadyExistsException(platformUser.email)
+        }
+        return User(
+            email = platformUser.email,
+            nickname = Nickname.of(platformUser.nickname.ifBlank { platformUser.username }),
+            passwordHash = "",
+        )
     }
 
     override fun findById(id: Long): Optional<PlatformUser> =

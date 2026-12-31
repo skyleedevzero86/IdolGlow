@@ -20,7 +20,10 @@ import com.sleekydz86.idolglow.global.support.OffsetPageRequest
 import com.sleekydz86.idolglow.global.support.OffsetPageResult
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
 import java.time.LocalDateTime
 
 @Service
@@ -31,7 +34,9 @@ class ContentCommentService(
     private val applicationEventPublisher: ApplicationEventPublisher,
     targetPolicies: List<CommentTargetPolicy>,
     private val commentReactionPort: CommentReactionPort,
+    transactionManager: PlatformTransactionManager,
 ) : ContentCommentUseCase {
+    private val transactionTemplate = TransactionTemplate(transactionManager)
     private val policies: Map<ContentTargetType, CommentTargetPolicy> = targetPolicies.associateBy { it.targetType }
 
     @Transactional(readOnly = true)
@@ -54,35 +59,40 @@ class ContentCommentService(
         return OffsetPageResult.of(assembler.assemble(roots.items, replies), normalized, roots.totalElements)
     }
 
+    @Transactional(propagation = Propagation.SUPPORTS)
     override fun create(command: CreateContentCommentCommand): ContentCommentResult {
-        val key = normalizeKey(command.targetKey)
-        val path = ContentTargetPath.normalize(command.targetPath)
-        val title =
-            command.targetTitle
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
-                ?.take(ContentComment.TARGET_TITLE_MAX_LENGTH)
-                ?: (path ?: key).take(ContentComment.TARGET_TITLE_MAX_LENGTH)
-        val policy = policies[command.targetType]
-        policy?.checkWritable(key, command.userId)
-        val parent = command.parentId?.let { loadParent(it, command.targetType, key) }
-        val comment =
-            parent?.reply(command.userId, title, path, command.contentMarkdown)
-                ?: ContentComment.create(command.userId, command.targetType, key, title, path, command.contentMarkdown)
-        val saved = contentCommentPort.save(comment)
-        policy?.commentAdded(key)
-        applicationEventPublisher.publishEvent(
-            ContentCommentCreatedEvent(
-                commentId = saved.id,
-                actorUserId = command.userId,
-                targetType = command.targetType,
-                targetKey = key,
-                targetTitle = title,
-                targetPath = saved.targetPath,
-                parentAuthorId = parent?.userId,
-            ),
-        )
-        return assemblerFor(listOf(saved), ContentCommentViewer(command.userId)).toResult(saved)
+        val (created, event) =
+            transactionTemplate.execute {
+                val key = normalizeKey(command.targetKey)
+                val path = ContentTargetPath.normalize(command.targetPath)
+                val title =
+                    command.targetTitle
+                        ?.trim()
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.take(ContentComment.TARGET_TITLE_MAX_LENGTH)
+                        ?: (path ?: key).take(ContentComment.TARGET_TITLE_MAX_LENGTH)
+                val policy = policies[command.targetType]
+                policy?.checkWritable(key, command.userId)
+                val parent = command.parentId?.let { loadParent(it, command.targetType, key) }
+                val content = command.contentMarkdown
+                val comment =
+                    parent?.reply(command.userId, title, path, content)
+                        ?: ContentComment.create(command.userId, command.targetType, key, title, path, content)
+                val saved = contentCommentPort.save(comment)
+                policy?.commentAdded(key)
+                assemblerFor(listOf(saved), ContentCommentViewer(command.userId)).toResult(saved) to
+                    ContentCommentCreatedEvent(
+                        commentId = saved.id,
+                        actorUserId = command.userId,
+                        targetType = command.targetType,
+                        targetKey = key,
+                        targetTitle = title,
+                        targetPath = saved.targetPath,
+                        parentAuthorId = parent?.userId,
+                    )
+            } ?: error("댓글 저장 결과를 받지 못했습니다.")
+        applicationEventPublisher.publishEvent(event)
+        return created
     }
 
     override fun update(

@@ -25,7 +25,8 @@ class ContentCommentServiceTest {
     private val authorPort = mockk<ContentCommentAuthorPort>()
     private val publisher = mockk<ApplicationEventPublisher>(relaxed = true)
     private val reactionPort = mockk<CommentReactionPort>(relaxed = true)
-    private val service = ContentCommentService(port, authorPort, publisher, emptyList(), reactionPort)
+    private val service =
+        ContentCommentService(port, authorPort, publisher, emptyList(), reactionPort, mockk(relaxed = true))
     private val base = LocalDateTime.of(2026, 11, 14, 10, 0)
 
     @DisplayName("한 페이지의 답글은 한 번의 조회로 불러와 오래된 순서로 트리를 만든다")

@@ -2,6 +2,7 @@ package com.sleekydz86.idolglow.archive.adapter.graphql
 
 import com.sleekydz86.idolglow.archive.application.ArchiveGuidePlaceService
 import com.sleekydz86.idolglow.archive.application.ArchivePlaceProductService
+import com.sleekydz86.idolglow.archive.application.ArchivePlaceQueryService
 import com.sleekydz86.idolglow.archive.application.ArchivePlaceStatsService
 import com.sleekydz86.idolglow.archive.application.ArchivePlaceViewService
 import com.sleekydz86.idolglow.archive.application.dto.ArchivePlaceRankingResponse
@@ -21,6 +22,7 @@ import org.springframework.stereotype.Controller
 @Controller
 class ArchiveGuidePlaceGraphQlController(
     private val archiveGuidePlaceService: ArchiveGuidePlaceService,
+    private val archivePlaceQueryService: ArchivePlaceQueryService,
     private val archivePlaceStatsService: ArchivePlaceStatsService,
     private val archivePlaceProductService: ArchivePlaceProductService,
     private val archivePlaceViewService: ArchivePlaceViewService,
@@ -28,7 +30,7 @@ class ArchiveGuidePlaceGraphQlController(
     @QueryMapping
     fun archiveGuidePlaces(
         @Argument kind: String,
-    ): List<ArchiveGuidePlaceResponse> = archiveGuidePlaceService.findPlaces(kind, publishedOnly = true)
+    ): List<ArchiveGuidePlaceResponse> = archivePlaceQueryService.findPublished(kind)
 
     @PreAuthorize("hasRole('ADMIN')")
     @MutationMapping

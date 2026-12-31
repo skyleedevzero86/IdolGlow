@@ -282,6 +282,7 @@ class ArchiveSchemaMigrationPostgresTest : PostgresIntegrationTest() {
                 "archive_school_terms",
                 "archive_outbox",
                 "archive_meta_projection",
+                "archive_read_route",
                 "archive_dead_letter",
                 "archive_course_details",
                 "archive_guide_places",

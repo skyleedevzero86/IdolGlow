@@ -38,10 +38,7 @@ class PlatformAuthProperties {
                 "/error",
                 "/favicon.ico",
                 "/platform/auth/login",
-                "/platform/auth/register",
                 "/platform/auth/refresh",
-                "/platform/auth/recovery/initiate",
-                "/platform/auth/recovery/reset",
             )
     }
 }

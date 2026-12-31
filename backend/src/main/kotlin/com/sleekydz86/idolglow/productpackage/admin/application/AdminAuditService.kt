@@ -42,6 +42,10 @@ class AdminAuditService(
         adminAuditLogRepository.findTop200ByOrderByCreatedAtDesc().map(AdminAuditLogResponse::from)
 
     @Transactional(readOnly = true)
+    fun findRecentByTargetType(targetType: String): List<AdminAuditLogResponse> =
+        adminAuditLogRepository.findTop100ByTargetTypeOrderByIdDesc(targetType).map(AdminAuditLogResponse::from)
+
+    @Transactional(readOnly = true)
     fun topRepeatedActions(): AdminAuditTopActionsResponse {
         val ranked = adminAuditLogRepository.countByActionCode().take(topSize())
         val choice = AdminAuditAutomation.choose(ranked.map { it.actionCode })
