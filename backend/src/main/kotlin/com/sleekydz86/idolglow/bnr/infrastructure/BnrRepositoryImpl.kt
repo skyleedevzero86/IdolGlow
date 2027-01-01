@@ -34,7 +34,7 @@ class BnrRepositoryImpl(
         root.fetch<BnrEntity, SdomEntity>("domain", JoinType.LEFT)
         cq.select(root).distinct(true)
         cq.where(adminListPredicate(criteria, root, cb))
-        cq.orderBy(cb.desc(root.get<LocalDateTime>("frstRegistPnttm")))
+        cq.orderBy(cb.desc(root.get<LocalDateTime>("frstRegistPnttm")), cb.desc(root.get<String>("bannerId")))
         val q = entityManager.createQuery(cq)
         q.firstResult = pageable.offset.toInt()
         q.maxResults = pageable.pageSize

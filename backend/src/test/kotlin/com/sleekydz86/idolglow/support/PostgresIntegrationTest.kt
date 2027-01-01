@@ -33,6 +33,7 @@ abstract class PostgresIntegrationTest {
             registry.add("spring.datasource.password") { database.password }
             registry.add("spring.datasource.driver-class-name") { "org.postgresql.Driver" }
             registry.add("spring.jpa.properties.hibernate.dialect") { "org.hibernate.dialect.PostgreSQLDialect" }
+            registry.add("spring.jpa.open-in-view") { "false" }
             registry.add("spring.jpa.hibernate.ddl-auto") { "create" }
             registry.add("spring.datasource.hikari.maximum-pool-size") { if (usesExistingServer) "10" else "30" }
             registry.add("spring.datasource.hikari.minimum-idle") { if (usesExistingServer) "0" else "2" }

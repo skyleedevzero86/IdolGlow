@@ -47,7 +47,7 @@ class AuthVerificationAuditService(
             PageRequest.of(
                 page.coerceAtLeast(1) - 1,
                 size.coerceIn(1, 100),
-                Sort.by(Sort.Direction.DESC, "createdAt"),
+                Sort.by(Sort.Direction.DESC, "createdAt", "id"),
             )
         val queryType = verificationType?.trim().orEmpty()
         val queryKeyword = keyword?.trim()

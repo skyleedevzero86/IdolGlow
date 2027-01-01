@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service
 class ArchiveReadSwitchService(
     private val archiveReadSwitchTxService: ArchiveReadSwitchTxService,
     private val archivePlaceReconciler: ArchivePlaceReconciler,
+    private val archivePlaceBackfillService: ArchivePlaceBackfillService,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -35,9 +36,32 @@ class ArchiveReadSwitchService(
         val kind = ArchiveGuidePlaceKind.parse(rawKind)
         val source =
             ArchiveReadSource.ofCode(rawSource) ?: throw CustomException(ArchiveExceptionType.READ_SOURCE_INVALID)
-        val changed = changeOnce(kind, source, acceptedReason(rawReason))
+        val changed = changeCatchingUp(kind, source, acceptedReason(rawReason))
         val switched = changed.changed && source == ArchiveReadSource.PROJECTION
         return if (switched) changed.copy(reconciliation = archivePlaceReconciler.reconcile(kind)) else changed
+    }
+
+    private fun changeCatchingUp(
+        kind: ArchiveGuidePlaceKind,
+        source: ArchiveReadSource,
+        reason: String,
+    ): ArchiveReadSwitchResponse {
+        repeat(MAX_CATCH_UPS) {
+            try {
+                return changeOnce(kind, source, reason)
+            } catch (e: CustomException) {
+                if (e.getExceptionType() != ArchiveExceptionType.READ_SWITCH_MISMATCH || !catchUp(kind)) throw e
+            }
+        }
+        return changeOnce(kind, source, reason)
+    }
+
+    private fun catchUp(kind: ArchiveGuidePlaceKind): Boolean {
+        val result = archivePlaceReconciler.reconcile(kind)
+        val late = result.differences.filter { it.reason == ArchivePlaceReconciler.VERSION }
+        if (late.size != result.different) return false
+        log.info("수정이 늦게 반영된 장소를 채우고 전환을 다시 시도합니다. kind={} count={}", kind, late.size)
+        return archivePlaceBackfillService.syncAll(late.map { it.placeId })
     }
 
     private fun changeOnce(
@@ -69,6 +93,7 @@ class ArchiveReadSwitchService(
     }
 
     companion object {
+        private const val MAX_CATCH_UPS = 3
         private val REASON_LENGTH: IntRange = 1..300
     }
 }

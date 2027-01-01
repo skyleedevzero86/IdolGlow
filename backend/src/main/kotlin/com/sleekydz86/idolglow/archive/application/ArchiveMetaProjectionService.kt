@@ -9,6 +9,7 @@ import com.sleekydz86.idolglow.eventinfo.application.ConsumedEventGuard
 import com.sleekydz86.idolglow.eventinfo.domain.EventMetaApplyResult
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 
@@ -22,7 +23,7 @@ class ArchiveMetaProjectionService(
 
     override val consumerName: String = CONSUMER
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     override fun handle(message: ArchiveChangeMessage): EventMetaApplyResult {
         require(message.eventId.isNotBlank()) { "아카이브 변경에 변경 ID 가 없습니다. target=${message.messageKey()}" }
         val consumed =
@@ -38,6 +39,7 @@ class ArchiveMetaProjectionService(
     private fun project(message: ArchiveChangeMessage): EventMetaApplyResult {
         val targetType = ArchiveTargetType.valueOf(message.targetType)
         val changeType = ArchiveChangeType.valueOf(message.changeType)
+        if (targetType == ArchiveTargetType.GUIDE_PLACE) archivePlaceProjectionWriter.lockOriginal(message.targetId)
         val current = archiveMetaProjectionPort.findForUpdate(targetType, message.targetId)
         if (current != null && current.isNewerThanOrSame(message.version)) {
             logStale(current, message)

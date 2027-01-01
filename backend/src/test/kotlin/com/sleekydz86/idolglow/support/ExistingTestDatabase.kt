@@ -18,7 +18,11 @@ data class ExistingTestDatabase(
         fun postgres(): ExistingTestDatabase? {
             val server = System.getenv("IDOLGLOW_TEST_PG_URL")?.trim()?.trimEnd('/') ?: return null
             val credentials = credentials("PG")
-            val statements = listOf("DROP DATABASE IF EXISTS $NAME WITH (FORCE)", "CREATE DATABASE $NAME")
+            val statements =
+                listOf(
+                    "DROP DATABASE IF EXISTS $NAME WITH (FORCE)",
+                    "CREATE DATABASE $NAME TEMPLATE template0 ENCODING 'UTF8' LOCALE 'C.utf8'",
+                )
             recreate(server, "postgresql", POSTGRES_PORT, NAME, "$server/postgres", credentials, statements)
             return ExistingTestDatabase("$server/$NAME", credentials.first, credentials.second)
         }

@@ -29,6 +29,7 @@ abstract class PostgresFlywayIntegrationTest {
             registry.add("spring.flyway.enabled") { "true" }
             registry.add("spring.flyway.locations") { "classpath:db/migration/postgres" }
             registry.add("spring.flyway.sql-migration-prefix") { "ps" }
+            registry.add("spring.jpa.open-in-view") { "false" }
             registry.add("spring.jpa.hibernate.ddl-auto") { "validate" }
             registry.add("spring.task.scheduling.enabled") { "false" }
         }

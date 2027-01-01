@@ -4,6 +4,7 @@ import com.sleekydz86.idolglow.translation.application.port.out.ContentTranslati
 import com.sleekydz86.idolglow.translation.application.port.out.TranslationCount
 import com.sleekydz86.idolglow.translation.application.port.out.GlossaryQuery
 import com.sleekydz86.idolglow.translation.application.port.out.GlossarySlice
+import com.sleekydz86.idolglow.translation.application.port.out.GlossarySort
 import com.sleekydz86.idolglow.translation.application.port.out.TranslationGlossaryPort
 import com.sleekydz86.idolglow.translation.application.port.out.TranslationReportPort
 import com.sleekydz86.idolglow.translation.domain.ContentTranslation
@@ -15,6 +16,7 @@ import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Sort
+import org.springframework.data.jpa.domain.JpaSort
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
@@ -112,8 +114,7 @@ class TranslationGlossaryAdapter(
         page: Int,
         size: Int,
     ): GlossarySlice {
-        val direction = if (query.sort.ascending) Sort.Direction.ASC else Sort.Direction.DESC
-        val sort = Sort.by(direction, query.sort.property).and(Sort.by(Sort.Direction.ASC, "id"))
+        val sort = sortOf(query.sort).and(Sort.by(Sort.Direction.ASC, "id"))
         val result =
             repository.search(
                 likePattern(query.keyword),
@@ -122,6 +123,12 @@ class TranslationGlossaryAdapter(
                 PageRequest.of(page, size, sort),
             )
         return GlossarySlice(result.content, result.totalElements)
+    }
+
+    private fun sortOf(sort: GlossarySort): Sort {
+        val direction = if (sort.ascending) Sort.Direction.ASC else Sort.Direction.DESC
+        if (sort != GlossarySort.TERM) return Sort.by(direction, sort.property)
+        return JpaSort.unsafe(direction, "${MultilingualSortFunction.NAME}(t.${sort.property})")
     }
 
     private fun likePattern(keyword: String): String {

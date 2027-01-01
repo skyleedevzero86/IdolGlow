@@ -53,6 +53,7 @@ class AdminArchiveReadRouteController(
         summary = "읽기 경로 전환과 복귀",
         description =
             "PROJECTION 전환은 대조가 모두 같을 때만 됩니다. 다르면 409 ARCHIVE_READ_SWITCH_MISMATCH 입니다. " +
+                "차이가 모두 늦게 반영된 수정이면 그 장소만 채우고 최대 3번 다시 대조합니다. " +
                 "ORIGINAL 복귀는 대조 없이 됩니다. 이미 같은 경로이면 changed 가 false 이고 기록을 남기지 않습니다.",
     )
     @PutMapping("/{kind}")

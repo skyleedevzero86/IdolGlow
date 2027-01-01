@@ -97,6 +97,51 @@ interface ArchiveReadRouteContract {
         assertEquals(0, fixture.auditCount())
     }
 
+    @DisplayName("수정만 늦게 반영된 상태이면 그 장소를 채운 뒤 전환하고 기록은 한 건이다")
+    @Test
+    fun lateUpdateIsFilledBeforeSwitch() {
+        // given
+        val id = fixture.create("late")
+        fixture.create("same")
+        fixture.backfill()
+        fixture.update(id, "late", changes = mapOf("price" to 777))
+        assertEquals(mapOf(id to "VERSION"), fixture.reasons())
+        val before = fixture.readCount("projection")
+
+        // when
+        val result = fixture.changeRoute("PROJECTION")
+        val price = fixture.publicList().first { it.path("code").asString() == "late" }.path("price").asInt()
+
+        // then
+        result.andExpect(status().isOk).andExpect(jsonPath("$.changed").value(true))
+        assertEquals(777, price)
+        assertEquals(before + 1, fixture.readCount("projection"))
+        assertEquals(emptyMap<Long, String>(), fixture.reasons())
+        assertEquals("PROJECTION" to 1L, fixture.routeRow())
+        assertEquals(1, fixture.auditCount())
+    }
+
+    @DisplayName("늦은 수정에 누락이 섞여 있으면 아무것도 채우지 않고 전환을 409 로 막는다")
+    @Test
+    fun lateUpdateWithMissingBlocksSwitch() {
+        // given
+        val late = fixture.create("late")
+        fixture.backfill()
+        fixture.update(late, "late", changes = mapOf("price" to 777))
+        val missing = fixture.create("missing")
+
+        // when
+        val result = fixture.changeRoute("PROJECTION")
+
+        // then
+        result
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.errorCode").value("ARCHIVE_READ_SWITCH_MISMATCH"))
+        assertEquals(mapOf(late to "VERSION", missing to "MISSING"), fixture.reasons())
+        assertNull(fixture.routeRow())
+        assertEquals(0, fixture.auditCount())
+    }
+
     @DisplayName("복귀는 대조가 달라도 되고 이미 같은 경로이면 아무것도 남기지 않는다")
     @Test
     fun revertNeedsNoReconciliation() {

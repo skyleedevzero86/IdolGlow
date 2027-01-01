@@ -33,6 +33,7 @@ abstract class MysqlIntegrationTest {
             registry.add("spring.flyway.enabled") { "true" }
             registry.add("spring.flyway.locations") { "classpath:db/migration/mysql" }
             registry.add("spring.flyway.sql-migration-prefix") { "ms" }
+            registry.add("spring.jpa.open-in-view") { "false" }
             registry.add("spring.jpa.hibernate.ddl-auto") { "validate" }
             registry.add("spring.jpa.properties.hibernate.dialect") { "org.hibernate.dialect.MySQLDialect" }
             registry.add("spring.datasource.hikari.maximum-pool-size") { if (usesExistingServer) "10" else "30" }

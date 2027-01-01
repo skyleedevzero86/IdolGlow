@@ -6,6 +6,7 @@ import com.sleekydz86.idolglow.archive.domain.ArchiveGuidePlaceRepository
 import com.sleekydz86.idolglow.archive.domain.ArchiveMetaProjection
 import com.sleekydz86.idolglow.archive.domain.ArchiveTargetType
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 
@@ -15,13 +16,18 @@ class ArchivePlaceProjectionWriter(
     private val archiveGuidePlaceRepository: ArchiveGuidePlaceRepository,
     private val archivePlaceContentCodec: ArchivePlaceContentCodec,
 ) {
-    @Transactional(propagation = Propagation.REQUIRED)
+    @Transactional(propagation = Propagation.MANDATORY)
+    fun lockOriginal(placeId: Long) {
+        archiveGuidePlaceRepository.findByIdForUpdate(placeId)
+    }
+
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.READ_COMMITTED)
     fun syncFromOriginal(
         placeId: Long,
         receivedVersion: Long = 0,
     ): Boolean {
-        val current = archiveMetaProjectionPort.findForUpdate(ArchiveTargetType.GUIDE_PLACE, placeId)
         val place = archiveGuidePlaceRepository.findByIdForUpdate(placeId)
+        val current = archiveMetaProjectionPort.findForUpdate(ArchiveTargetType.GUIDE_PLACE, placeId)
         if (place == null || !place.published) {
             return markDeleted(current, placeId, maxOf(receivedVersion, place?.version ?: 0))
         }

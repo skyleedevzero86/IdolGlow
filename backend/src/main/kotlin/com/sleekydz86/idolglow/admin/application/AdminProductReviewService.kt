@@ -44,7 +44,7 @@ class AdminProductReviewService(
             PageRequest.of(
                 resolvedPage - 1,
                 resolvedSize,
-                Sort.by(Sort.Direction.DESC, "createdAt"),
+                Sort.by(Sort.Direction.DESC, "createdAt", "id"),
             )
         val result = productReviewJpaRepository.findAll(spec, pageable)
         val reviewIds = result.content.map { it.id }
