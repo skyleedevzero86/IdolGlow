@@ -1805,6 +1805,13 @@ COMMENT ON COLUMN event_meta_projection.status IS '공연 상태. ACTIVE, MERGED
 
 COMMENT ON COLUMN event_meta_projection.merged_into IS '병합됐을 때 이어받은 글로벌 공연 ID';
 
+COMMENT ON TABLE event_read_route IS '파트너 공연 조회를 읽는 곳. 관리자가 전환하고 복귀함';
+COMMENT ON COLUMN event_read_route.scope IS '읽기 경로를 바꾸는 범위. PARTNER_FEED 파트너 공연 조회';
+COMMENT ON COLUMN event_read_route.source IS '읽는 곳. ORIGINAL 원본 표, PROJECTION 조회용 표';
+COMMENT ON COLUMN event_read_route.version IS '바뀐 횟수. 감사 기록의 전환과 복귀 건수와 같음';
+COMMENT ON COLUMN event_read_route.created_at IS '행 생성 시각';
+COMMENT ON COLUMN event_read_route.updated_at IS '마지막으로 바뀐 시각';
+
 COMMENT ON TABLE event_interest IS '사용자가 관심 등록한 공연';
 
 COMMENT ON COLUMN event_interest.user_id IS '사용자 ID';

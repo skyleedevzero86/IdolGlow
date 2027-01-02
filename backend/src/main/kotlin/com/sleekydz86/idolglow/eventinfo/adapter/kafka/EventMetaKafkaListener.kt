@@ -5,6 +5,7 @@ import com.sleekydz86.idolglow.eventinfo.application.EventMetaDeadLetterService
 import com.sleekydz86.idolglow.eventinfo.application.EventMetaProjectionService
 import com.sleekydz86.idolglow.eventinfo.application.FailedEventMetaRecord
 import com.sleekydz86.idolglow.eventinfo.domain.EventMetaMessage
+import com.sleekydz86.idolglow.eventinfo.infrastructure.EventMetaStreamTopicConfig
 import com.sleekydz86.idolglow.global.config.KafkaOffsets
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.slf4j.LoggerFactory
@@ -50,12 +51,13 @@ class EventMetaKafkaListener(
         topics = ["\${app.event-meta.stream.dead-letter-topic:event-meta.changed-dlt}"],
         groupId = EventMetaDeadLetterService.CONSUMER,
         properties = [KafkaOffsets.FROM_EARLIEST],
+        containerFactory = EventMetaStreamTopicConfig.DEAD_LETTER_LISTENER_FACTORY,
     )
     fun onDeadLetter(record: ConsumerRecord<String, String>) {
         eventMetaDeadLetterService.record(
             FailedEventMetaRecord(
                 consumerName = header(record, KafkaHeaders.DLT_ORIGINAL_CONSUMER_GROUP) ?: UNKNOWN_CONSUMER,
-                payload = record.value(),
+                payload = record.value().orEmpty(),
                 errorType =
                     header(record, KafkaHeaders.DLT_EXCEPTION_CAUSE_FQCN)
                         ?: header(record, KafkaHeaders.DLT_EXCEPTION_FQCN),

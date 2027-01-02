@@ -29,7 +29,11 @@ interface ConsumedEventPort {
 interface EventMetaProjectionPort {
     fun findByGlobalId(globalId: String): EventMetaProjection?
 
-    fun save(projection: EventMetaProjection): EventMetaProjection
+    fun findForUpdate(globalId: String): EventMetaProjection?
+
+    fun findByGlobalIdIn(globalIds: Collection<String>): List<EventMetaProjection>
+
+    fun insert(projection: EventMetaProjection)
 }
 
 interface EventInterestPort {

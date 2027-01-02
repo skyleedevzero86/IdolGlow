@@ -97,6 +97,19 @@ class EventSourceRef(
                 ?.takeIf { it.isNotEmpty() }
     }
 
+    fun hasPeriod(
+        start: LocalDate?,
+        end: LocalDate?,
+    ): Boolean = startDate == start && endDate == end
+
+    fun completesPeriod(item: CollectedPerformance): Boolean =
+        (startDate == null || endDate == null) && item.startDate != null && item.endDate != null
+
+    fun bringsNewVenue(
+        item: CollectedPerformance,
+        current: String?,
+    ): Boolean = venue == null && !EventPerformanceMatcher.venuesMatch(item.venue, current)
+
     fun needsScheduleFetch(): Boolean = confirmedGlobalId() != null && scheduleHash != rawHash
 
     fun recordSchedule(

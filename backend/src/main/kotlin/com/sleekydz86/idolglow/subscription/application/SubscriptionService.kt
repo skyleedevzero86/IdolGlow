@@ -157,16 +157,17 @@ class SubscriptionService(
 
     @Transactional
     override fun recordNewsletterDispatch(newsletter: Newsletter) {
+        val loadedNewsletter = newsletterRepository.findBySlug(newsletter.slug) ?: return
         applicationEventPublisher.publishEvent(
             NewsletterDispatchRequestedEvent(
-                slug = newsletter.slug,
-                title = newsletter.title,
-                summary = newsletter.summary,
-                imageUrl = newsletter.imageUrl,
-                publishedAt = newsletter.publishedAt,
-                tags = newsletter.tags.map { it.tagName },
-                paragraphs = newsletter.paragraphs.map { it.body },
-                contentCreatedAt = newsletter.createdAt,
+                slug = loadedNewsletter.slug,
+                title = loadedNewsletter.title,
+                summary = loadedNewsletter.summary,
+                imageUrl = loadedNewsletter.imageUrl,
+                publishedAt = loadedNewsletter.publishedAt,
+                tags = loadedNewsletter.tags.map { it.tagName },
+                paragraphs = loadedNewsletter.paragraphs.map { it.body },
+                contentCreatedAt = loadedNewsletter.createdAt,
             ),
         )
     }

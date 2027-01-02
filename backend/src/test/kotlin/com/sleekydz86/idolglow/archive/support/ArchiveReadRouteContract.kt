@@ -121,6 +121,42 @@ interface ArchiveReadRouteContract {
         assertEquals(1, fixture.auditCount())
     }
 
+    @DisplayName("늦게 반영된 수정이 100건을 넘어도 모두 채운 뒤 전환하고 기록은 한 건이다")
+    @Test
+    fun manyLateUpdatesAreFilledBeforeSwitch() {
+        // given
+        val ids = lateUpdates(MANY)
+        assertEquals(MANY, fixture.reconcile().path("different").asInt())
+
+        // when
+        val result = fixture.changeRoute("PROJECTION")
+
+        // then
+        result.andExpect(status().isOk).andExpect(jsonPath("$.changed").value(true))
+        assertEquals(0, fixture.reconcile().path("different").asInt())
+        assertEquals(List(ids.size) { LATE_PRICE }, fixture.publicList().map { it.path("price").asInt() })
+        assertEquals("PROJECTION" to 1L, fixture.routeRow())
+        assertEquals(1, fixture.auditCount())
+    }
+
+    @DisplayName("늦은 수정이 100건을 넘어도 누락이 한 건 섞여 있으면 아무것도 채우지 않고 409 로 막는다")
+    @Test
+    fun manyLateUpdatesWithMissingBlockSwitch() {
+        // given
+        lateUpdates(MANY)
+        fixture.create("missing")
+
+        // when
+        val result = fixture.changeRoute("PROJECTION")
+
+        // then
+        result
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.errorCode").value("ARCHIVE_READ_SWITCH_MISMATCH"))
+        assertEquals(MANY + 1, fixture.reconcile().path("different").asInt())
+        assertNull(fixture.routeRow())
+    }
+
     @DisplayName("늦은 수정에 누락이 섞여 있으면 아무것도 채우지 않고 전환을 409 로 막는다")
     @Test
     fun lateUpdateWithMissingBlocksSwitch() {
@@ -358,5 +394,17 @@ interface ArchiveReadRouteContract {
         val latest = read.path("data").path("adminArchiveReadSwitchHistory").first()
         assertEquals("ORIGINAL", latest.path("from").asString())
         assertEquals(OK, fixture.statusOf(fixture.changeRoute("ORIGINAL")))
+    }
+
+    private fun lateUpdates(count: Int): List<Long> {
+        val ids = (1..count).map { fixture.create("late$it") }
+        fixture.backfill()
+        fixture.jdbc.update("update archive_guide_places set price = ?, version = version + 1", LATE_PRICE)
+        return ids
+    }
+
+    companion object {
+        private const val MANY = 120
+        private const val LATE_PRICE = 777
     }
 }

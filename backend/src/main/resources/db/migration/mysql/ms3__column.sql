@@ -328,10 +328,10 @@ ALTER TABLE users MODIFY COLUMN role VARCHAR(255) NOT NULL COMMENT '권한 역�
 create index idx_subscription_dispatch_schedules_active on subscription_dispatch_schedules (active);
 
 CREATE INDEX idx_auth_verification_audit_logs_created_at
-    ON auth_verification_audit_logs (created_at DESC);
+    ON auth_verification_audit_logs (created_at DESC, id DESC);
 
 CREATE INDEX idx_auth_verification_audit_logs_type_created
-    ON auth_verification_audit_logs (verification_type, created_at DESC);
+    ON auth_verification_audit_logs (verification_type, created_at DESC, id DESC);
 
 CREATE INDEX idx_signup_verification_tokens_email_type_status_created
     ON signup_verification_tokens (email, type, status, created_at DESC);

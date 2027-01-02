@@ -30,6 +30,8 @@ class EventMetaProjection(
 ) : BaseEntity() {
     fun isNewerThanOrSame(version: Long): Boolean = metaVersion >= version
 
+    fun snapshot(): EventMetaSnapshot = EventMetaSnapshot(title, startDate, endDate, venue, status, mergedInto)
+
     fun apply(
         version: Long,
         snapshot: EventMetaSnapshot,

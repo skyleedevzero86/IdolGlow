@@ -36,6 +36,8 @@ import com.sleekydz86.idolglow.schedule.domain.Schedule
 import com.sleekydz86.idolglow.schedule.domain.ScheduleRepository
 import com.sleekydz86.idolglow.user.user.application.ActiveAccountGuard
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.dao.ConcurrencyFailureException
+import org.springframework.resilience.annotation.Retryable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
@@ -68,15 +70,22 @@ class ReservationCommandService(
     @Value("\${reservation.pending-timeout-seconds:900}")
     private val pendingTimeoutSeconds: Long,
 ) {
+    @Retryable(
+        includes = [ConcurrencyFailureException::class],
+        maxRetries = LOCK_RETRIES,
+        delay = LOCK_RETRY_DELAY_MS,
+        jitter = LOCK_RETRY_DELAY_MS,
+        multiplier = 2.0,
+    )
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun createReservation(command: CreateReservationCommand): ReservationCreatedResponse {
         activeAccountGuard.assertActive(command.userId)
         val now = LocalDateTime.now()
         rejectIfSlotTakenByOthers(command, now)
-        lockOwnLiveHoldBeforeSlot(command, now)
+        val lockedHoldId = lockOwnLiveHoldBeforeSlot(command, now)
         val reservationSlot =
             findReservationTimeSlotByReservationSlotIdWithPessimisticLock(command.reservationSlotId)
-        findResumableHold(reservationSlot, command.userId, now)?.let { (held, payment) ->
+        findResumableHold(reservationSlot, command.userId, lockedHoldId, now)?.let { (held, payment) ->
             return resumeHeld(held, payment, reservationSlot, command, now)
         }
         rejectIfSlotAlreadyTaken(command.reservationSlotId, command.productId, now)
@@ -143,16 +152,32 @@ class ReservationCommandService(
     private fun findResumableHold(
         reservationSlot: ReservationSlot,
         userId: Long,
+        lockedHoldId: Long?,
         now: LocalDateTime,
     ): Pair<Reservation, Payment>? {
+        val heldId = heldReservationIdOf(reservationSlot, userId, now)
+        if (heldId != null && heldId != lockedHoldId) rejectIfOwnHoldAppeared(reservationSlot, userId, heldId, now)
         val held =
-            heldReservationIdOf(reservationSlot, userId, now)
+            heldId
+                ?.takeIf { it == lockedHoldId }
                 ?.let(::findReservationByReservationIdForUpdate)
                 ?.takeIf { it.userId == userId && it.isPending() && !it.isExpired(now) }
                 ?: return null
         val payment = paymentRepository.findByReservationIdForUpdate(held.id)
         rejectIfPaymentConfirming(payment)
         return payment?.takeIf { it.status == PaymentStatus.PENDING }?.let { held to it }
+    }
+
+    private fun rejectIfOwnHoldAppeared(
+        reservationSlot: ReservationSlot,
+        userId: Long,
+        heldId: Long,
+        now: LocalDateTime,
+    ) {
+        if (occupancyRepository.findLivePendingIdOfUser(reservationSlot.id, userId, now) != heldId) return
+        throw ConcurrencyFailureException(
+            "시간대를 기다리는 동안 같은 회원의 예약이 생겼습니다. slotId=${reservationSlot.id} reservationId=$heldId",
+        )
     }
 
     private fun resumeHeld(
@@ -461,11 +486,11 @@ class ReservationCommandService(
     private fun lockOwnLiveHoldBeforeSlot(
         command: CreateReservationCommand,
         now: LocalDateTime,
-    ) {
+    ): Long? =
         occupancyRepository
             .findLivePendingIdOfUser(command.reservationSlotId, command.userId, now)
             ?.let(reservationRepository::findByIdForUpdate)
-    }
+            ?.id
 
     private fun rejectIfSlotTakenByOthers(
         command: CreateReservationCommand,
@@ -639,6 +664,8 @@ class ReservationCommandService(
 
 
     companion object {
+        private const val LOCK_RETRIES: Long = 3
+        private const val LOCK_RETRY_DELAY_MS: Long = 20
         private val PAYMENT_REFERENCE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
 
         internal fun paymentReferenceOf(

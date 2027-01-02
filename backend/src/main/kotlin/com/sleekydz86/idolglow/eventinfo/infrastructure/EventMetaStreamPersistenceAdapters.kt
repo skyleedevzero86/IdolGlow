@@ -10,9 +10,12 @@ import com.sleekydz86.idolglow.eventinfo.domain.EventInterest
 import com.sleekydz86.idolglow.eventinfo.domain.EventMetaDeadLetter
 import com.sleekydz86.idolglow.eventinfo.domain.EventMetaProjection
 import com.sleekydz86.idolglow.eventinfo.domain.EventOutbox
+import jakarta.persistence.EntityManager
+import jakarta.persistence.LockModeType
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
@@ -38,7 +41,13 @@ interface ConsumedEventJpaRepository : JpaRepository<ConsumedEvent, Long> {
     ): Boolean
 }
 
-interface EventMetaProjectionJpaRepository : JpaRepository<EventMetaProjection, String>
+interface EventMetaProjectionJpaRepository : JpaRepository<EventMetaProjection, String> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from EventMetaProjection p where p.globalId = :globalId")
+    fun findForUpdate(
+        @Param("globalId") globalId: String,
+    ): EventMetaProjection?
+}
 
 interface EventInterestJpaRepository : JpaRepository<EventInterest, Long> {
     fun findByUserIdAndGlobalId(
@@ -94,10 +103,16 @@ class ConsumedEventAdapter(
 @Repository
 class EventMetaProjectionAdapter(
     private val repository: EventMetaProjectionJpaRepository,
+    private val entityManager: EntityManager,
 ) : EventMetaProjectionPort {
     override fun findByGlobalId(globalId: String): EventMetaProjection? = repository.findById(globalId).orElse(null)
 
-    override fun save(projection: EventMetaProjection): EventMetaProjection = repository.save(projection)
+    override fun findForUpdate(globalId: String): EventMetaProjection? = repository.findForUpdate(globalId)
+
+    override fun findByGlobalIdIn(globalIds: Collection<String>): List<EventMetaProjection> =
+        if (globalIds.isEmpty()) emptyList() else repository.findAllById(globalIds)
+
+    override fun insert(projection: EventMetaProjection) = entityManager.persist(projection)
 }
 
 @Repository

@@ -8,6 +8,7 @@ import io.micrometer.core.instrument.Counter
 import io.micrometer.core.instrument.MeterRegistry
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 
 @Service
@@ -23,7 +24,7 @@ class EventMetaProjectionService(
             .description("메타 버전이 이미 반영된 것보다 낮아 버린 공연 메타 이벤트 수")
             .register(meterRegistry)
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     fun apply(message: EventMetaMessage): EventMetaApplyResult {
         val consumed =
             consumedEventGuard.firstDelivery(CONSUMER, message.eventId) ?: return EventMetaApplyResult.DUPLICATE
@@ -34,10 +35,12 @@ class EventMetaProjectionService(
 
     private fun project(message: EventMetaMessage): EventMetaApplyResult {
         val snapshot = requireNotNull(message.snapshot) { "공연 메타 이벤트에 스냅샷이 없습니다. eventId=${message.eventId}" }
-        val current = eventMetaProjectionPort.findByGlobalId(message.globalId)
+        val current = eventMetaProjectionPort.findForUpdate(message.globalId)
         return when {
             current == null -> {
-                eventMetaProjectionPort.save(EventMetaProjection.from(message.globalId, message.metaVersion, snapshot))
+                eventMetaProjectionPort.insert(
+                    EventMetaProjection.from(message.globalId, message.metaVersion, snapshot),
+                )
                 EventMetaApplyResult.APPLIED
             }
             current.isNewerThanOrSame(message.metaVersion) -> {

@@ -1,12 +1,12 @@
 package com.sleekydz86.idolglow.partner.application
 
 import com.sleekydz86.idolglow.eventinfo.application.EventExternalIdService
+import com.sleekydz86.idolglow.eventinfo.application.EventMetaReadService
 import com.sleekydz86.idolglow.eventinfo.application.EventSessionQueryService
 import com.sleekydz86.idolglow.eventinfo.application.ExternalIdView
-import com.sleekydz86.idolglow.eventinfo.application.port.out.EventMasterPort
 import com.sleekydz86.idolglow.eventinfo.application.port.out.EventTranslationPort
 import com.sleekydz86.idolglow.eventinfo.domain.EventLocale
-import com.sleekydz86.idolglow.eventinfo.domain.EventMaster
+import com.sleekydz86.idolglow.eventinfo.domain.EventMetaView
 import com.sleekydz86.idolglow.eventinfo.domain.EventTranslation
 import com.sleekydz86.idolglow.eventinfo.domain.EventTranslationOrigin
 import com.sleekydz86.idolglow.eventinfo.domain.ExternalIdScheme
@@ -29,7 +29,7 @@ import java.time.ZoneId
 @Service
 class PartnerEventFeedService(
     private val partnerAccessService: PartnerAccessService,
-    private val eventMasterPort: EventMasterPort,
+    private val eventMetaReadService: EventMetaReadService,
     private val eventTranslationPort: EventTranslationPort,
     private val eventExternalIdService: EventExternalIdService,
     private val eventSessionQueryService: EventSessionQueryService,
@@ -62,7 +62,7 @@ class PartnerEventFeedService(
         val client = partnerAccessService.authorize(rawKey, SESSIONS_PATH)
         return served(client, SESSIONS_PATH, { it.size }) {
             val master =
-                eventMasterPort.findByGlobalId(globalId.trim())
+                eventMetaReadService.find(globalId.trim())
                     ?: throw CustomException(PartnerExceptionType.EVENT_NOT_FOUND)
             eventSessionQueryService
                 .sessions(master.globalId, from, to)
@@ -92,7 +92,7 @@ class PartnerEventFeedService(
     ): PartnerEventItem {
         val locale = servedLocale(client, lang)
         val master =
-            eventMasterPort.findByGlobalId(globalId.trim())
+            eventMetaReadService.find(globalId.trim())
                 ?: throw CustomException(PartnerExceptionType.EVENT_NOT_FOUND)
         val externalIds = eventExternalIdService.idsOf(listOf(master.globalId))[master.globalId].orEmpty()
         val translations = eventTranslationPort.findByGlobalId(master.globalId)
@@ -109,7 +109,7 @@ class PartnerEventFeedService(
             query.cursor?.takeIf { it.isNotBlank() }?.let(PartnerFeedCursor::decode)
                 ?: PartnerFeedCursor.since(query.updatedSince)
         val until = LocalDateTime.now(clock).minus(SAFETY_LAG)
-        val rows = eventMasterPort.findChangedAfter(start.updatedAt, start.globalId, until, size + 1)
+        val rows = eventMetaReadService.findChangedAfter(start.updatedAt, start.globalId, until, size + 1)
         val pageRows = rows.take(size)
         val globalIds = pageRows.map { it.globalId }
         val translations = eventTranslationPort.findByGlobalIdIn(globalIds).groupBy { it.globalId }
@@ -135,7 +135,7 @@ class PartnerEventFeedService(
     }
 
     private fun item(
-        master: EventMaster,
+        master: EventMetaView,
         order: List<String>,
         translations: List<EventTranslation>,
         externalIds: List<ExternalIdView>,
@@ -144,7 +144,7 @@ class PartnerEventFeedService(
         val picked = order.firstNotNullOfOrNull { locale -> visible.find { it.locale == locale } }
         return PartnerEventItem(
             globalId = master.globalId,
-            status = master.status.name,
+            status = master.status,
             mergedInto = master.mergedInto,
             locale = picked?.locale ?: EventLocale.KOREAN,
             title = picked?.title ?: master.title,

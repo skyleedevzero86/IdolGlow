@@ -1,5 +1,7 @@
 package com.sleekydz86.idolglow.eventinfo.domain
 
+import java.time.LocalDate
+
 object EventPerformanceMatcher {
     const val CONFIRMED_SCORE: Int = 100
     const val CANDIDATE_SCORE: Int = 60
@@ -23,38 +25,47 @@ object EventPerformanceMatcher {
         }
     }
 
+    fun continues(
+        previous: EventSourceRef,
+        item: CollectedPerformance,
+    ): Boolean {
+        val sameTitle = EventTitleNormalizer.normalize(previous.title) == EventTitleNormalizer.normalize(item.title)
+        val samePeriod = previous.hasPeriod(item.startDate, item.endDate)
+        val periodKept = samePeriod || overlaps(item, previous.startDate, previous.endDate)
+        return (sameTitle || periodKept) && regionsAgree(previous.title, item.title)
+    }
+
     private fun score(
         item: CollectedPerformance,
         master: EventMaster,
     ): Int {
         val sameTitle = EventTitleNormalizer.normalize(item.title) == master.normalizedTitle
-        if (!sameTitle || !periodsOverlap(item, master)) {
+        if (!sameTitle || !overlaps(item, master.startDate, master.endDate)) {
             return 0
         }
         val confirmed = venuesMatch(item.venue, master.venue) && regionsAgree(item.title, master.title)
         return if (confirmed) CONFIRMED_SCORE else CANDIDATE_SCORE
     }
 
-    private fun periodsOverlap(
+    private fun overlaps(
         item: CollectedPerformance,
-        master: EventMaster,
+        knownStart: LocalDate?,
+        knownEnd: LocalDate?,
     ): Boolean {
         val start = item.startDate
         val end = item.endDate
-        val masterStart = master.startDate
-        val masterEnd = master.endDate
-        val comparable = listOf(start, end, masterStart, masterEnd).all { it != null }
+        val comparable = listOf(start, end, knownStart, knownEnd).all { it != null }
         if (!comparable) {
             return false
         }
         val itemStart = requireNotNull(start)
         val itemEnd = requireNotNull(end)
-        val otherStart = requireNotNull(masterStart)
-        val otherEnd = requireNotNull(masterEnd)
+        val otherStart = requireNotNull(knownStart)
+        val otherEnd = requireNotNull(knownEnd)
         return !itemStart.isAfter(otherEnd) && !otherStart.isAfter(itemEnd)
     }
 
-    private fun venuesMatch(
+    fun venuesMatch(
         left: String?,
         right: String?,
     ): Boolean {

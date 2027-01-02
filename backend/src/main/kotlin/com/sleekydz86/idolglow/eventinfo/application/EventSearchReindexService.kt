@@ -46,17 +46,16 @@ class EventSearchReindexService(
 
     private fun indexPage(page: List<EventMaster>): EventSearchReindexResult {
         val translations = eventTranslationPort.findByGlobalIdIn(page.map { it.globalId }).groupBy { it.globalId }
-        val outcomes =
+        val documents =
             page.map { master ->
-                val document =
-                    EventSearchDocument.of(
-                        master.globalId,
-                        master.snapshot(),
-                        master.metaVersion,
-                        translations[master.globalId].orEmpty(),
-                    )
-                eventSearchIndexPort.index(document, overwriteSameVersion = true)
+                EventSearchDocument.of(
+                    master.globalId,
+                    master.snapshot(),
+                    master.metaVersion,
+                    translations[master.globalId].orEmpty(),
+                )
             }
+        val outcomes = eventSearchIndexPort.indexAll(documents, overwriteSameVersion = true)
         return EventSearchReindexResult(
             indexed = outcomes.count { it == EventSearchIndexOutcome.INDEXED },
             stale = outcomes.count { it == EventSearchIndexOutcome.STALE },

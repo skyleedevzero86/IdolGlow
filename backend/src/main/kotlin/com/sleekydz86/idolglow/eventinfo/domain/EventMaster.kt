@@ -98,6 +98,37 @@ class EventMaster(
         return before.changedFields(snapshot())
     }
 
+    fun refreshLinked(
+        previous: EventSourceRef,
+        item: CollectedPerformance,
+        others: List<EventSourceRef>,
+    ): Set<String> {
+        val ownsTitle = previous.title == title || others.none { it.title == title }
+        val ownsPeriod =
+            previous.hasPeriod(startDate, endDate) ||
+                previous.completesPeriod(item) ||
+                others.none { it.hasPeriod(startDate, endDate) }
+        val (nextStart, nextEnd) = filledPeriod(item)
+        val ownsVenue =
+            !item.venue.isNullOrBlank() &&
+                (previous.venue == venue || previous.bringsNewVenue(item, venue) || others.none { it.venue == venue })
+        return refresh(
+            item.copy(
+                title = if (ownsTitle) item.title else title,
+                startDate = if (ownsPeriod) nextStart else startDate,
+                endDate = if (ownsPeriod) nextEnd else endDate,
+                venue = if (ownsVenue) item.venue else venue,
+            ),
+        )
+    }
+
+    private fun filledPeriod(item: CollectedPerformance): Pair<LocalDate?, LocalDate?> {
+        val start = item.startDate ?: startDate
+        val end = item.endDate ?: endDate
+        val inverted = start != null && end != null && start.isAfter(end)
+        return if (inverted) startDate to endDate else start to end
+    }
+
     companion object {
         private const val TITLE_MAX: Int = 255
 

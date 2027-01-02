@@ -11,6 +11,13 @@ import java.time.LocalDateTime
 interface EventMasterJpaRepository : JpaRepository<EventMaster, Long> {
     fun findByGlobalId(globalId: String): EventMaster?
 
+    fun findByGlobalIdIn(globalIds: Collection<String>): List<EventMaster>
+
+    fun findByIdGreaterThanOrderByIdAsc(
+        id: Long,
+        pageable: Pageable,
+    ): List<EventMaster>
+
     fun findByNormalizedTitleAndStatus(
         normalizedTitle: String,
         status: EventMasterStatus,

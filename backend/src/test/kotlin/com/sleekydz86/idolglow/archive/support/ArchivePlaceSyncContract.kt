@@ -105,6 +105,30 @@ interface ArchivePlaceSyncContract {
         assertEquals(emptyMap<Long, String>(), fixture.reasons())
     }
 
+    @DisplayName("실패 목록에 남은 서로 다른 새 장소를 동시에 다시 처리해도 모두 성공한다")
+    @RepeatedTest(10)
+    fun concurrentReprocessSucceeds() {
+        // given
+        repeat(WORKERS) { fixture.create("new$it") }
+        val service = fixture.context.getBean(ArchiveDeadLetterService::class.java)
+        fixture.jdbc.queryForList("select payload from archive_outbox", String::class.java).forEach {
+            service.record(FailedArchiveChange(ArchiveMetaProjectionService.CONSUMER, it, "시험 오류", "fallback"))
+        }
+        val letterIds = fixture.jdbc.queryForList("select id from archive_dead_letter", Long::class.java)
+
+        // when
+        val failures =
+            race(WORKERS) { index ->
+                runCatching { asAdmin { service.reprocess(letterIds[index]) } }.exceptionOrNull()?.toString().orEmpty()
+            }
+
+        // then
+        assertEquals(List(WORKERS) { "" }, failures)
+        assertEquals(WORKERS, aliveCount())
+        assertEquals(0, pendingLetters())
+        assertEquals(emptyMap<Long, String>(), fixture.reasons())
+    }
+
     @DisplayName("늦게 온 등록 변경은 그때의 값이 아니라 지금 원본 값으로 반영한다")
     @Test
     fun lateEventStoresCurrentOriginal() {
@@ -323,6 +347,12 @@ interface ArchivePlaceSyncContract {
         fixture.changeStatus(hidden, "HIDDEN")
         fixture.create("last", changes = mapOf("displayOrder" to 3))
     }
+
+    private fun pendingLetters(): Int =
+        fixture.jdbc.queryForObject(
+            "select count(*) from archive_dead_letter where reprocessed_at is null",
+            Int::class.java,
+        )!!
 
     private fun aliveCount(): Int =
         fixture.jdbc.queryForObject(

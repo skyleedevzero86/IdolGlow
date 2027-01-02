@@ -8,6 +8,7 @@ import java.time.LocalDate
 object ElasticsearchEventSearchBodies {
     private const val ACTIVE: String = "ACTIVE"
     private const val NGRAM: String = "idolglow_ngram"
+    private const val SCAN_PAGE_SIZE: Int = 500
     private const val NGRAM_MIN: Int = 2
     private const val NGRAM_MAX: Int = 3
     private val TRANSLATED_LOCALES: List<String> = listOf("en", "ja", "zh")
@@ -35,6 +36,31 @@ object ElasticsearchEventSearchBodies {
             startDate = source.path("startDate").textOrNull()?.let(LocalDate::parse),
             endDate = source.path("endDate").textOrNull()?.let(LocalDate::parse),
         )
+
+    fun document(source: JsonNode): EventSearchDocument {
+        val hit = hit(source)
+        return EventSearchDocument(
+            globalId = hit.globalId,
+            title = hit.title,
+            titles = hit.titles,
+            venue = hit.venue,
+            startDate = hit.startDate,
+            endDate = hit.endDate,
+            status = source.path("status").textOrNull().orEmpty(),
+            mergedInto = source.path("mergedInto").textOrNull(),
+            metaVersion = source.path("metaVersion").asLong(),
+        )
+    }
+
+    fun scanPage(afterGlobalId: String?): Map<String, Any> {
+        val base =
+            mapOf(
+                "size" to SCAN_PAGE_SIZE,
+                "query" to mapOf("match_all" to emptyMap<String, Any>()),
+                "sort" to listOf(mapOf("globalId" to "asc")),
+            )
+        return if (afterGlobalId == null) base else base + ("search_after" to listOf(afterGlobalId))
+    }
 
     fun search(
         query: String,

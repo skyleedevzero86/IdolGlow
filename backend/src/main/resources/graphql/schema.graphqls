@@ -131,6 +131,9 @@ type Query {
     archiveSearch(q: String, size: Int, group: String, subMenu: String, targetType: String): ArchiveSearchResult!
     adminArchiveSearch(q: String, size: Int, group: String, subMenu: String, targetType: String): ArchiveSearchResult!
     adminArchiveSearchReconcile: ArchiveSearchReconcileResult!
+    adminEventSearchReconcile: EventSearchReconcileResult!
+    adminEventReadRoute: EventReadRoute!
+    adminEventMetaReconciliation: EventMetaReconciliation!
     adminStorageReconcile: StorageReconcileResult!
     adminCoupons(status: String, keyword: String, page: Int = 0, size: Int = 20): CouponPage!
     adminCouponUsage(couponId: ID!): CouponUsage!
@@ -229,6 +232,9 @@ type Mutation {
     reprocessArchiveDeadLetter(id: ID!): ArchiveDeadLetterReprocessed!
     reindexArchiveSearch: ArchiveSearchReindexResult!
     repairArchiveSearch: ArchiveSearchRepairResult!
+    repairEventSearch: EventSearchRepairResult!
+    backfillEventMetaProjection: EventMetaBackfill!
+    changeEventReadRoute(source: String!, reason: String!): EventReadSwitch!
     createCoupon(input: CouponInput!): Coupon!
     updateCoupon(couponId: ID!, input: CouponInput!): Coupon!
     changeCouponStatus(couponId: ID!, status: String!): Coupon!
@@ -1974,6 +1980,64 @@ type ArchiveSearchReconcileResult {
 type ArchiveSearchDriftSample {
     kind: String!
     documentIds: [String!]!
+}
+
+type EventReadRoute {
+    scope: String!
+    source: String!
+    version: Int!
+    changedAt: String
+}
+
+type EventMetaDifference {
+    globalId: ID!
+    reason: String!
+}
+
+type EventMetaReconciliation {
+    originals: Int!
+    different: Int!
+    missing: Int!
+    versionMismatch: Int!
+    contentMismatch: Int!
+    orphans: Int!
+    samples: [EventMetaDifference!]!
+}
+
+type EventMetaBackfill {
+    targets: Int!
+    changed: Int!
+    failedGlobalIds: [ID!]!
+    elapsedMs: Float!
+}
+
+type EventReadSwitch {
+    route: EventReadRoute!
+    changed: Boolean!
+}
+
+type EventSearchReconcileResult {
+    expected: Int!
+    indexedActive: Int!
+    missing: Int!
+    versionMismatch: Int!
+    contentMismatch: Int!
+    orphan: Int!
+    samples: [EventSearchDriftSample!]!
+}
+
+type EventSearchDriftSample {
+    kind: String!
+    globalIds: [String!]!
+}
+
+type EventSearchRepairResult {
+    before: EventSearchReconcileResult!
+    after: EventSearchReconcileResult!
+    reindexed: Int!
+    markedDeleted: Int!
+    unresolved: Int!
+    elapsedMs: Float!
 }
 
 type StorageReconcileResult {

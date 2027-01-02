@@ -20,8 +20,12 @@ import org.apache.kafka.clients.admin.OffsetSpec
 import org.apache.kafka.clients.consumer.ConsumerConfig
 import org.apache.kafka.clients.consumer.KafkaConsumer
 import org.apache.kafka.clients.consumer.OffsetAndMetadata
+import org.apache.kafka.clients.producer.KafkaProducer
+import org.apache.kafka.clients.producer.ProducerConfig
+import org.apache.kafka.clients.producer.ProducerRecord
 import org.apache.kafka.common.TopicPartition
 import org.apache.kafka.common.serialization.StringDeserializer
+import org.apache.kafka.common.serialization.StringSerializer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -169,6 +173,31 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
         assertEquals(emptyList<EventMetaDeadLetterView>(), eventMetaDeadLetterService.list(pendingOnly = true))
     }
 
+    @DisplayName("읽을 수 없는 메시지가 오고 실패 목록 저장까지 막혀도 건너뛰지 않고, 저장이 되살아나면 소비자마다 한 건씩 남기고 다음 이벤트도 처리한다")
+    @Test
+    fun keepsUnreadableMessageWhileDeadLetterStoreIsDown() {
+        // given
+        jdbcTemplate.execute("alter table event_meta_dead_letter rename to $HIDDEN_TABLE")
+
+        // when
+        val reached =
+            try {
+                val before = endOffset(DLT)
+                sendRaw("null")
+                awaitUntil { endOffset(DLT) - before >= CONSUMER_COUNT }.also { Thread.sleep(STORE_DOWN_MILLIS) }
+            } finally {
+                jdbcTemplate.execute("alter table $HIDDEN_TABLE rename to event_meta_dead_letter")
+            }
+        val recorded = awaitUntil { unreadableConsumers().size >= CONSUMER_COUNT }
+        val globalId = savePerformanceChange()
+        eventOutboxRelay.relayOnce()
+        awaitConsumed(createdEventId(globalId))
+
+        // then
+        assertEquals(true to true, reached to recorded)
+        assertEquals(CONSUMER_GROUPS.sorted(), unreadableConsumers())
+    }
+
     @DisplayName("소비자가 DB 에 반영한 뒤 offset 을 커밋하기 전에 죽어 Kafka 가 같은 이벤트를 다시 보내도, 읽기 모델과 알림은 한 번만 반영된다")
     @Test
     fun redeliveryAfterCrashBeforeOffsetCommitIsAppliedOnce() {
@@ -255,6 +284,32 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
         assertEquals(published.size, published.toSet().size)
     }
 
+    private fun unreadableConsumers(): List<String> =
+        jdbcTemplate.queryForList(
+            "select consumer_name from event_meta_dead_letter where payload = 'null' order by consumer_name",
+            String::class.java,
+        )
+
+    private fun awaitUntil(reached: () -> Boolean): Boolean {
+        val deadline = Instant.now().plus(WAIT)
+        while (!reached() && Instant.now().isBefore(deadline)) Thread.sleep(POLL_MILLIS)
+        return reached()
+    }
+
+    private fun endOffset(topic: String): Long =
+        withAdmin { admin ->
+            val partitions = topicPartitions(admin, topic).associateWith { OffsetSpec.latest() }
+            admin.listOffsets(partitions).all().get().values.sumOf { it.offset() }
+        }
+
+    private fun sendRaw(payload: String) {
+        KafkaProducer(
+            mapOf<String, Any>(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG to kafka.bootstrapServers),
+            StringSerializer(),
+            StringSerializer(),
+        ).use { it.send(ProducerRecord(TOPIC, "unreadable", payload)).get() }
+    }
+
     private fun publishedEventIds(globalIds: Set<String>): List<String> =
         KafkaConsumer<String, String>(
             mapOf(
@@ -288,14 +343,17 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
     private fun <T> withAdmin(block: (Admin) -> T): T =
         Admin.create(mapOf(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG to kafka.bootstrapServers)).use(block)
 
-    private fun topicPartitions(admin: Admin): List<TopicPartition> =
+    private fun topicPartitions(
+        admin: Admin,
+        topic: String = TOPIC,
+    ): List<TopicPartition> =
         admin
-            .describeTopics(listOf(TOPIC))
+            .describeTopics(listOf(topic))
             .allTopicNames()
             .get()
-            .getValue(TOPIC)
+            .getValue(topic)
             .partitions()
-            .map { TopicPartition(TOPIC, it.partition()) }
+            .map { TopicPartition(topic, it.partition()) }
 
     private fun latestOffsets(): Map<TopicPartition, Long> =
         withAdmin { admin ->
@@ -477,6 +535,9 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
             listOf(EventMetaProjectionService.CONSUMER, EventInterestAlertService.CONSUMER)
         private const val CONCURRENT_EVENT_COUNT: Int = 30
         private const val TOPIC: String = "event-meta.changed.test"
+        private const val DLT: String = "event-meta.changed.test-dlt"
+        private const val HIDDEN_TABLE: String = "event_meta_dead_letter_hidden"
+        private const val STORE_DOWN_MILLIS: Long = 5_000
         private const val RELAY_LOCK: String = "eventOutboxRelay"
         private const val SHEDLOCK_DDL: String =
             "create table if not exists shedlock (name varchar(64) not null primary key, " +
@@ -499,7 +560,7 @@ class EventMetaKafkaPostgresTest : PostgresIntegrationTest() {
             registry.add("app.event-meta.stream.enabled") { "true" }
             registry.add("app.event-meta.stream.topic") { TOPIC }
             registry.add("app.event-meta.stream.send-timeout-seconds") { "4" }
-            registry.add("app.event-meta.stream.dead-letter-topic") { "event-meta.changed.test-dlt" }
+            registry.add("app.event-meta.stream.dead-letter-topic") { DLT }
             registry.add("app.event-meta.stream.retry-interval-ms") { "500" }
             registry.add("app.event-meta.stream.relay-interval-ms") { "3600000" }
             registry.add("spring.jpa.hibernate.ddl-auto") { "create" }

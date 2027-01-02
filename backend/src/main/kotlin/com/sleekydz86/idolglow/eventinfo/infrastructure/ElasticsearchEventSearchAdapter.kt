@@ -7,23 +7,18 @@ import com.sleekydz86.idolglow.eventinfo.domain.EventSearchHit
 import com.sleekydz86.idolglow.eventinfo.domain.EventSearchIndexOutcome
 import com.sleekydz86.idolglow.global.infrastructure.search.SearchMetrics
 import org.springframework.http.HttpMethod
-import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
 import org.springframework.web.reactive.function.client.WebClient
-import org.springframework.web.reactive.function.client.WebClientRequestException
 import tools.jackson.databind.ObjectMapper
-import java.time.Duration
-import java.util.concurrent.TimeoutException
-import java.util.concurrent.atomic.AtomicBoolean
 
 @Component
 class ElasticsearchEventSearchAdapter(
-    private val webClient: WebClient,
+    webClient: WebClient,
     private val objectMapper: ObjectMapper,
     private val properties: EventSearchProperties,
     private val searchMetrics: SearchMetrics,
 ) : EventSearchIndexPort {
-    private val indexReady = AtomicBoolean(false)
+    private val client = ElasticsearchEventSearchClient(webClient, objectMapper, properties)
 
     override fun index(
         document: EventSearchDocument,
@@ -40,85 +35,97 @@ class ElasticsearchEventSearchAdapter(
         document: EventSearchDocument,
         overwriteSameVersion: Boolean,
     ): EventSearchIndexOutcome {
-        ensureIndex()
-        val versionType = if (overwriteSameVersion) "external_gte" else "external"
-        val query = "version=${document.metaVersion}&version_type=$versionType"
+        client.ensureIndex(recheck = true)
+        val query = "version=${document.metaVersion}&version_type=${versionType(overwriteSameVersion)}"
         val path = "/${properties.index}/_doc/${document.globalId}?$query"
-        val response = send(HttpMethod.PUT, path, ElasticsearchEventSearchBodies.source(document))
+        val response = client.send(HttpMethod.PUT, path, ElasticsearchEventSearchBodies.source(document))
         return when {
             response.status == CONFLICT -> EventSearchIndexOutcome.STALE
             response.ok -> EventSearchIndexOutcome.INDEXED
-            else -> throw failure("검색 색인 저장 실패. globalId=${document.globalId}", response)
+            else -> throw client.failure("검색 색인 저장 실패. globalId=${document.globalId}", response)
         }
+    }
+
+    override fun indexAll(
+        documents: List<EventSearchDocument>,
+        overwriteSameVersion: Boolean,
+    ): List<EventSearchIndexOutcome> {
+        if (documents.isEmpty()) return emptyList()
+        return runCatching { storeAll(documents, versionType(overwriteSameVersion)) }
+            .onSuccess { outcomes ->
+                outcomes.forEach {
+                    searchMetrics.indexed(METRIC_INDEX, if (it == EventSearchIndexOutcome.STALE) STALE else INDEXED)
+                }
+            }.onFailure { searchMetrics.indexed(METRIC_INDEX, SearchMetrics.RESULT_FAILURE) }
+            .getOrThrow()
+    }
+
+    private fun storeAll(
+        documents: List<EventSearchDocument>,
+        versionType: String,
+    ): List<EventSearchIndexOutcome> {
+        client.ensureIndex(recheck = true)
+        val lines = documents.joinToString("") { bulkLines(it, versionType) }
+        val response = client.send(HttpMethod.POST, "/${properties.index}/_bulk?filter_path=items.index.status", lines)
+        if (!response.ok) throw client.failure("검색 색인 묶음 저장 실패", response)
+        val items = objectMapper.readTree(response.body).path("items")
+        check(items.size() == documents.size) {
+            "검색 색인 묶음 저장 결과 수가 다릅니다. sent=${documents.size} received=${items.size()}"
+        }
+        return documents.mapIndexed { position, document ->
+            outcomeOf(document.globalId, items.get(position).path("index").path("status").asInt())
+        }
+    }
+
+    private fun bulkLines(
+        document: EventSearchDocument,
+        versionType: String,
+    ): String {
+        val target =
+            mapOf("_id" to document.globalId, "version" to document.metaVersion, "version_type" to versionType)
+        val source = ElasticsearchEventSearchBodies.source(document)
+        return listOf(mapOf("index" to target), source).joinToString("") { objectMapper.writeValueAsString(it) + "\n" }
+    }
+
+    private fun outcomeOf(
+        globalId: String,
+        status: Int,
+    ): EventSearchIndexOutcome =
+        when (status) {
+            CONFLICT -> EventSearchIndexOutcome.STALE
+            in EventSearchResponse.SUCCESS_RANGE -> EventSearchIndexOutcome.INDEXED
+            else -> throw IllegalStateException("검색 색인 저장 실패. globalId=$globalId status=$status")
+        }
+
+    private fun versionType(overwriteSameVersion: Boolean): String =
+        if (overwriteSameVersion) "external_gte" else "external"
+
+    override fun scan(): List<EventSearchDocument> {
+        client.ensureIndex(recheck = true)
+        refresh()
+        val documents = mutableListOf<EventSearchDocument>()
+        do {
+            val body = ElasticsearchEventSearchBodies.scanPage(documents.lastOrNull()?.globalId)
+            val response = client.send(HttpMethod.POST, "/${properties.index}/_search", body)
+            if (!response.ok) throw client.failure("검색 색인 훑기 실패", response)
+            val page = client.sourcesOf(response).map(ElasticsearchEventSearchBodies::document)
+            documents += page
+        } while (page.isNotEmpty())
+        return documents
     }
 
     override fun search(
         query: String,
         size: Int,
     ): List<EventSearchHit> {
-        ensureIndex()
-        val body = ElasticsearchEventSearchBodies.search(query, size)
-        val response = send(HttpMethod.POST, "/${properties.index}/_search", body)
-        if (!response.ok) throw failure("공연 검색 실패", response)
-        val hits = objectMapper.readTree(response.body).path("hits").path("hits")
-        return (0 until hits.size()).map { ElasticsearchEventSearchBodies.hit(hits.get(it).path("_source")) }
+        val response = client.search(ElasticsearchEventSearchBodies.search(query, size))
+        if (!response.ok) throw client.failure("공연 검색 실패", response)
+        return client.sourcesOf(response).map(ElasticsearchEventSearchBodies::hit)
     }
 
     fun refresh() {
-        val response = send(HttpMethod.POST, "/${properties.index}/_refresh", null)
-        if (!response.ok) throw failure("검색 색인 새로 고침 실패", response)
-    }
-
-    private fun ensureIndex() {
-        if (indexReady.get()) return
-        val exists = send(HttpMethod.HEAD, "/${properties.index}", null)
-        if (exists.status == NOT_FOUND) {
-            val created = send(HttpMethod.PUT, "/${properties.index}", ElasticsearchEventSearchBodies.indexDefinition())
-            val alreadyThere = created.body.contains("resource_already_exists_exception")
-            if (!created.ok && !alreadyThere) throw failure("검색 색인 만들기 실패", created)
-        } else if (!exists.ok) {
-            throw failure("검색 색인 확인 실패", exists)
-        }
-        indexReady.set(true)
-    }
-
-    private fun send(
-        method: HttpMethod,
-        path: String,
-        body: Any?,
-    ): SearchResponse {
-        val request = webClient.method(method).uri(properties.baseUrl.trimEnd('/') + path)
-        val withBody =
-            if (body == null) {
-                request
-            } else {
-                request.contentType(MediaType.APPLICATION_JSON).bodyValue(objectMapper.writeValueAsString(body))
-            }
-        return withBody
-            .exchangeToMono { response ->
-                response
-                    .bodyToMono(String::class.java)
-                    .defaultIfEmpty("")
-                    .map { SearchResponse(response.statusCode().value(), it) }
-            }.timeout(Duration.ofSeconds(properties.timeoutSeconds))
-            .onErrorMap(WebClientRequestException::class.java) { IllegalStateException("검색 엔진 연결 실패. path=$path", it) }
-            .onErrorMap(TimeoutException::class.java) { IllegalStateException("검색 엔진 응답 시간 초과. path=$path", it) }
-            .block() ?: throw IllegalStateException("검색 엔진 응답이 비어 있습니다. path=$path")
-    }
-
-    private fun failure(
-        message: String,
-        response: SearchResponse,
-    ): IllegalStateException {
-        val preview = response.body.take(BODY_PREVIEW)
-        return IllegalStateException("$message. status=${response.status} body=$preview")
-    }
-
-    private data class SearchResponse(
-        val status: Int,
-        val body: String,
-    ) {
-        val ok: Boolean get() = status in SUCCESS_RANGE
+        val response = client.send(HttpMethod.POST, "/${properties.index}/_refresh", null)
+        if (!response.ok) throw client.failure("검색 색인 새로 고침 실패", response)
     }
 
     companion object {
@@ -126,8 +133,5 @@ class ElasticsearchEventSearchAdapter(
         private const val STALE: String = SearchMetrics.RESULT_STALE
         private const val METRIC_INDEX: String = "event"
         private const val CONFLICT: Int = 409
-        private const val NOT_FOUND: Int = 404
-        private val SUCCESS_RANGE: IntRange = 200..299
-        private const val BODY_PREVIEW: Int = 300
     }
 }

@@ -57,11 +57,20 @@ class ArchiveReadSwitchService(
     }
 
     private fun catchUp(kind: ArchiveGuidePlaceKind): Boolean {
-        val result = archivePlaceReconciler.reconcile(kind)
+        val result = allWhenOnlyLate(kind, archivePlaceReconciler.reconcile(kind))
         val late = result.differences.filter { it.reason == ArchivePlaceReconciler.VERSION }
         if (late.size != result.different) return false
         log.info("수정이 늦게 반영된 장소를 채우고 전환을 다시 시도합니다. kind={} count={}", kind, late.size)
         return archivePlaceBackfillService.syncAll(late.map { it.placeId })
+    }
+
+    private fun allWhenOnlyLate(
+        kind: ArchiveGuidePlaceKind,
+        listed: ArchivePlaceReconciliationResponse,
+    ): ArchivePlaceReconciliationResponse {
+        val late = listed.counts.filter { it.reason == ArchivePlaceReconciler.VERSION }.sumOf { it.count }
+        val onlyLateTruncated = listed.differences.size < listed.different && late == listed.different
+        return if (onlyLateTruncated) archivePlaceReconciler.reconcile(kind, Int.MAX_VALUE) else listed
     }
 
     private fun changeOnce(

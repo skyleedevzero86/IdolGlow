@@ -1,9 +1,12 @@
 package com.sleekydz86.idolglow.partner.adapter.web
 
 import com.sleekydz86.idolglow.eventinfo.application.EventExternalIdService
+import com.sleekydz86.idolglow.eventinfo.application.EventMetaReadService
 import com.sleekydz86.idolglow.eventinfo.application.EventSessionQueryService
 import com.sleekydz86.idolglow.eventinfo.application.port.out.EventMasterPort
+import com.sleekydz86.idolglow.eventinfo.application.port.out.EventReadRoutePort
 import com.sleekydz86.idolglow.eventinfo.application.port.out.EventTranslationPort
+import com.sleekydz86.idolglow.eventinfo.domain.EventReadSource
 import com.sleekydz86.idolglow.global.infrastructure.exception.GlobalExceptionAdvice
 import com.sleekydz86.idolglow.partner.application.PartnerAccessService
 import com.sleekydz86.idolglow.partner.application.PartnerEventFeedService
@@ -13,6 +16,7 @@ import com.sleekydz86.idolglow.partner.application.port.out.PartnerClientPort
 import com.sleekydz86.idolglow.partner.domain.PartnerCallLog
 import com.sleekydz86.idolglow.partner.domain.PartnerClient
 import com.sleekydz86.idolglow.partner.domain.PartnerKey
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -37,6 +41,7 @@ class PartnerEventControllerTest {
         }
     private val masterPort: EventMasterPort =
         mockk { every { findChangedAfter(any(), any(), any(), any()) } returns emptyList() }
+    private val routePort: EventReadRoutePort = mockk { every { currentSource() } returns EventReadSource.ORIGINAL }
     private val translationPort: EventTranslationPort = mockk { every { findByGlobalIdIn(any()) } returns emptyList() }
     private val externalIdService: EventExternalIdService = mockk { every { idsOf(any()) } returns emptyMap() }
     private val sessionQueryService: EventSessionQueryService = mockk()
@@ -47,7 +52,7 @@ class PartnerEventControllerTest {
                 PartnerEventController(
                     PartnerEventFeedService(
                         PartnerAccessService(clientPort, callLogPort, PartnerRateLimiter()),
-                        masterPort,
+                        EventMetaReadService(routePort, masterPort, mockk(), SimpleMeterRegistry()),
                         translationPort,
                         externalIdService,
                         sessionQueryService,

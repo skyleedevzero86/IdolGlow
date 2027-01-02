@@ -5,6 +5,7 @@ import com.sleekydz86.idolglow.eventinfo.domain.EventSearchDocument
 import com.sleekydz86.idolglow.eventinfo.domain.EventSearchIndexOutcome
 import com.sleekydz86.idolglow.global.infrastructure.search.SearchMetrics
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
@@ -21,8 +22,19 @@ import java.util.UUID
 
 @DisplayName("Elasticsearch 공연 검색 색인 (실제 Elasticsearch 8.15.3)")
 class ElasticsearchEventSearchAdapterContainerTest {
-    private val adapter: ElasticsearchEventSearchAdapter =
-        adapter("http://${ELASTIC.host}:${ELASTIC.getMappedPort(PORT)}")
+    private val index: String = "idolglow-test-${UUID.randomUUID()}"
+    private val adapter: ElasticsearchEventSearchAdapter = adapter(BASE_URL)
+
+    @AfterEach
+    fun deleteIndex() {
+        WebClient
+            .create(BASE_URL)
+            .delete()
+            .uri("/$index?ignore_unavailable=true")
+            .retrieve()
+            .toBodilessEntity()
+            .block()
+    }
 
     @DisplayName("늦게 도착한 옛 버전은 검색 엔진이 거절하고, 새 버전 내용이 남는다")
     @Test
@@ -72,6 +84,43 @@ class ElasticsearchEventSearchAdapterContainerTest {
         assertEquals(LocalDate.of(2026, 12, 1), byEnglish.single().startDate)
     }
 
+    @DisplayName("묶음으로 넣어도 옛 버전만 거절하고, 모두 훑으면 넣은 값이 그대로 나온다")
+    @Test
+    fun bulkKeepsVersionRuleAndScansAll() {
+        // given
+        val many =
+            (1..SCAN_COUNT).map {
+                document("gid-%04d".format(it), "묶음 공연 $it", titles = mapOf("en" to "No $it"))
+            }
+        adapter.index(document("gid-0001", "더 새 공연", version = 9), overwriteSameVersion = false)
+
+        // when
+        val outcomes = many.chunked(200).flatMap { adapter.indexAll(it, overwriteSameVersion = true) }
+        val scanned = adapter.scan()
+
+        // then
+        assertEquals(EventSearchIndexOutcome.STALE, outcomes.first())
+        assertEquals(SCAN_COUNT - 1, outcomes.count { it == EventSearchIndexOutcome.INDEXED })
+        assertEquals(listOf(document("gid-0001", "더 새 공연", version = 9)) + many.drop(1), scanned)
+    }
+
+    @DisplayName("색인이 통째로 지워진 뒤에도 대조와 저장은 정해진 구조로 색인을 다시 만든다")
+    @Test
+    fun recreatesDeletedIndex() {
+        // given
+        adapter.indexAll(listOf(document("gid-a", "연극 먼지여자")), overwriteSameVersion = true)
+        deleteIndex()
+
+        // when
+        val scanned = adapter.scan()
+        adapter.indexAll(listOf(document("gid-a", "연극 먼지여자")), overwriteSameVersion = true)
+        adapter.refresh()
+
+        // then
+        assertEquals(emptyList<EventSearchDocument>(), scanned)
+        assertEquals(listOf("gid-a"), adapter.search("먼지", 10).map { it.globalId })
+    }
+
     @DisplayName("검색 엔진에 연결하지 못하면 한국어 메시지로 실패를 알린다")
     @Test
     fun unreachableEngineFails() {
@@ -89,7 +138,7 @@ class ElasticsearchEventSearchAdapterContainerTest {
         ElasticsearchEventSearchAdapter(
             WebClient.create(),
             ObjectMapper(),
-            EventSearchProperties(enabled = true, baseUrl = baseUrl, index = "idolglow-test-${UUID.randomUUID()}"),
+            EventSearchProperties(enabled = true, baseUrl = baseUrl, index = index),
             SearchMetrics(SimpleMeterRegistry()),
         )
 
@@ -115,7 +164,9 @@ class ElasticsearchEventSearchAdapterContainerTest {
     companion object {
         private const val PORT: Int = 9200
 
-        private val ELASTIC: GenericContainer<*> =
+        private const val SCAN_COUNT: Int = 1201
+
+        private val ELASTIC: GenericContainer<*> by lazy {
             GenericContainer(DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:8.15.3"))
                 .withEnv("discovery.type", "single-node")
                 .withEnv("xpack.security.enabled", "false")
@@ -124,5 +175,9 @@ class ElasticsearchEventSearchAdapterContainerTest {
                 .waitingFor(Wait.forHttp("/_cluster/health").forPort(PORT).forStatusCode(200))
                 .withStartupTimeout(Duration.ofMinutes(5))
                 .apply { start() }
+        }
+
+        private val BASE_URL: String =
+            System.getenv("IDOLGLOW_TEST_ES_URL") ?: ELASTIC.let { "http://${it.host}:${it.getMappedPort(PORT)}" }
     }
 }

@@ -35,13 +35,38 @@ class EventMetaTxService(
         if (existing != null && existing.matchStatus == EventMatchStatus.CONFIRMED && existing.rawHash == hash) {
             return
         }
-        val owned = soleConfirmedGlobalId(existing)
-        val others = eventMasterPort.findActiveByNormalizedTitle(normalizedTitle).filterNot { it.globalId == owned }
-        val decision = EventPerformanceMatcher.decide(item, others)
-        val resolved = resolve(item, owned, decision)
         val ref = existing ?: EventSourceRef.create(item.source, item.sourceId)
+        val resolved = keepShared(item, ref) ?: matchAgain(item, ref, normalizedTitle)
         ref.record(resolved.globalId, resolved.status, resolved.score, item, hash, LocalDateTime.now())
         eventSourceRefPort.save(ref)
+    }
+
+    private fun keepShared(
+        item: CollectedPerformance,
+        ref: EventSourceRef,
+    ): ResolvedMatch? {
+        val globalId = ref.confirmedGlobalId()?.takeIf { EventPerformanceMatcher.continues(ref, item) }
+        val others = globalId?.let { confirmedOthers(it, ref) }.orEmpty()
+        if (globalId == null || others.isEmpty()) return null
+        eventMasterPort.findByGlobalId(globalId)?.let { recordUpdate(it, it.refreshLinked(ref, item, others)) }
+        return confirmed(globalId)
+    }
+
+    private fun confirmedOthers(
+        globalId: String,
+        ref: EventSourceRef,
+    ): List<EventSourceRef> =
+        eventSourceRefPort.findByGlobalId(globalId).filter { it.id != ref.id && it.confirmedGlobalId() != null }
+
+    private fun matchAgain(
+        item: CollectedPerformance,
+        ref: EventSourceRef,
+        normalizedTitle: String,
+    ): ResolvedMatch {
+        val owned = soleConfirmedGlobalId(ref)
+        val others = eventMasterPort.findActiveByNormalizedTitle(normalizedTitle).filterNot { it.globalId == owned }
+        val decision = EventPerformanceMatcher.decide(item, others)
+        return resolve(item, owned, decision)
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -84,18 +109,22 @@ class EventMetaTxService(
         item: CollectedPerformance,
         owned: String,
     ): ResolvedMatch {
-        eventMasterPort.findByGlobalId(owned)?.let { master ->
-            val changed = master.refresh(item)
-            if (changed.isNotEmpty()) eventMetaOutboxRecorder.record(master, EventMetaChangeType.UPDATED, changed)
-        }
+        eventMasterPort.findByGlobalId(owned)?.let { recordUpdate(it, it.refresh(item)) }
         return confirmed(owned)
+    }
+
+    private fun recordUpdate(
+        master: EventMaster,
+        changed: Set<String>,
+    ) {
+        if (changed.isNotEmpty()) eventMetaOutboxRecorder.record(master, EventMetaChangeType.UPDATED, changed)
     }
 
     private fun confirmed(globalId: String): ResolvedMatch =
         ResolvedMatch(globalId, EventMatchStatus.CONFIRMED, EventPerformanceMatcher.CONFIRMED_SCORE)
 
-    private fun soleConfirmedGlobalId(existing: EventSourceRef?): String? {
-        val globalId = existing?.takeIf { it.matchStatus == EventMatchStatus.CONFIRMED }?.globalId
+    private fun soleConfirmedGlobalId(ref: EventSourceRef): String? {
+        val globalId = ref.confirmedGlobalId()
         val sole = globalId != null && eventSourceRefPort.countByGlobalId(globalId) == 1L
         return if (sole) globalId else null
     }

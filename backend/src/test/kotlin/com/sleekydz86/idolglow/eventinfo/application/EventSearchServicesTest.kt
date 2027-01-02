@@ -1,8 +1,11 @@
 package com.sleekydz86.idolglow.eventinfo.application
 
+import com.sleekydz86.idolglow.eventinfo.application.port.out.EventMasterPagePort
 import com.sleekydz86.idolglow.eventinfo.application.port.out.EventSearchIndexPort
 import com.sleekydz86.idolglow.eventinfo.application.port.out.EventSourceRefPort
 import com.sleekydz86.idolglow.eventinfo.application.port.out.EventTranslationPort
+import com.sleekydz86.idolglow.eventinfo.domain.EventMaster
+import com.sleekydz86.idolglow.eventinfo.domain.EventMasterStatus
 import com.sleekydz86.idolglow.eventinfo.domain.EventMatchStatus
 import com.sleekydz86.idolglow.eventinfo.domain.EventMetaApplyResult
 import com.sleekydz86.idolglow.eventinfo.domain.EventMetaMessage
@@ -28,6 +31,7 @@ class EventSearchServicesTest {
     private val indexPort: EventSearchIndexPort = mockk()
     private val translationPort: EventTranslationPort = mockk()
     private val sourceRefPort: EventSourceRefPort = mockk()
+    private val masterPagePort: EventMasterPagePort = mockk()
 
     @DisplayName("메타 변경 이벤트를 받으면 한국어를 뺀 번역 제목을 함께 색인하고, 옛 버전이면 STALE로 끝낸다")
     @Test
@@ -59,6 +63,8 @@ class EventSearchServicesTest {
     fun searchReturnsLocalizedTitleAndDetailLink() {
         // given
         every { indexPort.search("concert", 20) } returns listOf(searchHit("gid-a"))
+        every { masterPagePort.findByGlobalIdIn(listOf("gid-a")) } returns listOf(master("gid-a"))
+        every { translationPort.findByGlobalIdIn(setOf("gid-a")) } returns listOf(translation("en", "Seoul Concert"))
         every { sourceRefPort.findByGlobalIdIn(listOf("gid-a")) } returns
             listOf(
                 sourceRef(2, "TOUR_API", "T-1", EventMatchStatus.CONFIRMED),
@@ -93,7 +99,25 @@ class EventSearchServicesTest {
     }
 
     private fun queryService(enabled: Boolean): EventSearchQueryService =
-        EventSearchQueryService(indexPort, sourceRefPort, EventSearchProperties(enabled = enabled))
+        EventSearchQueryService(
+            indexPort,
+            sourceRefPort,
+            masterPagePort,
+            translationPort,
+            EventSearchProperties(enabled = enabled),
+        )
+
+    private fun master(globalId: String): EventMaster =
+        EventMaster(
+            globalId = globalId,
+            title = "서울 공연",
+            normalizedTitle = "서울공연",
+            startDate = null,
+            endDate = null,
+            venue = "세종문화회관",
+            normalizedVenue = "세종문화회관",
+            status = EventMasterStatus.ACTIVE,
+        )
 
     private fun metaMessage(version: Long): EventMetaMessage =
         EventMetaMessage(

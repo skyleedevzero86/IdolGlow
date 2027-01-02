@@ -11,6 +11,7 @@ import com.sleekydz86.idolglow.productpackage.admin.application.AdminAuditServic
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DataAccessException
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import tools.jackson.core.JacksonException
 import tools.jackson.databind.ObjectMapper
@@ -25,7 +26,7 @@ class ArchiveDeadLetterTxService(
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     fun reprocess(id: Long): ArchiveDeadLetterReprocessed {
         val deadLetter = lockPending(id)
         val result = handle(changeOf(deadLetter))

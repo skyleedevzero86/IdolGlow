@@ -26,19 +26,25 @@ interface AdminListPagingContract {
     @BeforeEach
     fun seedRows() {
         removeRows()
+        jdbc.update(INSERT_DOMAIN, MARK)
         jdbc.update(INSERT_PRODUCT, PRODUCT)
         val productId = jdbc.queryForObject("select id from products where name = ?", Long::class.java, PRODUCT)
         val reviews = (1L..ROWS).map { arrayOf<Any?>(productId, USER_BASE + it, content(it), timeOf(it), hiddenAt(it)) }
-        jdbc.batchUpdate(INSERT_REVIEW, reviews)
-        jdbc.batchUpdate(INSERT_AUDIT, (1L..ROWS).map { arrayOf<Any?>(typeOf(it), "$it$MARK", timeOf(it)) })
+        insertAll(INSERT_REVIEW, reviews)
+        insertAll(INSERT_AUDIT, (1L..ROWS).map { arrayOf<Any?>(typeOf(it), "$it$MARK", timeOf(it)) })
         CONTENT_TABLES.forEach { (table, columns) ->
             val (key, name) = columns
-            jdbc.batchUpdate(
+            insertAll(
                 "insert into $table ($key, domain_id, $name, frst_regist_pnttm) values (?, 'kr', ?, ?)",
                 (1L..ROWS).map { arrayOf<Any?>(keyOf(it), content(it), timeOf(it)) },
             )
         }
     }
+
+    private fun insertAll(
+        sql: String,
+        rows: List<Array<Any?>>,
+    ) = rows.forEach { jdbc.update(sql, *it) }
 
     @AfterEach
     fun removeRows() {
@@ -48,6 +54,7 @@ interface AdminListPagingContract {
         CONTENT_TABLES.forEach { (table, columns) ->
             jdbc.update("delete from $table where ${columns.second} like ?", "%$MARK%")
         }
+        jdbc.update("delete from tb_domain_list where domain_nm = ?", MARK)
     }
 
     @DisplayName("상품 후기 목록은 같은 시각이 많아도 쪽을 넘길 때 겹치거나 빠지지 않고 최신순을 지킨다")
@@ -203,6 +210,9 @@ interface AdminListPagingContract {
                 "tb_popup_manage" to ("popup_id" to "popup_sj_nm"),
                 "tb_main_image" to ("image_id" to "image_nm"),
             )
+        private const val INSERT_DOMAIN =
+            "insert into tb_domain_list (domain_id, domain_nm, use_at, actvty_at, sort_seq) " +
+                "select 'kr', ?, 'Y', 'Y', 0 where not exists (select 1 from tb_domain_list where domain_id = 'kr')"
         private const val INSERT_PRODUCT =
             "insert into products (name, description, base_price, review_count, rating_sum, wish_count, " +
                 "is_recommended, recommendation_score, product_kind, slot_capacity, per_member_limit, created_at, " +

@@ -10,6 +10,13 @@ interface EventSearchIndexPort {
         overwriteSameVersion: Boolean,
     ): EventSearchIndexOutcome
 
+    fun indexAll(
+        documents: List<EventSearchDocument>,
+        overwriteSameVersion: Boolean,
+    ): List<EventSearchIndexOutcome> = documents.map { index(it, overwriteSameVersion) }
+
+    fun scan(): List<EventSearchDocument>
+
     fun search(
         query: String,
         size: Int,

@@ -39,7 +39,7 @@ class EventMetaDeadLetterService(
             EventMetaDeadLetter(
                 consumerName = failed.consumerName,
                 eventId = eventId,
-                payload = failed.payload,
+                payload = storable(failed.payload),
                 errorType = failed.errorType,
                 failedAt = LocalDateTime.now(),
             ),
@@ -88,7 +88,7 @@ class EventMetaDeadLetterService(
         handler: (EventMetaMessage) -> EventMetaApplyResult,
     ): EventMetaApplyResult =
         try {
-            handler(objectMapper.readValue(deadLetter.payload, EventMetaMessage::class.java))
+            handler(requireNotNull(messageOf(deadLetter.payload)) { "실패 메시지 내용이 비어 있습니다. id=${deadLetter.id}" })
         } catch (e: DataAccessException) {
             throw reprocessFailed(deadLetter, e)
         } catch (e: JacksonException) {
@@ -123,14 +123,30 @@ class EventMetaDeadLetterService(
 
     private fun readEventId(payload: String): String? =
         try {
-            objectMapper.readValue(payload, EventMetaMessage::class.java).eventId.ifBlank { null }
+            messageOf(payload)
+                ?.eventId
+                ?.takeIf { it.isNotBlank() && it.length <= EVENT_ID_MAX && it.none(Char::isISOControl) }
         } catch (e: JacksonException) {
             log.warn("실패 메시지에서 이벤트 ID를 읽지 못했습니다. error={}", e.javaClass.simpleName)
             null
         }
 
+    private fun messageOf(payload: String): EventMetaMessage? =
+        objectMapper.readValue(payload, EventMetaMessage::class.java)
+
+    private fun storable(payload: String): String {
+        val text = payload.replace(NUL, "")
+        if (text.toByteArray().size <= PAYLOAD_MAX_BYTES) return text
+        log.warn("실패 메시지가 저장 한도보다 길어 앞부분만 남깁니다. length={}", text.length)
+        return text.take(PAYLOAD_KEPT_CHARS).let { if (it.last().isHighSurrogate()) it.dropLast(1) else it }
+    }
+
     companion object {
         const val CONSUMER: String = "event-meta-dead-letter"
+        private const val NUL: String = "\u0000"
+        private const val PAYLOAD_MAX_BYTES: Int = 65_535
+        private const val PAYLOAD_KEPT_CHARS: Int = 20_000
+        private const val EVENT_ID_MAX: Int = 80
     }
 }
 

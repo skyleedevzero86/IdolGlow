@@ -14,6 +14,8 @@ data class EventSearchDocument(
     val metaVersion: Long,
 ) {
     companion object {
+        const val DELETED: String = "DELETED"
+
         fun of(
             globalId: String,
             snapshot: EventMetaSnapshot,
@@ -23,10 +25,7 @@ data class EventSearchDocument(
             EventSearchDocument(
                 globalId = globalId,
                 title = snapshot.title,
-                titles =
-                    translations
-                        .filter { it.locale != EventLocale.KOREAN && it.title.isNotBlank() }
-                        .associate { it.locale to it.title },
+                titles = translatedTitles(translations),
                 venue = snapshot.venue,
                 startDate = snapshot.startDate,
                 endDate = snapshot.endDate,
@@ -34,6 +33,11 @@ data class EventSearchDocument(
                 mergedInto = snapshot.mergedInto,
                 metaVersion = metaVersion,
             )
+
+        fun translatedTitles(translations: List<EventTranslation>): Map<String, String> =
+            translations
+                .filter { it.locale != EventLocale.KOREAN && it.title.isNotBlank() }
+                .associate { it.locale to it.title }
     }
 }
 
@@ -44,7 +48,19 @@ data class EventSearchHit(
     val venue: String?,
     val startDate: LocalDate?,
     val endDate: LocalDate?,
-)
+) {
+    fun refreshedFrom(
+        master: EventMaster,
+        translations: List<EventTranslation>,
+    ): EventSearchHit =
+        copy(
+            title = master.title,
+            titles = EventSearchDocument.translatedTitles(translations),
+            venue = master.venue,
+            startDate = master.startDate,
+            endDate = master.endDate,
+        )
+}
 
 enum class EventSearchIndexOutcome {
     INDEXED,

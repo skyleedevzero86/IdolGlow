@@ -1587,6 +1587,17 @@ CREATE TABLE IF NOT EXISTS event_meta_projection (
     updated_at timestamp not null default current_timestamp on update current_timestamp comment '마지막 수정 시각'
 ) comment='검색·파트너용 공연 메타 읽기 모델. Kafka 소비자가 갱신';
 
+-- 파트너 공연 조회를 어느 표에서 읽는지 적는다. 행이 없으면 원본 표에서 읽는다
+CREATE TABLE IF NOT EXISTS event_read_route (
+    scope VARCHAR(20) NOT NULL PRIMARY KEY COMMENT '읽기 경로를 바꾸는 범위. PARTNER_FEED 파트너 공연 조회',
+    source VARCHAR(20) NOT NULL COMMENT '읽는 곳. ORIGINAL 원본 표, PROJECTION 조회용 표',
+    version BIGINT NOT NULL COMMENT '바뀐 횟수. 감사 기록의 전환과 복귀 건수와 같음',
+    created_at DATETIME(6) NOT NULL COMMENT '행 생성 시각',
+    updated_at DATETIME(6) NOT NULL COMMENT '마지막으로 바뀐 시각',
+    CONSTRAINT chk_event_read_route_scope CHECK (scope IN ('PARTNER_FEED')),
+    CONSTRAINT chk_event_read_route_source CHECK (source IN ('ORIGINAL', 'PROJECTION'))
+) COMMENT='파트너 공연 조회를 읽는 곳. 관리자가 전환하고 복귀함';
+
 -- 사용자가 관심 등록한 공연. 일정·장소·상태가 바뀌면 알림을 보낸다.
 CREATE TABLE IF NOT EXISTS event_interest (
     id bigint auto_increment primary key,

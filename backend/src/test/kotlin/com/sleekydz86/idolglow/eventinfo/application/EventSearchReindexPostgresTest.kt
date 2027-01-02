@@ -126,6 +126,8 @@ class EventSearchReindexPostgresTest : PostgresIntegrationTest() {
             return if (document.globalId in stale) EventSearchIndexOutcome.STALE else EventSearchIndexOutcome.INDEXED
         }
 
+        override fun scan(): List<EventSearchDocument> = documents
+
         override fun search(
             query: String,
             size: Int,
